@@ -44,3 +44,7 @@ example
 /ios
 /android
 .scripts-build/
+
+# Python
+__pycache__/
+.venv/

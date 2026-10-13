@@ -1,0 +1,11 @@
+anthropic>=1.13
+SpeechRecognition>=3.10
+PyAudio>=0.2.14
+pyttsx3>=2.90
+comtypes>=1.4; sys_platform == "win32"
+psutil>=5.9
+mss>=9.0
+pillow>=10.0
+pyautogui>=0.9.54
+# Optional: offline speech recognition (python main.py --stt whisper)
+# faster-whisper>=1.0
