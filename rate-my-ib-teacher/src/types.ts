@@ -36,6 +36,16 @@ export interface Review {
   reports?: number
 }
 
+/** A reply under a review, e.g. "Same experience in SL" or "Does she still do weekly quizzes?" */
+export interface Comment {
+  id: string
+  review_id: string
+  body: string
+  created_at: string
+  reports?: number
+}
+
+export type NewComment = Omit<Comment, 'id' | 'created_at' | 'reports'>
 export type NewTeacher = Omit<Teacher, 'id' | 'created_at'>
 export type NewReview = Omit<Review, 'id' | 'created_at' | 'reports'>
 

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useData } from '../lib/data'
 import { SUBJECT_GROUPS } from '../lib/subjects'
 import { computeStats, fmt } from '../lib/stats'
+import { vibe } from '../lib/fun'
 import { href } from '../router'
 import type { Teacher, TeacherStats } from '../types'
 import { toggleCompare, useCompare, MAX_COMPARE } from '../lib/compare'
@@ -98,6 +99,9 @@ export function Browse() {
           <a href={href.add()} className="inline-flex items-center justify-center rounded-xl bg-white/15 px-4 py-3 text-sm font-semibold ring-1 ring-white/40 hover:bg-white/25">
             + Add a teacher
           </a>
+          <a href={href.stats()} className="inline-flex items-center justify-center rounded-xl bg-white/15 px-4 py-3 text-sm font-semibold ring-1 ring-white/40 hover:bg-white/25">
+            🏆 Hall of Fame
+          </a>
         </div>
       </section>
 
@@ -176,6 +180,7 @@ function TeacherCard({ teacher, stats }: Row) {
   const compare = useCompare()
   const inCompare = compare.includes(teacher.id)
   const full = !inCompare && compare.length >= MAX_COMPARE
+  const v = vibe(stats)
   return (
     <li className="relative flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand hover:shadow-md">
       <ScoreBox value={stats.overall} label="Overall" />
@@ -185,6 +190,7 @@ function TeacherCard({ teacher, stats }: Row) {
         </a>
         <p className="truncate text-sm text-slate-500">{teacher.subjects.join(' · ')}</p>
         <p className="text-xs text-slate-400">{teacher.school}</p>
+        {v && <span className="mt-1.5 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700">{v.emoji} {v.label}</span>}
         <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Stat label="Take again" value={stats.takeAgainPct == null ? '–' : `${stats.takeAgainPct}%`} />
           <Stat label="Difficulty" value={fmt(stats.difficulty)} />

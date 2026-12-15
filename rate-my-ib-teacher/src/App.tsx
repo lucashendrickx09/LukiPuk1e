@@ -2,6 +2,8 @@ import { AddTeacher } from './components/AddTeacher'
 import { Browse } from './components/Browse'
 import { Compare, CompareTray } from './components/Compare'
 import { Guidelines } from './components/Guidelines'
+import { HallOfFame } from './components/HallOfFame'
+import { Logo, Wordmark } from './components/Logo'
 import { ReviewForm } from './components/ReviewForm'
 import { TeacherPage } from './components/TeacherPage'
 import { DataProvider, useData } from './lib/data'
@@ -23,13 +25,13 @@ function Shell() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
         <nav className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
-          <a href={href.browse()} className="flex items-center gap-2 text-lg font-extrabold tracking-tight whitespace-nowrap">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-sm text-white">IB</span>
-            <span className="hidden sm:inline">Rate My IB Teacher</span>
-            <span className="sm:hidden">RateMyIB</span>
+          <a href={href.browse()} aria-label="Rate My IB Teacher — home">
+            <span className="hidden sm:block"><Wordmark /></span>
+            <Logo size={36} className="sm:hidden" />
           </a>
           <div className="ml-auto flex items-center gap-1 text-sm font-medium">
             <a href={href.browse()} className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Teachers</a>
+            <a href={href.stats()} className="rounded-lg px-3 py-2 whitespace-nowrap text-slate-600 hover:bg-slate-100">🏆<span className="hidden sm:inline"> Hall of Fame</span></a>
             <a href={href.guidelines()} className="hidden rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 sm:block">Guidelines</a>
             <a href={href.add()} className="rounded-lg bg-brand px-3 py-2 whitespace-nowrap text-white hover:bg-brand-dark">+ Add</a>
           </div>
@@ -51,6 +53,7 @@ function Shell() {
         {route.name === 'add' && <AddTeacher />}
         {route.name === 'compare' && <Compare ids={route.ids} />}
         {route.name === 'guidelines' && <Guidelines />}
+        {route.name === 'stats' && <HallOfFame />}
       </main>
 
       <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400">

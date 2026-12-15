@@ -18,6 +18,19 @@ the next class knows what they're signing up for before picking HLs and SLs.
   tags and a written review. Anonymous, no accounts.
 - **Add a teacher** with a duplicate warning ("Ms Jansen" vs "jansen").
 - **Compare** up to 3 teachers side by side.
+- **Comments** under every review, for adding to a review or asking the
+  reviewer a question. Same moderation and report rules as reviews.
+- **Fun stats**: every teacher gets a vibe badge ("🔥 Tough but worth it",
+  "😎 Chill & great", …), their rating on the IB 1–7 scale, an "Easy 7"
+  score, their rank among same-subject teachers at their school, whether
+  students agree about them, and whether they're trending up or down.
+- **🏆 Hall of Fame**: site-wide awards (Fan favourite, IA hero, The Everest,
+  Homework machine, Easy 7, Most divisive, …), a sortable subject
+  leaderboard (hardest / heaviest / best-rated subjects), a chart of the IB
+  grades students reported, and a tag cloud. Filterable by school.
+
+The logo (`public/logo.svg`) is original: a speech bubble with a star and a
+graduation cap. It deliberately doesn't use the IB's own logo or marks.
 
 ## Keeping it safe
 
@@ -62,6 +75,9 @@ only, and it starts with a few made-up teachers so it isn't empty.
 The anon key is designed to be public. What anyone can do with it is limited
 by the row-level security rules in `setup.sql`.
 
+Already set the database up before comments existed? Run `setup.sql` again.
+It's safe to re-run and adds the comment tables.
+
 ### Moderating
 
 In Supabase → SQL Editor:
@@ -74,6 +90,7 @@ group by r.id order by reports desc;
 
 delete from reviews  where id = '…';   -- remove a review
 delete from teachers where id = '…';   -- remove a teacher and their reviews
+delete from comments where id = '…';   -- remove a comment
 ```
 
 ## Known limits

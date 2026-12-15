@@ -1,6 +1,6 @@
 /* Demo data for local mode only, so the site isn't empty on first open.
  * Every name and school here is made up. It never reaches Supabase. */
-import type { Review, Teacher } from '../types'
+import type { Comment, Review, Teacher } from '../types'
 
 const SCHOOL = 'Demo International School'
 const day = (n: number) => new Date(Date.UTC(2026, 10, 30) - n * 86400000).toISOString()
@@ -29,3 +29,10 @@ const rows: R[] = [
 ]
 
 export const SEED_REVIEWS: Review[] = rows.map(({ ago, ...r }, i) => ({ ...r, id: `r${i + 1}`, created_at: day(ago), reports: 0 }))
+
+export const SEED_COMMENTS: Comment[] = [
+  { review_id: 'r1', body: 'Agree on the past papers. The weekly Paper 3 practice is the reason I passed.', ago: 18 },
+  { review_id: 'r1', body: 'Does she still give the IA checklist in year 1, or only in year 2?', ago: 10 },
+  { review_id: 'r4', body: 'Same in SL. The off-syllabus bits were fun though, especially the astrophysics lesson.', ago: 12 },
+  { review_id: 'r6', body: 'Feedback got a lot faster this year for us, maybe worth another look.', ago: 5 },
+].map(({ ago, ...c }, i) => ({ ...c, id: `c${i + 1}`, created_at: day(ago), reports: 0 }))

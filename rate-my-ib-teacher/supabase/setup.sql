@@ -101,3 +101,52 @@ grant execute on function add_teacher_subject(uuid, text) to anon, authenticated
 --   group by r.id order by reports desc;
 -- Remove a review for good:   delete from reviews  where id = '...';
 -- Remove a teacher + reviews: delete from teachers where id = '...';
+
+-- ============================== comments ================================
+-- Replies under a review. Same rules as reviews: anyone can add or report,
+-- nobody can edit or delete through the API, 3 reports hides a comment.
+-- (Safe to re-run: if you set up the site before comments existed, just run
+-- this whole file again.)
+
+create table if not exists comments (
+  id          uuid primary key default gen_random_uuid(),
+  review_id   uuid not null references reviews(id) on delete cascade,
+  body        text not null check (char_length(body) between 2 and 500),
+  client_id   text not null,
+  created_at  timestamptz not null default now()
+);
+create index if not exists comments_review on comments (review_id);
+
+create table if not exists comment_reports (
+  id          bigserial primary key,
+  comment_id  uuid not null references comments(id) on delete cascade,
+  reason      text not null check (char_length(reason) <= 200),
+  client_id   text not null,
+  created_at  timestamptz not null default now(),
+  unique (comment_id, client_id)
+);
+
+-- Only comments on reviews that are themselves still visible.
+create or replace view visible_comments as
+  select c.id, c.review_id, c.body, c.created_at,
+         (select count(*) from comment_reports x where x.comment_id = c.id)::int as reports
+  from comments c
+  where c.review_id in (select id from visible_reviews)
+    and (select count(*) from comment_reports x where x.comment_id = c.id) < 3;
+
+alter table comments        enable row level security;
+alter table comment_reports enable row level security;
+drop policy if exists "public add comments"        on comments;
+drop policy if exists "public add comment reports" on comment_reports;
+create policy "public add comments"        on comments        for insert with check (true);
+create policy "public add comment reports" on comment_reports for insert with check (true);
+
+revoke all on comments, comment_reports from anon, authenticated;
+grant insert on comments, comment_reports to anon, authenticated;
+grant usage, select on sequence comment_reports_id_seq to anon, authenticated;
+grant select on visible_comments to anon, authenticated;
+
+-- Moderating comments:
+--   select c.*, count(x.*) as reports from comments c
+--   join comment_reports x on x.comment_id = c.id group by c.id order by reports desc;
+--   delete from comments where id = '...';

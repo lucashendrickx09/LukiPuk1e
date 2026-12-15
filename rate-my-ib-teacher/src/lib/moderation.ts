@@ -12,6 +12,9 @@ export const HIDE_AFTER_REPORTS = 3
 
 export const MIN_COMMENT = 40
 export const MAX_COMMENT = 1200
+/** Replies under a review can be short ("same here, SL 2024"). */
+export const MIN_REPLY = 2
+export const MAX_REPLY = 500
 
 // Kept short on purpose; extend for your school. Matches whole words only.
 const BLOCKED_WORDS = [
@@ -41,15 +44,25 @@ function containsWord(text: string, word: string): boolean {
   return new RegExp(`\\b${escaped}\\b`, 'i').test(text)
 }
 
+/** Rules for a review's written part. */
 export function checkComment(raw: string): ModerationResult {
+  return checkText(raw, MIN_COMMENT, MAX_COMMENT, `so it's actually useful`)
+}
+
+/** Same rules for a reply under a review, with shorter length limits. */
+export function checkReply(raw: string): ModerationResult {
+  return checkText(raw, MIN_REPLY, MAX_REPLY, '')
+}
+
+function checkText(raw: string, min: number, max: number, why: string): ModerationResult {
   const text = raw.trim()
   const problems: string[] = []
 
-  if (text.length < MIN_COMMENT) {
-    problems.push(`Write at least ${MIN_COMMENT} characters so it's actually useful (${text.length} so far).`)
+  if (text.length < min) {
+    problems.push(`Write at least ${min} characters${why ? ' ' + why : ''} (${text.length} so far).`)
   }
-  if (text.length > MAX_COMMENT) {
-    problems.push(`Keep it under ${MAX_COMMENT} characters.`)
+  if (text.length > max) {
+    problems.push(`Keep it under ${max} characters.`)
   }
   const bad = BLOCKED_WORDS.filter((w) => containsWord(text, w))
   if (bad.length) {

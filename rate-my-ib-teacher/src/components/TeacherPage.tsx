@@ -5,6 +5,8 @@ import { hasReported } from '../lib/store'
 import { toggleCompare, useCompare } from '../lib/compare'
 import { href } from '../router'
 import type { Review } from '../types'
+import { Comments } from './Comments'
+import { FunFacts } from './FunFacts'
 import { Button, Card, LinkButton, Meter, ScoreBox, Tag, timeAgo } from './ui'
 
 type ReviewSort = 'newest' | 'highest' | 'lowest'
@@ -112,6 +114,8 @@ export function TeacherPage({ id }: { id: string }) {
         </div>
       )}
 
+      <FunFacts teacher={teacher} reviews={shown} stats={stats} />
+
       {sorted.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
@@ -199,7 +203,9 @@ function ReviewCard({ review: r }: { review: Review }) {
           </div>
         </div>
       </div>
-      <div className="mt-3 border-t border-slate-100 pt-2 text-right">
+      <div className="mt-3 flex items-start justify-between gap-3 border-t border-slate-100 pt-2">
+        <div className="min-w-0 flex-1"><Comments reviewId={r.id} /></div>
+        <div className="shrink-0 pt-1 text-right">
         {reported ? (
           <span className="text-xs text-slate-400">Reported — thanks, we'll take a look.</span>
         ) : reporting ? (
@@ -214,6 +220,7 @@ function ReviewCard({ review: r }: { review: Review }) {
         ) : (
           <button onClick={() => setReporting(true)} className="text-xs text-slate-400 hover:text-rose-600">⚑ Report</button>
         )}
+        </div>
       </div>
     </article>
   )
