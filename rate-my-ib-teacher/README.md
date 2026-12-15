@@ -1,0 +1,85 @@
+# Rate My IB Teacher
+
+Students add their IB teachers, rate them, and browse / sort / compare them so
+the next class knows what they're signing up for before picking HLs and SLs.
+
+## What it does
+
+- **Browse & search** teachers by name or subject; filter by school, subject,
+  HL/SL and minimum number of reviews.
+- **Sort** by highest rated, most reviewed, would-take-again %, easiest,
+  hardest, lightest workload, best IA/EE feedback, highest avg. IB grade,
+  name, or recently added. Filtering by a subject or level re-computes the
+  ratings from just those reviews (Chem HL isn't diluted by Chem SL).
+- **Teacher profiles** with overall score, clarity, IA/EE feedback,
+  difficulty, workload, would-take-again %, average reported IB grade, rating
+  spread, most-used tags and every review (filterable by subject).
+- **Rate a teacher**: five 1–5 ratings, take-again, optional IB grade, up to 3
+  tags and a written review. Anonymous, no accounts.
+- **Add a teacher** with a duplicate warning ("Ms Jansen" vs "jansen").
+- **Compare** up to 3 teachers side by side.
+
+## Keeping it safe
+
+A teacher-rating site only survives if it stays about *teaching*. Built in:
+
+- Reviews are checked before posting: insults/slurs, personal-life topics,
+  emails/phone numbers/links/handles and ALL-CAPS rants are blocked, and a
+  minimum length keeps out one-liners (`src/lib/moderation.ts`).
+- Students must tick "I took this class, and this is about the teaching".
+- One review per teacher per subject per browser.
+- Anyone can **report** a review; after 3 reports it's hidden automatically
+  (enforced by the database view, not just the browser).
+- The public can only add, never edit or delete. You moderate from Supabase.
+- A guidelines page explains the rules.
+
+Before you share it widely, it's worth telling your IB coordinator about it.
+A school that knows the site is moderated is much less likely to ask for it
+to be shut down.
+
+## Run it locally
+
+```bash
+cd rate-my-ib-teacher
+npm install
+npm run dev
+```
+
+With no configuration it runs in **demo mode**: data is saved in your browser
+only, and it starts with a few made-up teachers so it isn't empty.
+
+## Make it shared (so every student sees the same reviews)
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. SQL Editor → New query → paste `supabase/setup.sql` → Run.
+3. Project Settings → API: copy the **Project URL** and the **anon public** key.
+4. In GitHub: repo Settings → Secrets and variables → Actions → **Variables**,
+   add `RMIBT_SUPABASE_URL` and `RMIBT_SUPABASE_ANON_KEY`.
+   (For local dev, put them in `rate-my-ib-teacher/.env.local` as
+   `VITE_SUPABASE_URL=` / `VITE_SUPABASE_ANON_KEY=`.)
+5. The Pages workflow builds the site to `https://<user>.github.io/<repo>/teachers/`.
+
+The anon key is designed to be public. What anyone can do with it is limited
+by the row-level security rules in `setup.sql`.
+
+### Moderating
+
+In Supabase → SQL Editor:
+
+```sql
+-- Most-reported reviews, with reasons
+select r.*, count(x.*) as reports, array_agg(x.reason) as reasons
+from reviews r join review_reports x on x.review_id = r.id
+group by r.id order by reports desc;
+
+delete from reviews  where id = '…';   -- remove a review
+delete from teachers where id = '…';   -- remove a teacher and their reviews
+```
+
+## Known limits
+
+- "One review per browser" is a speed bump. Someone determined can clear their
+  browser data and review again. To make it stricter, add sign-in with school
+  Google accounts (Supabase Auth) and key reviews on the user id.
+- The word filter is short on purpose and English only. Extend `BLOCKED_WORDS`
+  in `src/lib/moderation.ts` for your school.
