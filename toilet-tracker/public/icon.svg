@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f766e"/>
+  <path d="M256 92c-77 0-140 61-140 137 0 99 140 203 140 203s140-104 140-203c0-76-63-137-140-137z" fill="#fff"/>
+  <text x="256" y="262" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="104" text-anchor="middle" fill="#0f766e">WC</text>
+</svg>

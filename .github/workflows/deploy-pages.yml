@@ -1,6 +1,7 @@
 # Builds BOTH apps in this repo and publishes them to one GitHub Pages site:
 #   • Stockpile (Expo web)      -> site root   https://<user>.github.io/<repo>/
 #   • study-calendar (Vite PWA) -> /calendar   https://<user>.github.io/<repo>/calendar/
+#   • toilet-tracker (Vite PWA) -> /toilets    https://<user>.github.io/<repo>/toilets/
 #
 # Stockpile is at the root and study-calendar at a subpath so study-calendar's
 # service worker scopes to /calendar/ and can't intercept Stockpile's routes.
@@ -63,13 +64,29 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
-      # 3) Assemble one site: Stockpile at root, study-calendar under /calendar
+      # 3) toilet-tracker (Vite, relative base) -> /toilets
+      - name: Install toilet-tracker deps
+        working-directory: toilet-tracker
+        run: npm ci
+      - name: Test toilet-tracker
+        working-directory: toilet-tracker
+        run: npm test
+      - name: Build toilet-tracker
+        working-directory: toilet-tracker
+        run: npm run build
+        env:
+          # Public, safe-to-ship values. Unset -> app builds in on-device demo mode.
+          VITE_SUPABASE_URL: ${{ vars.TOILETS_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.TOILETS_SUPABASE_ANON_KEY }}
+
+      # 4) Assemble one site: Stockpile at root, the PWAs under their subpaths
       - name: Assemble site
         run: |
           rm -rf _site
-          mkdir -p _site/calendar
+          mkdir -p _site/calendar _site/toilets
           cp -r stockpile-web/. _site/
           cp -r study-calendar/dist/. _site/calendar/
+          cp -r toilet-tracker/dist/. _site/toilets/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
