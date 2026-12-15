@@ -3,10 +3,12 @@ import { Browse } from './components/Browse'
 import { Compare, CompareTray } from './components/Compare'
 import { Guidelines } from './components/Guidelines'
 import { HallOfFame } from './components/HallOfFame'
+import { Admin } from './components/Admin'
 import { Logo, Wordmark } from './components/Logo'
 import { ReviewForm } from './components/ReviewForm'
 import { TeacherPage } from './components/TeacherPage'
 import { DataProvider, useData } from './lib/data'
+import { useEffect } from 'react'
 import { resetLocalDemo } from './lib/store'
 import { href, useRoute } from './router'
 
@@ -21,6 +23,12 @@ export default function App() {
 function Shell() {
   const route = useRoute()
   const { store, error } = useData()
+
+  // Count a page view on every navigation (admin pages aren't counted).
+  useEffect(() => {
+    const path = window.location.hash.replace(/^#/, '').split('?')[0] || '/'
+    if (store && route.name !== 'admin') void store.trackView(path.slice(0, 100))
+  }, [store, route])
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
@@ -54,6 +62,7 @@ function Shell() {
         {route.name === 'compare' && <Compare ids={route.ids} />}
         {route.name === 'guidelines' && <Guidelines />}
         {route.name === 'stats' && <HallOfFame />}
+        {route.name === 'admin' && <Admin />}
       </main>
 
       <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400">

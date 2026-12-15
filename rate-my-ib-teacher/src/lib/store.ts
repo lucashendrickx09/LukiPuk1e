@@ -26,6 +26,8 @@ export interface Store {
   listComments(): Promise<Comment[]>
   addComment(c: NewComment): Promise<Comment>
   reportComment(id: string, reason: string): Promise<void>
+  /** Count a page view for the admin traffic stats. Never throws. */
+  trackView(path: string): Promise<void>
 }
 
 /* ---------- per-browser memory of what this student already did ---------- */
@@ -48,20 +50,33 @@ export class DuplicateError extends Error {}
 
 /* --------------------------------- local --------------------------------- */
 const DB_KEY = 'rmibt:db:v1'
-interface LocalDb { teachers: Teacher[]; reviews: Review[]; comments: Comment[] }
+export interface LocalReport { kind: 'review' | 'comment'; id: string; reason: string; at: string }
+export interface LocalView { path: string; client_id: string; at: string }
+export interface LocalDb {
+  teachers: Teacher[]
+  reviews: Review[]
+  comments: Comment[]
+  /** Report reasons, so the demo admin page can show them. */
+  reportLog: LocalReport[]
+  views: LocalView[]
+}
+const MAX_LOCAL_VIEWS = 5000
 
-function loadDb(): LocalDb {
+export function loadDb(): LocalDb {
   const raw = localStorage.getItem(DB_KEY)
   if (raw) {
     const db = JSON.parse(raw) as LocalDb
-    db.comments ??= [] // demo data saved before comments existed
+    // demo data saved by older versions of the site
+    db.comments ??= []
+    db.reportLog ??= []
+    db.views ??= []
     return db
   }
-  const db = { teachers: SEED_TEACHERS, reviews: SEED_REVIEWS, comments: SEED_COMMENTS }
+  const db: LocalDb = { teachers: SEED_TEACHERS, reviews: SEED_REVIEWS, comments: SEED_COMMENTS, reportLog: [], views: [] }
   localStorage.setItem(DB_KEY, JSON.stringify(db))
   return db
 }
-const saveDb = (db: LocalDb) => localStorage.setItem(DB_KEY, JSON.stringify(db))
+export const saveDb = (db: LocalDb) => localStorage.setItem(DB_KEY, JSON.stringify(db))
 
 export function resetLocalDemo() {
   for (const k of [DB_KEY, REVIEWED_KEY, REPORTED_KEY]) localStorage.removeItem(k)
@@ -101,11 +116,12 @@ const localStore: Store = {
     addToSet(REVIEWED_KEY, reviewedKey(r.teacher_id, r.subject))
     return review
   },
-  async reportReview(id) {
+  async reportReview(id, reason) {
     if (hasReported(id)) return
     const db = loadDb()
     const r = db.reviews.find((x) => x.id === id)
     if (r) r.reports = (r.reports ?? 0) + 1
+    db.reportLog.push({ kind: 'review', id, reason, at: new Date().toISOString() })
     saveDb(db)
     addToSet(REPORTED_KEY, id)
   },
@@ -119,13 +135,20 @@ const localStore: Store = {
     saveDb(db)
     return comment
   },
-  async reportComment(id) {
+  async reportComment(id, reason) {
     if (hasReportedComment(id)) return
     const db = loadDb()
     const c = db.comments.find((x) => x.id === id)
     if (c) c.reports = (c.reports ?? 0) + 1
+    db.reportLog.push({ kind: 'comment', id, reason, at: new Date().toISOString() })
     saveDb(db)
     addToSet(REPORTED_KEY, `c:${id}`)
+  },
+  async trackView(path) {
+    const db = loadDb()
+    db.views.push({ path, client_id: clientId(), at: new Date().toISOString() })
+    if (db.views.length > MAX_LOCAL_VIEWS) db.views = db.views.slice(-MAX_LOCAL_VIEWS)
+    saveDb(db)
   },
 }
 
@@ -185,21 +208,28 @@ function supabaseStore(client: SupabaseClient): Store {
       if (res.error && res.error.code !== '23505') throw new Error(res.error.message)
       addToSet(REPORTED_KEY, `c:${id}`)
     },
+    async trackView(path) {
+      // Fire and forget: a failed stat must never break the page.
+      await client.from('page_views').insert({ path, client_id: clientId() }).then(() => undefined, () => undefined)
+    },
   }
 }
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
+export const isShared = () => !!(URL && KEY)
+
+let clientPromise: Promise<SupabaseClient> | null = null
+/** The Supabase client. Only call when isShared(). The session is kept so an
+ *  admin stays signed in; ordinary visitors never sign in, so they have none. */
+export function getClient(): Promise<SupabaseClient> {
+  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(URL!, KEY!))
+  return clientPromise
+}
+
 let storePromise: Promise<Store> | null = null
 export function getStore(): Promise<Store> {
-  if (!storePromise) {
-    storePromise =
-      URL && KEY
-        ? import('@supabase/supabase-js').then(({ createClient }) =>
-            supabaseStore(createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } })),
-          )
-        : Promise.resolve(localStore)
-  }
+  storePromise ??= isShared() ? getClient().then(supabaseStore) : Promise.resolve(localStore)
   return storePromise
 }

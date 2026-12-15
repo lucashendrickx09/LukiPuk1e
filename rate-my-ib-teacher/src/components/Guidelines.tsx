@@ -34,6 +34,7 @@ export function Guidelines() {
         <p>Reviews and comments are checked for insults, personal details and contact info before they're posted. Comments follow the same rules as reviews.</p>
         <p>Anyone can report a review with the ⚑ button. After {HIDE_AFTER_REPORTS} reports a review or comment is hidden automatically until a moderator looks at it.</p>
         <p>Reviews and comments are anonymous: no name or account is attached to them.</p>
+        <p>To count visitors, the site records which page was opened, when, and a random id stored in your browser. No IP address, name or device details are saved.</p>
         <p>The awards and fun stats are just for fun. They're worked out from the ratings, so a teacher with only a review or two can swing a lot.</p>
       </Card>
     </div>

@@ -88,7 +88,8 @@ create policy "public add reports"   on review_reports for insert with check (tr
 
 -- No select policy on reviews / review_reports → the public can't read them
 -- directly; they read the view instead (which runs as its owner).
-revoke all on reviews, review_reports from anon, authenticated;
+revoke all on teachers, reviews, review_reports from anon, authenticated;
+grant select, insert on teachers to anon, authenticated;
 grant insert on reviews, review_reports to anon, authenticated;
 grant usage, select on sequence review_reports_id_seq to anon, authenticated;
 grant select on visible_reviews to anon, authenticated;
@@ -150,3 +151,95 @@ grant select on visible_comments to anon, authenticated;
 --   select c.*, count(x.*) as reports from comments c
 --   join comment_reports x on x.comment_id = c.id group by c.id order by reports desc;
 --   delete from comments where id = '...';
+
+-- ============================ traffic stats =============================
+-- One row per page view: which page, a random per-browser id (for counting
+-- unique visitors) and the time. No IP, no name, no device details.
+
+create table if not exists page_views (
+  id          bigserial primary key,
+  path        text not null check (char_length(path) <= 100),
+  client_id   text not null check (char_length(client_id) <= 64),
+  created_at  timestamptz not null default now()
+);
+create index if not exists page_views_created on page_views (created_at);
+
+alter table page_views enable row level security;
+drop policy if exists "public add views" on page_views;
+create policy "public add views" on page_views for insert with check (true);
+revoke all on page_views from anon, authenticated;
+grant insert on page_views to anon, authenticated;
+grant usage, select on sequence page_views_id_seq to anon, authenticated;
+
+-- Optional: keep the table small by dropping views older than a year.
+--   delete from page_views where created_at < now() - interval '1 year';
+
+-- =============================== admins =================================
+-- Admins sign in with Supabase Auth (email + password). Being signed in is
+-- not enough: the account must also be listed here. To make yourself admin:
+--   1. Authentication → Users → Add user (email + password, auto-confirm).
+--   2. Run:  insert into admins (user_id)
+--            select id from auth.users where email = 'you@example.com';
+-- Also turn OFF "Allow new users to sign up" under Authentication → Sign In
+-- / Providers, so nobody else can create an account.
+
+create table if not exists admins (
+  user_id uuid primary key references auth.users(id) on delete cascade
+);
+alter table admins enable row level security; -- no policies: unreadable via API
+revoke all on admins from anon, authenticated;
+
+create or replace function is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where user_id = auth.uid());
+$$;
+grant execute on function is_admin() to anon, authenticated;
+
+-- Admins can read everything (including hidden content and report reasons)
+-- and delete. Nobody else gains anything: every policy checks is_admin().
+do $$
+declare t text;
+begin
+  foreach t in array array['reviews', 'comments', 'review_reports', 'comment_reports', 'page_views'] loop
+    execute format('drop policy if exists "admin read" on %I', t);
+    execute format('create policy "admin read" on %I for select to authenticated using (is_admin())', t);
+    execute format('grant select on %I to authenticated', t);
+  end loop;
+  foreach t in array array['teachers', 'reviews', 'comments', 'review_reports', 'comment_reports'] loop
+    execute format('drop policy if exists "admin delete" on %I', t);
+    execute format('create policy "admin delete" on %I for delete to authenticated using (is_admin())', t);
+    execute format('grant delete on %I to authenticated', t);
+  end loop;
+end $$;
+
+-- Traffic totals for the admin dashboard, added up in the database so the
+-- page never downloads every single page view.
+create or replace function admin_traffic(num_days int default 30)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare
+  since timestamptz := date_trunc('day', now()) - make_interval(days => num_days - 1);
+begin
+  if not is_admin() then
+    raise exception 'admins only' using errcode = '42501';
+  end if;
+  return json_build_object(
+    'views',    (select count(*) from page_views where created_at >= since),
+    'visitors', (select count(distinct client_id) from page_views where created_at >= since),
+    'by_day', (
+      select coalesce(json_agg(json_build_object('day', d.day, 'views', coalesce(v.views, 0), 'visitors', coalesce(v.visitors, 0)) order by d.day), '[]'::json)
+      from (select generate_series(since, date_trunc('day', now()), interval '1 day')::date as day) d
+      left join (
+        select created_at::date as day, count(*) as views, count(distinct client_id) as visitors
+        from page_views where created_at >= since group by 1
+      ) v on v.day = d.day
+    ),
+    'top_pages', (
+      select coalesce(json_agg(p), '[]'::json) from (
+        select path, count(*) as views from page_views
+        where created_at >= since group by path order by views desc limit 10
+      ) p
+    )
+  );
+end $$;
+revoke all on function admin_traffic(int) from public;
+grant execute on function admin_traffic(int) to authenticated;

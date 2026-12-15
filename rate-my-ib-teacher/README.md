@@ -29,6 +29,17 @@ the next class knows what they're signing up for before picking HLs and SLs.
   leaderboard (hardest / heaviest / best-rated subjects), a chart of the IB
   grades students reported, and a tag cloud. Filterable by school.
 
+- **🛠️ Admin page** at `#/admin` (not linked from the site):
+  - *Overview*: visitors, page views, new reviews / comments / teachers and
+    open reports for the last 7, 30 or 90 days, daily traffic and activity
+    charts, most visited pages, reviews per school.
+  - *Reports*: everything students reported, with their reasons. **Keep**
+    clears the reports (and un-hides it), **Delete** removes it.
+  - *Reviews & comments*: search everything, including hidden items, and
+    delete.
+  - *Teachers*: delete joke entries, duplicates, or teachers who asked to be
+    removed (their reviews go with them).
+
 The logo (`public/logo.svg`) is original: a speech bubble with a star and a
 graduation cap. It deliberately doesn't use the IB's own logo or marks.
 
@@ -75,12 +86,41 @@ only, and it starts with a few made-up teachers so it isn't empty.
 The anon key is designed to be public. What anyone can do with it is limited
 by the row-level security rules in `setup.sql`.
 
-Already set the database up before comments existed? Run `setup.sql` again.
-It's safe to re-run and adds the comment tables.
+Set the database up with an earlier version of the site? Run `setup.sql`
+again. It's safe to re-run (tested), and adds the comment, traffic and admin
+tables.
 
-### Moderating
+### Set up your admin account
 
-In Supabase → SQL Editor:
+The admin page needs a login on the shared site. The database checks it, so
+nobody else can read hidden content or delete anything even if they find the
+page.
+
+1. Supabase → **Authentication → Users → Add user**: your email and a strong
+   password, with "Auto confirm" ticked.
+2. SQL Editor:
+   ```sql
+   insert into admins (user_id) select id from auth.users where email = 'you@example.com';
+   ```
+3. **Authentication → Sign In / Providers**: turn off "Allow new users to sign
+   up", so nobody else can create an account.
+4. Open `…/teachers/#/admin` and sign in.
+
+In demo mode the admin page needs no login and shows this browser's demo
+data, so you can try it out.
+
+### Traffic stats and privacy
+
+Each page view stores only the page, a random per-browser id (to count
+unique visitors) and the time. No IP address, name or device info, and no
+third-party tracker, so no cookie banner is needed for it. Your own visits to
+`#/admin` aren't counted. To keep the table small you can delete old views
+now and then (the query is in `setup.sql`).
+
+### Moderating by hand
+
+The admin page covers day-to-day moderation. For anything else, in Supabase →
+SQL Editor:
 
 ```sql
 -- Most-reported reviews, with reasons

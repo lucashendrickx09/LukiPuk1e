@@ -9,6 +9,7 @@ export type Route =
   | { name: 'compare'; ids: string[] }
   | { name: 'guidelines' }
   | { name: 'stats' }
+  | { name: 'admin' }
 
 export function parse(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#/, '').split('?')
@@ -20,6 +21,7 @@ export function parse(hash: string): Route {
   if (parts[0] === 'compare') return { name: 'compare', ids: (params.get('ids') ?? '').split(',').filter(Boolean) }
   if (parts[0] === 'guidelines') return { name: 'guidelines' }
   if (parts[0] === 'stats') return { name: 'stats' }
+  if (parts[0] === 'admin') return { name: 'admin' }
   return { name: 'browse' }
 }
 
@@ -31,6 +33,7 @@ export const href = {
   compare: (ids: string[]) => `#/compare?ids=${ids.join(',')}`,
   guidelines: () => '#/guidelines',
   stats: () => '#/stats',
+  admin: () => '#/admin',
 }
 
 export function go(to: string) {
