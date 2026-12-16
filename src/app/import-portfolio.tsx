@@ -19,6 +19,7 @@ import {
 import { usePortfolio } from '@/store/portfolio';
 import { colors, radius, spacing } from '@/theme';
 import { fmtMoney } from '@/utils/format';
+import { readableColumn } from '@/lib/layout';
 
 export default function ImportPortfolioScreen() {
   const importPositions = usePortfolio((s) => s.importPositions);
@@ -96,7 +97,7 @@ export default function ImportPortfolioScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
       <Text style={styles.intro}>
         Paste a table of holdings (from a spreadsheet or broker export), or import a published Google
         Sheet. Recognised columns: <Text style={styles.mono}>ticker</Text>,{' '}

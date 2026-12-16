@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { fetchDailyCandles, lastNCandles } from '@/api/stooq';
@@ -29,6 +28,7 @@ import { useResearch } from '@/store/research';
 import { colors, radius, spacing } from '@/theme';
 import { Candle } from '@/types';
 import { capTierLabel, fmtCompact, fmtMoney, fmtPct } from '@/utils/format';
+import { readableColumn, useLayout } from '@/lib/layout';
 
 const RANGES = [
   { label: '1M', days: 21 },
@@ -37,7 +37,9 @@ const RANGES = [
 ] as const;
 
 export default function CompanyDetailScreen() {
-  const { width } = useWindowDimensions();
+  // Pushed over the tabs, so no sidebar; capped at the readable column so a
+  // chart matches the card it sits in on a wide window.
+  const width = useLayout(false).readableWidth;
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
   const catalogEntry = useCatalog((s) => s.entries.find((e) => e.card.symbol === symbol));
   const deckCard = useDeck((s) => s.cards.find((c) => c.symbol === symbol));
@@ -77,7 +79,7 @@ export default function CompanyDetailScreen() {
     return (
       <>
         <Stack.Screen options={{ title: report.name }} />
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+        <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <Logo uri={useMarket.getState().profiles[report.symbol]?.logo} symbol={report.symbol} size={52} />
             <View style={{ flex: 1 }}>
@@ -153,7 +155,7 @@ export default function CompanyDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: card.profile.name }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Logo uri={card.profile.logo} symbol={card.symbol} size={52} />
           <View style={{ flex: 1 }}>

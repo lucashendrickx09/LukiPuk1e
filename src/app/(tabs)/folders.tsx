@@ -7,6 +7,7 @@ import { Card, EmptyState, Logo } from '@/components/ui';
 import { useCatalog } from '@/store/catalog';
 import { Folder, useFolders } from '@/store/folders';
 import { colors, spacing } from '@/theme';
+import { readableColumn } from '@/lib/layout';
 
 export default function FoldersScreen() {
   const folders = useFolders((s) => s.folders);
@@ -41,7 +42,7 @@ export default function FoldersScreen() {
     ]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48 }}>
+    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 48 }}>
       <TouchableOpacity style={styles.newBtn} onPress={() => setCreating(true)}>
         <Text style={styles.newBtnTxt}>+ New folder</Text>
       </TouchableOpacity>

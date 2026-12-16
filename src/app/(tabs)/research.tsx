@@ -22,6 +22,7 @@ import { useSettings } from '@/store/settings';
 import { colors, radius, spacing } from '@/theme';
 import { RebalanceAction } from '@/types';
 import { fmtMoney } from '@/utils/format';
+import { readableColumn } from '@/lib/layout';
 
 export default function ResearchScreen() {
   const running = useResearch((s) => s.running);
@@ -85,7 +86,7 @@ export default function ResearchScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 56 }}>
       {/* ---- Run controls ---- */}
       <Card>
         <Text style={styles.h1}>What should change?</Text>

@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { showDialog } from '@/components/Dialog';
@@ -14,14 +13,19 @@ import { CatalogGrid, GridItem } from '@/components/CatalogGrid';
 import { NameInputModal } from '@/components/NameInputModal';
 import { Button, Card, Chip, EmptyState, Logo, PctText, ScoreBar } from '@/components/ui';
 import { useCatalog } from '@/store/catalog';
+import { useLayout } from '@/lib/layout';
 import { Folder, useFolders } from '@/store/folders';
 import { useMarket } from '@/store/market';
 import { colors, radius, spacing } from '@/theme';
 import { CatalogEntry } from '@/types';
 import { capTierLabel, fmtCompact, fmtMoney } from '@/utils/format';
 
+const CATALOG_MAX = 960;
+
 export default function CatalogScreen() {
-  const { width } = useWindowDimensions();
+  // Width next to the sidebar, capped so the springboard grid keeps a sane
+  // number of columns on a monitor.
+  const width = Math.min(useLayout().contentWidth, CATALOG_MAX);
   const entries = useCatalog((s) => s.entries);
   const removeFromCatalog = useCatalog((s) => s.removeFromCatalog);
   const quotes = useMarket((s) => s.quotes);
@@ -143,7 +147,13 @@ export default function CatalogScreen() {
         scrollY.current = e.nativeEvent.contentOffset.y;
       }}
       scrollEventThrottle={16}
-      contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+      contentContainerStyle={{
+        padding: spacing.lg,
+        paddingBottom: 56,
+        width: '100%',
+        maxWidth: CATALOG_MAX,
+        alignSelf: 'center',
+      }}>
       <Text style={styles.hint}>
         Tap for a quick look, and to file it in a group. Holding and dragging one tile onto another
         groups them too.

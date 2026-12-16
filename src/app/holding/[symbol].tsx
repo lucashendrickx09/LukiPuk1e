@@ -9,7 +9,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { fetchDailyCandles, lastNCandles, pctReturn } from '@/api/stooq';
@@ -25,6 +24,7 @@ import { colors, plColor, radius, spacing, tabular } from '@/theme';
 import { Candle } from '@/types';
 import { capTierLabel, fmtCompact, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
 import { capTierOf } from '@/utils/format';
+import { readableColumn, useLayout } from '@/lib/layout';
 
 const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252 } as const;
 type RangeKey = keyof typeof RANGE_DAYS;
@@ -37,7 +37,9 @@ const RANGE_WORD: Record<RangeKey, string> = {
 };
 
 export default function HoldingDetailScreen() {
-  const { width } = useWindowDimensions();
+  // Pushed over the tabs, so no sidebar; capped at the readable column so a
+  // chart matches the card it sits in on a wide window.
+  const width = useLayout(false).readableWidth;
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
   const positions = usePortfolio((s) => s.positions);
   const quotes = useMarket((s) => s.quotes);
@@ -182,7 +184,7 @@ export default function HoldingDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: holding.symbol }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 56 }}>
         {/* Header */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Logo uri={profiles[holding.symbol]?.logo} symbol={holding.symbol} size={52} />

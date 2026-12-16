@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { fetchDailyCandles } from '@/api/stooq';
@@ -19,6 +18,7 @@ import {
   Sparkline,
 } from '@/components/charts';
 import { Heatmap, HeatmapLegend } from '@/components/Heatmap';
+import { PortfolioDashboard } from '@/components/PortfolioDashboard';
 import {
   Button,
   Card,
@@ -33,6 +33,8 @@ import {
 import { UNIVERSE_BY_SYMBOL } from '@/data/universe';
 import { buildRecommendations, recKindLabel, Recommendation } from '@/engine/recommend';
 import { buildHoldings, SORT_OPTIONS, sortHoldings } from '@/lib/holdings';
+import { useLayout } from '@/lib/layout';
+import { capSlices, friendlyError } from '@/lib/portfolioStats';
 import { useAnalytics } from '@/store/analytics';
 import { useCatalog } from '@/store/catalog';
 import { useMarket } from '@/store/market';
@@ -55,37 +57,12 @@ const RANGE_LABEL: Record<RangeKey, string> = {
   '1Y': 'past year',
 };
 
-/**
- * Keep the largest slices and roll the rest into "Other".
- *
- * Slicing to the top 8 and dropping the remainder made the legend divide by a
- * partial total, so eight holdings out of twelve summed to 100%.
- */
-function capSlices(slices: { label: string; value: number }[], max = 8) {
-  const sorted = [...slices].sort((a, b) => b.value - a.value);
-  if (sorted.length <= max) return sorted;
-  const head = sorted.slice(0, max - 1);
-  const rest = sorted.slice(max - 1).reduce((s, x) => s + x.value, 0);
-  return rest > 0 ? [...head, { label: `Other (${sorted.length - max + 1})`, value: rest }] : head;
-}
-
-/** Turn a raw fetch rejection into something a person can act on. */
-function friendlyError(raw: string): string {
-  if (/failed to fetch|network|load failed/i.test(raw)) {
-    return 'Could not reach the price service. Showing the last prices saved on this device.';
-  }
-  if (/rate|429|limit/i.test(raw)) {
-    return 'The free data tier is rate-limiting requests. Prices will catch up shortly.';
-  }
-  if (/401|403|key/i.test(raw)) return 'The market-data key was rejected. Check it in Settings.';
-  return 'Prices did not refresh. Showing the last ones saved on this device.';
-}
-
 const sevColor = (s: Recommendation['severity']) =>
   s === 'high' ? colors.red : s === 'medium' ? colors.gold : colors.blue;
 
 export default function PortfolioScreen() {
-  const { width } = useWindowDimensions();
+  const layout = useLayout();
+  const { width } = layout;
   const positions = usePortfolio((s) => s.positions);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
   const loadSample = usePortfolio((s) => s.loadSamplePortfolio);
@@ -253,7 +230,16 @@ export default function PortfolioScreen() {
 
   if (positions.length === 0) {
     return (
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, flexGrow: 1, justifyContent: 'center' }}>
+      <ScrollView
+        contentContainerStyle={{
+          padding: spacing.lg,
+          flexGrow: 1,
+          justifyContent: 'center',
+          // On a wide screen the buttons would otherwise stretch edge to edge.
+          width: '100%',
+          maxWidth: 480,
+          alignSelf: 'center',
+        }}>
         <EmptyState
           title="No positions yet"
           body="Track what you own: import a portfolio from a spreadsheet, add positions manually, or load the sample to explore."
@@ -268,6 +254,32 @@ export default function PortfolioScreen() {
           <Button label="Load sample portfolio" variant="ghost" onPress={loadSample} />
         </View>
       </ScrollView>
+    );
+  }
+
+  // A wide screen gets the dashboard: sections side by side rather than one
+  // long column. The phone layout below is unchanged.
+  if (layout.desktop) {
+    return (
+      <PortfolioDashboard
+        holdings={holdings}
+        heatCells={heatCells}
+        candles={candles}
+        loadingCandles={loadingCandles}
+        valueSeries={valueSeries}
+        valueDates={valueDates}
+        range={range}
+        onRange={(r) => setSettings({ homeRange: r })}
+        sortKey={sortKey}
+        onSort={(k) => setSettings({ sortKey: k })}
+        lastUpdated={lastUpdated}
+        lastError={lastError}
+        onRetry={() => useMarket.getState().refreshQuotes(symbols, true)}
+        hasKey={hasKey}
+        recs={recs}
+        latestRun={latestRun}
+        logos={Object.fromEntries(symbols.map((s) => [s, profiles[s]?.logo]))}
+      />
     );
   }
 

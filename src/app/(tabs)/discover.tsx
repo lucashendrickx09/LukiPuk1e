@@ -125,7 +125,9 @@ export default function DiscoverScreen() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    // A swipe card is a phone-sized object; stretched across a monitor it
+    // stops reading as a card.
+    <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
       <View style={styles.deckHeader}>
         <Text style={{ color: colors.muted, fontSize: 13 }}>
           {cards.length} candidate{cards.length === 1 ? '' : 's'} left

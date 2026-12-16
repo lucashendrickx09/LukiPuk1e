@@ -18,6 +18,7 @@ import { useDeck } from '@/store/deck';
 import { usePortfolio } from '@/store/portfolio';
 import { StyleLean, useSettings } from '@/store/settings';
 import { colors, radius, spacing } from '@/theme';
+import { readableColumn } from '@/lib/layout';
 
 function Segment<T extends string | number>({
   options,
@@ -120,7 +121,7 @@ export default function SettingsScreen() {
     ]);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
       <SectionTitle>API keys</SectionTitle>
       <Card>
         <KeyField

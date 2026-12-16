@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useWindowDimensions } from 'react-native';
 import {
   BarChart,
   CompareBars,
@@ -25,6 +24,7 @@ import { useAnalytics } from '@/store/analytics';
 import { usePortfolio } from '@/store/portfolio';
 import { colors, spacing } from '@/theme';
 import { fmtMoney, fmtPct } from '@/utils/format';
+import { readableColumn, useLayout } from '@/lib/layout';
 
 // Plain-English explanation for each metric (shown in the tap-through sheet).
 const EXPL: Record<string, string> = {
@@ -63,7 +63,9 @@ function ratio(n: number): string {
 }
 
 export default function AnalyticsScreen() {
-  const { width } = useWindowDimensions();
+  // Pushed over the tabs, so no sidebar; capped at the readable column so a
+  // chart matches the card it sits in on a wide window.
+  const width = useLayout(false).readableWidth;
   const chartW = width - spacing.lg * 4;
   const positions = usePortfolio((s) => s.positions);
   const result = useAnalytics((s) => s.result);
@@ -157,7 +159,7 @@ export default function AnalyticsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Analytics' }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 56 }}>
         <Text style={styles.intro}>Tap any metric for what it means and how to read your number.</Text>
         {computing ? <Text style={styles.updating}>Updating with the latest data…</Text> : null}
 
