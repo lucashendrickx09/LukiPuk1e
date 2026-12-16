@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -13,10 +14,12 @@ import { showDialog } from '@/components/Dialog';
 import { Card, SectionTitle, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
 import { NotificationSetup } from '@/components/NotificationSetup';
+import { SyncSettings } from '@/components/SyncSettings';
 import { useCatalog } from '@/store/catalog';
 import { useDeck } from '@/store/deck';
 import { usePortfolio } from '@/store/portfolio';
 import { StyleLean, useSettings } from '@/store/settings';
+import { useSync } from '@/store/sync';
 import { colors, radius, spacing } from '@/theme';
 import { readableColumn } from '@/lib/layout';
 
@@ -113,6 +116,9 @@ export default function SettingsScreen() {
   const clearCatalog = useCatalog((s) => s.clearAll);
   const loadSample = usePortfolio((s) => s.loadSamplePortfolio);
   const clearPortfolio = usePortfolio((s) => s.clearAll);
+  const syncing = useSync((s) => s.enabled);
+  // A pairing link lands here as /settings?sync=CODE.
+  const { sync: linkCode } = useLocalSearchParams<{ sync?: string }>();
 
   const confirm = (title: string, body: string, action: () => void) =>
     showDialog(title, body, [
@@ -120,8 +126,14 @@ export default function SettingsScreen() {
       { text: 'Confirm', style: 'destructive', onPress: action },
     ]);
 
+  // With sync on, these reach every device, not just this one.
+  const everywhere = syncing ? ' This also applies to every device you sync with.' : '';
+
   return (
     <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
+      <SectionTitle>Sync across devices</SectionTitle>
+      <SyncSettings initialCode={typeof linkCode === 'string' ? linkCode : undefined} />
+
       <SectionTitle>API keys</SectionTitle>
       <Card>
         <KeyField
@@ -215,12 +227,24 @@ export default function SettingsScreen() {
 
       <SectionTitle>Data</SectionTitle>
       <Card>
-        <TouchableOpacity style={styles.row} onPress={loadSample}>
+        <TouchableOpacity
+          style={styles.row}
+          onPress={() =>
+            // Loading the sample replaces your holdings; with sync on it would
+            // replace them on every device, so it is no longer a one-tap action.
+            syncing
+              ? confirm(
+                  'Load sample portfolio',
+                  'This replaces your holdings with the sample.' + everywhere,
+                  loadSample,
+                )
+              : loadSample()
+          }>
           <Text style={styles.rowTxt}>Load sample portfolio</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.row}
-          onPress={() => confirm('Clear portfolio', 'Remove all tracked positions?', clearPortfolio)}>
+          onPress={() => confirm('Clear portfolio', 'Remove all tracked positions?' + everywhere, clearPortfolio)}>
           <Text style={[styles.rowTxt, { color: colors.red }]}>Clear portfolio</Text>
         </TouchableOpacity>
         <TouchableOpacity

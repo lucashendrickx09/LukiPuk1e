@@ -22,6 +22,7 @@ import { Button, Chip, Logo, Segmented, StatusLine } from '@/components/ui';
 import { recKindLabel, Recommendation } from '@/engine/recommend';
 import { Holding, SortKey, sortHoldings } from '@/lib/holdings';
 import { friendlyError, portfolioStats } from '@/lib/portfolioStats';
+import { useSyncLabel } from '@/store/sync';
 import { chartPalette, colors, plColor, radius, spacing, tabular } from '@/theme';
 import { Candle, ResearchRun } from '@/types';
 import { dirGlyph, fmtClock, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
@@ -91,6 +92,7 @@ export function PortfolioDashboard({
   logos: Record<string, string | undefined>;
 }) {
   const stats = useMemo(() => portfolioStats(holdings), [holdings]);
+  const syncLabel = useSyncLabel();
   const [mapMode, setMapMode] = useState<HeatMode>('today');
   const [scrub, setScrub] = useState<number | null>(null);
 
@@ -144,6 +146,7 @@ export function PortfolioDashboard({
               {holdings.length} holdings
               {lastUpdated > 0 ? ` · prices updated ${fmtClock(lastUpdated)}` : ''}
               {hasKey ? '' : ' · demo prices'}
+              {syncLabel ? ` · ${syncLabel}` : ''}
             </Text>
           )}
         </View>

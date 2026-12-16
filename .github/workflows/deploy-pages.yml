@@ -50,6 +50,11 @@ jobs:
         run: npx expo export --platform web --output-dir stockpile-web
         env:
           STOCKPILE_BASE_URL: /LukiPuk1e
+          # Cross-device sync. The same two repo variables switch on
+          # study-calendar's sync, so one Supabase project serves both apps.
+          # Unset -> Stockpile builds with sync off and says so in Settings.
+          EXPO_PUBLIC_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
       # 2) study-calendar (Vite, relative base) -> /calendar
       - name: Install study-calendar deps

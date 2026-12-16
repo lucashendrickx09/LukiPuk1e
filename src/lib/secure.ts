@@ -30,4 +30,6 @@ export async function setSecret(key: string, value: string): Promise<void> {
 export const KEYS = {
   finnhub: 'stockpile.finnhubKey',
   anthropic: 'stockpile.anthropicKey',
+  /** The cross-device sync code. Whoever has it can read and change the portfolio. */
+  syncCode: 'stockpile.syncCode',
 };

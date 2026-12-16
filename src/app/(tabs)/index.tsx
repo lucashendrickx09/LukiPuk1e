@@ -42,6 +42,7 @@ import { useNotifications } from '@/store/notifications';
 import { usePortfolio } from '@/store/portfolio';
 import { useResearch } from '@/store/research';
 import { useSettings } from '@/store/settings';
+import { useSyncLabel } from '@/store/sync';
 import { colors, plColor, spacing, tabular } from '@/theme';
 import { Candle, Position } from '@/types';
 import { fmtClock, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
@@ -62,6 +63,7 @@ const sevColor = (s: Recommendation['severity']) =>
 
 export default function PortfolioScreen() {
   const layout = useLayout();
+  const syncLabel = useSyncLabel();
   const { width } = layout;
   const positions = usePortfolio((s) => s.positions);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
@@ -343,7 +345,7 @@ export default function PortfolioScreen() {
             onRetry={() => useMarket.getState().refreshQuotes(symbols, true)}
           />
         ) : lastUpdated > 0 ? (
-          <StatusLine text={`Updated ${fmtClock(lastUpdated)}`} />
+          <StatusLine text={`Updated ${fmtClock(lastUpdated)}${syncLabel ? ` · ${syncLabel}` : ''}`} />
         ) : null}
       </Card>
 

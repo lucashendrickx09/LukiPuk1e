@@ -6,6 +6,7 @@ import { ResearchOverlay } from '@/components/ResearchOverlay';
 import { colors } from '@/theme';
 import { getSecret, KEYS } from '@/lib/secure';
 import { useSettings } from '@/store/settings';
+import { useSync } from '@/store/sync';
 
 const theme = {
   ...DarkTheme,
@@ -21,6 +22,10 @@ const theme = {
 
 export default function RootLayout() {
   useEffect(() => {
+    // Cross-device sync: waits for stored holdings to load, then keeps them in
+    // step with the other devices. A no-op until sync is turned on.
+    useSync.getState().start();
+
     // Mirror key presence (not key material) into settings so UI can react.
     (async () => {
       const [finnhub, anthropic] = await Promise.all([
