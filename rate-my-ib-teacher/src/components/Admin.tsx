@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { getAdmin, type AdminComment, type AdminData, type AdminReview } from '../lib/admin'
 import { useData } from '../lib/data'
+import { SITE_KEY } from '../lib/human'
+import { Turnstile } from './HumanCheck'
 import { href } from '../router'
 import type { Teacher } from '../types'
 import { Button, Card, inputCls, timeAgo } from './ui'
@@ -26,15 +28,21 @@ function SignIn({ onIn }: { onIn: (who: string) => void }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Once captcha is on in Supabase, password sign-in needs a token too.
+  const needsToken = admin.mode === 'shared' && !!SITE_KEY
+  const [token, setToken] = useState('')
+  const [widget, setWidget] = useState(0) // bump to get a fresh single-use token
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError('')
     try {
-      await admin.signIn(email, password)
+      await admin.signIn(email, password, token || undefined)
       onIn((await admin.currentAdmin()) ?? email)
     } catch (err) {
       setError((err as Error).message)
+      setToken('')
+      setWidget((n) => n + 1)
     } finally {
       setBusy(false)
     }
@@ -45,8 +53,9 @@ function SignIn({ onIn }: { onIn: (who: string) => void }) {
       <Card className="space-y-3">
         <label className="block text-sm font-semibold">Email<input type="email" autoComplete="username" className={`${inputCls} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label className="block text-sm font-semibold">Password<input type="password" autoComplete="current-password" className={`${inputCls} mt-1`} value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+        {needsToken && <Turnstile key={widget} onToken={setToken} />}
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
-        <Button type="submit" disabled={busy} className="w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
+        <Button type="submit" disabled={busy || (needsToken && !token)} className="w-full">{busy ? 'Signing in…' : 'Sign in'}</Button>
       </Card>
       <p className="text-xs text-slate-500">Admin accounts are set up in Supabase. See the README.</p>
     </form>

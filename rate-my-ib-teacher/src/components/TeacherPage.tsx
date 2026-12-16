@@ -7,6 +7,7 @@ import { href } from '../router'
 import type { Review } from '../types'
 import { Comments } from './Comments'
 import { FunFacts } from './FunFacts'
+import { HumanGate } from './HumanCheck'
 import { Button, Card, LinkButton, Meter, ScoreBox, Tag, timeAgo } from './ui'
 
 type ReviewSort = 'newest' | 'highest' | 'lowest'
@@ -167,11 +168,17 @@ function ReviewCard({ review: r }: { review: Review }) {
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(() => hasReported(r.id))
 
+  const [reportError, setReportError] = useState('')
+
   async function report(reason: string) {
-    await store?.reportReview(r.id, reason)
-    setReported(true)
-    setReporting(false)
-    void refresh()
+    try {
+      await store?.reportReview(r.id, reason)
+      setReported(true)
+      setReporting(false)
+      void refresh()
+    } catch (e) {
+      setReportError(`Couldn't report: ${(e as Error).message}`)
+    }
   }
 
   return (
@@ -209,13 +216,16 @@ function ReviewCard({ review: r }: { review: Review }) {
         {reported ? (
           <span className="text-xs text-slate-400">Reported — thanks, we'll take a look.</span>
         ) : reporting ? (
-          <div className="flex flex-wrap justify-end gap-1.5">
-            {REPORT_REASONS.map((reason) => (
-              <button key={reason} onClick={() => report(reason)} className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100">
-                {reason}
-              </button>
-            ))}
+          <div className="flex max-w-md flex-wrap justify-end gap-1.5">
+            <HumanGate compact>
+              {REPORT_REASONS.map((reason) => (
+                <button key={reason} onClick={() => report(reason)} className="rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100">
+                  {reason}
+                </button>
+              ))}
+            </HumanGate>
             <button onClick={() => setReporting(false)} className="px-2 text-xs text-slate-500">Cancel</button>
+            {reportError && <span role="alert" className="w-full text-xs text-rose-700">{reportError}</span>}
           </div>
         ) : (
           <button onClick={() => setReporting(true)} className="text-xs text-slate-400 hover:text-rose-600">⚑ Report</button>

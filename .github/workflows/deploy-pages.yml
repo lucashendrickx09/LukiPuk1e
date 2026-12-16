@@ -76,6 +76,9 @@ jobs:
           # (reviews saved per-browser only). See rate-my-ib-teacher/README.md.
           VITE_SUPABASE_URL: ${{ vars.RMIBT_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.RMIBT_SUPABASE_ANON_KEY }}
+          # Cloudflare Turnstile *site* key (public). The secret key goes in
+          # Supabase, never here. Required for posting once Supabase is on.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.RMIBT_TURNSTILE_SITE_KEY }}
 
       # 4) Assemble one site: Stockpile at root, the Vite apps under subpaths
       - name: Assemble site

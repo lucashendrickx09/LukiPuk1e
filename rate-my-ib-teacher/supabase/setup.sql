@@ -3,8 +3,10 @@
 --
 -- Design:
 --   • Anyone can READ teachers and (non-hidden) reviews.
---   • Anyone can ADD a teacher, a review or a report. Nobody can edit or delete
---     through the public API — you moderate from the Supabase dashboard.
+--   • To ADD a teacher, review, comment or report you need a session, which
+--     the site gets by passing a Turnstile captcha once (an anonymous sign-in
+--     Supabase checks itself — see README → "Spam protection"). Each session
+--     has daily limits. Nobody can edit or delete through the public API.
 --   • A review with 3+ reports drops out of `visible_reviews` automatically.
 --   • The raw `reviews` table is not readable by the public, so hidden reviews
 --     and client ids never leave the database.
@@ -81,19 +83,26 @@ drop policy if exists "public add teachers"   on teachers;
 drop policy if exists "public add reviews"    on reviews;
 drop policy if exists "public add reports"    on review_reports;
 
+-- Who posted is filled in by the database from the session (auth.uid()), and
+-- the policy rejects anything else, so it can't be faked from the browser.
+alter table teachers       alter column created_by set default auth.uid()::text;
+alter table reviews        alter column client_id  set default auth.uid()::text;
+alter table review_reports alter column client_id  set default auth.uid()::text;
+
 create policy "public read teachers" on teachers       for select using (true);
-create policy "public add teachers"  on teachers       for insert with check (true);
-create policy "public add reviews"   on reviews        for insert with check (true);
-create policy "public add reports"   on review_reports for insert with check (true);
+create policy "public add teachers"  on teachers       for insert to authenticated with check (created_by = auth.uid()::text);
+create policy "public add reviews"   on reviews        for insert to authenticated with check (client_id  = auth.uid()::text);
+create policy "public add reports"   on review_reports for insert to authenticated with check (client_id  = auth.uid()::text);
 
 -- No select policy on reviews / review_reports → the public can't read them
 -- directly; they read the view instead (which runs as its owner).
 revoke all on teachers, reviews, review_reports from anon, authenticated;
-grant select, insert on teachers to anon, authenticated;
-grant insert on reviews, review_reports to anon, authenticated;
-grant usage, select on sequence review_reports_id_seq to anon, authenticated;
+grant select on teachers to anon, authenticated;
+grant insert on teachers, reviews, review_reports to authenticated;
+grant usage, select on sequence review_reports_id_seq to authenticated;
 grant select on visible_reviews to anon, authenticated;
-grant execute on function add_teacher_subject(uuid, text) to anon, authenticated;
+revoke all on function add_teacher_subject(uuid, text) from public, anon;
+grant execute on function add_teacher_subject(uuid, text) to authenticated;
 
 -- ------------------------------ moderating ------------------------------
 -- See what's been reported:
@@ -139,12 +148,14 @@ alter table comments        enable row level security;
 alter table comment_reports enable row level security;
 drop policy if exists "public add comments"        on comments;
 drop policy if exists "public add comment reports" on comment_reports;
-create policy "public add comments"        on comments        for insert with check (true);
-create policy "public add comment reports" on comment_reports for insert with check (true);
+alter table comments        alter column client_id set default auth.uid()::text;
+alter table comment_reports alter column client_id set default auth.uid()::text;
+create policy "public add comments"        on comments        for insert to authenticated with check (client_id = auth.uid()::text);
+create policy "public add comment reports" on comment_reports for insert to authenticated with check (client_id = auth.uid()::text);
 
 revoke all on comments, comment_reports from anon, authenticated;
-grant insert on comments, comment_reports to anon, authenticated;
-grant usage, select on sequence comment_reports_id_seq to anon, authenticated;
+grant insert on comments, comment_reports to authenticated;
+grant usage, select on sequence comment_reports_id_seq to authenticated;
 grant select on visible_comments to anon, authenticated;
 
 -- Moderating comments:
@@ -180,8 +191,10 @@ grant usage, select on sequence page_views_id_seq to anon, authenticated;
 --   1. Authentication → Users → Add user (email + password, auto-confirm).
 --   2. Run:  insert into admins (user_id)
 --            select id from auth.users where email = 'you@example.com';
--- Also turn OFF "Allow new users to sign up" under Authentication → Sign In
--- / Providers, so nobody else can create an account.
+-- Being signed in is never enough on its own: every admin permission below
+-- checks the admins table, so anonymous (captcha) sessions and any other
+-- account get no admin access. Keep "Allow new users to sign up" ON, since
+-- the anonymous sign-ins that let students post can depend on it.
 
 create table if not exists admins (
   user_id uuid primary key references auth.users(id) on delete cascade
@@ -243,3 +256,40 @@ begin
 end $$;
 revoke all on function admin_traffic(int) from public;
 grant execute on function admin_traffic(int) to authenticated;
+
+-- ============================= rate limits ==============================
+-- Even a captcha-verified session can only post so much per day. Generous
+-- for a real student, a wall for a spam script. Admins are exempt.
+-- Change the numbers in the triggers below to taste.
+
+create or replace function enforce_daily_limit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  max_per_day int  := tg_argv[0]::int;
+  who_column  text := tg_argv[1];
+  what        text := tg_argv[2];
+  n int;
+begin
+  if is_admin() then
+    return new;
+  end if;
+  execute format('select count(*) from %I where %I = $1 and created_at > now() - interval ''1 day''',
+                 tg_table_name, who_column)
+    into n using auth.uid()::text;
+  if n >= max_per_day then
+    raise exception 'Slow down: you can add up to % % a day. Try again tomorrow.', max_per_day, what
+      using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists daily_limit on teachers;
+drop trigger if exists daily_limit on reviews;
+drop trigger if exists daily_limit on comments;
+drop trigger if exists daily_limit on review_reports;
+drop trigger if exists daily_limit on comment_reports;
+create trigger daily_limit before insert on teachers        for each row execute function enforce_daily_limit('5',  'created_by', 'teachers');
+create trigger daily_limit before insert on reviews         for each row execute function enforce_daily_limit('10', 'client_id',  'reviews');
+create trigger daily_limit before insert on comments        for each row execute function enforce_daily_limit('30', 'client_id',  'comments');
+create trigger daily_limit before insert on review_reports  for each row execute function enforce_daily_limit('20', 'client_id',  'reports');
+create trigger daily_limit before insert on comment_reports for each row execute function enforce_daily_limit('20', 'client_id',  'reports');

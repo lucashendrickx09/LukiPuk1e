@@ -51,7 +51,9 @@ A teacher-rating site only survives if it stays about *teaching*. Built in:
   emails/phone numbers/links/handles and ALL-CAPS rants are blocked, and a
   minimum length keeps out one-liners (`src/lib/moderation.ts`).
 - Students must tick "I took this class, and this is about the teaching".
-- One review per teacher per subject per browser.
+- **Spam protection**: a Cloudflare Turnstile check before a browser's first
+  post, verified by Supabase, plus daily limits per student (see below).
+- One review per teacher per subject per student.
 - Anyone can **report** a review; after 3 reports it's hidden automatically
   (enforced by the database view, not just the browser).
 - The public can only add, never edit or delete. You moderate from Supabase.
@@ -90,6 +92,50 @@ Set the database up with an earlier version of the site? Run `setup.sql`
 again. It's safe to re-run (tested), and adds the comment, traffic and admin
 tables.
 
+### Spam protection (Turnstile captcha)
+
+Before a browser posts anything for the first time (teacher, review, comment
+or report), it passes a Cloudflare Turnstile check. Most students never see a
+puzzle; it decides in the background and only asks for a click if something
+looks off. Supabase verifies the result itself and gives that browser an
+anonymous session (no name, no email). The database only accepts posts from
+those sessions, so a bot can't skip the check by calling the API directly.
+
+On top of that, each session can add at most **5 teachers, 10 reviews, 30
+comments and 20 reports a day**. Hiding a review takes 3 reports from 3
+different verified sessions. Admins are exempt. Change the limits at the
+bottom of `setup.sql`.
+
+Set it up once:
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com) (free account) →
+   **Turnstile → Add widget**. Hostname: your site's domain, e.g.
+   `yourname.github.io` (add `localhost` too for local testing). Widget mode:
+   **Managed**. You get a **site key** and a **secret key**.
+2. Supabase → **Authentication → Sign In / Providers**: turn on **Allow
+   anonymous sign-ins**.
+3. Supabase → **Authentication → Attack Protection** (called "Bot and Abuse
+   Protection" in some versions): turn on **CAPTCHA protection**, choose
+   **Cloudflare Turnstile**, paste the **secret key**, save.
+4. GitHub → Settings → Secrets and variables → Actions → **Variables**: add
+   `RMIBT_TURNSTILE_SITE_KEY` = the **site key**. (Locally:
+   `VITE_TURNSTILE_SITE_KEY=` in `.env.local`.)
+5. Run `setup.sql` again so the database requires verified sessions.
+
+The secret key only ever goes in Supabase. The site key is public.
+
+Without a site key the shared site shows "Posting is switched off" instead of
+the submit buttons. That's deliberate: with step 3 on, Supabase would refuse
+every post anyway.
+
+Test keys from Cloudflare, for trying it out: site key
+`1x00000000000000000000AA` always passes, `2x00000000000000000000AB` always
+fails. In demo mode a site key just shows the widget (nothing is verified,
+since there's no server).
+
+Every anonymous session is a row in Supabase's Authentication → Users.
+That's normal. You can clean up old ones there, or leave them.
+
 ### Set up your admin account
 
 The admin page needs a login on the shared site. The database checks it, so
@@ -102,9 +148,13 @@ page.
    ```sql
    insert into admins (user_id) select id from auth.users where email = 'you@example.com';
    ```
-3. **Authentication → Sign In / Providers**: turn off "Allow new users to sign
-   up", so nobody else can create an account.
-4. Open `…/teachers/#/admin` and sign in.
+3. Open `…/teachers/#/admin` and sign in. With CAPTCHA on, the sign-in form
+   shows the Turnstile check too; Supabase requires it for every login.
+
+Being signed in isn't enough to be admin: only accounts in the `admins` table
+get any admin access, so anonymous student sessions (and anyone who manages
+to create an account) see and can delete nothing. Leave "Allow new users to
+sign up" on, since anonymous sign-ins can depend on it.
 
 In demo mode the admin page needs no login and shows this browser's demo
 data, so you can try it out.
@@ -135,8 +185,9 @@ delete from comments where id = '…';   -- remove a comment
 
 ## Known limits
 
-- "One review per browser" is a speed bump. Someone determined can clear their
-  browser data and review again. To make it stricter, add sign-in with school
-  Google accounts (Supabase Auth) and key reviews on the user id.
+- "One review per student" is per verified session. Someone determined can
+  clear their browser data, pass the captcha again and review again. That's
+  slow and manual, which stops scripts but not a determined person. To make
+  it strict, require sign-in with school Google accounts (Supabase Auth).
 - The word filter is short on purpose and English only. Extend `BLOCKED_WORDS`
   in `src/lib/moderation.ts` for your school.

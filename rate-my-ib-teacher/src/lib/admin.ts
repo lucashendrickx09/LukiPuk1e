@@ -7,6 +7,7 @@
  *  Demo mode: no sign-in; works on this browser's demo data.
  * ========================================================================== */
 import type { Comment, Review, Teacher } from '../types'
+import { recheckHuman } from './human'
 import { HIDE_AFTER_REPORTS } from './moderation'
 import { getClient, isShared, loadDb, saveDb } from './store'
 
@@ -32,7 +33,8 @@ export interface AdminApi {
   mode: 'shared' | 'local'
   /** Signed-in admin's email, or null. Demo mode is always "signed in". */
   currentAdmin(): Promise<string | null>
-  signIn(email: string, password: string): Promise<void>
+  /** captchaToken is required once Turnstile is switched on in Supabase. */
+  signIn(email: string, password: string, captchaToken?: string): Promise<void>
   signOut(): Promise<void>
   load(days: number): Promise<AdminData>
   deleteTeacher(id: string): Promise<void>
@@ -137,9 +139,9 @@ const sharedAdmin: AdminApi = {
     const ok = must(await c.rpc('is_admin'))
     return ok ? data.session.user.email ?? 'admin' : null
   },
-  async signIn(email, password) {
+  async signIn(email, password, captchaToken) {
     const c = await getClient()
-    const { error } = await c.auth.signInWithPassword({ email, password })
+    const { error } = await c.auth.signInWithPassword({ email, password, options: { captchaToken } })
     if (error) throw new Error(error.message)
     if (!must(await c.rpc('is_admin'))) {
       await c.auth.signOut()
@@ -148,6 +150,7 @@ const sharedAdmin: AdminApi = {
   },
   async signOut() {
     await (await getClient()).auth.signOut()
+    recheckHuman() // the session that let this browser post is gone too
   },
   async load(days) {
     const c = await getClient()

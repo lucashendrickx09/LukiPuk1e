@@ -175,7 +175,8 @@ function supabaseStore(client: SupabaseClient): Store {
       const dupe = existing.find((x) => normaliseName(x.name) === normaliseName(t.name))
       if (dupe) throw new DuplicateError(dupe.id)
       const id = crypto.randomUUID()
-      must(await client.from('teachers').insert({ id, ...t, created_by: clientId() }))
+      // created_by / client_id are filled in by the database from the session.
+      must(await client.from('teachers').insert({ id, ...t }))
       return { ...t, id, created_at: new Date().toISOString() }
     },
     async addSubjectToTeacher(id, subject) {
@@ -184,13 +185,13 @@ function supabaseStore(client: SupabaseClient): Store {
     async addReview(r) {
       if (hasReviewed(r.teacher_id, r.subject)) throw new DuplicateError('already reviewed')
       const id = crypto.randomUUID()
-      must(await client.from('reviews').insert({ id, ...r, client_id: clientId() }))
+      must(await client.from('reviews').insert({ id, ...r }))
       addToSet(REVIEWED_KEY, reviewedKey(r.teacher_id, r.subject))
       return { ...r, id, created_at: new Date().toISOString(), reports: 0 }
     },
     async reportReview(id, reason) {
       if (hasReported(id)) return
-      const res = await client.from('review_reports').insert({ review_id: id, reason, client_id: clientId() })
+      const res = await client.from('review_reports').insert({ review_id: id, reason })
       if (res.error && res.error.code !== '23505') throw new Error(res.error.message)
       addToSet(REPORTED_KEY, id)
     },
@@ -199,12 +200,12 @@ function supabaseStore(client: SupabaseClient): Store {
     },
     async addComment(c) {
       const id = crypto.randomUUID()
-      must(await client.from('comments').insert({ id, ...c, client_id: clientId() }))
+      must(await client.from('comments').insert({ id, ...c }))
       return { ...c, id, created_at: new Date().toISOString(), reports: 0 }
     },
     async reportComment(id, reason) {
       if (hasReportedComment(id)) return
-      const res = await client.from('comment_reports').insert({ comment_id: id, reason, client_id: clientId() })
+      const res = await client.from('comment_reports').insert({ comment_id: id, reason })
       if (res.error && res.error.code !== '23505') throw new Error(res.error.message)
       addToSet(REPORTED_KEY, `c:${id}`)
     },

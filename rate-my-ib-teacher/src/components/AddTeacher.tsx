@@ -4,6 +4,7 @@ import { checkTeacherName, normaliseName } from '../lib/moderation'
 import { DuplicateError } from '../lib/store'
 import { SUBJECT_GROUPS } from '../lib/subjects'
 import { go, href } from '../router'
+import { HumanGate } from './HumanCheck'
 import { Button, Card, inputCls } from './ui'
 
 export function AddTeacher() {
@@ -103,10 +104,12 @@ export function AddTeacher() {
         </div>
       )}
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => go(href.browse())}>Cancel</Button>
-        <Button type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add and write a review'}</Button>
-      </div>
+      <HumanGate>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={() => go(href.browse())}>Cancel</Button>
+          <Button type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add and write a review'}</Button>
+        </div>
+      </HumanGate>
     </form>
   )
 }

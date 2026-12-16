@@ -5,6 +5,7 @@ import { DuplicateError, hasReviewed } from '../lib/store'
 import { isCore, MAX_TAGS, schoolYears, SUBJECT_GROUPS, TAGS } from '../lib/subjects'
 import { go, href } from '../router'
 import type { Level } from '../types'
+import { HumanGate } from './HumanCheck'
 import { Button, Card, inputCls, ScaleInput } from './ui'
 
 export function ReviewForm({ id }: { id: string }) {
@@ -178,10 +179,12 @@ export function ReviewForm({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={() => go(href.teacher(teacher.id))}>Cancel</Button>
-        <Button type="submit" disabled={saving || !!already}>{saving ? 'Posting…' : 'Post review'}</Button>
-      </div>
+      <HumanGate>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="ghost" onClick={() => go(href.teacher(teacher.id))}>Cancel</Button>
+          <Button type="submit" disabled={saving || !!already}>{saving ? 'Posting…' : 'Post review'}</Button>
+        </div>
+      </HumanGate>
     </form>
   )
 }

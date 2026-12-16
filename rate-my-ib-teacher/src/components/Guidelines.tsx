@@ -32,6 +32,7 @@ export function Guidelines() {
       <Card className="space-y-2 text-sm text-slate-600">
         <h2 className="font-bold text-slate-900">How moderation works</h2>
         <p>Reviews and comments are checked for insults, personal details and contact info before they're posted. Comments follow the same rules as reviews.</p>
+        <p>Before your first post, a quick automatic check (Cloudflare Turnstile) makes sure you're not a spam bot. There are also daily limits on how much one person can post.</p>
         <p>Anyone can report a review with the ⚑ button. After {HIDE_AFTER_REPORTS} reports a review or comment is hidden automatically until a moderator looks at it.</p>
         <p>Reviews and comments are anonymous: no name or account is attached to them.</p>
         <p>To count visitors, the site records which page was opened, when, and a random id stored in your browser. No IP address, name or device details are saved.</p>

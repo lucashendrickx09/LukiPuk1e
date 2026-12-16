@@ -3,6 +3,7 @@ import { useData } from '../lib/data'
 import { checkReply, MAX_REPLY } from '../lib/moderation'
 import { hasReportedComment } from '../lib/store'
 import type { Comment } from '../types'
+import { HumanGate } from './HumanCheck'
 import { Button, inputCls, timeAgo } from './ui'
 
 const REASONS = ['Insult or personal attack', 'Private information', 'Spam', 'Other']
@@ -23,7 +24,9 @@ export function Comments({ reviewId }: { reviewId: string }) {
         <div className="mt-2 space-y-2 border-l-2 border-indigo-100 pl-4">
           {comments.map((c) => <CommentRow key={c.id} comment={c} />)}
           {comments.length === 0 && <p className="text-xs text-slate-400">No comments yet. Had this teacher too? Add to it, or ask a question.</p>}
-          <CommentForm reviewId={reviewId} />
+          <HumanGate>
+            <CommentForm reviewId={reviewId} />
+          </HumanGate>
         </div>
       )}
     </div>
@@ -34,12 +37,17 @@ function CommentRow({ comment: c }: { comment: Comment }) {
   const { store, refresh } = useData()
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(() => hasReportedComment(c.id))
+  const [error, setError] = useState('')
 
   async function report(reason: string) {
-    await store?.reportComment(c.id, reason)
-    setReported(true)
-    setReporting(false)
-    void refresh()
+    try {
+      await store?.reportComment(c.id, reason)
+      setReported(true)
+      setReporting(false)
+      void refresh()
+    } catch (e) {
+      setError(`Couldn't report: ${(e as Error).message}`)
+    }
   }
 
   return (
@@ -52,18 +60,24 @@ function CommentRow({ comment: c }: { comment: Comment }) {
           {reported ? (
             'Reported'
           ) : reporting ? (
-            <span className="flex flex-wrap justify-end gap-1">
-              {REASONS.map((r) => (
-                <button key={r} onClick={() => report(r)} className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700 hover:bg-rose-100">{r}</button>
-              ))}
-              <button onClick={() => setReporting(false)} className="px-1">Cancel</button>
-            </span>
+            <button onClick={() => setReporting(false)} className="px-1">Cancel report</button>
           ) : (
             <button onClick={() => setReporting(true)} className="opacity-60 group-hover:opacity-100 hover:text-rose-600">⚑ Report</button>
           )}
         </span>
       </div>
       <p className="mt-0.5 text-sm whitespace-pre-line text-slate-800">{c.body}</p>
+      {reporting && !reported && (
+        <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px]">
+          <HumanGate compact>
+            <span className="text-slate-500">Why?</span>
+            {REASONS.map((r) => (
+              <button key={r} onClick={() => report(r)} className="rounded-full bg-rose-50 px-2 py-0.5 text-rose-700 hover:bg-rose-100">{r}</button>
+            ))}
+          </HumanGate>
+          {error && <span role="alert" className="w-full text-rose-700">{error}</span>}
+        </div>
+      )}
     </div>
   )
 }
