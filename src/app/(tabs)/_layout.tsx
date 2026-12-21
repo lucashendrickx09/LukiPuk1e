@@ -4,6 +4,7 @@ import React from 'react';
 import { ColorValue, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertsBell } from '@/components/AlertsBell';
+import { BrandMark } from '@/components/BrandMark';
 import { SIDEBAR_WIDE, useLayout } from '@/lib/layout';
 import { colors } from '@/theme';
 
@@ -70,9 +71,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
     return (
       <View style={[styles.rail, { width: layout.sidebarWidth }]}>
         <View style={[styles.brand, !labelled && { justifyContent: 'center' }]}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandMarkTxt}>S</Text>
-          </View>
+          <BrandMark size={34} />
           {labelled ? <Text style={styles.brandName}>Stockpile</Text> : null}
         </View>
         {items.map(({ route, options, focused, onPress }) => {
@@ -174,15 +173,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingBottom: 22,
   },
-  brandMark: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: colors.blue,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandMarkTxt: { color: '#08111E', fontSize: 17, fontWeight: '900' },
   brandName: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: 0.2 },
   railItem: {
     flexDirection: 'row',

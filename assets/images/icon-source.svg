@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="lift" cx="50%" cy="34%" r="70%">
+      <stop offset="0" stop-color="#18263A"/>
+      <stop offset="1" stop-color="#0B0F14"/>
+    </radialGradient>
+    <radialGradient id="gridfade" cx="50%" cy="45%" r="55%">
+      <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="gridmask"><rect width="1024" height="1024" fill="url(#gridfade)"/></mask>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8CC8FF"/>
+      <stop offset="0.55" stop-color="#5AA9FF"/>
+      <stop offset="1" stop-color="#2F7FE0"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  </defs><rect width="1024" height="1024" fill="url(#lift)"/><g stroke="#5AA9FF" stroke-opacity="0.07" stroke-width="2" mask="url(#gridmask)"><line x1="64" y1="0" x2="64" y2="1024"/><line x1="0" y1="64" x2="1024" y2="64"/><line x1="128" y1="0" x2="128" y2="1024"/><line x1="0" y1="128" x2="1024" y2="128"/><line x1="192" y1="0" x2="192" y2="1024"/><line x1="0" y1="192" x2="1024" y2="192"/><line x1="256" y1="0" x2="256" y2="1024"/><line x1="0" y1="256" x2="1024" y2="256"/><line x1="320" y1="0" x2="320" y2="1024"/><line x1="0" y1="320" x2="1024" y2="320"/><line x1="384" y1="0" x2="384" y2="1024"/><line x1="0" y1="384" x2="1024" y2="384"/><line x1="448" y1="0" x2="448" y2="1024"/><line x1="0" y1="448" x2="1024" y2="448"/><line x1="512" y1="0" x2="512" y2="1024"/><line x1="0" y1="512" x2="1024" y2="512"/><line x1="576" y1="0" x2="576" y2="1024"/><line x1="0" y1="576" x2="1024" y2="576"/><line x1="640" y1="0" x2="640" y2="1024"/><line x1="0" y1="640" x2="1024" y2="640"/><line x1="704" y1="0" x2="704" y2="1024"/><line x1="0" y1="704" x2="1024" y2="704"/><line x1="768" y1="0" x2="768" y2="1024"/><line x1="0" y1="768" x2="1024" y2="768"/><line x1="832" y1="0" x2="832" y2="1024"/><line x1="0" y1="832" x2="1024" y2="832"/><line x1="896" y1="0" x2="896" y2="1024"/><line x1="0" y1="896" x2="1024" y2="896"/><line x1="960" y1="0" x2="960" y2="1024"/><line x1="0" y1="960" x2="1024" y2="960"/></g><g transform="translate(512 530) scale(0.9) translate(-512 -432)">
+    <rect x="231" y="510" width="150" height="250" rx="38" fill="url(#bar)"/><rect x="437" y="380" width="150" height="380" rx="38" fill="url(#bar)"/><rect x="643" y="240" width="150" height="520" rx="38" fill="url(#bar)"/><rect x="231" y="510" width="150" height="250" rx="38" fill="url(#sheen)"/><rect x="437" y="380" width="150" height="380" rx="38" fill="url(#sheen)"/><rect x="643" y="240" width="150" height="520" rx="38" fill="url(#sheen)"/>
+    <path d="M 306 428 L 512 298 L 718 158" fill="none" stroke="#53D769" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" opacity="0.22" filter="url(#blur)"/>
+    <path d="M 306 428 L 512 298 L 718 158" fill="none" stroke="#53D769" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="718" cy="158" r="54" fill="#53D769" opacity="0.25" filter="url(#blur)"/>
+    <circle cx="718" cy="158" r="30" fill="#53D769"/>
+    <circle cx="718" cy="158" r="12" fill="#E9FFEE"/></g></svg>
