@@ -14,6 +14,7 @@ import { showDialog } from '@/components/Dialog';
 import { Card, SectionTitle, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
 import { NotificationSetup } from '@/components/NotificationSetup';
+import { PortfolioFileCard } from '@/components/PortfolioFile';
 import { SyncSettings } from '@/components/SyncSettings';
 import { useCatalog } from '@/store/catalog';
 import { useDeck } from '@/store/deck';
@@ -131,6 +132,9 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
+      <SectionTitle>Your portfolio on GitHub</SectionTitle>
+      <PortfolioFileCard />
+
       <SectionTitle>Sync across devices</SectionTitle>
       <SyncSettings initialCode={typeof linkCode === 'string' ? linkCode : undefined} />
 

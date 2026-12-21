@@ -18,6 +18,7 @@ import {
   Sparkline,
 } from '@/components/charts';
 import { Heatmap, HeatmapLegend } from '@/components/Heatmap';
+import { UnlockBanner } from '@/components/PortfolioFile';
 import { PortfolioDashboard } from '@/components/PortfolioDashboard';
 import {
   Button,
@@ -242,6 +243,7 @@ export default function PortfolioScreen() {
           maxWidth: 480,
           alignSelf: 'center',
         }}>
+        <UnlockBanner />
         <EmptyState
           title="No positions yet"
           body="Track what you own: import a portfolio from a spreadsheet, add positions manually, or load the sample to explore."
@@ -287,6 +289,7 @@ export default function PortfolioScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48 }}>
+      <UnlockBanner />
       {/* The hero answers the three questions a returning user has, in the
           order they ask them: how much, how did it move, what shape. Hold the
           chart to read any day — the big numbers swap rather than a tooltip

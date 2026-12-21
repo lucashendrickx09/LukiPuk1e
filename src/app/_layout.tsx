@@ -6,6 +6,7 @@ import { ResearchOverlay } from '@/components/ResearchOverlay';
 import { colors } from '@/theme';
 import { getSecret, KEYS } from '@/lib/secure';
 import { useSettings } from '@/store/settings';
+import { usePortfolioFile } from '@/store/portfolioFile';
 import { useSync } from '@/store/sync';
 
 const theme = {
@@ -25,6 +26,10 @@ export default function RootLayout() {
     // Cross-device sync: waits for stored holdings to load, then keeps them in
     // step with the other devices. A no-op until sync is turned on.
     useSync.getState().start();
+
+    // Your holdings published (encrypted) in the repo: load them if this
+    // device has the password, or let the Portfolio screen offer to unlock.
+    usePortfolioFile.getState().check();
 
     // Mirror key presence (not key material) into settings so UI can react.
     (async () => {

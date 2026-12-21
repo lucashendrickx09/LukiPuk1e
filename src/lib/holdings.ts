@@ -19,6 +19,8 @@ export interface Holding {
   dayChangePct: number;
   sector: string;
   marketCapM: number;
+  /** Recorded size ('Large' | 'Mid' | 'Small') for when no market cap has loaded. */
+  capSize?: string;
   firstBuyDate: string;
 }
 
@@ -78,8 +80,12 @@ export function buildHoldings(args: {
       dayChange,
       dayChangePct: quote?.changePct ?? 0,
       sector:
-        profile?.sector ?? UNIVERSE_BY_SYMBOL.get(symbol)?.fallbackSector ?? 'Other',
+        profile?.sector ??
+        lots.find((l) => l.sector)?.sector ??
+        UNIVERSE_BY_SYMBOL.get(symbol)?.fallbackSector ??
+        'Other',
       marketCapM: profile?.marketCapM ?? 0,
+      capSize: lots.find((l) => l.capSize)?.capSize,
       firstBuyDate: lots.reduce((min, l) => (l.buyDate < min ? l.buyDate : min), lots[0].buyDate),
     });
   }

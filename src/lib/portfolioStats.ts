@@ -76,7 +76,12 @@ export function portfolioStats(holdings: Holding[]): PortfolioStats {
   const byTier = new Map<string, number>();
   for (const h of holdings) {
     bySector.set(h.sector, (bySector.get(h.sector) ?? 0) + h.value);
-    const tier = h.marketCapM > 0 ? capTierOf(h.marketCapM) : 'Fund / unknown';
+    const tier =
+      h.marketCapM > 0
+        ? capTierOf(h.marketCapM)
+        : h.capSize && /^(large|mid|small)$/i.test(h.capSize)
+          ? `${h.capSize[0].toUpperCase()}${h.capSize.slice(1).toLowerCase()}-cap`
+          : 'Fund / unknown';
     byTier.set(tier, (byTier.get(tier) ?? 0) + h.value);
   }
   const tierOrder = ['Mega-cap', 'Large-cap', 'Mid-cap', 'Small-cap', 'Fund / unknown'];

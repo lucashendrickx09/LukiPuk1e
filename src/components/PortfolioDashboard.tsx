@@ -18,6 +18,7 @@ import {
   Tile,
 } from '@/components/dashboard';
 import { Heatmap, HeatmapCell, HeatmapLegend, HeatMode } from '@/components/Heatmap';
+import { UnlockBanner } from '@/components/PortfolioFile';
 import { Button, Chip, Logo, Segmented, StatusLine } from '@/components/ui';
 import { recKindLabel, Recommendation } from '@/engine/recommend';
 import { Holding, SortKey, sortHoldings } from '@/lib/holdings';
@@ -135,6 +136,9 @@ export function PortfolioDashboard({
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      <View style={{ maxWidth: 640 }}>
+        <UnlockBanner />
+      </View>
       {/* ---- top bar: freshness on the left, actions on the right */}
       <View style={styles.topBar}>
         <View style={{ flex: 1, minWidth: 240 }}>

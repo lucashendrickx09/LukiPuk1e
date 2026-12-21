@@ -20,3 +20,18 @@ The app computes percentiles, bucket scores and the composite itself, because
 the composite depends on the user's factor weights and concentration lambda and
 has to change the moment those sliders move. Percentiles are sector-relative, so
 they need the whole universe — which is why the universe ships as one file.
+
+## portfolio.enc.json — your holdings, encrypted
+
+Your current holdings, published so every device you unlock shows the same
+portfolio. The repo and the site are public, so the file is encrypted
+(PBKDF2-SHA256, 600,000 rounds, then AES-256-GCM); without the password it
+reveals nothing — not the tickers, the share counts or the prices.
+
+To update it, keep the plaintext OUTSIDE the repo and run:
+
+    PORTFOLIO_PASSWORD='XXXX-XXXX-XXXX-XXXX' npm run portfolio:encrypt -- /path/outside/repo/holdings.json
+
+Keep each holding's id as `gh-<SYMBOL>`. Devices merge a new file against the
+one they last loaded by id, so a changed share count lands as an edit and
+anything added on a device in the meantime is kept.
