@@ -69,25 +69,48 @@ function normalize(password: string): string {
   return normalizePassword(password);
 }
 
+/**
+ * Derived keys, kept in memory for the life of the page. The portfolio file
+ * and the price-history bundle share a salt, so a device pays the deliberately
+ * slow derivation once per start rather than once per file.
+ */
+const keyCache = new Map<string, Promise<CryptoKey>>();
+
 async function deriveKey(password: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
-  const base = await subtle().importKey(
-    'raw',
-    new TextEncoder().encode(normalize(password)),
-    'PBKDF2',
-    false,
-    ['deriveKey'],
-  );
-  return subtle().deriveKey(
-    { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations },
-    base,
-    { name: 'AES-GCM', length: 256 },
-    false,
-    ['encrypt', 'decrypt'],
-  );
+  const id = `${iterations}:${toB64(salt)}:${normalize(password)}`;
+  const hit = keyCache.get(id);
+  if (hit) return hit;
+  const pending = (async () => {
+    const base = await subtle().importKey(
+      'raw',
+      new TextEncoder().encode(normalize(password)),
+      'PBKDF2',
+      false,
+      ['deriveKey'],
+    );
+    return subtle().deriveKey(
+      { name: 'PBKDF2', hash: 'SHA-256', salt: salt as BufferSource, iterations },
+      base,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    );
+  })();
+  keyCache.set(id, pending);
+  pending.catch(() => keyCache.delete(id));
+  return pending;
 }
 
-export async function encryptJson(value: unknown, password: string): Promise<VaultFile> {
-  const salt = randomBytes(16);
+/**
+ * Encrypt `value`. Pass `salt` (base64, from another file) to share that
+ * file's key; the IV is always fresh, which is what AES-GCM requires.
+ */
+export async function encryptJson(
+  value: unknown,
+  password: string,
+  opts: { salt?: string } = {},
+): Promise<VaultFile> {
+  const salt = opts.salt ? fromB64(opts.salt) : randomBytes(16);
   const iv = randomBytes(12);
   const key = await deriveKey(password, salt, VAULT_ITERATIONS);
   const ct = await subtle().encrypt(

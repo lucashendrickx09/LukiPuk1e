@@ -14,7 +14,9 @@ import { todayKey } from '@/utils/format';
 // Native builds have no CORS restriction, so they read Stooq directly and get
 // today's close without waiting for the nightly job.
 
-const CACHE_PREFIX = 'stockpile.candles.';
+/** Per-day cache of daily closes. The encrypted holdings bundle fills it too. */
+export const CANDLE_CACHE_PREFIX = 'stockpile.candles.';
+const CACHE_PREFIX = CANDLE_CACHE_PREFIX;
 
 function toStooqSymbol(symbol: string): string {
   // BRK.B -> brk-b.us

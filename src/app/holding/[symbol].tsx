@@ -19,6 +19,7 @@ import { Button, Card, Chip, EmptyState, Logo, PctText, SectionTitle } from '@/c
 import { buildHoldings } from '@/lib/holdings';
 import { useMarket } from '@/store/market';
 import { usePortfolio } from '@/store/portfolio';
+import { usePortfolioFile } from '@/store/portfolioFile';
 import { useResearch } from '@/store/research';
 import { colors, plColor, radius, spacing, tabular } from '@/theme';
 import { Candle } from '@/types';
@@ -48,6 +49,7 @@ export default function HoldingDetailScreen() {
   const sellShares = usePortfolio((s) => s.sellShares);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
   const report = useResearch((s) => (symbol ? s.reports[symbol] : undefined));
+  const chartsVersion = usePortfolioFile((s) => s.chartsVersion);
 
   const [candles, setCandles] = useState<Candle[] | null>(null);
   const [loadingCandles, setLoadingCandles] = useState(true);
@@ -77,7 +79,8 @@ export default function HoldingDetailScreen() {
     return () => {
       live = false;
     };
-  }, [symbol]);
+    // chartsVersion: your holdings' encrypted history arrived after this opened.
+  }, [symbol, chartsVersion]);
 
   const windowed = useMemo(
     () => (candles ? lastNCandles(candles, RANGE_DAYS[range]) : []),

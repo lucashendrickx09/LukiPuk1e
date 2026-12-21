@@ -23,6 +23,7 @@
     "scripts/charts/**/*.ts",
     "src/data/universe.ts",
     "scripts/portfolio/**/*.ts",
-    "src/lib/vault.ts"
+    "src/lib/vault.ts",
+    "src/lib/chartBundle.ts"
   ]
 }

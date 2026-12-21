@@ -43,6 +43,7 @@ import { useNotifications } from '@/store/notifications';
 import { usePortfolio } from '@/store/portfolio';
 import { useResearch } from '@/store/research';
 import { useSettings } from '@/store/settings';
+import { usePortfolioFile } from '@/store/portfolioFile';
 import { useSyncLabel } from '@/store/sync';
 import { colors, plColor, spacing, tabular } from '@/theme';
 import { Candle, Position } from '@/types';
@@ -65,6 +66,7 @@ const sevColor = (s: Recommendation['severity']) =>
 export default function PortfolioScreen() {
   const layout = useLayout();
   const syncLabel = useSyncLabel();
+  const chartsVersion = usePortfolioFile((s) => s.chartsVersion);
   const { width } = layout;
   const positions = usePortfolio((s) => s.positions);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
@@ -121,8 +123,10 @@ export default function PortfolioScreen() {
     return () => {
       cancelled = true;
     };
+    // chartsVersion: your holdings' encrypted history just arrived — retry
+    // the ones that had nothing to show.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbols]);
+  }, [symbols, chartsVersion]);
 
   const priceOf = (p: Position) => quotes[p.symbol]?.price ?? p.buyPrice;
   const totalValue = positions.reduce((s, p) => s + p.shares * priceOf(p), 0);

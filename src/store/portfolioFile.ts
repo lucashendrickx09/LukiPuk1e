@@ -4,9 +4,12 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mergePositions, positionsFrom, samePositions } from '@/lib/merge';
 import { getSecret, KEYS, setSecret } from '@/lib/secure';
+import { CANDLE_CACHE_PREFIX } from '@/api/stooq';
+import { ChartBundle, unpackSeries } from '@/lib/chartBundle';
 import { decryptJson, fingerprint, normalizePassword, VaultFile, WrongPasswordError } from '@/lib/vault';
 import { usePortfolio } from '@/store/portfolio';
 import { Position } from '@/types';
+import { todayKey } from '@/utils/format';
 
 // Your portfolio, published in the repo.
 //
@@ -47,6 +50,11 @@ interface State {
   // ---- runtime
   status: PortfolioFileStatus;
   error: string | null;
+  /**
+   * Bumped each time your holdings' price history is loaded from the
+   * encrypted bundle, so screens that already gave up on a chart try again.
+   */
+  chartsVersion: number;
 
   /** Fetch the file and, if this device has the password, apply it. */
   check: () => Promise<void>;
@@ -59,15 +67,15 @@ let latest: VaultFile | null = null;
 let lastCheck = 0;
 let watching = false;
 
-function fileUrl(): string | null {
+function fileUrl(name = 'portfolio.enc.json'): string | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   const base = (globalThis as { __STOCKPILE_BASE__?: string }).__STOCKPILE_BASE__ ?? '';
   // Pages caches for ten minutes; a fresh copy matters right after an update.
-  return `${base}/data/portfolio.enc.json?t=${Date.now()}`;
+  return `${base}/data/${name}?t=${Date.now()}`;
 }
 
-async function fetchFile(): Promise<VaultFile | null> {
-  const url = fileUrl();
+async function fetchFile(name?: string): Promise<VaultFile | null> {
+  const url = fileUrl(name);
   if (!url) return null;
   const res = await fetch(url, { cache: 'no-store' });
   if (res.status === 404) return null;
@@ -89,6 +97,28 @@ function whenHydrated(store: { persist: { hasHydrated: () => boolean; onFinishHy
 }
 
 const symbolCount = (ps: Position[]) => new Set(ps.map((p) => p.symbol)).size;
+
+/**
+ * Your holdings' price history, published by the nightly job encrypted with
+ * the same password (a plain chart file per holding would announce which
+ * stocks you own). Decrypted here and written into the same per-day cache the
+ * charts already read, so nothing downstream needs to know where it came from.
+ * Returns how many holdings got a chart.
+ */
+async function loadChartBundle(password: string): Promise<number> {
+  const file = await fetchFile('portfolio-charts.enc.json');
+  if (!file) return 0;
+  const bundle = await decryptJson<ChartBundle>(file, password);
+  const day = todayKey();
+  let n = 0;
+  for (const [symbol, packed] of Object.entries(bundle.charts ?? {})) {
+    const candles = unpackSeries(packed);
+    if (candles.length < 2) continue;
+    await AsyncStorage.setItem(CANDLE_CACHE_PREFIX + symbol, JSON.stringify({ day, candles }));
+    n++;
+  }
+  return n;
+}
 
 export const usePortfolioFile = create<State>()(
   persist(
@@ -121,12 +151,24 @@ export const usePortfolioFile = create<State>()(
         return symbolCount(next);
       };
 
+      /** Load the history bundle in the background; a failure only costs charts. */
+      const charts = (password: string) => {
+        loadChartBundle(password)
+          .then((n) => {
+            if (n > 0) set({ chartsVersion: get().chartsVersion + 1 });
+          })
+          .catch(() => {
+            // No bundle yet, or offline: the charts fall back as before.
+          });
+      };
+
       return {
         appliedPrint: null,
         base: null,
         updated: null,
         status: 'checking',
         error: null,
+        chartsVersion: 0,
 
         check: async () => {
           await Promise.all([whenHydrated(usePortfolio), whenHydrated(usePortfolioFile)]);
@@ -154,6 +196,7 @@ export const usePortfolioFile = create<State>()(
             try {
               const payload = await decryptJson<Payload>(file, password);
               apply(payload, fingerprint(file), false);
+              charts(password);
             } catch (e) {
               if (e instanceof WrongPasswordError) {
                 // The file was re-encrypted with a new password.
@@ -188,6 +231,7 @@ export const usePortfolioFile = create<State>()(
           }
           const holdings = apply(payload, fingerprint(file), replace);
           await setSecret(KEYS.portfolioPassword, normalizePassword(password));
+          charts(password);
           return { kind: 'unlocked', holdings };
         },
 

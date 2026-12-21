@@ -35,3 +35,14 @@ To update it, keep the plaintext OUTSIDE the repo and run:
 Keep each holding's id as `gh-<SYMBOL>`. Devices merge a new file against the
 one they last loaded by id, so a changed share count lands as an edit and
 anything added on a device in the meantime is kept.
+
+## portfolio-charts.enc.json — your holdings' price history, encrypted
+
+Written nightly by `charts-nightly.yml` from Twelve Data, encrypted with the
+same password and salt as `portfolio.enc.json`. A plain chart file per holding
+would announce which stocks you own, so only the app's generic candidate list
+gets plain files in `charts/`; the job deletes any plain file outside that list
+and never names one of your holdings in its (public) log.
+
+The job needs two repository secrets: `TWELVE_DATA_KEY` and
+`PORTFOLIO_PASSWORD`.
