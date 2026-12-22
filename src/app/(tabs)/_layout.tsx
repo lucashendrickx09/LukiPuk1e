@@ -120,7 +120,16 @@ type TabItem = {
 
 const BAR_PAD = 5;
 /** Holding a tab this long starts a drag even before the finger moves. */
-const HOLD_MS = 220;
+const HOLD_MS = 180;
+/** How much the glass grows while held: wider, and taller than the bar itself. */
+const LIFT_X = 0.22;
+const LIFT_Y = 0.3;
+/** How far quick movement stretches the glass sideways, at most. */
+const STRETCH_MAX = 0.4;
+/** A soft, slightly wobbly spring for the glass growing and settling. */
+const JELLY = { damping: 13, stiffness: 260, mass: 0.6 };
+/** Quick enough that the stretch keeps up with a flick across the bar. */
+const STRETCH_SPRING = { damping: 20, stiffness: 700, mass: 0.4 };
 
 /** A light tick as the finger crosses into another tab, where the phone allows it. */
 function tick() {
@@ -143,7 +152,12 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
   const slot = inner > 0 ? inner / items.length : 0;
   const index = Math.max(0, items.findIndex((i) => i.focused));
   const x = useSharedValue(0);
-  const lift = useSharedValue(1);
+  // 0 at rest, 1 while held: the glass grows and its sheen shows.
+  const lift = useSharedValue(0);
+  // 1 when still; more while the finger moves quickly, so the glass stretches after it.
+  const stretch = useSharedValue(1);
+  const lastMove = useRef<{ x: number; t: number } | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const bubbleX = useSharedValue(0);
   const placed = useRef(false);
 
@@ -168,7 +182,19 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
     x.set(placed.current ? withSpring(index * slot, springs.glide) : index * slot);
     placed.current = true;
   }, [index, slot, x]);
-  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }, { scale: lift.get() }] }));
+  const pill = useAnimatedStyle(() => {
+    const l = lift.get();
+    const st = stretch.get();
+    // Stretching sideways thins it a little, like a drop of liquid.
+    return {
+      transform: [
+        { translateX: x.get() },
+        { scaleX: (1 + LIFT_X * l) * st },
+        { scaleY: (1 + LIFT_Y * l) / Math.sqrt(st) },
+      ],
+    };
+  });
+  const sheen = useAnimatedStyle(() => ({ opacity: lift.get() }));
   const bubble = useAnimatedStyle(() => ({ transform: [{ translateX: bubbleX.get() }] }));
 
   const gesture = useMemo(() => {
@@ -181,9 +207,30 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
       const i = Math.floor((pageX - originX.current - BAR_PAD) / Math.max(1, w));
       return Math.max(0, Math.min(its.length - 1, i));
     };
+    const settle = () => {
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      settleTimer.current = null;
+      lastMove.current = null;
+      stretch.set(ok ? withSpring(1, JELLY) : 1);
+    };
+    // The faster the finger moves, the more the glass stretches after it.
+    const stretchWith = (pageX: number) => {
+      if (!ok) return;
+      const t = Date.now();
+      const prev = lastMove.current;
+      lastMove.current = { x: pageX, t };
+      if (prev && t > prev.t) {
+        const speed = Math.abs(pageX - prev.x) / (t - prev.t); // px per ms
+        stretch.set(withSpring(1 + Math.min(STRETCH_MAX, speed * 0.16), STRETCH_SPRING));
+      }
+      // When the finger stops, the glass rounds back up.
+      if (settleTimer.current) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(settle, 90);
+    };
     const follow = (pageX: number) => {
       const { slot: w, inner: total } = live.current;
       if (!w) return;
+      stretchWith(pageX);
       // The highlight rides under the finger; the label snaps to the tab.
       const local = pageX - originX.current - BAR_PAD;
       x.set(Math.max(0, Math.min(total - w, local - w / 2)));
@@ -199,7 +246,8 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
     };
     const begin = (pageX: number) => {
       if (hoverRef.current !== null) return;
-      lift.set(ok ? withSpring(1.08, springs.snappy) : 1.08);
+      lastMove.current = null;
+      lift.set(ok ? withSpring(1, JELLY) : 1);
       follow(pageX);
     };
     const finish = (commit: boolean) => {
@@ -213,7 +261,8 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
       if (i === null) return;
       setHover(null);
       const { slot: w, index: current, items: its } = live.current;
-      lift.set(ok ? withSpring(1, springs.snappy) : 1);
+      settle();
+      lift.set(ok ? withSpring(0, JELLY) : 0);
       const target = commit ? i : current;
       x.set(ok ? withSpring(target * w, springs.glide) : target * w);
       if (commit && target !== current) its[target].onPress();
@@ -306,9 +355,23 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
             });
           }}
           onTouchEnd={Platform.OS !== 'web' ? () => !granted.current && gesture.finish(true) : undefined}>
-          {slot > 0 ? <Animated.View style={[styles.pill, { width: slot }, pill]} /> : null}
+          {slot > 0 ? (
+            <Animated.View style={[styles.pill, { width: slot }, pill]}>
+              {/* The glass: a lighter, shinier layer that shows while you hold the bar. */}
+              <Animated.View
+                pointerEvents="none"
+                testID="tab-glass"
+                style={[styles.sheen, Platform.OS === 'web' ? (GLASS_WEB as object) : null, sheen]}
+              />
+            </Animated.View>
+          ) : null}
           {items.map((item, i) => (
-            <TabButton key={item.route.key} item={item} active={dragging ? i === hover : item.focused} />
+            <TabButton
+              key={item.route.key}
+              item={item}
+              active={dragging ? i === hover : item.focused}
+              lifted={dragging && i === hover}
+            />
           ))}
         </View>
       </View>
@@ -316,10 +379,16 @@ function PhoneTabBar({ items, bottomInset }: { items: TabItem[]; bottomInset: nu
   );
 }
 
-function TabButton({ item, active }: { item: TabItem; active: boolean }) {
+function TabButton({ item, active, lifted }: { item: TabItem; active: boolean; lifted: boolean }) {
   const { options, focused, onPress, route } = item;
   const ok = useMotionOK();
   const pop = useSharedValue(1);
+  // The icon under your finger grows with the glass.
+  const grow = useSharedValue(1);
+  useEffect(() => {
+    const to = lifted ? 1.16 : 1;
+    grow.set(ok ? withSpring(to, JELLY) : to);
+  }, [lifted, ok, grow]);
   const was = useRef(active);
   useEffect(() => {
     if (active && !was.current && ok) {
@@ -327,7 +396,7 @@ function TabButton({ item, active }: { item: TabItem; active: boolean }) {
     }
     was.current = active;
   }, [active, ok, pop]);
-  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
+  const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() * grow.get() }] }));
   const color = active ? colors.blue : colors.faint;
   return (
     <Pressable
@@ -347,6 +416,15 @@ function TabButton({ item, active }: { item: TabItem; active: boolean }) {
 }
 
 const BUBBLE_W = 120;
+// The held glass on the web: a top-lit sheen, an inner rim of light and a soft drop shadow.
+const GLASS_WEB = {
+  backgroundImage:
+    'linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 48%, rgba(255,255,255,0.10) 100%)',
+  boxShadow:
+    'inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(255,255,255,0.12), 0 10px 26px rgba(0,0,0,0.45)',
+  backdropFilter: 'blur(6px) saturate(180%) brightness(1.15)',
+  WebkitBackdropFilter: 'blur(6px) saturate(180%) brightness(1.15)',
+};
 // On the web: the bar handles its own drags, and a held finger shouldn't
 // select a label or bring up the browser's long-press menu.
 const NO_BROWSER_GESTURES = {
@@ -398,7 +476,7 @@ const styles = StyleSheet.create({
   },
   previewLabel: { color: colors.faint, fontSize: 15, fontWeight: '600' },
   // The label over the tab under your finger.
-  bubbleWrap: { position: 'absolute', bottom: TAB_BAR_HEIGHT + 8, width: BUBBLE_W, alignItems: 'center' },
+  bubbleWrap: { position: 'absolute', bottom: TAB_BAR_HEIGHT + 14, width: BUBBLE_W, alignItems: 'center' },
   bubble: {
     height: 30,
     paddingHorizontal: 14,
@@ -434,6 +512,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(90, 169, 255, 0.14)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(90, 169, 255, 0.28)',
+  },
+  sheen: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    borderRadius: 25,
+    backgroundColor: 'rgba(255, 255, 255, 0.07)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 10, fontWeight: '600', letterSpacing: 0.1 },

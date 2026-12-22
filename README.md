@@ -96,7 +96,8 @@ src/components/ swipe deck (core Animated, no native deps) + hand-rolled SVG cha
 ## The screens
 
 **Getting around on a phone.** Tap a tab, or press on the tab bar and slide
-along it to drag through the tabs: the highlight follows your finger, a label
+along it to drag through the tabs: the glass highlight swells while you hold
+it (stretching when you slide fast) and follows your finger, a label
 names the tab under it, the screen shows which tab you're on, and letting go
 opens it. Let go back on the tab you started from to stay put. An up or down
 swipe that starts on the bar does nothing.
