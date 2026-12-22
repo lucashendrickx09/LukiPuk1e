@@ -12,6 +12,7 @@ import {
   DonutLegend,
   HBar,
   InteractiveChart,
+  RangeStats,
   RangePills,
   Sparkline,
 } from '@/components/charts';
@@ -51,13 +52,14 @@ import { dirGlyph, fmtClock, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/
 
 const POLL_MS = 3 * 60 * 1000;
 
-const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252 } as const;
+const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504 } as const;
 type RangeKey = keyof typeof RANGES;
 const RANGE_LABEL: Record<RangeKey, string> = {
   '1M': 'past month',
   '3M': 'past 3 months',
   '6M': 'past 6 months',
   '1Y': 'past year',
+  '2Y': 'past 2 years',
 };
 
 const sevColor = (s: Recommendation['severity']) =>
@@ -362,15 +364,14 @@ export default function PortfolioScreen() {
               values={valueSeries}
               dates={valueDates}
               width={width - spacing.lg - 6}
-              height={214}
-              showDates={false}
+              height={236}
               loading={loadingCandles}
               loadingText={loadingText}
               onScrub={setScrub}
             />
           </View>
           <RangePills
-            ranges={['1M', '3M', '6M', '1Y'] as const}
+            ranges={['1M', '3M', '6M', '1Y', '2Y'] as const}
             value={range}
             accent={chartColor}
             onChange={(r) => {
@@ -378,6 +379,7 @@ export default function PortfolioScreen() {
               setSettings({ homeRange: r });
             }}
           />
+          <RangeStats values={valueSeries} />
         </Enter>
       ) : (
         <HistoryNotice what="Value charts" />

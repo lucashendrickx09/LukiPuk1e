@@ -11,7 +11,7 @@ import {
 import { useSettings } from '@/store/settings';
 import { fetchDailyCandles, lastNCandles, useCandlesVersion } from '@/api/stooq';
 import { HistoryNotice } from '@/components/HistoryNotice';
-import { InteractiveChart, RangePills } from '@/components/charts';
+import { InteractiveChart, RangePills, RangeStats } from '@/components/charts';
 import { BulletList, ConfidenceMeter, Paragraphs, VerdictChip } from '@/components/research';
 import {
   Button,
@@ -35,7 +35,9 @@ import { readableColumn, useLayout } from '@/lib/layout';
 const RANGES = [
   { label: '1M', days: 21 },
   { label: '3M', days: 63 },
+  { label: '6M', days: 126 },
   { label: '1Y', days: 252 },
+  { label: '2Y', days: 504 },
 ] as const;
 
 export default function CompanyDetailScreen() {
@@ -210,7 +212,7 @@ export default function CompanyDetailScreen() {
               values={series}
               dates={seriesDates}
               width={width - spacing.lg * 4}
-              height={170}
+              height={210}
               loading={loadingCandles}
               onScrub={setScrub}
             />
@@ -224,6 +226,7 @@ export default function CompanyDetailScreen() {
                 }}
               />
             </View>
+            <RangeStats values={series} />
           </Card>
         ) : (
           <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />

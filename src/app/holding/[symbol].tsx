@@ -14,7 +14,7 @@ import {
 import { fetchDailyCandles, lastNCandles, pctReturn, useCandlesVersion } from '@/api/stooq';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
-import { InteractiveChart, RangePills } from '@/components/charts';
+import { InteractiveChart, RangePills, RangeStats } from '@/components/charts';
 import { Enter, Reveal, Ticker } from '@/components/motion';
 import { HeroGlow } from '@/components/Screen';
 import { ConfidenceMeter, VerdictChip } from '@/components/research';
@@ -31,14 +31,15 @@ import { capTierLabel, dirGlyph, fmtCompact, fmtDay, fmtMoney, fmtMoneySigned, f
 import { capTierOf } from '@/utils/format';
 import { readableColumn, useLayout } from '@/lib/layout';
 
-const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252 } as const;
+const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504 } as const;
 type RangeKey = keyof typeof RANGE_DAYS;
-const RANGE_KEYS = ['1M', '3M', '6M', '1Y'] as const;
+const RANGE_KEYS = ['1M', '3M', '6M', '1Y', '2Y'] as const;
 const RANGE_WORD: Record<RangeKey, string> = {
   '1M': 'past month',
   '3M': 'past 3 months',
   '6M': 'past 6 months',
   '1Y': 'past year',
+  '2Y': 'past 2 years',
 };
 
 export default function HoldingDetailScreen() {
@@ -99,6 +100,18 @@ export default function HoldingDetailScreen() {
   );
   const series = useMemo(() => windowed.map((c) => c.close), [windowed]);
   const seriesDates = useMemo(() => windowed.map((c) => c.date), [windowed]);
+  // A gold dot on the chart for each day you bought, when it is in range.
+  const buyMarkers = useMemo(() => {
+    if (!holding || seriesDates.length < 2) return [];
+    const out: { index: number; color: string }[] = [];
+    for (const lot of holding.lots) {
+      // The first trading day on or after the buy (a weekend buy settles Monday).
+      const i = seriesDates.findIndex((d) => d >= lot.buyDate);
+      if (i < 0 || (i === 0 && seriesDates[0] > lot.buyDate)) continue;
+      if (!out.some((m) => m.index === i)) out.push({ index: i, color: colors.gold });
+    }
+    return out;
+  }, [holding, seriesDates]);
 
   if (!holding) {
     return (
@@ -237,9 +250,11 @@ export default function HoldingDetailScreen() {
                 values={series}
                 dates={seriesDates}
                 width={layout.desktop ? width - spacing.lg * 2 : width - spacing.lg - 6}
-                height={200}
+                height={240}
                 loading={loadingCandles}
                 onScrub={setScrub}
+                refLines={[{ value: holding.avgCost, label: 'Avg cost', color: colors.gold }]}
+                markers={buyMarkers}
               />
             </View>
             <View style={{ marginTop: spacing.sm }}>
@@ -253,6 +268,7 @@ export default function HoldingDetailScreen() {
                 }}
               />
             </View>
+            <RangeStats values={series} />
           </Enter>
         ) : (
           <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />

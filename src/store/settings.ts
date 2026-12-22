@@ -29,7 +29,7 @@ interface SettingsState {
    */
   homeMetric: 'today' | 'total';
   /** Range shown on the portfolio value chart. */
-  homeRange: '1M' | '3M' | '6M' | '1Y';
+  homeRange: '1M' | '3M' | '6M' | '1Y' | '2Y';
   set: (partial: Partial<Omit<SettingsState, 'set'>>) => void;
 }
 

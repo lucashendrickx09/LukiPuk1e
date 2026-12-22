@@ -23,7 +23,7 @@ import Svg, {
 } from 'react-native-svg';
 import { PulseDot, Skeleton, springs, useMotionOK, useReveal, useTween } from '@/components/motion';
 import { chartPalette, colors, plColor, radius, spacing, tabular } from '@/theme';
-import { fmtDay } from '@/utils/format';
+import { fmtDay, fmtMoney, fmtPct } from '@/utils/format';
 
 /** An id safe to use inside url(#…) — React's useId contains colons. */
 function useSvgId(prefix: string): string {
@@ -120,6 +120,107 @@ export function Sparkline({
  * page scroll is suppressed with a non-passive touchmove listener, the only
  * thing that stops an in-flight browser scroll.
  */
+// ---- Chart detail: price scale, date axis ---------------------------------
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** Right-hand price scale. */
+const GUTTER = 54;
+/** Room above the highest point and below the lowest for their labels. */
+const PAD_T = 22;
+const PAD_B = 18;
+const AXIS_H = 18;
+const TAG_H = 18;
+
+/** Three to five round numbers spanning [min, max]: 140, 160, 180. */
+function niceTicks(min: number, max: number, target = 4): number[] {
+  const span = max - min;
+  if (!(span > 0) || !Number.isFinite(span)) return [];
+  const rough = span / target;
+  const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+  const r = rough / mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag;
+  const out: number[] = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-6; v += step) out.push(+v.toFixed(8));
+  return out;
+}
+
+/** Labels for the price scale, with only as many decimals as the step needs. */
+function axisFormatter(step: number, top: number): (v: number) => string {
+  if (top >= 10_000) {
+    const dec = step >= 1000 ? 0 : step >= 100 ? 1 : 2;
+    return (v) => `$${(v / 1000).toFixed(dec)}K`;
+  }
+  const dec = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
+  return (v) =>
+    '$' + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+/** A precise but short price for a tag on the scale: $186.40, $1,240, $45.1K. */
+function tagText(v: number): string {
+  if (Math.abs(v) >= 10_000) return `$${(v / 1000).toFixed(1)}K`;
+  if (Math.abs(v) >= 1_000) return '$' + Math.round(v).toLocaleString('en-US');
+  return '$' + v.toFixed(2);
+}
+
+/**
+ * Where to print dates under the line: month starts for longer ranges
+ * (every 2nd, 3rd or 6th month as space allows, January as the year), the
+ * first trading day of each week for a month or less.
+ */
+function dateTicks(dates: string[], px: (i: number) => number, plotW: number) {
+  const n = dates.length;
+  const spanDays = (Date.parse(dates[n - 1]) - Date.parse(dates[0])) / 86_400_000;
+  const room = Math.max(2, Math.floor(plotW / 62));
+  let picks: number[] = [];
+  let label: (d: string) => string;
+  if (spanDays > 45) {
+    const starts: number[] = [];
+    for (let i = 1; i < n; i++) if (dates[i].slice(5, 7) !== dates[i - 1].slice(5, 7)) starts.push(i);
+    const month = (i: number) => +dates[i].slice(5, 7) - 1;
+    const k = [1, 2, 3, 6, 12].find((k) => starts.filter((i) => month(i) % k === 0).length <= room) ?? 12;
+    picks = starts.filter((i) => month(i) % k === 0);
+    label = (d) => (d.slice(5, 7) === '01' ? d.slice(0, 4) : MONTHS[+d.slice(5, 7) - 1]);
+  } else {
+    const dow = (d: string) => new Date(d + 'T00:00:00Z').getUTCDay();
+    for (let i = 1; i < n; i++) if (dow(dates[i]) < dow(dates[i - 1])) picks.push(i);
+    while (picks.length > room) picks = picks.filter((_, j) => j % 2 === 0);
+    label = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
+  }
+  return picks.filter((i) => px(i) > 18 && px(i) < plotW - 18).map((i) => ({ i, label: label(dates[i]) }));
+}
+
+/** A price pinned to the scale: filled for the line, outlined for a reference. */
+function ScaleTag({ left, y, maxY, text, color, filled }: { left: number; y: number; maxY: number; text: string; color: string; filled: boolean }) {
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left,
+        top: Math.max(0, Math.min(maxY - TAG_H, y - TAG_H / 2)),
+        height: TAG_H,
+        paddingHorizontal: 4,
+        borderRadius: 5,
+        justifyContent: 'center',
+        backgroundColor: filled ? color : colors.bg,
+        borderWidth: filled ? 0 : 1,
+        borderColor: color,
+      }}>
+      <Text style={{ color: filled ? colors.bg : color, fontSize: 10, fontWeight: '800', ...tabular }}>{text}</Text>
+    </View>
+  );
+}
+
+export interface ChartRefLine {
+  value: number;
+  /** Short name printed on the line, e.g. "Avg cost". */
+  label: string;
+  color: string;
+}
+export interface ChartMarker {
+  index: number;
+  color: string;
+}
+
 export function InteractiveChart({
   values,
   dates,
@@ -133,12 +234,21 @@ export function InteractiveChart({
   baseline,
   showDates = true,
   live = true,
+  axis = true,
+  refLines,
+  markers,
 }: {
   values: number[];
   /** Same length as values; used only by the caller for its own label. */
   dates?: string[];
-  /** Print "Sep 10 → Today" under the line when idle. */
+  /** Dates along the bottom (needs `dates`). */
   showDates?: boolean;
+  /** Price scale on the right, with tags for the latest and scrubbed price. */
+  axis?: boolean;
+  /** Horizontal reference lines, e.g. your average cost. */
+  refLines?: ChartRefLine[];
+  /** Dots on the line, e.g. the days you bought. */
+  markers?: ChartMarker[];
   /** Pulse a "live" dot on the last point. */
   live?: boolean;
   width: number;
@@ -166,8 +276,10 @@ export function InteractiveChart({
   const clipId = useSvgId('clip');
 
   const n = values.length;
-  const plotH = height - 16;
-  const px = useCallback((i: number) => (n < 2 ? 0 : (i / (n - 1)) * (width - 8) + 4), [n, width]);
+  const withDates = showDates && !!dates && dates.length === n;
+  const plotH = height - (withDates ? AXIS_H : 4);
+  const plotW = axis ? width - GUTTER : width;
+  const px = useCallback((i: number) => (n < 2 ? 0 : (i / (n - 1)) * (plotW - 8) + 4), [n, plotW]);
 
   const { min, max } = useMemo(() => {
     if (!n) return { min: 0, max: 1 };
@@ -175,7 +287,7 @@ export function InteractiveChart({
   }, [values, n]);
   const range = max - min || 1;
   const py = useCallback(
-    (v: number) => plotH - 6 - ((v - min) / range) * (plotH - 16),
+    (v: number) => plotH - PAD_B - ((v - min) / range) * (plotH - PAD_T - PAD_B),
     [plotH, min, range],
   );
 
@@ -183,10 +295,10 @@ export function InteractiveChart({
     (pageX: number) => {
       if (n < 2) return 0;
       const local = pageX - originX.current;
-      const frac = (local - 4) / Math.max(1, width - 8);
+      const frac = (local - 4) / Math.max(1, plotW - 8);
       return Math.max(0, Math.min(n - 1, Math.round(frac * (n - 1))));
     },
-    [n, width],
+    [n, plotW],
   );
 
   // Stop the browser from scrolling the page under a scrub. touch-action is
@@ -335,9 +447,9 @@ export function InteractiveChart({
     const a = resample(morphFrom.current, k);
     const b = resample(targetYs, k);
     const e = easeInOutCubic(morphT);
-    const xs = a.map((_, i) => (k < 2 ? 0 : (i / (k - 1)) * (width - 8) + 4));
+    const xs = a.map((_, i) => (k < 2 ? 0 : (i / (k - 1)) * (plotW - 8) + 4));
     return { xs, ys: a.map((y, i) => y + (b[i] - y) * e) };
-  }, [morphing, morphT, targetYs, n, px, width]);
+  }, [morphing, morphT, targetYs, n, px, plotW]);
   useEffect(() => {
     shown.current = frame.ys;
   });
@@ -389,6 +501,67 @@ export function InteractiveChart({
   const area = `${d} L ${xs[litTo]} ${plotH} L ${xs[0]} ${plotH} Z`;
   const baseY = py(base);
   const drawW = drawing ? easeOutQuart(drawT) * width : width;
+  const idle = scrubAt === null && !drawing && !morphing;
+
+  // ---- Detail: price scale, reference lines, extremes, dates ----
+  const ticks = axis ? niceTicks(min, max) : [];
+  const fmtAxis = axisFormatter(ticks.length > 1 ? ticks[1] - ticks[0] : range, max);
+  const refs = (refLines ?? []).map((r) => ({
+    ...r,
+    inside: r.value >= min && r.value <= max,
+    y: py(r.value),
+  }));
+  // Tags on the scale: the line's own (latest or scrubbed) wins its spot, and
+  // a reference tag that would overlap it steps to whichever side has room.
+  const lineTagY = sy !== null ? sy : idle ? ys[last] : null;
+  const placed: number[] = lineTagY !== null ? [lineTagY] : [];
+  const clear = (y: number) => placed.every((p) => Math.abs(y - p) >= TAG_H + 2);
+  const inBounds = (y: number) => y >= TAG_H / 2 && y <= plotH - TAG_H / 2;
+  const refTagY = refs.map((r) => {
+    if (!r.inside) return null;
+    let y = r.y;
+    if (!clear(y)) {
+      const near = placed.find((p) => Math.abs(y - p) < TAG_H + 2) as number;
+      const first = y <= near ? near - (TAG_H + 2) : near + (TAG_H + 2);
+      const second = y <= near ? near + (TAG_H + 2) : near - (TAG_H + 2);
+      y = inBounds(first) && clear(first) ? first : second;
+    }
+    placed.push(y);
+    return y;
+  });
+  // Scale labels give way to the tags printed over them.
+  const taken = placed;
+  const tickLabels = ticks.filter((t) => taken.every((y) => Math.abs(py(t) - y) > TAG_H - 2));
+  const xTicks = withDates ? dateTicks(dates as string[], px, plotW) : [];
+  const hiIdx = values.indexOf(max);
+  const loIdx = values.indexOf(min);
+  const extreme = (i: number, above: boolean) => {
+    const x = px(i);
+    const y = py(values[i]);
+    const w = 96;
+    const align: 'left' | 'right' | 'center' = x < w / 2 ? 'left' : x > plotW - w / 2 ? 'right' : 'center';
+    const left = align === 'left' ? Math.max(0, x - 6) : align === 'right' ? Math.min(plotW, x + 6) - w : x - w / 2;
+    return (
+      <Text
+        key={above ? 'hi' : 'lo'}
+        style={{
+          position: 'absolute',
+          left,
+          width: w,
+          top: above ? y - 18 : y + 5,
+          textAlign: align,
+          color: colors.muted,
+          fontSize: 10,
+          fontWeight: '700',
+          ...tabular,
+        }}>
+        {fmtMoney(values[i], values[i] >= 10_000 ? 0 : 2)}
+      </Text>
+    );
+  };
+  // The latest point already has its tag on the scale, so it gets no label.
+  const showHi = idle && hiIdx !== loIdx && hiIdx !== n - 1;
+  const showLo = idle && hiIdx !== loIdx && loIdx !== n - 1;
 
   return (
     <View
@@ -415,49 +588,189 @@ export function InteractiveChart({
             <Rect x={0} y={0} width={drawW} height={plotH} />
           </ClipPath>
         </Defs>
+        {/* Grid: round prices across, the dated ticks down. Barely there. */}
+        {ticks.map((t) => (
+          <Line key={`h${t}`} x1={0} y1={py(t)} x2={plotW} y2={py(t)} stroke={colors.faint} strokeWidth={1} strokeDasharray="2 5" opacity={0.22} />
+        ))}
+        {xTicks.map((t) => (
+          <Line key={`v${t.i}`} x1={px(t.i)} y1={0} x2={px(t.i)} y2={plotH} stroke={colors.faint} strokeWidth={1} strokeDasharray="2 5" opacity={0.12} />
+        ))}
         {/* Where the range started: a faint dotted reference line. */}
-        <Line
-          x1={0}
-          y1={baseY}
-          x2={width}
-          y2={baseY}
-          stroke={colors.faint}
-          strokeWidth={1}
-          strokeDasharray="1.5 5"
-          opacity={0.45}
-        />
+        <Line x1={0} y1={baseY} x2={plotW} y2={baseY} stroke={colors.faint} strokeWidth={1} strokeDasharray="1.5 5" opacity={0.45} />
+        {refs
+          .filter((r) => r.inside)
+          .map((r) => (
+            <Line key={`r${r.label}`} x1={0} y1={r.y} x2={plotW} y2={r.y} stroke={r.color} strokeWidth={1} strokeDasharray="5 4" opacity={0.75} />
+          ))}
         <G clipPath={drawing ? `url(#${clipId})` : undefined}>
           <Path d={area} fill={`url(#${fillId})`} />
           {dim ? <Path d={dim} fill="none" stroke={colors.faint} strokeWidth={2} opacity={0.4} strokeLinejoin="round" /> : null}
           <Path d={d} fill="none" stroke={stroke} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+          {!morphing
+            ? (markers ?? [])
+                .filter((m) => m.index >= 0 && m.index < n)
+                .map((m) => (
+                  <Circle key={`m${m.index}`} cx={xs[m.index]} cy={ys[m.index]} r={4} fill={m.color} stroke={colors.bg} strokeWidth={1.5} />
+                ))
+            : null}
         </G>
+        {showHi ? <Circle cx={px(hiIdx)} cy={py(max)} r={2.5} fill={colors.bg} stroke={colors.muted} strokeWidth={1.25} /> : null}
+        {showLo ? <Circle cx={px(loIdx)} cy={py(min)} r={2.5} fill={colors.bg} stroke={colors.muted} strokeWidth={1.25} /> : null}
         {sx !== null && sy !== null ? (
           <>
-            {/* Behind the line, muted — a reading aid, not a second series. */}
+            {/* A crosshair: the day down, the price across to the scale. */}
             <Line x1={sx} y1={0} x2={sx} y2={plotH} stroke={colors.faint} strokeWidth={1} opacity={0.55} />
+            <Line x1={0} y1={sy} x2={plotW} y2={sy} stroke={colors.faint} strokeWidth={1} strokeDasharray="3 4" opacity={0.5} />
             <Circle cx={sx} cy={sy} r={9} fill={stroke} opacity={0.18} />
             <Circle cx={sx} cy={sy} r={4.5} fill={stroke} stroke={colors.bg} strokeWidth={2} />
           </>
         ) : null}
       </Svg>
+
+      {/* Labels sit over the chart but never take a touch from it. */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height }}>
+        {axis
+          ? tickLabels.map((t) => (
+              <Text
+                key={`l${t}`}
+                style={{ position: 'absolute', left: plotW + 6, top: py(t) - 7, color: colors.faint, fontSize: 10, fontWeight: '600', ...tabular }}>
+                {fmtAxis(t)}
+              </Text>
+            ))
+          : null}
+        {refs.map((r, ri) =>
+          r.inside ? (
+            <React.Fragment key={`rt${r.label}`}>
+              <Text style={{ position: 'absolute', left: 6, top: r.y - 15, color: r.color, fontSize: 10, fontWeight: '700' }}>
+                {r.label}
+              </Text>
+              {axis ? (
+                <ScaleTag left={plotW + 2} y={refTagY[ri] ?? r.y} maxY={plotH} text={tagText(r.value)} color={r.color} filled={false} />
+              ) : null}
+            </React.Fragment>
+          ) : (
+            // Off the visible range: say which way, rather than squash the line
+            // to fit it. It shares that edge with the high or low label, so it
+            // takes the other half.
+            <Text
+              key={`rt${r.label}`}
+              style={{
+                position: 'absolute',
+                top: r.value > max ? 2 : plotH - 15,
+                ...(px(r.value > max ? hiIdx : loIdx) < plotW / 2
+                  ? { right: width - plotW + 6, textAlign: 'right' as const }
+                  : { left: 6 }),
+                color: r.color,
+                fontSize: 10,
+                fontWeight: '700',
+                ...tabular,
+              }}>
+              {r.label} {tagText(r.value)} {r.value > max ? '↑' : '↓'}
+            </Text>
+          ),
+        )}
+        {showHi ? extreme(hiIdx, true) : null}
+        {showLo ? extreme(loIdx, false) : null}
+        {axis && idle ? <ScaleTag left={plotW + 2} y={ys[last]} maxY={plotH} text={tagText(values[n - 1])} color={stroke} filled /> : null}
+        {axis && scrubAt !== null && sy !== null ? (
+          <ScaleTag left={plotW + 2} y={sy} maxY={plotH} text={tagText(values[scrubAt])} color={stroke} filled />
+        ) : null}
+
+        {/* Dates along the bottom; while scrubbing, the day under your finger. */}
+        {withDates && scrubAt === null
+          ? xTicks.map((t) => (
+              <Text
+                key={`d${t.i}`}
+                style={{
+                  position: 'absolute',
+                  top: plotH + 3,
+                  left: Math.max(0, Math.min(plotW - 56, px(t.i) - 28)),
+                  width: 56,
+                  textAlign: 'center',
+                  color: colors.faint,
+                  fontSize: 10,
+                  fontWeight: '600',
+                }}>
+                {t.label}
+              </Text>
+            ))
+          : null}
+        {withDates && scrubAt !== null && sx !== null ? (
+          <View
+            style={{
+              position: 'absolute',
+              top: plotH + 1,
+              left: Math.max(0, Math.min(plotW - 84, sx - 42)),
+              width: 84,
+              height: 16,
+              borderRadius: 5,
+              backgroundColor: colors.surfaceAlt,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Text style={{ color: colors.text, fontSize: 10, fontWeight: '700', ...tabular }}>
+              {fmtDay((dates as string[])[scrubAt])}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
       {/* The "live" dot on the last point, once the line has finished moving. */}
-      {live && scrubAt === null && !drawing && !morphing ? (
-        <PulseDot x={xs[last]} y={ys[last]} color={stroke} />
-      ) : null}
-      {/* The range start, only when idle. While scrubbing the caller's header
-          already carries the date, and printing it twice is noise. */}
-      {showDates && dates && dates.length === n && scrubAt === null ? (
-        <Text
+      {live && idle ? <PulseDot x={xs[last]} y={ys[last]} color={stroke} /> : null}
+    </View>
+  );
+}
+
+/**
+ * The selected range in four numbers: where it started, its high and low,
+ * and the change across it.
+ */
+export function RangeStats({ values, style }: { values: number[]; style?: object }) {
+  if (values.length < 2) return null;
+  const start = values[0];
+  const end = values[values.length - 1];
+  const hi = Math.max(...values);
+  const lo = Math.min(...values);
+  const chg = start ? ((end - start) / start) * 100 : 0;
+  const money = (v: number) => fmtMoney(v, v >= 10_000 ? 0 : 2);
+  const cells: [string, string, string?][] = [
+    ['Start', money(start)],
+    ['High', money(hi)],
+    ['Low', money(lo)],
+    ['Change', fmtPct(chg), plColor(chg)],
+  ];
+  return (
+    <View
+      style={[
+        {
+          flexDirection: 'row',
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: colors.hairline,
+          backgroundColor: colors.surface,
+          paddingVertical: 10,
+          marginTop: spacing.sm,
+        },
+        style,
+      ]}>
+      {cells.map(([label, value, tint], i) => (
+        <View
+          key={label}
           style={{
-            color: colors.faint,
-            fontSize: 11,
-            textAlign: 'center',
-            marginTop: 2,
-            ...tabular,
+            flex: 1,
+            alignItems: 'center',
+            borderLeftWidth: i === 0 ? 0 : 1,
+            borderLeftColor: colors.hairline,
           }}>
-          {fmtDay(dates[0])} → Today
-        </Text>
-      ) : null}
+          <Text style={{ color: colors.faint, fontSize: 11, fontWeight: '600' }}>{label}</Text>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={{ color: tint ?? colors.text, fontSize: 14, fontWeight: '700', marginTop: 2, ...tabular }}>
+            {value}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
