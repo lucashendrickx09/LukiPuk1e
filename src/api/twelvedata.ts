@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { getSecret, KEYS } from '@/lib/secure';
+import { candle, parseVolume } from '@/lib/chartBundle';
 import { Candle } from '@/types';
 import { todayKey } from '@/utils/format';
 
@@ -17,7 +18,7 @@ import { todayKey } from '@/utils/format';
 const BASE = 'https://api.twelvedata.com';
 /** 8 a minute is one every 7.5 s; a little slack keeps us under it. */
 const GAP_MS = 7_800;
-const KEEP_DAYS = 520;
+const KEEP_DAYS = 1300; // about five years: one credit either way
 const TIMEOUT_MS = 30_000;
 
 export type TwelveDataState = 'idle' | 'working' | 'waiting' | 'day-limit' | 'bad-key';
@@ -167,7 +168,7 @@ async function request(symbol: string, key: string): Promise<Candle[] | null> {
       status?: string;
       code?: number;
       message?: string;
-      values?: { datetime: string; close: string }[];
+      values?: { datetime: string; close: string; volume?: string }[];
     };
     let httpStatus = 0;
     try {
@@ -218,7 +219,7 @@ async function request(symbol: string, key: string): Promise<Candle[] | null> {
     const out: Candle[] = [];
     for (const v of body.values ?? []) {
       const c = Number.parseFloat(v.close);
-      if (v.datetime && Number.isFinite(c)) out.push({ date: v.datetime.slice(0, 10), close: c });
+      if (v.datetime && Number.isFinite(c)) out.push(candle(v.datetime.slice(0, 10), c, parseVolume(v.volume)));
     }
     out.sort((a, b) => a.date.localeCompare(b.date));
     if (out.length < 2) missingToday.set(symbol, todayKey());

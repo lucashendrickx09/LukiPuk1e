@@ -23,7 +23,7 @@ import Svg, {
 } from 'react-native-svg';
 import { PulseDot, Skeleton, springs, useMotionOK, useReveal, useTween } from '@/components/motion';
 import { chartPalette, colors, plColor, radius, spacing, tabular } from '@/theme';
-import { fmtDay, fmtMoney, fmtPct } from '@/utils/format';
+import { fmtDay, fmtMoney, fmtPct, fmtVolume } from '@/utils/format';
 
 /** An id safe to use inside url(#…) — React's useId contains colons. */
 function useSvgId(prefix: string): string {
@@ -238,6 +238,7 @@ export function InteractiveChart({
   axis = true,
   refLines,
   markers,
+  volumes,
 }: {
   values: number[];
   /** Same length as values; used only by the caller for its own label. */
@@ -259,6 +260,11 @@ export function InteractiveChart({
   refLines?: ChartRefLine[];
   /** Dots on the line, e.g. the days you bought. */
   markers?: ChartMarker[];
+  /**
+   * With `detailed`: shares traded each day, same length as values. Drawn as
+   * bars along the bottom, green on an up day and red on a down day.
+   */
+  volumes?: number[];
   /** Pulse a "live" dot on the last point. */
   live?: boolean;
   width: number;
@@ -294,6 +300,10 @@ export function InteractiveChart({
   const padB = detailed ? PAD_B : 6;
   const plotH = detailed ? height - (withDates ? AXIS_H : 4) : height - 16;
   const plotW = scale ? width - GUTTER : width;
+  // Volume takes a band at the bottom; the line keeps the space above it.
+  const vols =
+    detailed && volumes && volumes.length === n && volumes.some((v) => v > 0) ? volumes : null;
+  const volH = vols ? Math.round(Math.min(64, Math.max(34, plotH * 0.18))) : 0;
   const px = useCallback((i: number) => (n < 2 ? 0 : (i / (n - 1)) * (plotW - 8) + 4), [n, plotW]);
 
   const { min, max } = useMemo(() => {
@@ -302,8 +312,8 @@ export function InteractiveChart({
   }, [values, n]);
   const range = max - min || 1;
   const py = useCallback(
-    (v: number) => plotH - padB - ((v - min) / range) * (plotH - padT - padB),
-    [plotH, min, range, padB, padT],
+    (v: number) => plotH - padB - volH - ((v - min) / range) * (plotH - padT - padB - volH),
+    [plotH, min, range, padB, padT, volH],
   );
 
   const indexFor = useCallback(
@@ -469,6 +479,40 @@ export function InteractiveChart({
     shown.current = frame.ys;
   });
 
+  // Volume bars as two paths (up, down) rather than hundreds of shapes, so a
+  // scrub does not redraw them. On long ranges a day would be under a pixel,
+  // so days are grouped (newest group ending today) to keep each bar about
+  // 3px wide with a gap; a group is up or down by its last close against the
+  // close before it.
+  const volBars = useMemo(() => {
+    if (!vols) return null;
+    const step = n > 1 ? (plotW - 8) / (n - 1) : plotW;
+    const per = Math.max(1, Math.ceil(3.2 / step));
+    const groups: { a: number; b: number; sum: number }[] = [];
+    for (let end = n - 1; end >= 0; end -= per) {
+      const start = Math.max(0, end - per + 1);
+      let sum = 0;
+      for (let i = start; i <= end; i++) sum += vols[i] || 0;
+      groups.unshift({ a: start, b: end, sum });
+    }
+    const vmax = Math.max(...groups.map((g) => g.sum));
+    if (!(vmax > 0)) return null;
+    const w = Math.max(1, Math.min(8, step * per * 0.62));
+    const heightOf = (sum: number) => Math.max(1, (sum / vmax) * volH);
+    const isDown = (g: { a: number; b: number }) => values[g.b] < values[Math.max(0, g.a - 1)];
+    let up = '';
+    let down = '';
+    for (const g of groups) {
+      if (!g.sum) continue;
+      const x = px((g.a + g.b) / 2) - w / 2;
+      const seg = `M${x.toFixed(1)} ${plotH}h${w.toFixed(2)}V${(plotH - heightOf(g.sum)).toFixed(1)}h${(-w).toFixed(2)}Z`;
+      if (isDown(g)) down += seg;
+      else up += seg;
+    }
+    const groupAt = (i: number) => groups.find((g) => i >= g.a && i <= g.b) ?? null;
+    return { up, down, w, heightOf, groupAt, isDown, per };
+  }, [vols, n, plotW, volH, plotH, px, values]);
+
   if (loading) {
     return (
       <View style={{ width, height, justifyContent: 'center' }}>
@@ -618,6 +662,12 @@ export function InteractiveChart({
             <Line key={`r${r.label}`} x1={0} y1={r.y} x2={plotW} y2={r.y} stroke={r.color} strokeWidth={1} strokeDasharray="5 4" opacity={0.75} />
           ))}
         <G clipPath={drawing ? `url(#${clipId})` : undefined}>
+          {volBars ? (
+            <>
+              <Path d={volBars.up} fill={colors.green} fillOpacity={scrubAt !== null ? 0.18 : 0.3} />
+              <Path d={volBars.down} fill={colors.red} fillOpacity={scrubAt !== null ? 0.18 : 0.3} />
+            </>
+          ) : null}
           <Path d={area} fill={`url(#${fillId})`} />
           {dim ? <Path d={dim} fill="none" stroke={colors.faint} strokeWidth={2} opacity={0.4} strokeLinejoin="round" /> : null}
           <Path d={d} fill="none" stroke={stroke} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
@@ -631,6 +681,23 @@ export function InteractiveChart({
         </G>
         {showHi ? <Circle cx={px(hiIdx)} cy={py(max)} r={2.5} fill={colors.bg} stroke={colors.muted} strokeWidth={1.25} /> : null}
         {showLo ? <Circle cx={px(loIdx)} cy={py(min)} r={2.5} fill={colors.bg} stroke={colors.muted} strokeWidth={1.25} /> : null}
+        {volBars && scrubAt !== null && volBars.groupAt(scrubAt)?.sum
+          ? (() => {
+              // The bar under your finger, lit up.
+              const g = volBars.groupAt(scrubAt)!;
+              const w = Math.max(2, volBars.w);
+              return (
+                <Rect
+                  x={px((g.a + g.b) / 2) - w / 2}
+                  y={plotH - volBars.heightOf(g.sum)}
+                  width={w}
+                  height={volBars.heightOf(g.sum)}
+                  fill={volBars.isDown(g) ? colors.red : colors.green}
+                  opacity={0.95}
+                />
+              );
+            })()
+          : null}
         {sx !== null && sy !== null ? (
           <>
             {/* A crosshair: the day down, the price across to the scale. */}
@@ -673,7 +740,7 @@ export function InteractiveChart({
               key={`rt${r.label}`}
               style={{
                 position: 'absolute',
-                top: r.value > max ? 2 : plotH - 15,
+                top: r.value > max ? 2 : plotH - volH - 15,
                 ...(px(r.value > max ? hiIdx : loIdx) < plotW / 2
                   ? { right: width - plotW + 6, textAlign: 'right' as const }
                   : { left: 6 }),
@@ -691,6 +758,24 @@ export function InteractiveChart({
         {scale && idle ? <ScaleTag left={plotW + 2} y={ys[last]} maxY={plotH} text={tagText(values[n - 1])} color={stroke} filled /> : null}
         {scale && scrubAt !== null && sy !== null ? (
           <ScaleTag left={plotW + 2} y={sy} maxY={plotH} text={tagText(values[scrubAt])} color={stroke} filled />
+        ) : null}
+
+        {/* Volume on the scale: the latest day's, or the day under your finger. */}
+        {vols && scale ? (
+          <View style={{ position: 'absolute', left: plotW + 2, top: plotH - volH / 2 - 15, width: GUTTER - 2, alignItems: 'flex-start' }}>
+            <Text style={{ color: colors.faint, fontSize: 9, fontWeight: '700', letterSpacing: 0.4, marginLeft: 4 }}>VOL</Text>
+            {scrubAt !== null ? (
+              <View style={{ marginTop: 1, paddingHorizontal: 4, height: TAG_H - 2, borderRadius: 5, backgroundColor: colors.surfaceAlt, justifyContent: 'center' }}>
+                <Text style={{ color: colors.text, fontSize: 10, fontWeight: '700', ...tabular }}>
+                  {fmtVolume(vols[scrubAt])}
+                </Text>
+              </View>
+            ) : (
+              <Text style={{ color: colors.muted, fontSize: 10, fontWeight: '700', marginLeft: 4, marginTop: 2, ...tabular }}>
+                {fmtVolume(vols[n - 1])}
+              </Text>
+            )}
+          </View>
         ) : null}
 
         {/* Dates along the bottom; while scrubbing, the day under your finger. */}

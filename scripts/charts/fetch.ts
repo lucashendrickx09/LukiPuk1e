@@ -21,7 +21,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { UNIVERSE as APP_UNIVERSE } from '../../src/data/universe';
-import { Candle, ChartBundle, packSeries, unpackSeries } from '../../src/lib/chartBundle';
+import { Candle, candle, ChartBundle, packSeries, parseVolume, unpackSeries } from '../../src/lib/chartBundle';
 import { decryptJson, encryptJson, VaultFile, WrongPasswordError } from '../../src/lib/vault';
 import { EXTRA_SYMBOLS } from './extra';
 
@@ -75,7 +75,7 @@ async function fromTwelveData(symbol: string): Promise<Candle[] | null> {
       status?: string;
       code?: number;
       message?: string;
-      values?: { datetime: string; close: string }[];
+      values?: { datetime: string; close: string; volume?: string }[];
     };
     try {
       body = JSON.parse(text);
@@ -100,7 +100,7 @@ async function fromTwelveData(symbol: string): Promise<Candle[] | null> {
     const out: Candle[] = [];
     for (const v of body.values ?? []) {
       const c = Number.parseFloat(v.close);
-      if (v.datetime && Number.isFinite(c)) out.push({ date: v.datetime.slice(0, 10), close: c });
+      if (v.datetime && Number.isFinite(c)) out.push(candle(v.datetime.slice(0, 10), c, parseVolume(v.volume)));
     }
     out.sort((a, b) => a.date.localeCompare(b.date));
     return out.length >= 2 ? out : null;
@@ -119,9 +119,9 @@ async function fromStooq(symbol: string): Promise<Candle[] | null> {
   if (!csv.startsWith('Date')) throw new Error(`stooq: ${csv.slice(0, 60).replace(/\s+/g, ' ')}`);
   const out: Candle[] = [];
   for (const line of csv.split('\n').slice(1)) {
-    const [date, , , , close] = line.split(',');
+    const [date, , , , close, volume] = line.split(',');
     const c = Number.parseFloat(close);
-    if (date && Number.isFinite(c)) out.push({ date, close: c });
+    if (date && Number.isFinite(c)) out.push(candle(date, c, parseVolume(volume)));
   }
   return out.length >= 30 ? out : null;
 }
@@ -132,17 +132,23 @@ async function fromYahoo(symbol: string): Promise<Candle[] | null> {
   const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: timeout() });
   if (!res.ok) throw new Error(`yahoo HTTP ${res.status}`);
   const json = (await res.json()) as {
-    chart?: { result?: { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] };
+    chart?: {
+      result?: {
+        timestamp?: number[];
+        indicators?: { quote?: { close?: (number | null)[]; volume?: (number | null)[] }[] };
+      }[];
+    };
   };
   const r = json.chart?.result?.[0];
   const ts = r?.timestamp;
   const closes = r?.indicators?.quote?.[0]?.close;
+  const volumes = r?.indicators?.quote?.[0]?.volume;
   if (!ts || !closes || ts.length !== closes.length) return null;
   const out: Candle[] = [];
   for (let i = 0; i < ts.length; i++) {
     const c = closes[i];
     if (typeof c === 'number' && Number.isFinite(c)) {
-      out.push({ date: new Date(ts[i] * 1000).toISOString().slice(0, 10), close: +c.toFixed(4) });
+      out.push(candle(new Date(ts[i] * 1000).toISOString().slice(0, 10), +c.toFixed(4), parseVolume(volumes?.[i])));
     }
   }
   return out.length >= 30 ? out : null;
@@ -311,7 +317,8 @@ async function main() {
       JSON.stringify({
         symbol,
         updated: candles[candles.length - 1].date,
-        candles: candles.map((c) => [c.date, c.close]),
+        // [date, close] or [date, close, volume]; the app reads either.
+        candles: candles.map((c) => (c.volume ? [c.date, c.close, c.volume] : [c.date, c.close])),
       }),
     );
     written++;

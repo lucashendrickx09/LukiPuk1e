@@ -46,6 +46,8 @@ export interface KeyMetrics {
 export interface Candle {
   date: string; // YYYY-MM-DD
   close: number;
+  /** Shares traded that day, when the source gives it. */
+  volume?: number;
 }
 
 export type CapTier = 'Mega-cap' | 'Large-cap' | 'Mid-cap' | 'Small-cap';

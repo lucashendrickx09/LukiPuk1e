@@ -8,11 +8,12 @@ import { HistoryNotice } from '@/components/HistoryNotice';
 import { Enter, PressableScale, Reveal, Ticker } from '@/components/motion';
 import { HeroGlow, Screen } from '@/components/Screen';
 import { Card, EmptyState, Logo, SectionHeader } from '@/components/ui';
-import { portfolioValueSeries, useHistory } from '@/lib/history';
+import { portfolioValueSeries, ShortHistory, useHistory } from '@/lib/history';
 import { buildHoldings } from '@/lib/holdings';
 import { readableColumn, useLayout } from '@/lib/layout';
 import { useMarket } from '@/store/market';
 import { usePortfolio } from '@/store/portfolio';
+import { useSettings } from '@/store/settings';
 import { colors, plColor, radius, spacing, tabular } from '@/theme';
 import { dirGlyph, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
 
@@ -20,7 +21,7 @@ import { dirGlyph, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/form
 // scale, dates, high and low, a crosshair, your average cost and the days you
 // bought. The Portfolio tab and stock pages keep the simple line and link here.
 
-const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504 } as const;
+const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504, '5Y': 1260 } as const;
 type RangeKey = keyof typeof RANGES;
 const RANGE_KEYS = Object.keys(RANGES) as RangeKey[];
 const RANGE_WORD: Record<RangeKey, string> = {
@@ -29,8 +30,11 @@ const RANGE_WORD: Record<RangeKey, string> = {
   '6M': 'past 6 months',
   '1Y': 'past year',
   '2Y': 'past 2 years',
+  '5Y': 'past 5 years',
 };
 const PORTFOLIO = 'portfolio';
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthYear = (d: string) => `${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 
 export default function ChartsScreen() {
   const layout = useLayout();
@@ -38,6 +42,7 @@ export default function ChartsScreen() {
   const positions = usePortfolio((s) => s.positions);
   const quotes = useMarket((s) => s.quotes);
   const profiles = useMarket((s) => s.profiles);
+  const fullHistoryUntil = useSettings((s) => s.fullHistoryUntil);
 
   // What to chart. A link from a stock page sets it; `t` makes the same link
   // work twice in a row after you have picked something else here.
@@ -64,24 +69,34 @@ export default function ChartsScreen() {
   const { candles, loading, loadingText } = useHistory(symbols);
 
   const days = RANGES[range];
-  const { values, dates } = useMemo(() => {
-    if (sel === PORTFOLIO) return portfolioValueSeries(positions, candles, days);
+  const { values, dates, volumes, shortHistory } = useMemo(() => {
+    if (sel === PORTFOLIO) {
+      return { ...portfolioValueSeries(positions, candles, days, fullHistoryUntil), volumes: undefined };
+    }
     const c = (candles[sel] ?? []).slice(-days);
-    return { values: c.map((x) => x.close), dates: c.map((x) => x.date) };
-  }, [sel, positions, candles, days]);
+    return {
+      values: c.map((x) => x.close),
+      dates: c.map((x) => x.date),
+      volumes: c.some((x) => x.volume) ? c.map((x) => x.volume ?? 0) : undefined,
+      shortHistory: [] as ShortHistory[],
+    };
+  }, [sel, positions, candles, days, fullHistoryUntil]);
   const selLoading = sel === PORTFOLIO ? loading : !candles[sel] && loading;
 
   const markers = useMemo<ChartMarker[]>(() => {
     if (!holding || dates.length < 2) return [];
     const out: ChartMarker[] = [];
     for (const lot of holding.lots) {
+      // Lots you already had are charted as held all along; their date is
+      // only when they were imported, so it gets no dot.
+      if (fullHistoryUntil && lot.buyDate <= fullHistoryUntil) continue;
       // The first trading day on or after the buy (a weekend buy settles Monday).
       const i = dates.findIndex((d) => d >= lot.buyDate);
       if (i < 0 || (i === 0 && dates[0] > lot.buyDate)) continue;
       if (!out.some((m) => m.index === i)) out.push({ index: i, color: colors.gold });
     }
     return out;
-  }, [holding, dates]);
+  }, [holding, dates, fullHistoryUntil]);
 
   // Each holding's move over the same range, for the list under the portfolio.
   const moves = useMemo(
@@ -189,6 +204,7 @@ export default function ChartsScreen() {
               onScrub={setScrub}
               refLines={holding ? [{ value: holding.avgCost, label: 'Avg cost', color: colors.gold }] : undefined}
               markers={markers}
+              volumes={volumes}
             />
           </View>
           <View style={{ marginTop: spacing.sm }}>
@@ -203,6 +219,17 @@ export default function ChartsScreen() {
             />
           </View>
           <RangeStats values={values} />
+          {sel === PORTFOLIO && fullHistoryUntil && values.length > 1 ? (
+            <Text style={styles.note}>
+              Holdings you had on {fmtDay(fullHistoryUntil)} are shown as if held the whole time. Stocks you add
+              after that count from the day you bought them.
+              {shortHistory.length
+                ? ` ${shortHistory.map((h) => `${h.symbol} (${monthYear(h.since)})`).join(', ')} ${
+                    shortHistory.length === 1 ? 'has' : 'have'
+                  } prices only from then, so ${shortHistory.length === 1 ? 'it is' : 'they are'} held at the first price before that.`
+                : ''}
+            </Text>
+          ) : null}
         </>
       ) : (
         <HistoryNotice what="Charts" style={{ marginTop: spacing.lg }} />
@@ -216,10 +243,19 @@ export default function ChartsScreen() {
               <Text style={styles.legendTxt}>
                 Avg cost <Text style={styles.legendVal}>{fmtMoney(holding.avgCost)}</Text>
               </Text>
-              <View style={[styles.legendDot, { backgroundColor: colors.gold }]} />
-              <Text style={styles.legendTxt}>
-                {holding.lots.length === 1 ? 'Bought' : `${holding.lots.length} buys`}
-              </Text>
+              {markers.length ? (
+                <>
+                  <View style={[styles.legendDot, { backgroundColor: colors.gold }]} />
+                  <Text style={styles.legendTxt}>{markers.length === 1 ? 'Bought' : `${markers.length} buys`}</Text>
+                </>
+              ) : null}
+              {volumes ? (
+                <>
+                  <View style={[styles.legendBar, { backgroundColor: colors.green }]} />
+                  <View style={[styles.legendBar, { backgroundColor: colors.red, marginLeft: 0, height: 7 }]} />
+                  <Text style={styles.legendTxt}>Volume</Text>
+                </>
+              ) : null}
             </View>
             <Text style={styles.positionLine}>
               {holding.shares} shares worth {fmtMoney(holding.value, 0)} ·{' '}
@@ -321,4 +357,6 @@ const styles = StyleSheet.create({
   openLink: { alignSelf: 'flex-start', marginTop: spacing.sm, paddingVertical: 4 },
   openLinkTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
   hint: { color: colors.faint, fontSize: 12, marginTop: spacing.sm },
+  note: { color: colors.faint, fontSize: 12, lineHeight: 17, marginTop: spacing.md },
+  legendBar: { width: 4, height: 11, borderRadius: 1, marginLeft: spacing.md, opacity: 0.8 },
 });

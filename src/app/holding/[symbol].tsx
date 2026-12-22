@@ -32,15 +32,16 @@ import { capTierLabel, dirGlyph, fmtCompact, fmtDay, fmtMoney, fmtMoneySigned, f
 import { capTierOf } from '@/utils/format';
 import { readableColumn, useLayout } from '@/lib/layout';
 
-const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504 } as const;
+const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504, '5Y': 1260 } as const;
 type RangeKey = keyof typeof RANGE_DAYS;
-const RANGE_KEYS = ['1M', '3M', '6M', '1Y', '2Y'] as const;
+const RANGE_KEYS = ['1M', '3M', '6M', '1Y', '2Y', '5Y'] as const;
 const RANGE_WORD: Record<RangeKey, string> = {
   '1M': 'past month',
   '3M': 'past 3 months',
   '6M': 'past 6 months',
   '1Y': 'past year',
   '2Y': 'past 2 years',
+  '5Y': 'past 5 years',
 };
 
 export default function HoldingDetailScreen() {

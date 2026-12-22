@@ -61,30 +61,64 @@ export function useHistory(symbols: string[], opts: { priority?: boolean } = {})
   return { candles, loading, loadingText };
 }
 
+/** A holding whose history starts after the chart does. */
+export interface ShortHistory {
+  symbol: string;
+  since: string;
+}
+
 /**
- * Your portfolio's value on each day of the last `days` trading days, from
- * daily closes. A position counts only from its buy date, so buys show up as
- * steps.
+ * Your portfolio's value on each of the last `days` trading days, from daily
+ * closes.
+ *
+ * Lots bought on or before `fullHistoryUntil` count for the whole range, as
+ * if held all along: the trend of what you own now. One with less history
+ * than that (a recent listing) is held at its first price before it. Lots
+ * bought later count from their buy date, so new money shows as a step.
  */
 export function portfolioValueSeries(
   positions: Position[],
   candles: Record<string, Candle[]>,
   days: number,
-): { values: number[]; dates: string[] } {
+  fullHistoryUntil?: string | null,
+): { values: number[]; dates: string[]; shortHistory: ShortHistory[] } {
   const withData = positions.filter((p) => candles[p.symbol]?.length);
-  if (withData.length === 0) return { values: [], dates: [] };
-  const axis = candles[withData[0].symbol].slice(-days).map((c) => c.date);
-  const closeMaps = new Map(
-    withData.map((p) => [p.id, new Map(candles[p.symbol].map((c) => [c.date, c.close]))]),
-  );
-  const values = axis.map((date) => {
+  if (withData.length === 0) return { values: [], dates: [], shortHistory: [] };
+  const symbols = [...new Set(withData.map((p) => p.symbol))];
+
+  // Every trading day any holding has, the newest `days` of them.
+  const all = new Set<string>();
+  for (const s of symbols) for (const c of candles[s]) all.add(c.date);
+  const axis = [...all].sort().slice(-days);
+
+  // Each symbol's close on each of those days: the last close on or before
+  // it (NaN before its first), so a day one source skipped is not a dip.
+  const closes = new Map<string, number[]>();
+  for (const s of symbols) {
+    const cs = candles[s];
+    const out: number[] = [];
+    let j = 0;
+    let last = NaN;
+    for (const d of axis) {
+      while (j < cs.length && cs[j].date <= d) last = cs[j++].close;
+      out.push(last);
+    }
+    closes.set(s, out);
+  }
+
+  const always = (p: Position) => !!fullHistoryUntil && p.buyDate <= fullHistoryUntil;
+  const values = axis.map((date, i) => {
     let v = 0;
     for (const p of withData) {
-      if (date < p.buyDate) continue;
-      const close = closeMaps.get(p.id)?.get(date);
-      if (close) v += p.shares * close;
+      const c = (closes.get(p.symbol) as number[])[i];
+      if (always(p)) v += p.shares * (Number.isNaN(c) ? candles[p.symbol][0].close : c);
+      else if (date >= p.buyDate && !Number.isNaN(c)) v += p.shares * c;
     }
     return v;
   });
-  return { values, dates: axis };
+
+  const shortHistory = symbols
+    .filter((s) => withData.some((p) => p.symbol === s && always(p)) && candles[s][0].date > axis[0])
+    .map((s) => ({ symbol: s, since: candles[s][0].date }));
+  return { values, dates: axis, shortHistory };
 }

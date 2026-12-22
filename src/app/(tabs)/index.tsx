@@ -50,7 +50,7 @@ import { dirGlyph, fmtClock, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/
 
 const POLL_MS = 3 * 60 * 1000;
 
-const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504 } as const;
+const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504, '5Y': 1260 } as const;
 type RangeKey = keyof typeof RANGES;
 const RANGE_LABEL: Record<RangeKey, string> = {
   '1M': 'past month',
@@ -58,6 +58,7 @@ const RANGE_LABEL: Record<RangeKey, string> = {
   '6M': 'past 6 months',
   '1Y': 'past year',
   '2Y': 'past 2 years',
+  '5Y': 'past 5 years',
 };
 
 const sevColor = (s: Recommendation['severity']) =>
@@ -75,6 +76,7 @@ export default function PortfolioScreen() {
   const lastError = useMarket((s) => s.lastError);
   const latestRun = useResearch((s) => s.runs[0]);
   const hasKey = useSettings((s) => s.hasFinnhubKey);
+  const fullHistoryUntil = useSettings((s) => s.fullHistoryUntil);
   const [scrub, setScrub] = useState<number | null>(null);
   const [allocMode, setAllocMode] = useState<'Industry' | 'Holding'>('Industry');
 
@@ -174,8 +176,8 @@ export default function PortfolioScreen() {
   // Portfolio value over the chosen range from daily closes. Positions only
   // contribute on dates after their buy date, so buys show up as steps.
   const { values: valueSeries, dates: valueDates } = useMemo(
-    () => portfolioValueSeries(positions, candles, RANGES[range]),
-    [positions, candles, range],
+    () => portfolioValueSeries(positions, candles, RANGES[range], fullHistoryUntil),
+    [positions, candles, range, fullHistoryUntil],
   );
 
   // What the hero shows: live totals, or the point under the finger.
@@ -314,7 +316,7 @@ export default function PortfolioScreen() {
             />
           </View>
           <RangePills
-            ranges={['1M', '3M', '6M', '1Y', '2Y'] as const}
+            ranges={['1M', '3M', '6M', '1Y', '2Y', '5Y'] as const}
             value={range}
             accent={chartColor}
             onChange={(r) => {

@@ -6,6 +6,7 @@ import { ResearchOverlay } from '@/components/ResearchOverlay';
 import { colors } from '@/theme';
 import { getSecret, KEYS } from '@/lib/secure';
 import { useSettings } from '@/store/settings';
+import { usePortfolio } from '@/store/portfolio';
 import { usePortfolioFile } from '@/store/portfolioFile';
 import { useSync } from '@/store/sync';
 
@@ -44,6 +45,27 @@ export default function RootLayout() {
         hasTwelveDataKey: !!twelveData,
       });
     })();
+  }, []);
+
+  // The holdings already here are charted as if held all along; anything
+  // added later counts from its own buy date. Settled once, after both stores
+  // have loaded and there are holdings to go by.
+  useEffect(() => {
+    const settle = () => {
+      if (!useSettings.persist.hasHydrated() || !usePortfolio.persist.hasHydrated()) return;
+      if (useSettings.getState().fullHistoryUntil) return;
+      const ps = usePortfolio.getState().positions;
+      if (!ps.length) return;
+      const latest = ps.reduce((m, p) => (p.buyDate > m ? p.buyDate : m), ps[0].buyDate);
+      useSettings.getState().set({ fullHistoryUntil: latest });
+    };
+    settle();
+    const stops = [
+      useSettings.persist.onFinishHydration(settle),
+      usePortfolio.persist.onFinishHydration(settle),
+      usePortfolio.subscribe(settle),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   return (

@@ -40,6 +40,7 @@ const RANGES = [
   { label: '6M', days: 126 },
   { label: '1Y', days: 252 },
   { label: '2Y', days: 504 },
+  { label: '5Y', days: 1260 },
 ] as const;
 
 export default function CompanyDetailScreen() {

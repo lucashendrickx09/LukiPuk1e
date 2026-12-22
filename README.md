@@ -165,11 +165,29 @@ that stock here, even one from Discover you don't hold).
 - Price scale on the right with gridlines, dates along the bottom, the range's
   high and low, and the latest price tagged on the scale.
 - Drag for a crosshair, with the price and day tagged on the scale and axis.
-- Ranges 1M / 3M / 6M / 1Y / 2Y, and a Start / High / Low / Change row.
+- Ranges 1M / 3M / 6M / 1Y / 2Y / 5Y, and a Start / High / Low / Change row.
+- On a stock: volume bars along the bottom (green up day, red down day; on
+  long ranges days are grouped so each bar stays readable), with the day's
+  volume on the scale and the bar under your finger lit while you drag.
 - On a holding: your average cost as a dashed gold line (an arrow says which
   way when it's off the visible range) and a gold dot on each day you bought.
 - On the portfolio: how each holding moved over the same range; tap one to
   chart it.
+
+**How the portfolio line is drawn.** Imported holdings carry the import day as
+their buy date, so counting each from its buy date drew a portfolio that
+"started" that day. Instead, the holdings already on the device when this
+arrived are charted as if held for the whole range (the trend of what you own
+now), and anything added after that counts from its own buy date, so new money
+shows as a step. The cutoff is remembered once per device
+(`settings.fullHistoryUntil`); the Charts tab says what it is. A holding with
+less history than the range is held at its first price before it.
+
+**History depth.** Twelve Data is asked for about five years (1300 days, still
+one credit per symbol) with volume, and the cache stores it packed (~23 KB per
+symbol). A copy that isn't complete (a published file, the encrypted bundle, or
+one saved by an older version) gets one fresh fetch behind it per session when
+a key is saved.
 
 The Portfolio tab and stock pages keep the simple line.
 

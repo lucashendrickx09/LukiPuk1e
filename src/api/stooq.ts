@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { fetchTwelveData, hasTwelveDataKey } from '@/api/twelvedata';
+import { candle, packSeries, PackedSeries, parseVolume, unpackSeries } from '@/lib/chartBundle';
 import { Candle } from '@/types';
 import { todayKey } from '@/utils/format';
 
@@ -15,6 +16,8 @@ import { todayKey } from '@/utils/format';
 
 /** Per-day cache of daily closes. The encrypted holdings bundle fills it too. */
 export const CANDLE_CACHE_PREFIX = 'stockpile.candles.';
+/** About five years of trading days, so the 5Y range is full. */
+export const HISTORY_DAYS = 1300;
 const CACHE_PREFIX = CANDLE_CACHE_PREFIX;
 
 function toStooqSymbol(symbol: string): string {
@@ -47,12 +50,13 @@ async function fromPublishedCache(symbol: string): Promise<Candle[] | null> {
     try {
       const res = await fetch(`${baseUrl()}/data/charts/${encodeURIComponent(name)}.json`);
       if (!res.ok) continue;
-      const json = (await res.json()) as { candles?: [string, number][] };
+      // Rows are [date, close] or, since volume was added, [date, close, volume].
+      const json = (await res.json()) as { candles?: [string, number, number?][] };
       const rows = json.candles;
       if (!Array.isArray(rows) || rows.length === 0) continue;
       const candles = rows
         .filter((r) => Array.isArray(r) && typeof r[0] === 'string' && Number.isFinite(r[1]))
-        .map(([date, close]) => ({ date, close }));
+        .map(([date, close, volume]) => candle(date, close, parseVolume(volume)));
       if (candles.length) return candles;
     } catch {
       // try the next spelling, then the live source
@@ -69,10 +73,10 @@ async function fromStooq(symbol: string): Promise<Candle[] | null> {
     const lines = csv.trim().split('\n');
     if (lines.length < 30 || !lines[0].startsWith('Date')) return null;
     const candles: Candle[] = [];
-    for (const line of lines.slice(1).slice(-520)) {
-      const [date, , , , close] = line.split(',');
+    for (const line of lines.slice(1).slice(-HISTORY_DAYS)) {
+      const [date, , , , close, volume] = line.split(',');
       const c = parseFloat(close);
-      if (date && isFinite(c)) candles.push({ date, close: c });
+      if (date && isFinite(c)) candles.push(candle(date, c, parseVolume(volume)));
     }
     return candles.length ? candles : null;
   } catch {
@@ -107,24 +111,59 @@ export function useCandlesVersion(): number {
 
 // --- cache -------------------------------------------------------------------
 
-async function readCache(symbol: string): Promise<{ day: string; candles: Candle[] } | null> {
+/**
+ * One symbol's history as cached. Stored packed (day gaps, closes, volumes)
+ * since five years of it would not fit browser storage as plain records.
+ *
+ * `deep` marks a full copy from Twelve Data or Stooq: five years with volume,
+ * or everything there is. Anything else (the published files, the encrypted
+ * bundle, a copy from an older version) gets one fresh fetch behind it when a
+ * key is saved, so the 5Y range and the volume bars fill in the same day.
+ */
+export interface CacheEntry {
+  day: string;
+  candles: Candle[];
+  deep?: boolean;
+}
+
+export async function readCache(symbol: string): Promise<CacheEntry | null> {
   try {
     const raw = await AsyncStorage.getItem(CACHE_PREFIX + symbol);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { day: string; candles: Candle[] };
-    return Array.isArray(parsed.candles) && parsed.candles.length > 0 ? parsed : null;
+    const parsed = JSON.parse(raw) as { day: string; candles?: Candle[]; p?: PackedSeries; deep?: boolean };
+    // Older versions stored plain records; read both.
+    const candles = parsed.p ? unpackSeries(parsed.p) : parsed.candles;
+    return Array.isArray(candles) && candles.length > 0
+      ? { day: parsed.day, candles, deep: !!parsed.deep }
+      : null;
   } catch {
     return null;
   }
 }
 
-async function save(symbol: string, candles: Candle[]): Promise<Candle[]> {
+/** Save as today's copy. */
+export async function writeCache(symbol: string, candles: Candle[], deep = false): Promise<Candle[]> {
   try {
-    await AsyncStorage.setItem(CACHE_PREFIX + symbol, JSON.stringify({ day: todayKey(), candles }));
+    await AsyncStorage.setItem(
+      CACHE_PREFIX + symbol,
+      JSON.stringify({ day: todayKey(), deep: deep || undefined, p: packSeries(candles) }),
+    );
   } catch {
     // a full quota should not cost us the data we just fetched
   }
   return candles;
+}
+const save = writeCache;
+
+/**
+ * Two copies of one symbol's history as one: the newer copy wins where they
+ * overlap, and the older copy adds the days before the newer one starts.
+ */
+export function mergeCandles(older: Candle[], newer: Candle[]): Candle[] {
+  if (!older.length) return newer;
+  if (!newer.length) return older;
+  const start = newer[0].date;
+  return [...older.filter((c) => c.date < start), ...newer];
 }
 
 const DAY_MS = 86_400_000;
@@ -144,6 +183,15 @@ const newest = (a: Candle[] | null | undefined, b: Candle[] | null | undefined) 
   (lastDate(a) >= lastDate(b) ? a : b) ?? null;
 
 const refreshing = new Set<string>();
+/** Symbols already given their one deepening fetch this session. */
+const deepened = new Set<string>();
+
+/** One Twelve Data fetch per session behind a copy that is not deep. */
+function deepen(symbol: string, priority: boolean) {
+  if (deepened.has(symbol)) return;
+  deepened.add(symbol);
+  refreshInBackground(symbol, priority);
+}
 
 /** Fetch from Twelve Data behind a chart that is already showing older data. */
 function refreshInBackground(symbol: string, priority: boolean) {
@@ -152,7 +200,7 @@ function refreshInBackground(symbol: string, priority: boolean) {
   fetchTwelveData(symbol, { priority })
     .then(async (c) => {
       if (c) {
-        await save(symbol, c);
+        await save(symbol, c, true);
         notifyCandlesChanged();
       }
     })
@@ -177,16 +225,25 @@ export async function fetchDailyCandles(
 ): Promise<Candle[] | null> {
   const live = opts.live ?? true;
   const cached = await readCache(symbol);
-  if (cached && cached.day === todayKey()) return cached.candles;
+  if (cached && cached.day === todayKey()) {
+    if (!cached.deep && live && (await hasTwelveDataKey())) deepen(symbol, !!opts.priority);
+    return cached.candles;
+  }
 
   // Native builds can read Stooq directly (no CORS), and it is free.
   if (Platform.OS !== 'web') {
     const c = await fromStooq(symbol);
-    if (c && c.length) return save(symbol, c);
+    if (c && c.length) return save(symbol, c, true);
   }
 
   const published = await fromPublishedCache(symbol);
-  if (isFresh(published)) return save(symbol, published);
+  if (isFresh(published)) {
+    // Fresh but short (the published files keep about 19 months): show it,
+    // and fetch the full five years behind it when there is a key.
+    const merged = await save(symbol, mergeCandles(cached?.candles ?? [], published));
+    if (live && (await hasTwelveDataKey())) deepen(symbol, !!opts.priority);
+    return merged;
+  }
 
   const older = newest(published, cached?.candles);
   if (live && (await hasTwelveDataKey())) {
@@ -195,7 +252,7 @@ export async function fetchDailyCandles(
       return older;
     }
     const c = await fetchTwelveData(symbol, { priority: opts.priority });
-    if (c) return save(symbol, c);
+    if (c) return save(symbol, c, true);
   }
   // Out-of-date history beats none, but is not cached as today's, so a key
   // added later still fetches a fresh copy.

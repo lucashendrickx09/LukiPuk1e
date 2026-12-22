@@ -36,7 +36,7 @@ import { dirGlyph, fmtClock, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/fo
 // detail. Tiles in a row take different shares of the width, so the eye has a
 // place to land instead of a grid of identical boxes.
 
-const RANGE_KEYS = ['1M', '3M', '6M', '1Y', '2Y'] as const;
+const RANGE_KEYS = ['1M', '3M', '6M', '1Y', '2Y', '5Y'] as const;
 type RangeKey = (typeof RANGE_KEYS)[number];
 const RANGE_WORD: Record<RangeKey, string> = {
   '1M': 'past month',
@@ -44,6 +44,7 @@ const RANGE_WORD: Record<RangeKey, string> = {
   '6M': 'past 6 months',
   '1Y': 'past year',
   '2Y': 'past 2 years',
+  '5Y': 'past 5 years',
 };
 
 const sevColor = (s: Recommendation['severity']) =>

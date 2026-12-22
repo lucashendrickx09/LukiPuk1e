@@ -4,12 +4,11 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { mergePositions, positionsFrom, samePositions } from '@/lib/merge';
 import { getSecret, KEYS, setSecret } from '@/lib/secure';
-import { CANDLE_CACHE_PREFIX } from '@/api/stooq';
+import { mergeCandles, readCache, writeCache } from '@/api/stooq';
 import { ChartBundle, unpackSeries } from '@/lib/chartBundle';
 import { decryptJson, fingerprint, normalizePassword, VaultFile, WrongPasswordError } from '@/lib/vault';
 import { usePortfolio } from '@/store/portfolio';
-import { Position } from '@/types';
-import { todayKey } from '@/utils/format';
+import { Candle, Position } from '@/types';
 
 // Your portfolio, published in the repo.
 //
@@ -109,13 +108,18 @@ async function loadChartBundle(password: string): Promise<number> {
   const file = await fetchFile('portfolio-charts.enc.json');
   if (!file) return 0;
   const bundle = await decryptJson<ChartBundle>(file, password);
-  const day = todayKey();
   let n = 0;
   for (const [symbol, packed] of Object.entries(bundle.charts ?? {})) {
     const candles = unpackSeries(packed);
     if (candles.length < 2) continue;
-    await AsyncStorage.setItem(CANDLE_CACHE_PREFIX + symbol, JSON.stringify({ day, candles }));
     n++;
+    // The bundle keeps months; a copy fetched on this device may hold five
+    // years with volume. Keep the deeper one when it is as recent, and
+    // otherwise lay the bundle's newer days over it.
+    const have = await readCache(symbol);
+    const last = (c: Candle[]) => c[c.length - 1]?.date ?? '';
+    if (have?.deep && last(have.candles) >= last(candles)) continue;
+    await writeCache(symbol, mergeCandles(have?.candles ?? [], candles));
   }
   return n;
 }
