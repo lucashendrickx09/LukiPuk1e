@@ -6,7 +6,7 @@ and serves them as a daily Tinder-style swipe deck — alongside a personal
 portfolio tracker.
 
 **Status:** v0.1 shipped (2026-06-12), extended 2026-06-17 with portfolio
-**Suggestions** and **Folders** (a fifth tab). See *Running the app* below.
+**Suggestions** and **groups** (folders, inside the Catalog tab). See *Running the app* below.
 
 ---
 
@@ -59,7 +59,7 @@ Keys are stored in the device keychain and sent only to Finnhub/Anthropic.
 ### Code map
 
 ```
-src/app/        screens (expo-router): (tabs)/ portfolio·discover·catalog·folders·settings,
+src/app/        screens (expo-router): (tabs)/ portfolio·discover·catalog·research·settings,
                 company/[symbol] detail, folder/[id] detail, add-position modal
 src/engine/     analysis pipeline (signals → gate → scoring → personalization →
                 thesis) + recommend (portfolio suggestions). Pure TS, lifts to a server in v0.2
@@ -146,19 +146,17 @@ Everything swiped right, persisted as a research shortlist.
   - Source receipts: links to the actual articles/filings/ratings behind the thesis.
 - Catalogued stocks are monitored: major news/earnings/thesis-changing events
   trigger a push notification.
-- **Long-press → Folders**: assign the stock to any number of folders, or spin
-  up a new folder inline.
+- **Groups** (folders) live in the Catalog tab — there is no separate Folders
+  tab. Organize catalogued stocks into named groups (e.g. "AI", "Dividends",
+  "Watch closely"):
+  - File a stock into any number of groups from its tile, or spin up a new group
+    inline; dragging one tile onto another groups the two.
+  - The groups are listed under the grid. **Tap** one to open it (live prices per
+    stock, tap-through to the full company analysis), rename it or ungroup it.
+  - Remove a stock from a group with a long-press. Removing a stock from the
+    catalog automatically prunes it from every group.
 
-### 4. Folders
-Organize catalogued stocks into named groups (e.g. "AI", "Dividends", "Watch
-closely").
-
-- List of folders, each previewing its holdings; **tap** opens the folder, with
-  live prices per stock and tap-through to the full company analysis.
-- Create / rename / delete folders; remove a stock with a long-press. Removing a
-  stock from the catalog automatically prunes it from every folder.
-
-### 5. Settings & utility
+### 4. Settings & utility
 - Deck tuning: strictness (1/2/3+ sources), cards per day, style filter
   (long-term vs momentum lean), reset personalization.
 - Notification toggles (deck ready / portfolio alerts / catalog alerts) and

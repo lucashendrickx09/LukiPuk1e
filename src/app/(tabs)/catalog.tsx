@@ -180,7 +180,7 @@ export default function CatalogScreen() {
         <>
           <Text style={styles.groupsHeading}>Groups</Text>
           <Text style={styles.groupsSub}>
-            These are the same folders as the Folders tab — renaming here renames them there too.
+            Tap a group to open, rename or ungroup it. Ungrouping keeps the companies in your catalog.
           </Text>
           {folders.map((f) => (
             <TouchableOpacity key={f.id} onPress={() => folderMenu(f)}>

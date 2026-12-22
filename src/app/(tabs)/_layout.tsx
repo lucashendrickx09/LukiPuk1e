@@ -53,7 +53,7 @@ interface TabBarProps {
 // ~34px inset rendered as an empty bar below the icons.
 //
 // On a wide screen the same component renders as a left sidebar. A bottom tab
-// bar across a 1400px monitor puts six small targets a long way from the
+// bar across a 1400px monitor puts five small targets a long way from the
 // content they control, which is why desktop finance apps use a rail.
 function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const insets = useSafeAreaInsets();
@@ -202,7 +202,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Portfolio', tabBarIcon: tabIcon('pie-chart') }} />
       <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarIcon: tabIcon('flame') }} />
       <Tabs.Screen name="catalog" options={{ title: 'Catalog', tabBarIcon: tabIcon('bookmark') }} />
-      <Tabs.Screen name="folders" options={{ title: 'Folders', tabBarIcon: tabIcon('folder') }} />
       <Tabs.Screen name="research" options={{ title: 'Research', tabBarIcon: tabIcon('flask') }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: tabIcon('settings') }} />
     </Tabs>
