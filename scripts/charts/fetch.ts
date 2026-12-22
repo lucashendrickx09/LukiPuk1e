@@ -249,7 +249,14 @@ function publicSymbols(): string[] {
 
 async function main() {
   fs.mkdirSync(CHART_DIR, { recursive: true });
-  if (!TD_KEY) console.log('TWELVE_DATA_KEY not set — trying the keyless sources, which refuse GitHub runners.');
+  if (!TD_KEY && process.env.GITHUB_ACTIONS === 'true') {
+    // The keyless sources refuse GitHub's runners, so there is nothing to try.
+    // Not a failure: the app fetches history on the device with the key saved
+    // in its Settings. This job only pre-publishes it when the secret is set.
+    console.log('TWELVE_DATA_KEY not set — skipping. The app loads history on the device instead.');
+    return;
+  }
+  if (!TD_KEY) console.log('TWELVE_DATA_KEY not set — trying the keyless sources.');
 
   const mine = await privateHoldings();
   const pub = publicSymbols();

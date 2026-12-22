@@ -18,6 +18,7 @@ interface SettingsState {
   // Key presence is mirrored here so UI can react; key material lives in
   // SecureStore (see lib/secure.ts), never in this persisted store.
   hasFinnhubKey: boolean;
+  hasTwelveDataKey: boolean;
   hasAnthropicKey: boolean;
   /** Portfolio holdings sort order. */
   sortKey: SortKey;
@@ -44,6 +45,7 @@ export const useSettings = create<SettingsState>()(
       notifyCatalog: true,
       notifyMarket: true,
       hasFinnhubKey: false,
+      hasTwelveDataKey: false,
       hasAnthropicKey: false,
       sortKey: 'value',
       homeMetric: 'today',

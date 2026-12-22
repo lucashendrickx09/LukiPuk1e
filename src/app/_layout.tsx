@@ -33,11 +33,16 @@ export default function RootLayout() {
 
     // Mirror key presence (not key material) into settings so UI can react.
     (async () => {
-      const [finnhub, anthropic] = await Promise.all([
+      const [finnhub, anthropic, twelveData] = await Promise.all([
         getSecret(KEYS.finnhub),
         getSecret(KEYS.anthropic),
+        getSecret(KEYS.twelveData),
       ]);
-      useSettings.getState().set({ hasFinnhubKey: !!finnhub, hasAnthropicKey: !!anthropic });
+      useSettings.getState().set({
+        hasFinnhubKey: !!finnhub,
+        hasAnthropicKey: !!anthropic,
+        hasTwelveDataKey: !!twelveData,
+      });
     })();
   }, []);
 

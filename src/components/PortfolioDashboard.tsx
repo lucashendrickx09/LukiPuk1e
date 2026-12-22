@@ -1,3 +1,4 @@
+import { HistoryNotice } from '@/components/HistoryNotice';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -60,6 +61,7 @@ export function PortfolioDashboard({
   heatCells,
   candles,
   loadingCandles,
+  loadingText,
   valueSeries,
   valueDates,
   range,
@@ -78,6 +80,7 @@ export function PortfolioDashboard({
   heatCells: HeatmapCell[];
   candles: Record<string, Candle[]>;
   loadingCandles: boolean;
+  loadingText?: string;
   valueSeries: number[];
   valueDates: string[];
   range: RangeKey;
@@ -220,7 +223,7 @@ export function PortfolioDashboard({
               ? 'Hold or drag across the chart to read any day'
               : loadingCandles
                 ? undefined
-                : 'Since you bought each one. Value over time appears once price history is published.'
+                : 'Since you bought each one. Value over time needs price history — see below.'
           }
           right={
             hasHistory ? (
@@ -242,7 +245,8 @@ export function PortfolioDashboard({
                     dates={valueDates}
                     width={w}
                     height={220}
-                    loading={loadingCandles && !hasHistory}
+                    loading={loadingCandles}
+                    loadingText={loadingText}
                     onScrub={setScrub}
                   />
                 )}
@@ -259,6 +263,8 @@ export function PortfolioDashboard({
               </View>
             </>
           ) : (
+            <>
+            <HistoryNotice what="Value charts" style={{ marginTop: 0, marginBottom: spacing.md }} />
             <Measured height={270}>
               {(w) => (
                 <ReturnColumns
@@ -271,6 +277,7 @@ export function PortfolioDashboard({
                 />
               )}
             </Measured>
+            </>
           )}
         </Tile>
         <Tile grow={1} basis={300} title="Today's movers" subtitle="Dollar move per holding since yesterday's close">

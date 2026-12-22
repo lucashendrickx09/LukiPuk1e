@@ -1,3 +1,4 @@
+import { useTwelveDataStatus } from '@/api/twelvedata';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   GestureResponderEvent,
@@ -125,6 +126,7 @@ export function InteractiveChart({
   width,
   height = 180,
   loading,
+  loadingText,
   emptyText = 'No history available',
   onScrub,
   color,
@@ -142,6 +144,8 @@ export function InteractiveChart({
   width: number;
   height?: number;
   loading?: boolean;
+  /** Replaces the generic line under the placeholder, e.g. a count of holdings. */
+  loadingText?: string;
   emptyText?: string;
   onScrub?: (index: number | null) => void;
   color?: string;
@@ -149,6 +153,7 @@ export function InteractiveChart({
   baseline?: number;
 }) {
   const [scrub, setScrub] = useState<number | null>(null);
+  const history = useTwelveDataStatus();
   const originX = useRef(0);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const armed = useRef(false);
@@ -342,7 +347,12 @@ export function InteractiveChart({
       <View style={{ width, height, justifyContent: 'center' }}>
         <Skeleton width={width} height={plotH - 8} radius={14} />
         <Text style={{ color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
-          Loading price history…
+          {history.state === 'waiting'
+            ? 'Waiting a moment for Twelve Data’s per-minute limit…'
+            : (loadingText ??
+              (history.state === 'working' && history.pending > 1
+                ? `Loading price history · ${history.pending} to go`
+                : 'Loading price history…'))}
         </Text>
       </View>
     );

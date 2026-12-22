@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { AlertsBell } from '@/components/AlertsBell';
-import { fetchDailyCandles } from '@/api/stooq';
+import { fetchDailyCandles, useCandlesVersion } from '@/api/stooq';
+import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import {
   Donut,
@@ -62,6 +63,14 @@ const RANGE_LABEL: Record<RangeKey, string> = {
 const sevColor = (s: Recommendation['severity']) =>
   s === 'high' ? colors.red : s === 'medium' ? colors.gold : colors.blue;
 
+/** Same history, so the chart need not redraw. */
+function sameSeries(a: Candle[] | undefined, b: Candle[]) {
+  if (!a || a.length !== b.length) return false;
+  const x = a[a.length - 1];
+  const y = b[b.length - 1];
+  return x.date === y.date && x.close === y.close && a[0].date === b[0].date;
+}
+
 export default function PortfolioScreen() {
   const layout = useLayout();
   const syncLabel = useSyncLabel();
@@ -76,7 +85,12 @@ export default function PortfolioScreen() {
   const latestRun = useResearch((s) => s.runs[0]);
   const hasKey = useSettings((s) => s.hasFinnhubKey);
   const [candles, setCandles] = useState<Record<string, Candle[]>>({});
-  const [loadingCandles, setLoadingCandles] = useState(false);
+  // Which holdings have been asked for since this opened (or since a key was
+  // saved). Until every one has, the chart shows a placeholder rather than a
+  // line drawn from only the holdings that answered first.
+  const [tried, setTried] = useState<Record<string, true>>({});
+  const candlesVersion = useCandlesVersion();
+  const hasHistoryKey = useSettings((s) => s.hasTwelveDataKey);
   const [scrub, setScrub] = useState<number | null>(null);
   const [allocMode, setAllocMode] = useState<'Industry' | 'Holding'>('Industry');
 
@@ -109,24 +123,31 @@ export default function PortfolioScreen() {
 
   // Daily history for sparklines + the portfolio value line (cached per day).
   useEffect(() => {
+    setTried({});
+  }, [hasHistoryKey]);
+  useEffect(() => {
     let cancelled = false;
     (async () => {
-      const missing = symbols.filter((s) => !candles[s]);
-      if (missing.length === 0) return;
-      setLoadingCandles(true);
-      for (const symbol of missing) {
+      // Every holding, not only the missing ones: a chart showing older
+      // history picks up the fresh copy once it lands (candlesVersion).
+      for (const symbol of symbols) {
         const c = await fetchDailyCandles(symbol);
-        if (c && !cancelled) setCandles((prev) => ({ ...prev, [symbol]: c }));
+        if (cancelled) return;
+        if (c) setCandles((prev) => (sameSeries(prev[symbol], c) ? prev : { ...prev, [symbol]: c }));
+        setTried((prev) => (prev[symbol] ? prev : { ...prev, [symbol]: true }));
       }
-      if (!cancelled) setLoadingCandles(false);
     })();
     return () => {
       cancelled = true;
     };
-    // chartsVersion: your holdings' encrypted history just arrived — retry
-    // the ones that had nothing to show.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbols, chartsVersion]);
+    // chartsVersion: your holdings' encrypted history just arrived.
+    // candlesVersion: fresher history landed in the cache.
+  }, [symbols, chartsVersion, candlesVersion, hasHistoryKey]);
+  const loadingCandles = symbols.some((s) => !candles[s] && !tried[s]);
+  const historyDone = symbols.filter((s) => candles[s] || tried[s]).length;
+  // First load of the day can take a minute or two on the free plan, so count.
+  const loadingText =
+    symbols.length > 1 ? `Loading price history · ${historyDone} of ${symbols.length}` : undefined;
 
   const priceOf = (p: Position) => quotes[p.symbol]?.price ?? p.buyPrice;
   const totalValue = positions.reduce((s, p) => s + p.shares * priceOf(p), 0);
@@ -272,6 +293,7 @@ export default function PortfolioScreen() {
         heatCells={heatCells}
         candles={candles}
         loadingCandles={loadingCandles}
+        loadingText={loadingText}
         valueSeries={valueSeries}
         valueDates={valueDates}
         range={range}
@@ -342,7 +364,8 @@ export default function PortfolioScreen() {
               width={width - spacing.lg - 6}
               height={214}
               showDates={false}
-              loading={loadingCandles && valueSeries.length === 0}
+              loading={loadingCandles}
+              loadingText={loadingText}
               onScrub={setScrub}
             />
           </View>
@@ -357,10 +380,7 @@ export default function PortfolioScreen() {
           />
         </Enter>
       ) : (
-        <Text style={styles.noHistory}>
-          No value history yet. Price history is published each weekday evening; holdings added
-          since the last run appear after the next one.
-        </Text>
+        <HistoryNotice what="Value charts" />
       )}
 
       {lastError ? (
@@ -712,7 +732,6 @@ const styles = StyleSheet.create({
   allTime: { color: colors.faint, fontSize: 13, marginTop: 3, ...tabular },
   // Bleeds off the left edge; stops short on the right so the live dot breathes.
   chartBleed: { marginLeft: -spacing.lg, marginTop: spacing.lg, marginBottom: spacing.xs },
-  noHistory: { color: colors.faint, fontSize: 12, lineHeight: 17, marginTop: spacing.md },
   stripBleed: { marginHorizontal: -spacing.lg, marginTop: spacing.lg },
   strip: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   statTile: { width: 138, marginBottom: 0, padding: 14, paddingTop: 12 },

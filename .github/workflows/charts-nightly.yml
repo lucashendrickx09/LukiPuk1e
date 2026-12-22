@@ -44,6 +44,9 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install
 
+      # Optional: the app fetches history on the device with the Twelve Data
+      # key saved in its Settings. These secrets only make this job publish it
+      # ahead of time; without TWELVE_DATA_KEY the job skips, and passes.
       # TWELVE_DATA_KEY: a free Twelve Data key (twelvedata.com). Stooq and
       #   Yahoo refuse GitHub's runners, so without it nothing is fetched.
       # PORTFOLIO_PASSWORD: the password for public/data/portfolio.enc.json.

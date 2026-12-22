@@ -11,7 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { fetchDailyCandles, lastNCandles, pctReturn } from '@/api/stooq';
+import { fetchDailyCandles, lastNCandles, pctReturn, useCandlesVersion } from '@/api/stooq';
+import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import { InteractiveChart, RangePills } from '@/components/charts';
 import { Enter, Reveal, Ticker } from '@/components/motion';
@@ -23,6 +24,7 @@ import { useMarket } from '@/store/market';
 import { usePortfolio } from '@/store/portfolio';
 import { usePortfolioFile } from '@/store/portfolioFile';
 import { useResearch } from '@/store/research';
+import { useSettings } from '@/store/settings';
 import { colors, plColor, radius, spacing, tabular } from '@/theme';
 import { Candle } from '@/types';
 import { capTierLabel, dirGlyph, fmtCompact, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
@@ -53,6 +55,8 @@ export default function HoldingDetailScreen() {
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
   const report = useResearch((s) => (symbol ? s.reports[symbol] : undefined));
   const chartsVersion = usePortfolioFile((s) => s.chartsVersion);
+  const candlesVersion = useCandlesVersion();
+  const hasHistoryKey = useSettings((s) => s.hasTwelveDataKey);
 
   const [candles, setCandles] = useState<Candle[] | null>(null);
   const [loadingCandles, setLoadingCandles] = useState(true);
@@ -71,19 +75,23 @@ export default function HoldingDetailScreen() {
   useEffect(() => {
     if (!symbol) return;
     let live = true;
-    setLoadingCandles(true);
-    fetchDailyCandles(symbol).then((c) => {
+    // The screen you are looking at goes to the front of the history queue.
+    fetchDailyCandles(symbol, { priority: true }).then((c) => {
       if (!live) return;
-      setCandles(c);
+      if (c) setCandles(c);
       setLoadingCandles(false);
     });
-    useMarket.getState().refreshQuotes([symbol]);
-    useMarket.getState().ensureProfiles([symbol]);
     return () => {
       live = false;
     };
     // chartsVersion: your holdings' encrypted history arrived after this opened.
-  }, [symbol, chartsVersion]);
+    // candlesVersion: a fresher copy landed. hasHistoryKey: a key was just saved.
+  }, [symbol, chartsVersion, candlesVersion, hasHistoryKey]);
+  useEffect(() => {
+    if (!symbol) return;
+    useMarket.getState().refreshQuotes([symbol]);
+    useMarket.getState().ensureProfiles([symbol]);
+  }, [symbol]);
 
   const windowed = useMemo(
     () => (candles ? lastNCandles(candles, RANGE_DAYS[range]) : []),
@@ -247,10 +255,7 @@ export default function HoldingDetailScreen() {
             </View>
           </Enter>
         ) : (
-          <Text style={styles.note}>
-            No price history for {holding.symbol} yet. It is published each weekday evening — a
-            ticker added since the last run appears after the next one.
-          </Text>
+          <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
         )}
 
         {/* Your position — the numbers that are only true for you. */}

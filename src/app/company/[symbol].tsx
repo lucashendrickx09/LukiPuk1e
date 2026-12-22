@@ -8,7 +8,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { fetchDailyCandles, lastNCandles } from '@/api/stooq';
+import { useSettings } from '@/store/settings';
+import { fetchDailyCandles, lastNCandles, useCandlesVersion } from '@/api/stooq';
+import { HistoryNotice } from '@/components/HistoryNotice';
 import { InteractiveChart, RangePills } from '@/components/charts';
 import { BulletList, ConfidenceMeter, Paragraphs, VerdictChip } from '@/components/research';
 import {
@@ -48,6 +50,8 @@ export default function CompanyDetailScreen() {
   const [candles, setCandles] = useState<Candle[] | null>(null);
   const [loadingCandles, setLoadingCandles] = useState(true);
   const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[1]);
+  const candlesVersion = useCandlesVersion();
+  const hasHistoryKey = useSettings((s) => s.hasTwelveDataKey);
   const [scrub, setScrub] = useState<number | null>(null);
 
   const card = catalogEntry?.card ?? deckCard;
@@ -55,16 +59,15 @@ export default function CompanyDetailScreen() {
   useEffect(() => {
     if (!symbol) return;
     let live = true;
-    setLoadingCandles(true);
-    fetchDailyCandles(symbol).then((c) => {
+    fetchDailyCandles(symbol, { priority: true }).then((c) => {
       if (!live) return;
-      setCandles(c);
+      if (c) setCandles(c);
       setLoadingCandles(false);
     });
     return () => {
       live = false;
     };
-  }, [symbol]);
+  }, [symbol, candlesVersion, hasHistoryKey]);
 
   const windowed = useMemo(
     () => (candles ? lastNCandles(candles, range.days) : []),
@@ -222,7 +225,9 @@ export default function CompanyDetailScreen() {
               />
             </View>
           </Card>
-        ) : null}
+        ) : (
+          <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
+        )}
 
         <SectionTitle>Why it was recommended</SectionTitle>
         <Card>

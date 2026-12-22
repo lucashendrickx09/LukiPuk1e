@@ -119,7 +119,8 @@ export async function buildDeck(
         news: newsSig,
         filing: filingSignal(recent8K, otherPositive),
       };
-      const candles = await fetchDailyCandles(s.symbol);
+      // Dozens of candidates a deck: free sources only, not Twelve Data's allowance.
+      const candles = await fetchDailyCandles(s.symbol, { live: false });
       enriched.push({
         symbol: s.symbol,
         profile,

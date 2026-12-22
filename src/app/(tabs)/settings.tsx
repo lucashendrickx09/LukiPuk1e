@@ -13,6 +13,8 @@ import { THESIS_MODELS } from '@/api/anthropic';
 import { showDialog } from '@/components/Dialog';
 import { Card, SectionTitle, Segmented, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
+import { notifyCandlesChanged } from '@/api/stooq';
+import { resetTwelveData } from '@/api/twelvedata';
 import { NotificationSetup } from '@/components/NotificationSetup';
 import { PortfolioFileCard } from '@/components/PortfolioFile';
 import { SyncSettings } from '@/components/SyncSettings';
@@ -136,6 +138,17 @@ export default function SettingsScreen() {
           }}
         />
         <KeyField
+          label="Twelve Data key (free at twelvedata.com) — price history for every chart"
+          hint="paste key"
+          saved={settings.hasTwelveDataKey}
+          onSave={async (v) => {
+            await setSecret(KEYS.twelveData, v);
+            resetTwelveData();
+            settings.set({ hasTwelveDataKey: !!v });
+            notifyCandlesChanged();
+          }}
+        />
+        <KeyField
           label="Anthropic key (console.anthropic.com) — Claude-written theses, ~$1–5/month"
           hint="sk-ant-…"
           saved={settings.hasAnthropicKey}
@@ -145,7 +158,7 @@ export default function SettingsScreen() {
           }}
         />
         <Text style={styles.note}>
-          Keys are stored in your device keychain and only ever sent to Finnhub / Anthropic
+          Keys are stored on this device and only ever sent to Finnhub, Twelve Data or Anthropic
           directly. Without an Anthropic key the app falls back to template theses.
         </Text>
       </Card>
