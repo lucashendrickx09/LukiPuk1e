@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -14,8 +15,8 @@ import {
 import { fetchDailyCandles, lastNCandles, pctReturn, useCandlesVersion } from '@/api/stooq';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
-import { InteractiveChart, RangePills, RangeStats } from '@/components/charts';
-import { Enter, Reveal, Ticker } from '@/components/motion';
+import { InteractiveChart, RangePills } from '@/components/charts';
+import { Enter, PressableScale, Reveal, Ticker } from '@/components/motion';
 import { HeroGlow } from '@/components/Screen';
 import { ConfidenceMeter, VerdictChip } from '@/components/research';
 import { Button, Card, Chip, EmptyState, Logo, PctText, SectionTitle } from '@/components/ui';
@@ -100,18 +101,6 @@ export default function HoldingDetailScreen() {
   );
   const series = useMemo(() => windowed.map((c) => c.close), [windowed]);
   const seriesDates = useMemo(() => windowed.map((c) => c.date), [windowed]);
-  // A gold dot on the chart for each day you bought, when it is in range.
-  const buyMarkers = useMemo(() => {
-    if (!holding || seriesDates.length < 2) return [];
-    const out: { index: number; color: string }[] = [];
-    for (const lot of holding.lots) {
-      // The first trading day on or after the buy (a weekend buy settles Monday).
-      const i = seriesDates.findIndex((d) => d >= lot.buyDate);
-      if (i < 0 || (i === 0 && seriesDates[0] > lot.buyDate)) continue;
-      if (!out.some((m) => m.index === i)) out.push({ index: i, color: colors.gold });
-    }
-    return out;
-  }, [holding, seriesDates]);
 
   if (!holding) {
     return (
@@ -250,11 +239,9 @@ export default function HoldingDetailScreen() {
                 values={series}
                 dates={seriesDates}
                 width={layout.desktop ? width - spacing.lg * 2 : width - spacing.lg - 6}
-                height={240}
+                height={200}
                 loading={loadingCandles}
                 onScrub={setScrub}
-                refLines={[{ value: holding.avgCost, label: 'Avg cost', color: colors.gold }]}
-                markers={buyMarkers}
               />
             </View>
             <View style={{ marginTop: spacing.sm }}>
@@ -268,7 +255,14 @@ export default function HoldingDetailScreen() {
                 }}
               />
             </View>
-            <RangeStats values={series} />
+            <PressableScale
+              onPress={() => router.push(`/charts?symbol=${holding.symbol}&t=${Date.now()}`)}
+              accessibilityLabel="Open the detailed chart"
+              style={styles.detailLink}>
+              <Ionicons name="stats-chart" size={13} color={colors.blue} />
+              <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+              <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+            </PressableScale>
           </Enter>
         ) : (
           <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
@@ -449,6 +443,8 @@ export default function HoldingDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
+  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   heroValue: { color: colors.text, fontSize: 42, fontWeight: '800', letterSpacing: -1.4, lineHeight: 50 },
   sub: { color: colors.muted, fontSize: 13, marginTop: 2 },

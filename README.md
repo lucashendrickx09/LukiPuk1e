@@ -110,7 +110,8 @@ Tracks every position the user entered manually (ticker, shares, buy price, buy 
 - Holdings list: per-position price, P/L, day move, sparkline.
 - Visual breakdowns: allocation by **industry/sector**, by **market-cap size**
   (mega/large/mid/small), by **profit percentage** (winners vs losers), and
-  portfolio-value-over-time chart.
+  portfolio-value-over-time chart. The chart here is the simple line; a
+  **Detailed chart** link opens the Charts tab.
 - Prices poll every few minutes while the app is foregrounded (free-tier quote API).
 
 ### 2. Discover (swipe deck)
@@ -156,7 +157,23 @@ Everything swiped right, persisted as a research shortlist.
   - Remove a stock from a group with a long-press. Removing a stock from the
     catalog automatically prunes it from every group.
 
-### 4. Settings & utility
+### 4. Charts
+The detailed charts, one tab for all of them. Pick **Portfolio** or any
+holding from the chips at the top (a stock page's **Detailed chart** link opens
+that stock here, even one from Discover you don't hold).
+
+- Price scale on the right with gridlines, dates along the bottom, the range's
+  high and low, and the latest price tagged on the scale.
+- Drag for a crosshair, with the price and day tagged on the scale and axis.
+- Ranges 1M / 3M / 6M / 1Y / 2Y, and a Start / High / Low / Change row.
+- On a holding: your average cost as a dashed gold line (an arrow says which
+  way when it's off the visible range) and a gold dot on each day you bought.
+- On the portfolio: how each holding moved over the same range; tap one to
+  chart it.
+
+The Portfolio tab and stock pages keep the simple line.
+
+### 5. Settings & utility
 - Deck tuning: strictness (1/2/3+ sources), cards per day, style filter
   (long-term vs momentum lean), reset personalization.
 - Notification toggles (deck ready / portfolio alerts / catalog alerts) and

@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -11,7 +12,8 @@ import {
 import { useSettings } from '@/store/settings';
 import { fetchDailyCandles, lastNCandles, useCandlesVersion } from '@/api/stooq';
 import { HistoryNotice } from '@/components/HistoryNotice';
-import { InteractiveChart, RangePills, RangeStats } from '@/components/charts';
+import { PressableScale } from '@/components/motion';
+import { InteractiveChart, RangePills } from '@/components/charts';
 import { BulletList, ConfidenceMeter, Paragraphs, VerdictChip } from '@/components/research';
 import {
   Button,
@@ -212,7 +214,7 @@ export default function CompanyDetailScreen() {
               values={series}
               dates={seriesDates}
               width={width - spacing.lg * 4}
-              height={210}
+              height={170}
               loading={loadingCandles}
               onScrub={setScrub}
             />
@@ -226,7 +228,14 @@ export default function CompanyDetailScreen() {
                 }}
               />
             </View>
-            <RangeStats values={series} />
+            <PressableScale
+              onPress={() => router.push(`/charts?symbol=${symbol}&t=${Date.now()}`)}
+              accessibilityLabel="Open the detailed chart"
+              style={styles.detailLink}>
+              <Ionicons name="stats-chart" size={13} color={colors.blue} />
+              <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+              <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+            </PressableScale>
           </Card>
         ) : (
           <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
@@ -369,6 +378,8 @@ export default function CompanyDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
+  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800' },
   price: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   body: { color: colors.text, fontSize: 14, lineHeight: 21 },

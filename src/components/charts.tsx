@@ -234,6 +234,7 @@ export function InteractiveChart({
   baseline,
   showDates = true,
   live = true,
+  detailed = false,
   axis = true,
   refLines,
   markers,
@@ -241,9 +242,18 @@ export function InteractiveChart({
   values: number[];
   /** Same length as values; used only by the caller for its own label. */
   dates?: string[];
-  /** Dates along the bottom (needs `dates`). */
+  /**
+   * Simple: "Sep 10 → Today" under the line. Detailed: dates along the
+   * bottom. Either way it needs `dates`.
+   */
   showDates?: boolean;
-  /** Price scale on the right, with tags for the latest and scrubbed price. */
+  /**
+   * The full chart for the Charts tab: price scale, gridlines, dates, high
+   * and low, a crosshair with tags, reference lines and markers. Off, it is
+   * the clean line the Portfolio tab and stock pages use.
+   */
+  detailed?: boolean;
+  /** With `detailed`: the price scale on the right. */
   axis?: boolean;
   /** Horizontal reference lines, e.g. your average cost. */
   refLines?: ChartRefLine[];
@@ -276,9 +286,14 @@ export function InteractiveChart({
   const clipId = useSvgId('clip');
 
   const n = values.length;
-  const withDates = showDates && !!dates && dates.length === n;
-  const plotH = height - (withDates ? AXIS_H : 4);
-  const plotW = axis ? width - GUTTER : width;
+  const hasDates = showDates && !!dates && dates.length === n;
+  const withDates = detailed && hasDates; // dates along the bottom
+  const simpleDates = !detailed && hasDates; // "Sep 10 → Today"
+  const scale = detailed && axis;
+  const padT = detailed ? PAD_T : 10;
+  const padB = detailed ? PAD_B : 6;
+  const plotH = detailed ? height - (withDates ? AXIS_H : 4) : height - 16;
+  const plotW = scale ? width - GUTTER : width;
   const px = useCallback((i: number) => (n < 2 ? 0 : (i / (n - 1)) * (plotW - 8) + 4), [n, plotW]);
 
   const { min, max } = useMemo(() => {
@@ -287,8 +302,8 @@ export function InteractiveChart({
   }, [values, n]);
   const range = max - min || 1;
   const py = useCallback(
-    (v: number) => plotH - PAD_B - ((v - min) / range) * (plotH - PAD_T - PAD_B),
-    [plotH, min, range],
+    (v: number) => plotH - padB - ((v - min) / range) * (plotH - padT - padB),
+    [plotH, min, range, padB, padT],
   );
 
   const indexFor = useCallback(
@@ -504,16 +519,16 @@ export function InteractiveChart({
   const idle = scrubAt === null && !drawing && !morphing;
 
   // ---- Detail: price scale, reference lines, extremes, dates ----
-  const ticks = axis ? niceTicks(min, max) : [];
+  const ticks = scale ? niceTicks(min, max) : [];
   const fmtAxis = axisFormatter(ticks.length > 1 ? ticks[1] - ticks[0] : range, max);
-  const refs = (refLines ?? []).map((r) => ({
+  const refs = (detailed ? (refLines ?? []) : []).map((r) => ({
     ...r,
     inside: r.value >= min && r.value <= max,
     y: py(r.value),
   }));
   // Tags on the scale: the line's own (latest or scrubbed) wins its spot, and
   // a reference tag that would overlap it steps to whichever side has room.
-  const lineTagY = sy !== null ? sy : idle ? ys[last] : null;
+  const lineTagY = !scale ? null : sy !== null ? sy : idle ? ys[last] : null;
   const placed: number[] = lineTagY !== null ? [lineTagY] : [];
   const clear = (y: number) => placed.every((p) => Math.abs(y - p) >= TAG_H + 2);
   const inBounds = (y: number) => y >= TAG_H / 2 && y <= plotH - TAG_H / 2;
@@ -560,8 +575,8 @@ export function InteractiveChart({
     );
   };
   // The latest point already has its tag on the scale, so it gets no label.
-  const showHi = idle && hiIdx !== loIdx && hiIdx !== n - 1;
-  const showLo = idle && hiIdx !== loIdx && loIdx !== n - 1;
+  const showHi = detailed && idle && hiIdx !== loIdx && hiIdx !== n - 1;
+  const showLo = detailed && idle && hiIdx !== loIdx && loIdx !== n - 1;
 
   return (
     <View
@@ -606,7 +621,7 @@ export function InteractiveChart({
           <Path d={area} fill={`url(#${fillId})`} />
           {dim ? <Path d={dim} fill="none" stroke={colors.faint} strokeWidth={2} opacity={0.4} strokeLinejoin="round" /> : null}
           <Path d={d} fill="none" stroke={stroke} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
-          {!morphing
+          {detailed && !morphing
             ? (markers ?? [])
                 .filter((m) => m.index >= 0 && m.index < n)
                 .map((m) => (
@@ -620,7 +635,9 @@ export function InteractiveChart({
           <>
             {/* A crosshair: the day down, the price across to the scale. */}
             <Line x1={sx} y1={0} x2={sx} y2={plotH} stroke={colors.faint} strokeWidth={1} opacity={0.55} />
-            <Line x1={0} y1={sy} x2={plotW} y2={sy} stroke={colors.faint} strokeWidth={1} strokeDasharray="3 4" opacity={0.5} />
+            {detailed ? (
+              <Line x1={0} y1={sy} x2={plotW} y2={sy} stroke={colors.faint} strokeWidth={1} strokeDasharray="3 4" opacity={0.5} />
+            ) : null}
             <Circle cx={sx} cy={sy} r={9} fill={stroke} opacity={0.18} />
             <Circle cx={sx} cy={sy} r={4.5} fill={stroke} stroke={colors.bg} strokeWidth={2} />
           </>
@@ -629,7 +646,7 @@ export function InteractiveChart({
 
       {/* Labels sit over the chart but never take a touch from it. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height }}>
-        {axis
+        {scale
           ? tickLabels.map((t) => (
               <Text
                 key={`l${t}`}
@@ -644,7 +661,7 @@ export function InteractiveChart({
               <Text style={{ position: 'absolute', left: 6, top: r.y - 15, color: r.color, fontSize: 10, fontWeight: '700' }}>
                 {r.label}
               </Text>
-              {axis ? (
+              {scale ? (
                 <ScaleTag left={plotW + 2} y={refTagY[ri] ?? r.y} maxY={plotH} text={tagText(r.value)} color={r.color} filled={false} />
               ) : null}
             </React.Fragment>
@@ -671,8 +688,8 @@ export function InteractiveChart({
         )}
         {showHi ? extreme(hiIdx, true) : null}
         {showLo ? extreme(loIdx, false) : null}
-        {axis && idle ? <ScaleTag left={plotW + 2} y={ys[last]} maxY={plotH} text={tagText(values[n - 1])} color={stroke} filled /> : null}
-        {axis && scrubAt !== null && sy !== null ? (
+        {scale && idle ? <ScaleTag left={plotW + 2} y={ys[last]} maxY={plotH} text={tagText(values[n - 1])} color={stroke} filled /> : null}
+        {scale && scrubAt !== null && sy !== null ? (
           <ScaleTag left={plotW + 2} y={sy} maxY={plotH} text={tagText(values[scrubAt])} color={stroke} filled />
         ) : null}
 
@@ -717,6 +734,13 @@ export function InteractiveChart({
 
       {/* The "live" dot on the last point, once the line has finished moving. */}
       {live && idle ? <PulseDot x={xs[last]} y={ys[last]} color={stroke} /> : null}
+      {/* Simple charts: the range start, only when idle. While scrubbing the
+          caller's header already carries the date. */}
+      {simpleDates && scrubAt === null ? (
+        <Text style={{ color: colors.faint, fontSize: 11, textAlign: 'center', marginTop: 2, ...tabular }}>
+          {fmtDay((dates as string[])[0])} → Today
+        </Text>
+      ) : null}
     </View>
   );
 }

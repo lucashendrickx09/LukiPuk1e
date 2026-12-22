@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { AlertsBell } from '@/components/AlertsBell';
-import { fetchDailyCandles, useCandlesVersion } from '@/api/stooq';
+import { portfolioValueSeries, useHistory } from '@/lib/history';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import {
@@ -12,12 +12,11 @@ import {
   DonutLegend,
   HBar,
   InteractiveChart,
-  RangeStats,
   RangePills,
   Sparkline,
 } from '@/components/charts';
 import { Heatmap, HeatmapLegend } from '@/components/Heatmap';
-import { easeOut, Enter, Reveal, Ticker, useMotionOK } from '@/components/motion';
+import { easeOut, Enter, PressableScale, Reveal, Ticker, useMotionOK } from '@/components/motion';
 import { HeroGlow, Screen } from '@/components/Screen';
 import { UnlockBanner } from '@/components/PortfolioFile';
 import { PortfolioDashboard } from '@/components/PortfolioDashboard';
@@ -44,10 +43,9 @@ import { useNotifications } from '@/store/notifications';
 import { usePortfolio } from '@/store/portfolio';
 import { useResearch } from '@/store/research';
 import { useSettings } from '@/store/settings';
-import { usePortfolioFile } from '@/store/portfolioFile';
 import { useSyncLabel } from '@/store/sync';
 import { colors, plColor, spacing, tabular } from '@/theme';
-import { Candle, Position } from '@/types';
+import { Position } from '@/types';
 import { dirGlyph, fmtClock, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
 
 const POLL_MS = 3 * 60 * 1000;
@@ -65,18 +63,9 @@ const RANGE_LABEL: Record<RangeKey, string> = {
 const sevColor = (s: Recommendation['severity']) =>
   s === 'high' ? colors.red : s === 'medium' ? colors.gold : colors.blue;
 
-/** Same history, so the chart need not redraw. */
-function sameSeries(a: Candle[] | undefined, b: Candle[]) {
-  if (!a || a.length !== b.length) return false;
-  const x = a[a.length - 1];
-  const y = b[b.length - 1];
-  return x.date === y.date && x.close === y.close && a[0].date === b[0].date;
-}
-
 export default function PortfolioScreen() {
   const layout = useLayout();
   const syncLabel = useSyncLabel();
-  const chartsVersion = usePortfolioFile((s) => s.chartsVersion);
   const { width } = layout;
   const positions = usePortfolio((s) => s.positions);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
@@ -86,17 +75,12 @@ export default function PortfolioScreen() {
   const lastError = useMarket((s) => s.lastError);
   const latestRun = useResearch((s) => s.runs[0]);
   const hasKey = useSettings((s) => s.hasFinnhubKey);
-  const [candles, setCandles] = useState<Record<string, Candle[]>>({});
-  // Which holdings have been asked for since this opened (or since a key was
-  // saved). Until every one has, the chart shows a placeholder rather than a
-  // line drawn from only the holdings that answered first.
-  const [tried, setTried] = useState<Record<string, true>>({});
-  const candlesVersion = useCandlesVersion();
-  const hasHistoryKey = useSettings((s) => s.hasTwelveDataKey);
   const [scrub, setScrub] = useState<number | null>(null);
   const [allocMode, setAllocMode] = useState<'Industry' | 'Holding'>('Industry');
 
   const symbols = useMemo(() => [...new Set(positions.map((p) => p.symbol))], [positions]);
+  // Daily history for the sparklines and the value line (cached per day).
+  const { candles, loading: loadingCandles, loadingText } = useHistory(symbols);
 
   // Live-ish prices: refresh on focus, then every few minutes while focused.
   useFocusEffect(
@@ -122,34 +106,6 @@ export default function PortfolioScreen() {
       useAnalytics.getState().compute();
     }, []),
   );
-
-  // Daily history for sparklines + the portfolio value line (cached per day).
-  useEffect(() => {
-    setTried({});
-  }, [hasHistoryKey]);
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      // Every holding, not only the missing ones: a chart showing older
-      // history picks up the fresh copy once it lands (candlesVersion).
-      for (const symbol of symbols) {
-        const c = await fetchDailyCandles(symbol);
-        if (cancelled) return;
-        if (c) setCandles((prev) => (sameSeries(prev[symbol], c) ? prev : { ...prev, [symbol]: c }));
-        setTried((prev) => (prev[symbol] ? prev : { ...prev, [symbol]: true }));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // chartsVersion: your holdings' encrypted history just arrived.
-    // candlesVersion: fresher history landed in the cache.
-  }, [symbols, chartsVersion, candlesVersion, hasHistoryKey]);
-  const loadingCandles = symbols.some((s) => !candles[s] && !tried[s]);
-  const historyDone = symbols.filter((s) => candles[s] || tried[s]).length;
-  // First load of the day can take a minute or two on the free plan, so count.
-  const loadingText =
-    symbols.length > 1 ? `Loading price history · ${historyDone} of ${symbols.length}` : undefined;
 
   const priceOf = (p: Position) => quotes[p.symbol]?.price ?? p.buyPrice;
   const totalValue = positions.reduce((s, p) => s + p.shares * priceOf(p), 0);
@@ -217,24 +173,10 @@ export default function PortfolioScreen() {
 
   // Portfolio value over the chosen range from daily closes. Positions only
   // contribute on dates after their buy date, so buys show up as steps.
-  const { values: valueSeries, dates: valueDates } = useMemo(() => {
-    const withData = positions.filter((p) => candles[p.symbol]?.length);
-    if (withData.length === 0) return { values: [] as number[], dates: [] as string[] };
-    const axis = candles[withData[0].symbol].slice(-RANGES[range]).map((c) => c.date);
-    const closeMaps = new Map(
-      withData.map((p) => [p.id, new Map(candles[p.symbol].map((c) => [c.date, c.close]))]),
-    );
-    const values = axis.map((date) => {
-      let v = 0;
-      for (const p of withData) {
-        if (date < p.buyDate) continue;
-        const close = closeMaps.get(p.id)?.get(date);
-        if (close) v += p.shares * close;
-      }
-      return v;
-    });
-    return { values, dates: axis };
-  }, [positions, candles, range]);
+  const { values: valueSeries, dates: valueDates } = useMemo(
+    () => portfolioValueSeries(positions, candles, RANGES[range]),
+    [positions, candles, range],
+  );
 
   // What the hero shows: live totals, or the point under the finger.
   const scrubbed = scrub !== null && valueSeries[scrub] !== undefined ? valueSeries[scrub] : null;
@@ -364,7 +306,8 @@ export default function PortfolioScreen() {
               values={valueSeries}
               dates={valueDates}
               width={width - spacing.lg - 6}
-              height={236}
+              height={214}
+              showDates={false}
               loading={loadingCandles}
               loadingText={loadingText}
               onScrub={setScrub}
@@ -379,7 +322,14 @@ export default function PortfolioScreen() {
               setSettings({ homeRange: r });
             }}
           />
-          <RangeStats values={valueSeries} />
+          <PressableScale
+            onPress={() => router.push(`/charts?symbol=portfolio&t=${Date.now()}`)}
+            accessibilityLabel="Open the detailed chart"
+            style={styles.detailLink}>
+            <Ionicons name="stats-chart" size={13} color={colors.blue} />
+            <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+            <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+          </PressableScale>
         </Enter>
       ) : (
         <HistoryNotice what="Value charts" />
@@ -726,6 +676,8 @@ function DeeperTile({
 }
 
 const styles = StyleSheet.create({
+  detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
+  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
   heroLabel: { color: colors.muted, fontSize: 14, fontWeight: '600', ...tabular },
   heroValue: { color: colors.text, fontSize: 44, fontWeight: '800', letterSpacing: -1.5, lineHeight: 52 },
   heroChangeRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
