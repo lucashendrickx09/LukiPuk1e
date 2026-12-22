@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { fetchDailyCandles, lastNCandles, pctReturn, useCandlesVersion } from '@/api/stooq';
+import { ExpandChart } from '@/components/chartExplorer';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import { InteractiveChart, RangePills } from '@/components/charts';
@@ -256,14 +257,17 @@ export default function HoldingDetailScreen() {
                 }}
               />
             </View>
-            <PressableScale
-              onPress={() => router.push(`/charts?symbol=${holding.symbol}&t=${Date.now()}`)}
-              accessibilityLabel="Open the detailed chart"
-              style={styles.detailLink}>
-              <Ionicons name="stats-chart" size={13} color={colors.blue} />
-              <Text style={styles.detailLinkTxt}>Detailed chart</Text>
-              <Ionicons name="chevron-forward" size={13} color={colors.blue} />
-            </PressableScale>
+            <View style={styles.detailRow}>
+              <PressableScale
+                onPress={() => router.push(`/charts?symbol=${holding.symbol}&t=${Date.now()}`)}
+                accessibilityLabel="Open the detailed chart"
+                style={styles.detailLink}>
+                <Ionicons name="stats-chart" size={13} color={colors.blue} />
+                <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+                <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+              </PressableScale>
+              {layout.desktop ? <ExpandChart sel={holding.symbol} range={range} /> : null}
+            </View>
           </Enter>
         ) : (
           <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
@@ -444,6 +448,7 @@ export default function HoldingDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 2 },
   detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
   detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },

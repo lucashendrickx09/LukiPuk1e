@@ -191,6 +191,15 @@ a key is saved.
 
 The Portfolio tab and stock pages keep the simple line.
 
+**Expanding a graph (web layout, 900px and wider).** Every graph on the
+Portfolio dashboard, the Charts tab chart and a stock page's chart have an
+**Expand** button. It opens the graph full-window, drawn at that size rather
+than scaled up. A price chart expands into the full chart (portfolio or any
+holding, every range, volume, average cost and buys). Point at a price chart to
+read any day, no click needed. Keys while it's open: ← → previous or next holding,
+1–6 for the ranges, Esc to close (as does a click outside). Phone layouts don't
+show the button.
+
 ### 5. Settings & utility
 - Deck tuning: strictness (1/2/3+ sources), cards per day, style filter
   (long-term vs momentum lean), reset personalization.

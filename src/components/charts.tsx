@@ -239,6 +239,7 @@ export function InteractiveChart({
   refLines,
   markers,
   volumes,
+  hover = false,
 }: {
   values: number[];
   /** Same length as values; used only by the caller for its own label. */
@@ -265,6 +266,11 @@ export function InteractiveChart({
    * bars along the bottom, green on an up day and red on a down day.
    */
   volumes?: number[];
+  /**
+   * Web, with a mouse: pointing at the chart reads the day under the pointer,
+   * no button needed. Pressing and dragging still works as before.
+   */
+  hover?: boolean;
   /** Pulse a "live" dot on the last point. */
   live?: boolean;
   width: number;
@@ -303,7 +309,7 @@ export function InteractiveChart({
   // Volume takes a band at the bottom; the line keeps the space above it.
   const vols =
     detailed && volumes && volumes.length === n && volumes.some((v) => v > 0) ? volumes : null;
-  const volH = vols ? Math.round(Math.min(64, Math.max(34, plotH * 0.18))) : 0;
+  const volH = vols ? Math.round(Math.min(110, Math.max(34, plotH * 0.17))) : 0;
   const px = useCallback((i: number) => (n < 2 ? 0 : (i / (n - 1)) * (plotW - 8) + 4), [n, plotW]);
 
   const { min, max } = useMemo(() => {
@@ -362,10 +368,33 @@ export function InteractiveChart({
       return;
     }
     armed.current = false;
+    scrubRef.current = null;
     unlockPage();
     setScrub(null);
     onScrub?.(null);
   }, [onScrub, unlockPage]);
+
+  // Pointing (no button): read the day under the mouse, and let go of it when
+  // the mouse leaves. A press-and-drag in progress takes precedence.
+  const hoverProps =
+    hover && Platform.OS === 'web'
+      ? {
+          onMouseMove: (e: { nativeEvent: { pageX: number } }) => {
+            if (armed.current) return;
+            const i = indexFor(e.nativeEvent.pageX);
+            if (i === scrubRef.current) return;
+            scrubRef.current = i;
+            setScrub(i);
+            onScrub?.(i);
+          },
+          onMouseLeave: () => {
+            if (armed.current || scrubRef.current === null) return;
+            scrubRef.current = null;
+            setScrub(null);
+            onScrub?.(null);
+          },
+        }
+      : null;
 
   // The finger can leave the element (or the window) before it lifts, so the
   // end of the gesture is also watched globally while a scrub is live.
@@ -632,6 +661,7 @@ export function InteractiveChart({
         });
       }}
       {...responder.panHandlers}
+      {...hoverProps}
       // Tell the browser we may handle horizontal movement ourselves while
       // still allowing a vertical flick to scroll the page.
       {...(Platform.OS === 'web' ? { dataSet: { chart: 'scrub' } } : null)}

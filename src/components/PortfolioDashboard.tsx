@@ -2,6 +2,7 @@ import { HistoryNotice } from '@/components/HistoryNotice';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ExpandedChart, PORTFOLIO } from '@/components/chartExplorer';
 import { Donut, InteractiveChart, RangePills, Sparkline } from '@/components/charts';
 import {
   BentoRow,
@@ -222,7 +223,7 @@ export function PortfolioDashboard({
           title={hasHistory || loadingCandles ? 'Portfolio value' : 'Return by holding'}
           subtitle={
             hasHistory
-              ? 'Hold or drag across the chart to read any day'
+              ? 'Point at the chart to read any day'
               : loadingCandles
                 ? undefined
                 : 'Since you bought each one. Value over time needs price history — see below.'
@@ -237,12 +238,23 @@ export function PortfolioDashboard({
                 </Text>
               </View>
             ) : null
-          }>
+          }
+          expand={
+            hasHistory || loadingCandles
+              ? ({ width, height, close }) => (
+                  <ExpandedChart initialSel={PORTFOLIO} initialRange={range} width={width} height={height} close={close} />
+                )
+              : undefined
+          }
+          expandTitle="Charts"
+          expandSubtitle="Your portfolio or any holding, with volume, your average cost and every range"
+          expandRight={null}>
           {hasHistory || loadingCandles ? (
             <>
               <Measured height={220}>
                 {(w) => (
                   <InteractiveChart
+                    hover
                     values={valueSeries}
                     dates={valueDates}
                     width={w}
@@ -282,7 +294,27 @@ export function PortfolioDashboard({
             </>
           )}
         </Tile>
-        <Tile grow={1} basis={300} title="Today's movers" subtitle="Dollar move per holding since yesterday's close">
+        <Tile
+          grow={1}
+          basis={300}
+          title="Today's movers"
+          subtitle="Dollar move per holding since yesterday's close"
+          expand={({ height }) => (
+            <BigList height={height}>
+              <DivergingBars
+                labelWidth={72}
+                rowHeight={rowFor(height, holdings.length)}
+                items={[...holdings]
+                  .sort((a, b) => b.dayChange - a.dayChange)
+                  .map((h) => ({
+                    label: h.symbol,
+                    value: h.dayChange,
+                    text: fmtMoneySigned(h.dayChange, 0),
+                    sub: fmtPct(h.dayChangePct),
+                  }))}
+              />
+            </BigList>
+          )}>
           <DivergingBars
             items={[...holdings]
               .sort((a, b) => b.dayChange - a.dayChange)
@@ -312,7 +344,22 @@ export function PortfolioDashboard({
               format={(m) => (m === 'today' ? 'Today' : 'Total')}
               style={{ width: 170 }}
             />
-          }>
+          }
+          expand={({ width, height, close }) => (
+            <>
+              <Heatmap
+                cells={heatCells}
+                width={width}
+                height={height - 36}
+                mode={mapMode}
+                onPress={(s) => {
+                  close();
+                  open(s);
+                }}
+              />
+              <HeatmapLegend mode={mapMode} />
+            </>
+          )}>
           <Measured height={330}>
             {(w) => (
               <Heatmap
@@ -326,7 +373,56 @@ export function PortfolioDashboard({
           </Measured>
           <HeatmapLegend mode={mapMode} />
         </Tile>
-        <Tile grow={1} basis={320} title="Allocation" subtitle="By sector, then by company size">
+        <Tile
+          grow={1}
+          basis={320}
+          title="Allocation"
+          subtitle="By sector, then by company size"
+          expand={({ width, height }) => {
+            const size = Math.round(Math.max(180, Math.min(height - 150, width * 0.38, 400)));
+            return (
+              <View style={{ flex: 1, justifyContent: 'center' }}>
+                <View style={styles.bigDonutRow}>
+                  <View style={{ width: size, height: size }}>
+                    <Donut slices={stats.sectors} size={size} />
+                    <View style={styles.donutCenter} pointerEvents="none">
+                      <Text style={[styles.donutBig, { fontSize: 40 }]}>{stats.sectors.length}</Text>
+                      <Text style={[styles.donutSmall, { fontSize: 13 }]}>
+                        {stats.sectors.length === 1 ? 'sector' : 'sectors'}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={{ flex: 1, gap: 12, minWidth: 260, maxWidth: 460 }}>
+                    {stats.sectors.map((s) => (
+                      <View key={s.label} style={styles.legendRow}>
+                        <View style={[styles.dot, { backgroundColor: colorOf[s.label] ?? colors.faint }]} />
+                        <Text style={[styles.legendLabel, { fontSize: 15 }]} numberOfLines={1}>
+                          {s.label}
+                        </Text>
+                        <Text style={[styles.legendPct, { fontSize: 15, color: colors.muted, fontWeight: '600' }]}>
+                          {fmtMoney(s.value, 0)}
+                        </Text>
+                        <Text style={[styles.legendPct, { fontSize: 15, width: 62, textAlign: 'right' }]}>
+                          {stats.totalValue > 0 ? ((s.value / stats.totalValue) * 100).toFixed(1) : '0'}%
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+                <View style={{ marginTop: 36, maxWidth: 980, width: '100%', alignSelf: 'center' }}>
+                  <Text style={[styles.kpiLabel, { marginBottom: 10 }]}>Company size</Text>
+                  <StackedBar
+                    height={22}
+                    segments={stats.capTiers.map((t) => ({
+                      label: t.label.replace('-cap', ''),
+                      value: t.value,
+                      color: tierColors[t.label] ?? colors.faint,
+                    }))}
+                  />
+                </View>
+              </View>
+            );
+          }}>
           <View style={styles.donutRow}>
             <View style={{ width: 150, height: 150 }}>
               <Donut slices={stats.sectors} size={150} />
@@ -367,7 +463,23 @@ export function PortfolioDashboard({
           grow={1.2}
           basis={330}
           title="Where your return came from"
-          subtitle={`Each holding's share of ${fmtMoneySigned(stats.totalPl, 0)} since purchase`}>
+          subtitle={`Each holding's share of ${fmtMoneySigned(stats.totalPl, 0)} since purchase`}
+          expand={({ height }) => (
+            <BigList height={height}>
+              <DivergingBars
+                labelWidth={72}
+                rowHeight={rowFor(height, holdings.length)}
+                items={[...holdings]
+                  .sort((a, b) => b.pl - a.pl)
+                  .map((h) => ({
+                    label: h.symbol,
+                    value: h.pl,
+                    text: fmtMoneySigned(h.pl, 0),
+                    sub: fmtPct(h.plPct),
+                  }))}
+              />
+            </BigList>
+          )}>
           <DivergingBars
             items={[...holdings]
               .sort((a, b) => b.pl - a.pl)
@@ -384,7 +496,22 @@ export function PortfolioDashboard({
           grow={1.45}
           basis={380}
           title="Size vs return"
-          subtitle="Are your biggest positions the ones that are working? Bubble size is value; colour is sector.">
+          subtitle="Are your biggest positions the ones that are working? Bubble size is value; colour is sector."
+          expand={({ width, height }) => (
+            <BubbleScatter
+              width={width}
+              height={height}
+              xLabel="Share of portfolio"
+              yLabel="Return"
+              points={holdings.map((h) => ({
+                label: h.symbol,
+                x: stats.weightOf(h.symbol),
+                y: h.plPct,
+                size: h.value,
+                color: colorOf[h.sector] ?? colors.faint,
+              }))}
+            />
+          )}>
           <Measured height={270}>
             {(w) => (
               <BubbleScatter
@@ -446,7 +573,16 @@ export function PortfolioDashboard({
 
       {/* ---- 6. going further */}
       <BentoRow>
-        <Tile grow={1.3} basis={340} title="Invested vs worth now" subtitle="What you put in against what it is worth today">
+        <Tile
+          grow={1.3}
+          basis={340}
+          title="Invested vs worth now"
+          subtitle="What you put in against what it is worth today"
+          expand={({ height }) => (
+            <BigList height={height}>
+              <PairedBars items={byValue.map((h) => ({ label: h.symbol, cost: h.cost, value: h.value }))} />
+            </BigList>
+          )}>
           <PairedBars
             items={byValue.slice(0, 7).map((h) => ({ label: h.symbol, cost: h.cost, value: h.value }))}
           />
@@ -509,6 +645,18 @@ export function PortfolioDashboard({
     </ScrollView>
   );
 }
+
+/** Every holding, in a centred column that scrolls if it must. */
+function BigList({ height, children }: { height: number; children: React.ReactNode }) {
+  return (
+    <ScrollView style={{ height }} contentContainerStyle={{ alignItems: 'center', paddingVertical: 8 }}>
+      <View style={{ width: '100%', maxWidth: 1000 }}>{children}</View>
+    </ScrollView>
+  );
+}
+
+/** Rows that fill the window when they fit, and stay readable when not. */
+const rowFor = (height: number, rows: number) => Math.round(Math.max(30, Math.min(48, (height - 24) / Math.max(1, rows))));
 
 function LinkRow({
   title,
@@ -723,6 +871,7 @@ const styles = StyleSheet.create({
   readValue: { color: colors.text, fontSize: 20, fontWeight: '800', ...tabular },
   readDelta: { fontSize: 12, fontWeight: '700', marginTop: 2, ...tabular },
   donutRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
+  bigDonutRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 56 },
   donutCenter: {
     position: 'absolute',
     left: 0,

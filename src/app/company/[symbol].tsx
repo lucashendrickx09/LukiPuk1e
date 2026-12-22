@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSettings } from '@/store/settings';
 import { fetchDailyCandles, lastNCandles, useCandlesVersion } from '@/api/stooq';
+import { ChartRange, ExpandChart } from '@/components/chartExplorer';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { PressableScale } from '@/components/motion';
 import { InteractiveChart, RangePills } from '@/components/charts';
@@ -46,7 +47,7 @@ const RANGES = [
 export default function CompanyDetailScreen() {
   // Pushed over the tabs, so no sidebar; capped at the readable column so a
   // chart matches the card it sits in on a wide window.
-  const width = useLayout(false).readableWidth;
+  const { readableWidth: width, desktop } = useLayout(false);
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
   const catalogEntry = useCatalog((s) => s.entries.find((e) => e.card.symbol === symbol));
   const deckCard = useDeck((s) => s.cards.find((c) => c.symbol === symbol));
@@ -229,14 +230,17 @@ export default function CompanyDetailScreen() {
                 }}
               />
             </View>
-            <PressableScale
-              onPress={() => router.push(`/charts?symbol=${symbol}&t=${Date.now()}`)}
-              accessibilityLabel="Open the detailed chart"
-              style={styles.detailLink}>
-              <Ionicons name="stats-chart" size={13} color={colors.blue} />
-              <Text style={styles.detailLinkTxt}>Detailed chart</Text>
-              <Ionicons name="chevron-forward" size={13} color={colors.blue} />
-            </PressableScale>
+            <View style={styles.detailRow}>
+              <PressableScale
+                onPress={() => router.push(`/charts?symbol=${symbol}&t=${Date.now()}`)}
+                accessibilityLabel="Open the detailed chart"
+                style={styles.detailLink}>
+                <Ionicons name="stats-chart" size={13} color={colors.blue} />
+                <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+                <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+              </PressableScale>
+              {desktop ? <ExpandChart sel={symbol} range={range.label as ChartRange} /> : null}
+            </View>
           </Card>
         ) : (
           <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
@@ -379,6 +383,7 @@ export default function CompanyDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 2 },
   detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
   detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800' },

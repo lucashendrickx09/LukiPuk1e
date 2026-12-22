@@ -9,6 +9,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import Svg, { Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
+import { ExpandButton, ExpandModal, ExpandSize } from '@/components/expand';
 import { chartPalette, colors, plColor, radius, spacing, tabular } from '@/theme';
 import { fmtMoney, fmtMoneySigned, fmtPct, MINUS } from '@/utils/format';
 
@@ -40,10 +41,24 @@ export function Tile({
   children,
   style,
   accent,
+  expand,
+  expandTitle,
+  expandSubtitle,
+  expandRight,
 }: {
   title?: string;
   subtitle?: string;
   right?: React.ReactNode;
+  /**
+   * Draws the tile's graph at the size of an expanded window. When given, an
+   * "Expand" button sits in the tile's corner.
+   */
+  expand?: (size: ExpandSize) => React.ReactNode;
+  /** Header of the expanded window; defaults to the tile's own. */
+  expandTitle?: string;
+  expandSubtitle?: string;
+  /** Controls in the expanded header; defaults to `right`. Null for none. */
+  expandRight?: React.ReactNode | null;
   grow?: number;
   /**
    * Narrowest the tile may get before the row wraps. Pass 'auto' (with
@@ -58,9 +73,10 @@ export function Tile({
   /** Tints the border, e.g. purple for research. */
   accent?: string;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const body = (
     <>
-      {title || right ? (
+      {title || right || expand ? (
         <View style={styles.tileHead}>
           <View style={{ flex: 1, minWidth: 0 }}>
             {title ? (
@@ -75,9 +91,20 @@ export function Tile({
             ) : null}
           </View>
           {right}
+          {expand ? <ExpandButton onPress={() => setExpanded(true)} label={`Expand ${title ?? 'chart'}`} /> : null}
         </View>
       ) : null}
       {children}
+      {expand ? (
+        <ExpandModal
+          visible={expanded}
+          onClose={() => setExpanded(false)}
+          title={expandTitle ?? title}
+          subtitle={expandSubtitle ?? subtitle}
+          right={expandRight === undefined ? right : expandRight}>
+          {expand}
+        </ExpandModal>
+      ) : null}
     </>
   );
   const box: StyleProp<ViewStyle> = [
@@ -431,7 +458,9 @@ export function BubbleScatter({
   const sx = (v: number) => m.l + (v / xMax) * plotW;
   const sy = (v: number) => m.t + ((y1 - v) / (y1 - y0)) * plotH;
   const sizeMax = Math.max(1e-9, ...points.map((p) => p.size));
-  const r = (s: number) => 7 + Math.sqrt(s / sizeMax) * Math.min(26, plotW / 14);
+  // Bubbles grow with the chart, so an expanded one is not a scatter of dots.
+  const rCap = Math.min(Math.max(26, Math.min(plotW, height) / 14), plotW / 14);
+  const r = (s: number) => 7 + Math.sqrt(s / sizeMax) * rCap;
 
   const yTicks = niceTicks(y0, y1, 4);
   const xTicks = niceTicks(0, xMax, 4).filter((t) => t >= 0);
