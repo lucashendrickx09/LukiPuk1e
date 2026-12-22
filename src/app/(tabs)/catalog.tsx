@@ -11,6 +11,9 @@ import {
 import { showDialog } from '@/components/Dialog';
 import { CatalogGrid, GridItem } from '@/components/CatalogGrid';
 import { NameInputModal } from '@/components/NameInputModal';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Enter } from '@/components/motion';
+import { Screen } from '@/components/Screen';
 import { Button, Card, Chip, EmptyState, Logo, PctText, ScoreBar } from '@/components/ui';
 import { useCatalog } from '@/store/catalog';
 import { useLayout } from '@/lib/layout';
@@ -128,32 +131,34 @@ export default function CatalogScreen() {
 
   if (entries.length === 0) {
     return (
-      <View style={styles.center}>
-        <EmptyState
-          title="Catalog is empty"
-          body="Swipe right on companies in Discover to shortlist them here for deeper research."
-        />
-      </View>
+      <Screen title="Catalog" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+        <View style={styles.center}>
+          <Enter>
+            <EmptyState
+              icon="bookmark"
+              title="Catalog is empty"
+              body="Swipe right on companies in Discover to shortlist them here for deeper research."
+              action="Open Discover"
+              onAction={() => router.push('/discover')}
+            />
+          </Enter>
+        </View>
+      </Screen>
     );
   }
 
   const contentW = width - spacing.lg * 2;
 
   return (
-    <ScrollView
-      ref={scrollRef}
+    <Screen
+      title="Catalog"
+      right={<AlertsBell />}
+      scrollRef={scrollRef}
       scrollEnabled={!dragging}
-      onScroll={(e) => {
-        scrollY.current = e.nativeEvent.contentOffset.y;
+      onScrollY={(y) => {
+        scrollY.current = y;
       }}
-      scrollEventThrottle={16}
-      contentContainerStyle={{
-        padding: spacing.lg,
-        paddingBottom: 56,
-        width: '100%',
-        maxWidth: CATALOG_MAX,
-        alignSelf: 'center',
-      }}>
+      contentStyle={{ width: '100%', maxWidth: CATALOG_MAX, alignSelf: 'center' }}>
       <Text style={styles.hint}>
         Tap for a quick look, and to file it in a group. Holding and dragging one tile onto another
         groups them too.
@@ -336,7 +341,7 @@ export default function CatalogScreen() {
         onSubmit={(name) => renaming && renameFolder(renaming.id, name)}
         onClose={() => setRenaming(null)}
       />
-    </ScrollView>
+    </Screen>
   );
 }
 

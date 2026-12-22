@@ -1,12 +1,16 @@
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Enter, Float } from '@/components/motion';
+import { StaticScreen } from '@/components/Screen';
 import { SwipeDeckView } from '@/components/SwipeDeck';
+import { Ionicons } from '@expo/vector-icons';
 import { Button, EmptyState, ProgressBar } from '@/components/ui';
 import { useCatalog } from '@/store/catalog';
 import { useDeck } from '@/store/deck';
 import { useSettings } from '@/store/settings';
-import { colors, radius, spacing } from '@/theme';
+import { colors, glassBlur, radius, spacing } from '@/theme';
 import { DeckCard, SwipeDirection } from '@/types';
 import { todayKey } from '@/utils/format';
 
@@ -59,11 +63,24 @@ export default function DiscoverScreen() {
     if (undoTimer.current) clearTimeout(undoTimer.current);
   };
 
+  const shell = (node: React.ReactNode) => (
+    <StaticScreen title="Discover" right={<AlertsBell />}>
+      {node}
+    </StaticScreen>
+  );
+
   const building = progress.phase !== 'idle' && progress.phase !== 'done' && progress.phase !== 'error';
 
   if (building) {
-    return (
+    return shell(
       <View style={styles.center}>
+        <Float>
+          <View style={styles.halo}>
+            <View style={styles.haloCore}>
+              <Ionicons name="flame" size={30} color={colors.gold} />
+            </View>
+          </View>
+        </Float>
         <Text style={styles.buildTitle}>Building today’s deck</Text>
         <Text style={styles.buildSub}>
           Reading analyst trends, news and filings across the candidate universe. This takes a
@@ -83,9 +100,9 @@ export default function DiscoverScreen() {
   }
 
   if (progress.phase === 'error') {
-    return (
+    return shell(
       <View style={styles.center}>
-        <EmptyState title="Deck build failed" body={progress.message} />
+        <EmptyState icon="warning-outline" tint={colors.red} title="Deck build failed" body={progress.message} />
         <Button label="Try again" onPress={() => build(true)} />
         {!cards.length ? (
           <Button label="Use demo cards instead" variant="ghost" onPress={loadDemoDeck} />
@@ -96,9 +113,11 @@ export default function DiscoverScreen() {
 
   if (cards.length === 0) {
     if (!hasKey) {
-      return (
+      return shell(
         <View style={styles.center}>
           <EmptyState
+            icon="key-outline"
+            tint={colors.gold}
             title="No data key yet"
             body="Add a free Finnhub API key in Settings to get a real daily deck — or explore with demo cards first."
           />
@@ -106,9 +125,11 @@ export default function DiscoverScreen() {
         </View>
       );
     }
-    return (
+    return shell(
       <View style={styles.center}>
         <EmptyState
+          icon={builtDay === todayKey() ? 'checkmark-done' : 'layers-outline'}
+          tint={builtDay === todayKey() ? colors.green : colors.blue}
           title={builtDay === todayKey() ? 'Deck finished for today' : 'No deck yet'}
           body={
             builtDay === todayKey()
@@ -124,7 +145,7 @@ export default function DiscoverScreen() {
     );
   }
 
-  return (
+  return shell(
     // A swipe card is a phone-sized object; stretched across a monitor it
     // stops reading as a card.
     <View style={{ flex: 1, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
@@ -143,7 +164,8 @@ export default function DiscoverScreen() {
         onOpenDetail={(card) => router.push(`/company/${card.symbol}`)}
       />
       {last ? (
-        <View style={styles.undoBar}>
+        <Enter key={last.card.symbol} style={styles.undoWrap}>
+        <View style={[styles.undoBar, glassBlur]}>
           <Text style={styles.undoTxt} numberOfLines={1}>
             {last.direction === 'right'
               ? `${last.card.symbol} saved to Catalog`
@@ -153,6 +175,7 @@ export default function DiscoverScreen() {
             <Text style={styles.undoAction}>Undo</Text>
           </TouchableOpacity>
         </View>
+        </Enter>
       ) : null}
     </View>
   );
@@ -160,7 +183,26 @@ export default function DiscoverScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
-  buildTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  buildTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.3 },
+  halo: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    borderWidth: 1,
+    borderColor: colors.gold + '30',
+    backgroundColor: colors.gold + '12',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  haloCore: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: colors.gold + '22',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   buildSub: {
     color: colors.muted,
     fontSize: 13,
@@ -175,18 +217,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
   },
+  undoWrap: { position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.md },
   undoBar: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surfaceAlt,
-    borderColor: colors.border,
+    backgroundColor: colors.glass,
+    borderColor: colors.highlight,
     borderWidth: 1,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingLeft: spacing.lg,
     paddingRight: spacing.sm,
     paddingVertical: 6,

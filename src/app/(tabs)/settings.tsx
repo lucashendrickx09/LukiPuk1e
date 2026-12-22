@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { THESIS_MODELS } from '@/api/anthropic';
 import { showDialog } from '@/components/Dialog';
-import { Card, SectionTitle, Tappable } from '@/components/ui';
+import { Card, SectionTitle, Segmented, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
 import { NotificationSetup } from '@/components/NotificationSetup';
 import { PortfolioFileCard } from '@/components/PortfolioFile';
@@ -23,32 +23,17 @@ import { StyleLean, useSettings } from '@/store/settings';
 import { useSync } from '@/store/sync';
 import { colors, radius, spacing } from '@/theme';
 import { readableColumn } from '@/lib/layout';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Screen } from '@/components/Screen';
 
-function Segment<T extends string | number>({
-  options,
-  value,
-  onChange,
-  format,
-}: {
+/** Same sliding control as everywhere else, with this screen's spacing. */
+function Segment<T extends string | number>(props: {
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   format?: (v: T) => string;
 }) {
-  return (
-    <View style={styles.segment}>
-      {options.map((opt) => (
-        <TouchableOpacity
-          key={String(opt)}
-          style={[styles.segmentItem, value === opt && styles.segmentActive]}
-          onPress={() => onChange(opt)}>
-          <Text style={[styles.segmentTxt, value === opt && styles.segmentTxtActive]}>
-            {format ? format(opt) : String(opt)}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
+  return <Segmented {...props} style={{ marginBottom: spacing.md }} />;
 }
 
 function KeyField({
@@ -131,7 +116,7 @@ export default function SettingsScreen() {
   const everywhere = syncing ? ' This also applies to every device you sync with.' : '';
 
   return (
-    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
+    <Screen title="Settings" right={<AlertsBell />} contentStyle={readableColumn}>
       <SectionTitle>Your portfolio on GitHub</SectionTitle>
       <PortfolioFileCard />
 
@@ -277,7 +262,7 @@ export default function SettingsScreen() {
         Stockpile v0.1 — educational analysis for personal use. Nothing in this app is financial
         advice; always verify against the linked primary sources before investing.
       </Text>
-    </ScrollView>
+    </Screen>
   );
 }
 

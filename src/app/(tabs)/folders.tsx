@@ -3,7 +3,9 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { showDialog } from '@/components/Dialog';
 import { NameInputModal } from '@/components/NameInputModal';
-import { Card, EmptyState, Logo } from '@/components/ui';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Screen } from '@/components/Screen';
+import { Button, Card, EmptyState, Logo } from '@/components/ui';
 import { useCatalog } from '@/store/catalog';
 import { Folder, useFolders } from '@/store/folders';
 import { colors, spacing } from '@/theme';
@@ -42,13 +44,13 @@ export default function FoldersScreen() {
     ]);
 
   return (
-    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 48 }}>
-      <TouchableOpacity style={styles.newBtn} onPress={() => setCreating(true)}>
-        <Text style={styles.newBtnTxt}>+ New folder</Text>
-      </TouchableOpacity>
+    <Screen title="Folders" right={<AlertsBell />} contentStyle={readableColumn}>
+      <Button label="+ New folder" variant="secondary" onPress={() => setCreating(true)} style={{ marginBottom: spacing.lg }} />
 
       {folders.length === 0 ? (
         <EmptyState
+          icon="folder-open"
+          tint={colors.gold}
           title="No folders yet"
           body="Group catalogued stocks into folders — e.g. 'AI', 'Dividends', 'Watch closely'. Create one here, or drag one company onto another in the Catalog."
         />
@@ -103,7 +105,7 @@ export default function FoldersScreen() {
         onSubmit={(name) => renaming && renameFolder(renaming.id, name)}
         onClose={() => setRenaming(null)}
       />
-    </ScrollView>
+    </Screen>
   );
 }
 

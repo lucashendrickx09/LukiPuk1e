@@ -1,4 +1,5 @@
 import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Breakpoints for the wide (web) layout.
 //
@@ -64,4 +65,25 @@ export function layoutFor(width: number, height: number, withSidebar = true): La
 export function useLayout(withSidebar = true): Layout {
   const { width, height } = useWindowDimensions();
   return layoutFor(width, height, withSidebar);
+}
+
+/** Height of the floating phone tab bar. */
+export const TAB_BAR_HEIGHT = 64;
+
+/** Gap between the floating tab bar and the bottom edge of the screen. */
+export function tabBarGap(bottomInset: number): number {
+  // Sits over the home indicator area like iOS's own floating bar, but never
+  // closer than 10px to the edge.
+  return Math.max(10, bottomInset - 12);
+}
+
+/**
+ * Bottom padding a tab screen's scroll content needs so its last row can
+ * scroll clear of the floating tab bar. Zero on desktop (sidebar instead).
+ */
+export function useTabBarInset(): number {
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  if (width >= DESKTOP_MIN) return 0;
+  return tabBarGap(insets.bottom) + TAB_BAR_HEIGHT + 20;
 }

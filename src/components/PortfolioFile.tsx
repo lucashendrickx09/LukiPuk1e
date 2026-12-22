@@ -166,8 +166,12 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   input: {
     flex: 1,
+    // A web text input has an intrinsic width of about 20 characters and won't
+    // shrink below it unless told to, which pushed the Unlock button out past
+    // the card's edge on a phone.
+    minWidth: 0,
     backgroundColor: colors.surfaceAlt,
-    borderRadius: radius.sm,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,

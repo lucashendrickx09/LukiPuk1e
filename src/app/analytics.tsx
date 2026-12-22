@@ -19,6 +19,7 @@ import {
   HBar,
   LineChart,
 } from '@/components/charts';
+import { Skeleton } from '@/components/motion';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { useAnalytics } from '@/store/analytics';
 import { usePortfolio } from '@/store/portfolio';
@@ -142,14 +143,26 @@ export default function AnalyticsScreen() {
     return (
       <>
         <Stack.Screen options={{ title: 'Analytics' }} />
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.blue} />
-          <Text style={styles.status}>{status || 'Crunching the numbers…'}</Text>
-          <Text style={styles.statusSub}>
+        {/* The shape of the page that's coming, shimmering, instead of a lone
+            spinner in an empty screen. */}
+        <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}>
+            <ActivityIndicator color={colors.blue} size="small" />
+            <Text style={styles.status}>{status || 'Crunching the numbers…'}</Text>
+          </View>
+          <Text style={[styles.statusSub, { textAlign: 'left', marginBottom: spacing.lg }]}>
             Pulling fundamentals and price history for each holding (free-tier rate limits make this
             take a moment).
           </Text>
-        </View>
+          <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md }}>
+            <Skeleton width="48%" height={96} radius={18} />
+            <Skeleton width="48%" height={96} radius={18} />
+          </View>
+          <Skeleton width="100%" height={190} radius={20} style={{ marginBottom: spacing.md }} />
+          <Skeleton width="60%" height={18} radius={6} style={{ marginBottom: spacing.sm }} />
+          <Skeleton width="100%" height={140} radius={20} style={{ marginBottom: spacing.md }} />
+          <Skeleton width="100%" height={110} radius={20} />
+        </ScrollView>
       </>
     );
   }

@@ -1,13 +1,77 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   GestureResponderEvent,
   PanResponder,
   Platform,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
-import Svg, { Circle, Line, Path, Polyline, Rect } from 'react-native-svg';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Svg, {
+  Circle,
+  ClipPath,
+  Defs,
+  G,
+  Line,
+  LinearGradient,
+  Path,
+  Polyline,
+  Rect,
+  Stop,
+} from 'react-native-svg';
+import { PulseDot, Skeleton, springs, useMotionOK, useReveal, useTween } from '@/components/motion';
 import { chartPalette, colors, plColor, radius, spacing, tabular } from '@/theme';
+import { fmtDay } from '@/utils/format';
+
+/** An id safe to use inside url(#…) — React's useId contains colons. */
+function useSvgId(prefix: string): string {
+  return prefix + useId().replace(/[^a-zA-Z0-9]/g, '');
+}
+
+/** Linear resample of a series to `k` points. */
+function resample(ys: number[], k: number): number[] {
+  if (ys.length === k) return ys;
+  if (ys.length === 1) return Array(k).fill(ys[0]);
+  const out = new Array<number>(k);
+  for (let i = 0; i < k; i++) {
+    const f = (i / (k - 1)) * (ys.length - 1);
+    const a = Math.floor(f);
+    const b = Math.min(ys.length - 1, a + 1);
+    out[i] = ys[a] + (ys[b] - ys[a]) * (f - a);
+  }
+  return out;
+}
+
+/**
+ * Drives a 0→1 progress with requestAnimationFrame whenever `key` changes.
+ * Returns 1 when idle. Skipped entirely under reduced motion.
+ */
+function useKeyedProgress(key: unknown, duration: number, enabled: boolean): number {
+  const [t, setT] = useState(1);
+  useEffect(() => {
+    if (!enabled) {
+      setT(1);
+      return;
+    }
+    let raf = 0;
+    let start = 0;
+    setT(0);
+    const step = (now: number) => {
+      if (!start) start = now;
+      const k = Math.min(1, (now - start) / duration);
+      setT(k);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return t;
+}
+
+const easeInOutCubic = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const easeOutQuart = (k: number) => 1 - Math.pow(1 - k, 4);
 
 // Hand-rolled SVG charts — no chart library, so they work identically on
 // iOS, Android, and the web preview.
@@ -37,7 +101,7 @@ export function Sparkline({
   const stroke = color ?? (values[values.length - 1] >= values[0] ? colors.green : colors.red);
   return (
     <Svg width={width} height={height}>
-      <Polyline points={pts} fill="none" stroke={stroke} strokeWidth={1.6} />
+      <Polyline points={pts} fill="none" stroke={stroke} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
     </Svg>
   );
 }
@@ -65,10 +129,16 @@ export function InteractiveChart({
   onScrub,
   color,
   baseline,
+  showDates = true,
+  live = true,
 }: {
   values: number[];
   /** Same length as values; used only by the caller for its own label. */
   dates?: string[];
+  /** Print "Sep 10 → Today" under the line when idle. */
+  showDates?: boolean;
+  /** Pulse a "live" dot on the last point. */
+  live?: boolean;
   width: number;
   height?: number;
   loading?: boolean;
@@ -86,6 +156,9 @@ export function InteractiveChart({
   const releaseGuard = useRef<(() => void) | null>(null);
   const scrubRef = useRef<number | null>(null);
   const boxRef = useRef<View>(null);
+  const ok = useMotionOK();
+  const fillId = useSvgId('fill');
+  const clipId = useSvgId('clip');
 
   const n = values.length;
   const plotH = height - 16;
@@ -229,18 +302,46 @@ export function InteractiveChart({
     [endScrub, lockPage, moveScrub, watchRelease],
   );
 
+  // ---- Motion: draw the line in the first time, morph it between ranges ----
+  const targetYs = useMemo(() => values.map((v) => py(v)), [values, py]);
+  const shown = useRef<number[] | null>(null);
+  const morphFrom = useRef<number[] | null>(null);
+  const [drawKey, setDrawKey] = useState(0);
+  const [morphKey, setMorphKey] = useState(0);
+  useEffect(() => {
+    if (n < 2) return;
+    if (!shown.current) {
+      setDrawKey((k) => k + 1);
+    } else if (shown.current.join() !== targetYs.join()) {
+      morphFrom.current = shown.current;
+      setMorphKey((k) => k + 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetYs]);
+  const drawT = useKeyedProgress(drawKey, 1100, ok && drawKey > 0);
+  const morphT = useKeyedProgress(morphKey, 520, ok && morphKey > 0);
+  const morphing = morphKey > 0 && morphT < 1 && !!morphFrom.current;
+  const drawing = drawKey > 0 && drawT < 1;
+
+  // The line as drawn this frame: the real series, or a blend mid-morph.
+  const frame = useMemo(() => {
+    if (!morphing || !morphFrom.current) return { xs: targetYs.map((_, i) => px(i)), ys: targetYs };
+    const k = Math.max(morphFrom.current.length, n);
+    const a = resample(morphFrom.current, k);
+    const b = resample(targetYs, k);
+    const e = easeInOutCubic(morphT);
+    const xs = a.map((_, i) => (k < 2 ? 0 : (i / (k - 1)) * (width - 8) + 4));
+    return { xs, ys: a.map((y, i) => y + (b[i] - y) * e) };
+  }, [morphing, morphT, targetYs, n, px, width]);
+  useEffect(() => {
+    shown.current = frame.ys;
+  });
+
   if (loading) {
     return (
-      <View style={{ width, height, justifyContent: 'flex-end' }}>
-        <View
-          style={{
-            height: 2,
-            backgroundColor: colors.surfaceAlt,
-            marginBottom: plotH / 2,
-            borderRadius: 1,
-          }}
-        />
-        <Text style={{ color: colors.faint, fontSize: 12, textAlign: 'center' }}>
+      <View style={{ width, height, justifyContent: 'center' }}>
+        <Skeleton width={width} height={plotH - 8} radius={14} />
+        <Text style={{ color: colors.faint, fontSize: 12, textAlign: 'center', marginTop: 8 }}>
           Loading price history…
         </Text>
       </View>
@@ -259,14 +360,25 @@ export function InteractiveChart({
   const up = values[n - 1] >= base;
   const stroke = color ?? (up ? colors.green : colors.red);
 
-  let d = `M ${px(0)} ${py(values[0])}`;
-  for (let i = 1; i < n; i++) d += ` L ${px(i)} ${py(values[i])}`;
-  const area = `${d} L ${px(n - 1)} ${plotH} L ${px(0)} ${plotH} Z`;
+  const { xs, ys } = frame;
+  const pathFor = (from: number, to: number) => {
+    let p = `M ${xs[from]} ${ys[from]}`;
+    for (let i = from + 1; i <= to; i++) p += ` L ${xs[i]} ${ys[i]}`;
+    return p;
+  };
+  const last = xs.length - 1;
   // A range change can leave the last scrub index past the end of the new
   // series; treat that as no scrub rather than reading undefined.
-  const live = scrub !== null && values[scrub] !== undefined ? scrub : null;
-  const sx = live === null ? null : px(live);
-  const sy = live === null ? null : py(values[live]);
+  const scrubAt = scrub !== null && values[scrub] !== undefined && !morphing ? scrub : null;
+  const sx = scrubAt === null ? null : px(scrubAt);
+  const sy = scrubAt === null ? null : py(values[scrubAt]);
+  // While scrubbing, the line after your finger dims — the future of that day.
+  const litTo = scrubAt ?? last;
+  const d = pathFor(0, litTo);
+  const dim = scrubAt !== null && scrubAt < last ? pathFor(scrubAt, last) : null;
+  const area = `${d} L ${xs[litTo]} ${plotH} L ${xs[0]} ${plotH} Z`;
+  const baseY = py(base);
+  const drawW = drawing ? easeOutQuart(drawT) * width : width;
 
   return (
     <View
@@ -283,21 +395,48 @@ export function InteractiveChart({
       {...(Platform.OS === 'web' ? { dataSet: { chart: 'scrub' } } : null)}
       style={{ width, height, ...(Platform.OS === 'web' ? { touchAction: 'pan-y' } : null) }}>
       <Svg width={width} height={plotH}>
-        <Path d={area} fill={stroke + '22'} />
-        <Path d={d} fill="none" stroke={stroke} strokeWidth={2} />
+        <Defs>
+          <LinearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={stroke} stopOpacity={0.3} />
+            <Stop offset="0.75" stopColor={stroke} stopOpacity={0.04} />
+            <Stop offset="1" stopColor={stroke} stopOpacity={0} />
+          </LinearGradient>
+          <ClipPath id={clipId}>
+            <Rect x={0} y={0} width={drawW} height={plotH} />
+          </ClipPath>
+        </Defs>
+        {/* Where the range started: a faint dotted reference line. */}
+        <Line
+          x1={0}
+          y1={baseY}
+          x2={width}
+          y2={baseY}
+          stroke={colors.faint}
+          strokeWidth={1}
+          strokeDasharray="1.5 5"
+          opacity={0.45}
+        />
+        <G clipPath={drawing ? `url(#${clipId})` : undefined}>
+          <Path d={area} fill={`url(#${fillId})`} />
+          {dim ? <Path d={dim} fill="none" stroke={colors.faint} strokeWidth={2} opacity={0.4} strokeLinejoin="round" /> : null}
+          <Path d={d} fill="none" stroke={stroke} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
+        </G>
         {sx !== null && sy !== null ? (
           <>
             {/* Behind the line, muted — a reading aid, not a second series. */}
             <Line x1={sx} y1={0} x2={sx} y2={plotH} stroke={colors.faint} strokeWidth={1} opacity={0.55} />
+            <Circle cx={sx} cy={sy} r={9} fill={stroke} opacity={0.18} />
             <Circle cx={sx} cy={sy} r={4.5} fill={stroke} stroke={colors.bg} strokeWidth={2} />
           </>
-        ) : (
-          <Circle cx={px(n - 1)} cy={py(values[n - 1])} r={3} fill={stroke} />
-        )}
+        ) : null}
       </Svg>
+      {/* The "live" dot on the last point, once the line has finished moving. */}
+      {live && scrubAt === null && !drawing && !morphing ? (
+        <PulseDot x={xs[last]} y={ys[last]} color={stroke} />
+      ) : null}
       {/* The range start, only when idle. While scrubbing the caller's header
           already carries the date, and printing it twice is noise. */}
-      {dates && dates.length === n && live === null ? (
+      {showDates && dates && dates.length === n && scrubAt === null ? (
         <Text
           style={{
             color: colors.faint,
@@ -306,7 +445,7 @@ export function InteractiveChart({
             marginTop: 2,
             ...tabular,
           }}>
-          {dates[0]} → today
+          {fmtDay(dates[0])} → Today
         </Text>
       ) : null}
     </View>
@@ -314,8 +453,8 @@ export function InteractiveChart({
 }
 
 /**
- * Time-range picker. Fixed set, equal widths, full 44pt targets — Apple caps
- * a segmented control at about five segments on a phone and these are five.
+ * Time-range picker: a row of labels with a tinted capsule that glides to the
+ * one you pick. Tinted with the chart's colour so it belongs to the line.
  */
 export function RangePills<T extends string>({
   ranges,
@@ -328,29 +467,55 @@ export function RangePills<T extends string>({
   onChange: (r: T) => void;
   accent?: string;
 }) {
+  const [w, setW] = useState(0);
+  const slot = w > 0 ? w / ranges.length : 0;
+  const index = Math.max(0, ranges.indexOf(value));
+  const x = useSharedValue(0);
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!slot) return;
+    x.set(placed.current ? withSpring(index * slot, springs.glide) : index * slot);
+    placed.current = true;
+  }, [index, slot, x]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+    <View style={{ flexDirection: 'row' }} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {slot > 0 ? (
+        <Animated.View
+          style={[
+            {
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: slot,
+              borderRadius: radius.pill,
+              backgroundColor: accent + '22',
+            },
+            thumb,
+          ]}
+        />
+      ) : null}
       {ranges.map((r) => {
         const active = r === value;
         return (
-          <View key={r} style={{ flex: 1 }}>
+          <TouchableOpacity
+            key={r}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityState={active ? { selected: true } : {}}
+            onPress={() => onChange(r)}
+            style={{ flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center' }}>
             <Text
-              accessibilityRole="button"
-              accessibilityState={active ? { selected: true } : {}}
-              onPress={() => onChange(r)}
               style={{
-                textAlign: 'center',
-                paddingVertical: 13,
-                borderRadius: radius.sm,
-                overflow: 'hidden',
-                backgroundColor: active ? accent : colors.surfaceAlt,
-                color: active ? '#08111E' : colors.muted,
+                color: active ? accent : colors.muted,
                 fontSize: 13,
-                fontWeight: '700',
+                fontWeight: active ? '800' : '600',
+                letterSpacing: 0.3,
               }}>
               {r}
             </Text>
-          </View>
+          </TouchableOpacity>
         );
       })}
     </View>
@@ -429,27 +594,58 @@ export interface DonutSlice {
   value: number;
 }
 
-export function Donut({ slices, size = 132 }: { slices: DonutSlice[]; size?: number }) {
+/**
+ * A ring of slices that sweeps round when it scrolls into view. `center`
+ * puts a small label in the hole.
+ */
+export function Donut({
+  slices,
+  size = 132,
+  center,
+  centerSub,
+}: {
+  slices: DonutSlice[];
+  size?: number;
+  center?: string;
+  centerSub?: string;
+}) {
+  const { seen } = useReveal();
+  const t = useTween(seen ? 1 : 0, 1100, 120);
   const total = slices.reduce((s, x) => s + x.value, 0);
   if (total <= 0) return null;
   const cx = size / 2;
   const cy = size / 2;
   const r = size / 2 - 8;
-  const inner = r * 0.62;
+  const inner = r * 0.64;
+  const gap = slices.length > 1 ? 0.02 : 0;
   let angle = -Math.PI / 2;
   const paths = slices.map((slice, i) => {
     const frac = slice.value / total;
-    const sweep = frac * Math.PI * 2;
+    // An arc can't start and end on the same point, so a lone slice stops a
+    // hair short of a full circle.
+    const sweep = Math.max(0, Math.min(Math.PI * 2 - 0.0001, frac * Math.PI * 2 * t) - gap);
     const a0 = angle;
     const a1 = angle + sweep;
-    angle = a1;
+    angle = a1 + gap;
     const large = sweep > Math.PI ? 1 : 0;
     const p = (a: number, rad: number) => `${cx + rad * Math.cos(a)} ${cy + rad * Math.sin(a)}`;
     // Ring segment: outer arc then inner arc back.
     const d = `M ${p(a0, r)} A ${r} ${r} 0 ${large} 1 ${p(a1, r)} L ${p(a1, inner)} A ${inner} ${inner} 0 ${large} 0 ${p(a0, inner)} Z`;
     return <Path key={slice.label + i} d={d} fill={chartPalette[i % chartPalette.length]} />;
   });
-  return <Svg width={size} height={size}>{paths}</Svg>;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>{paths}</Svg>
+      {center ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '800', ...tabular }}>{center}</Text>
+          {centerSub ? <Text style={{ color: colors.faint, fontSize: 10, fontWeight: '600', marginTop: 1 }}>{centerSub}</Text> : null}
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 export function DonutLegend({ slices }: { slices: DonutSlice[] }) {
@@ -497,23 +693,19 @@ export function HBar({
 }) {
   const frac = maxAbs > 0 ? Math.min(1, Math.abs(value) / maxAbs) : 0;
   const color = value >= 0 ? colors.green : colors.red;
+  const { progress } = useReveal();
+  const pct = Math.max(2, frac * 100);
+  const grow = useAnimatedStyle(() => ({ width: `${pct * progress.get()}%` }));
   return (
-    <View style={{ marginVertical: 4 }}>
+    <View style={{ marginVertical: 5 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 3 }}>
         <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>{label}</Text>
         <Text style={{ color, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
           {suffix}
         </Text>
       </View>
-      <View style={{ height: 6, backgroundColor: colors.surfaceAlt, borderRadius: 3 }}>
-        <View
-          style={{
-            height: 6,
-            borderRadius: 3,
-            width: `${Math.max(2, frac * 100)}%`,
-            backgroundColor: color,
-          }}
-        />
+      <View style={{ height: 6, backgroundColor: colors.surfaceAlt, borderRadius: 3, overflow: 'hidden' }}>
+        <Animated.View style={[{ height: 6, borderRadius: 3, backgroundColor: color }, grow]} />
       </View>
     </View>
   );

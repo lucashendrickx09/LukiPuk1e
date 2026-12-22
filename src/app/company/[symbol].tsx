@@ -128,6 +128,7 @@ export default function CompanyDetailScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <EmptyState
+          icon="document-text-outline"
           title={symbol ?? 'Unknown'}
           body="No analysis stored for this company. It appears here after it shows up in a deck or your catalog."
         />
