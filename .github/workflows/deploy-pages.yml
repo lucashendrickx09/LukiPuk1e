@@ -1,6 +1,7 @@
 # Builds BOTH apps in this repo and publishes them to one GitHub Pages site:
 #   • Stockpile (Expo web)      -> site root   https://<user>.github.io/<repo>/
 #   • study-calendar (Vite PWA) -> /calendar   https://<user>.github.io/<repo>/calendar/
+#   • rate-my-ib-teacher (Vite) -> /teachers   https://<user>.github.io/<repo>/teachers/
 #
 # Stockpile is at the root and study-calendar at a subpath so study-calendar's
 # service worker scopes to /calendar/ and can't intercept Stockpile's routes.
@@ -68,13 +69,30 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
-      # 3) Assemble one site: Stockpile at root, study-calendar under /calendar
+      # 3) rate-my-ib-teacher (Vite, relative base) -> /teachers
+      - name: Install rate-my-ib-teacher deps
+        working-directory: rate-my-ib-teacher
+        run: npm ci
+      - name: Build rate-my-ib-teacher
+        working-directory: rate-my-ib-teacher
+        run: npm run build
+        env:
+          # Public, safe-to-ship values. Unset -> site builds in demo mode
+          # (reviews saved per-browser only). See rate-my-ib-teacher/README.md.
+          VITE_SUPABASE_URL: ${{ vars.RMIBT_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.RMIBT_SUPABASE_ANON_KEY }}
+          # Cloudflare Turnstile *site* key (public). The secret key goes in
+          # Supabase, never here. Required for posting once Supabase is on.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.RMIBT_TURNSTILE_SITE_KEY }}
+
+      # 4) Assemble one site: Stockpile at root, the Vite apps under subpaths
       - name: Assemble site
         run: |
           rm -rf _site
-          mkdir -p _site/calendar
+          mkdir -p _site/calendar _site/teachers
           cp -r stockpile-web/. _site/
           cp -r study-calendar/dist/. _site/calendar/
+          cp -r rate-my-ib-teacher/dist/. _site/teachers/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
