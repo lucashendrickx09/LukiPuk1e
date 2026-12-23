@@ -293,3 +293,14 @@ create trigger daily_limit before insert on reviews         for each row execute
 create trigger daily_limit before insert on comments        for each row execute function enforce_daily_limit('30', 'client_id',  'comments');
 create trigger daily_limit before insert on review_reports  for each row execute function enforce_daily_limit('20', 'client_id',  'reports');
 create trigger daily_limit before insert on comment_reports for each row execute function enforce_daily_limit('20', 'client_id',  'reports');
+
+-- ============================= lock down ================================
+-- Keep this section LAST. Supabase grants the public API roles full access to
+-- every new view and function by default. The two views run with their owner's
+-- rights, so without this anyone could UPDATE or DELETE reviews through them.
+revoke all on visible_reviews, visible_comments from public, anon, authenticated;
+grant select on visible_reviews, visible_comments to anon, authenticated;
+revoke all on function enforce_daily_limit() from public, anon, authenticated;
+revoke all on function admin_traffic(int) from public, anon;
+revoke all on function is_admin() from public, anon;
+grant execute on function admin_traffic(int), is_admin() to authenticated;
