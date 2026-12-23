@@ -15,7 +15,18 @@ export const colors = {
   blue: '#5AA9FF',
   gold: '#FFC95C',
   purple: '#B388FF',
+  /** Frosted surfaces that float over content (tab bar, collapsed header). */
+  glass: 'rgba(16, 22, 31, 0.78)',
+  /** Card edges: a faint line all round, a brighter one on top like a lit bevel. */
+  hairline: 'rgba(255, 255, 255, 0.06)',
+  highlight: 'rgba(255, 255, 255, 0.10)',
 };
+
+/** Web-only CSS for frosted glass; harmless elsewhere. */
+export const glassBlur = {
+  backdropFilter: 'blur(22px) saturate(170%)',
+  WebkitBackdropFilter: 'blur(22px) saturate(170%)',
+} as unknown as Record<string, never>;
 
 /**
  * Direction is semantic, not decorative. Everything that means "up" or "down"
@@ -43,7 +54,14 @@ export const chartPalette = [
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 24, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 16, card: 20, xl: 24, pill: 999 };
+
+/** A colour for a ticker's monogram, stable per symbol. */
+export function symbolTint(symbol: string): string {
+  let h = 0;
+  for (let i = 0; i < symbol.length; i++) h = (h * 31 + symbol.charCodeAt(i)) >>> 0;
+  return chartPalette[h % chartPalette.length];
+}
 
 /**
  * One type scale instead of ad-hoc sizes. `hero` is the portfolio total,

@@ -36,6 +36,15 @@ export function fmtCompact(v: number): string {
   return fmtMoney(v, 0);
 }
 
+/** Shares traded, short: 845K, 52.3M, 1.24B. */
+export function fmtVolume(v: number): string {
+  if (!isFinite(v) || v <= 0) return '–';
+  if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B';
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return Math.round(v / 1e3) + 'K';
+  return String(Math.round(v));
+}
+
 export function fmtPct(v: number, signed = true): string {
   if (!isFinite(v)) return '–';
   const sign = signed && v > 0 ? '+' : '';
@@ -87,4 +96,14 @@ export function daysAgo(n: number): Date {
 
 export function todayKey(): string {
   return isoDate(new Date());
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Sep 10" this year, "Sep 10, 2025" otherwise. Takes an ISO date. */
+export function fmtDay(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  const label = `${MONTHS[m - 1]} ${d}`;
+  return y === new Date().getFullYear() ? label : `${label}, ${y}`;
 }

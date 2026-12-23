@@ -22,6 +22,10 @@ import { useSettings } from '@/store/settings';
 import { colors, radius, spacing } from '@/theme';
 import { RebalanceAction } from '@/types';
 import { fmtMoney } from '@/utils/format';
+import { readableColumn } from '@/lib/layout';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Screen } from '@/components/Screen';
+import { Enter } from '@/components/motion';
 
 export default function ResearchScreen() {
   const running = useResearch((s) => s.running);
@@ -72,20 +76,25 @@ export default function ResearchScreen() {
 
   if (!hasKey) {
     return (
-      <View style={styles.center}>
-        <EmptyState
-          title="Deep research needs your Claude key"
-          body="This page reads company filings, bank research, institutional 13F filings and congressional trading disclosures for each company, then sizes the moves. Add an Anthropic API key in Settings to switch it on."
-        />
-        <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/settings')}>
-          <Text style={styles.primaryBtnTxt}>Open Settings</Text>
-        </TouchableOpacity>
-      </View>
+      <Screen title="Research" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+        <View style={styles.center}>
+          <Enter>
+            <EmptyState
+              icon="flask"
+              tint={colors.purple}
+              title="Deep research needs your Claude key"
+              body="This page reads company filings, bank research, institutional 13F filings and congressional trading disclosures for each company, then sizes the moves. Add an Anthropic API key in Settings to switch it on."
+              action="Open Settings"
+              onAction={() => router.push('/settings')}
+            />
+          </Enter>
+        </View>
+      </Screen>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+    <Screen title="Research" right={<AlertsBell />} contentStyle={readableColumn}>
       {/* ---- Run controls ---- */}
       <Card>
         <Text style={styles.h1}>What should change?</Text>
@@ -258,7 +267,7 @@ export default function ResearchScreen() {
           body="Run it once and every company you own or have catalogued gets a sourced brief — what they actually do, who is buying or selling them, and whether they earn their place."
         />
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }
 

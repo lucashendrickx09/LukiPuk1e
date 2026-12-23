@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import {
   ScrollView,
@@ -10,40 +11,31 @@ import {
 } from 'react-native';
 import { THESIS_MODELS } from '@/api/anthropic';
 import { showDialog } from '@/components/Dialog';
-import { Card, SectionTitle, Tappable } from '@/components/ui';
+import { Card, SectionTitle, Segmented, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
+import { notifyCandlesChanged } from '@/api/stooq';
+import { resetTwelveData } from '@/api/twelvedata';
 import { NotificationSetup } from '@/components/NotificationSetup';
+import { PortfolioFileCard } from '@/components/PortfolioFile';
+import { SyncSettings } from '@/components/SyncSettings';
 import { useCatalog } from '@/store/catalog';
 import { useDeck } from '@/store/deck';
 import { usePortfolio } from '@/store/portfolio';
 import { StyleLean, useSettings } from '@/store/settings';
+import { useSync } from '@/store/sync';
 import { colors, radius, spacing } from '@/theme';
+import { readableColumn } from '@/lib/layout';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Screen } from '@/components/Screen';
 
-function Segment<T extends string | number>({
-  options,
-  value,
-  onChange,
-  format,
-}: {
+/** Same sliding control as everywhere else, with this screen's spacing. */
+function Segment<T extends string | number>(props: {
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
   format?: (v: T) => string;
 }) {
-  return (
-    <View style={styles.segment}>
-      {options.map((opt) => (
-        <TouchableOpacity
-          key={String(opt)}
-          style={[styles.segmentItem, value === opt && styles.segmentActive]}
-          onPress={() => onChange(opt)}>
-          <Text style={[styles.segmentTxt, value === opt && styles.segmentTxtActive]}>
-            {format ? format(opt) : String(opt)}
-          </Text>
-        </TouchableOpacity>
-      ))}
-    </View>
-  );
+  return <Segmented {...props} style={{ marginBottom: spacing.md }} />;
 }
 
 function KeyField({
@@ -112,6 +104,9 @@ export default function SettingsScreen() {
   const clearCatalog = useCatalog((s) => s.clearAll);
   const loadSample = usePortfolio((s) => s.loadSamplePortfolio);
   const clearPortfolio = usePortfolio((s) => s.clearAll);
+  const syncing = useSync((s) => s.enabled);
+  // A pairing link lands here as /settings?sync=CODE.
+  const { sync: linkCode } = useLocalSearchParams<{ sync?: string }>();
 
   const confirm = (title: string, body: string, action: () => void) =>
     showDialog(title, body, [
@@ -119,8 +114,17 @@ export default function SettingsScreen() {
       { text: 'Confirm', style: 'destructive', onPress: action },
     ]);
 
+  // With sync on, these reach every device, not just this one.
+  const everywhere = syncing ? ' This also applies to every device you sync with.' : '';
+
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+    <Screen title="Settings" right={<AlertsBell />} contentStyle={readableColumn}>
+      <SectionTitle>Your portfolio on GitHub</SectionTitle>
+      <PortfolioFileCard />
+
+      <SectionTitle>Sync across devices</SectionTitle>
+      <SyncSettings initialCode={typeof linkCode === 'string' ? linkCode : undefined} />
+
       <SectionTitle>API keys</SectionTitle>
       <Card>
         <KeyField
@@ -134,6 +138,17 @@ export default function SettingsScreen() {
           }}
         />
         <KeyField
+          label="Twelve Data key (free at twelvedata.com) — price history for every chart"
+          hint="paste key"
+          saved={settings.hasTwelveDataKey}
+          onSave={async (v) => {
+            await setSecret(KEYS.twelveData, v);
+            resetTwelveData();
+            settings.set({ hasTwelveDataKey: !!v });
+            notifyCandlesChanged();
+          }}
+        />
+        <KeyField
           label="Anthropic key (console.anthropic.com) — Claude-written theses, ~$1–5/month"
           hint="sk-ant-…"
           saved={settings.hasAnthropicKey}
@@ -143,7 +158,7 @@ export default function SettingsScreen() {
           }}
         />
         <Text style={styles.note}>
-          Keys are stored in your device keychain and only ever sent to Finnhub / Anthropic
+          Keys are stored on this device and only ever sent to Finnhub, Twelve Data or Anthropic
           directly. Without an Anthropic key the app falls back to template theses.
         </Text>
       </Card>
@@ -214,12 +229,24 @@ export default function SettingsScreen() {
 
       <SectionTitle>Data</SectionTitle>
       <Card>
-        <TouchableOpacity style={styles.row} onPress={loadSample}>
+        <TouchableOpacity
+          style={styles.row}
+          onPress={() =>
+            // Loading the sample replaces your holdings; with sync on it would
+            // replace them on every device, so it is no longer a one-tap action.
+            syncing
+              ? confirm(
+                  'Load sample portfolio',
+                  'This replaces your holdings with the sample.' + everywhere,
+                  loadSample,
+                )
+              : loadSample()
+          }>
           <Text style={styles.rowTxt}>Load sample portfolio</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.row}
-          onPress={() => confirm('Clear portfolio', 'Remove all tracked positions?', clearPortfolio)}>
+          onPress={() => confirm('Clear portfolio', 'Remove all tracked positions?' + everywhere, clearPortfolio)}>
           <Text style={[styles.rowTxt, { color: colors.red }]}>Clear portfolio</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -248,7 +275,7 @@ export default function SettingsScreen() {
         Stockpile v0.1 — educational analysis for personal use. Nothing in this app is financial
         advice; always verify against the linked primary sources before investing.
       </Text>
-    </ScrollView>
+    </Screen>
   );
 }
 

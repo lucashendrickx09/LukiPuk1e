@@ -16,8 +16,8 @@ import { colors, radius } from '@/theme';
 import { Logo } from './ui';
 
 // iOS springboard-style grid: small tiles, long-press to pick one up, drop it on
-// another tile to group them (or onto a folder to file it there). Folders live in
-// the shared folders store, so anything created here shows up on the Folders tab.
+// another tile to group them (or onto a folder to file it there). Groups live in
+// the shared folders store and are listed under the grid on the Catalog tab.
 
 export const COLUMNS = 4;
 

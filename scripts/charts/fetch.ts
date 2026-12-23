@@ -1,121 +1,168 @@
 /* eslint-disable no-console */
-// Price-history cache builder.
+// Price-history builder: Twelve Data, nightly, on a GitHub runner.
 //
-// Why this exists: the PWA cannot fetch price history itself. Stooq and Yahoo
-// both serve daily closes for free, and neither sends CORS headers, so a
-// browser `fetch` to either one fails before it starts — which is why every
-// chart in the web build was empty. The app's own origin is the one host it
-// can always reach, so history is fetched here and committed under
-// public/data/charts/, which GitHub Pages then serves alongside the app.
+// The web app cannot fetch price history itself: Stooq and Yahoo send no CORS
+// headers, and Twelve Data asks that its keys never ship in browser code. So
+// this job fetches history and commits it under public/data/, which Pages
+// serves beside the app.
 //
-// Unlike the screener index, this job publishes whatever it manages to fetch.
-// Percentiles need the whole universe to be correct, so a partial screener run
-// is worthless; a chart is per-company, so 140 working charts beat none.
+// Two outputs, because the repo, the site and the Actions logs are public:
+//   charts/{SYMBOL}.json     plain, for the app's general candidate list —
+//                            a generic list of large companies says nothing
+//                            about you
+//   portfolio-charts.enc.json  your holdings' history, encrypted with your
+//                            portfolio password. Plain files for those would
+//                            tell anyone which stocks you own.
+// For the same reason, nothing below ever prints one of your holdings' tickers.
+//
+// Stooq and both Yahoo hosts refuse GitHub's runners outright (403 / 429), so
+// without TWELVE_DATA_KEY they are tried, and fail fast.
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { UNIVERSE as APP_UNIVERSE } from '../../src/data/universe';
-import { UNIVERSE as SCREENER_UNIVERSE } from '../screener/universe';
+import { Candle, candle, ChartBundle, packSeries, parseVolume, unpackSeries } from '../../src/lib/chartBundle';
+import { decryptJson, encryptJson, VaultFile, WrongPasswordError } from '../../src/lib/vault';
 import { EXTRA_SYMBOLS } from './extra';
 
 const OUT_DIR = path.join(process.cwd(), 'public', 'data');
 const CHART_DIR = path.join(OUT_DIR, 'charts');
 const MANIFEST_PATH = path.join(OUT_DIR, 'charts.json');
+const PORTFOLIO_PATH = path.join(OUT_DIR, 'portfolio.enc.json');
+const BUNDLE_PATH = path.join(OUT_DIR, 'portfolio-charts.enc.json');
+
+const TD_KEY = process.env.TWELVE_DATA_KEY ?? '';
+const TD_BASE = (process.env.TWELVE_DATA_URL ?? 'https://api.twelvedata.com').replace(/\/+$/, '');
+/** The free plan allows 8 requests a minute; one every 7.8 s stays under it. */
+const TD_SPACING_MS = Number(process.env.TWELVE_DATA_SPACING_MS ?? 7_800);
+const TD_RATE_WAIT_MS = Number(process.env.TWELVE_DATA_RATE_WAIT_MS ?? 62_000);
 
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
 
-/** Daily closes kept per symbol — about 19 months, so a 1Y range has headroom. */
+/** Daily closes kept per public symbol — about 19 months, so 1Y has headroom. */
 const KEEP_DAYS = 400;
-const REQUEST_SPACING_MS = 400;
+/** Your holdings' bundle keeps a little over a year: it is re-committed whole. */
+const KEEP_DAYS_PRIVATE = 270;
 const MAX_RETRIES = 2;
+/** No single request may hang the run; GitHub would otherwise stop it at the job timeout. */
+const REQUEST_TIMEOUT_MS = 30_000;
+const timeout = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export interface Candle {
-  date: string; // YYYY-MM-DD
-  close: number;
-}
+/** Twelve Data's daily allowance is spent; nothing more will work today. */
+class OutOfCredits extends Error {}
+/** The key itself was rejected. */
+class BadKey extends Error {}
 
 // ------------------------------------------------------------------ sources
 
-/** Stooq: free EOD CSV, no key. `BRK.B` is `brk-b.us`. */
+/**
+ * Twelve Data's /time_series. One credit per symbol. Errors often arrive as
+ * HTTP 200 with `status: "error"`, so the body decides, not the status code.
+ */
+async function fromTwelveData(symbol: string): Promise<Candle[] | null> {
+  const url =
+    `${TD_BASE}/time_series?symbol=${encodeURIComponent(symbol)}` +
+    `&interval=1day&outputsize=${KEEP_DAYS}&order=asc`;
+  for (let attempt = 0; ; attempt++) {
+    // Every request — retries included — waits its turn under the per-minute limit.
+    await pace();
+    const res = await fetch(url, { headers: { Authorization: `apikey ${TD_KEY}` }, signal: timeout() });
+    const text = await res.text();
+    let body: {
+      status?: string;
+      code?: number;
+      message?: string;
+      values?: { datetime: string; close: string; volume?: string }[];
+    };
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new Error(`twelvedata HTTP ${res.status}`);
+    }
+    if (body.status === 'error' || !res.ok) {
+      const code = body.code ?? res.status;
+      const msg = body.message ?? '';
+      if (code === 429) {
+        if (/day|daily/i.test(msg)) throw new OutOfCredits(msg);
+        // The per-minute allowance: wait it out once or twice, then move on.
+        if (attempt >= 2) throw new Error('twelvedata: still rate-limited after waiting');
+        console.log(`  (rate-limited by Twelve Data — waiting ${Math.round(TD_RATE_WAIT_MS / 1000)} s)`);
+        await sleep(TD_RATE_WAIT_MS);
+        continue;
+      }
+      if (code === 401 || code === 403) throw new BadKey(msg || 'key rejected');
+      if (code === 400 || code === 404) return null; // unknown or unsupported symbol
+      throw new Error(`twelvedata ${code}: ${msg.slice(0, 80)}`);
+    }
+    const out: Candle[] = [];
+    for (const v of body.values ?? []) {
+      const c = Number.parseFloat(v.close);
+      if (v.datetime && Number.isFinite(c)) out.push(candle(v.datetime.slice(0, 10), c, parseVolume(v.volume)));
+    }
+    out.sort((a, b) => a.date.localeCompare(b.date));
+    return out.length >= 2 ? out : null;
+  }
+}
+
+/** Stooq: free EOD CSV, no key. Refuses GitHub runners (403); kept for local runs. */
 async function fromStooq(symbol: string): Promise<Candle[] | null> {
   const s = symbol.toLowerCase().replace(/[.]/g, '-') + '.us';
   const res = await fetch(`https://stooq.com/q/d/l/?s=${encodeURIComponent(s)}&i=d`, {
     headers: { 'User-Agent': UA },
+    signal: timeout(),
   });
   if (!res.ok) throw new Error(`stooq HTTP ${res.status}`);
   const csv = (await res.text()).trim();
-  // Stooq answers "Exceeded the daily hits limit" and similar as plain text
-  // with a 200, so the header line is the only proof this is really data.
-  if (!csv.startsWith('Date')) {
-    throw new Error(`stooq: ${csv.slice(0, 60).replace(/\s+/g, ' ')}`);
-  }
+  if (!csv.startsWith('Date')) throw new Error(`stooq: ${csv.slice(0, 60).replace(/\s+/g, ' ')}`);
   const out: Candle[] = [];
   for (const line of csv.split('\n').slice(1)) {
-    const [date, , , , close] = line.split(',');
+    const [date, , , , close, volume] = line.split(',');
     const c = Number.parseFloat(close);
-    if (date && Number.isFinite(c)) out.push({ date, close: c });
+    if (date && Number.isFinite(c)) out.push(candle(date, c, parseVolume(volume)));
   }
   return out.length >= 30 ? out : null;
 }
 
-/**
- * Yahoo's chart endpoint — the fallback when Stooq refuses a symbol or a
- * runner.
- *
- * Note this is not the endpoint the screener job uses. That one calls
- * `quoteSummary` for fundamentals, which is throttled far harder and answers
- * 429 to everything from a GitHub runner. Plain chart data is cheaper, so it
- * is worth trying even though the screener cannot get through. The two API
- * hosts are rate-limited separately, so each is its own source.
- */
-async function fromYahooHost(host: string, symbol: string): Promise<Candle[] | null> {
-  const url =
-    `https://${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d`;
-  const res = await fetch(url, { headers: { 'User-Agent': UA } });
+/** Yahoo's chart endpoint. Answers 429 to GitHub runners; kept for local runs. */
+async function fromYahoo(symbol: string): Promise<Candle[] | null> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=2y&interval=1d`;
+  const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: timeout() });
   if (!res.ok) throw new Error(`yahoo HTTP ${res.status}`);
   const json = (await res.json()) as {
-    chart?: { result?: { timestamp?: number[]; indicators?: { quote?: { close?: (number | null)[] }[] } }[] };
+    chart?: {
+      result?: {
+        timestamp?: number[];
+        indicators?: { quote?: { close?: (number | null)[]; volume?: (number | null)[] }[] };
+      }[];
+    };
   };
   const r = json.chart?.result?.[0];
   const ts = r?.timestamp;
   const closes = r?.indicators?.quote?.[0]?.close;
+  const volumes = r?.indicators?.quote?.[0]?.volume;
   if (!ts || !closes || ts.length !== closes.length) return null;
   const out: Candle[] = [];
   for (let i = 0; i < ts.length; i++) {
     const c = closes[i];
     if (typeof c === 'number' && Number.isFinite(c)) {
-      out.push({ date: new Date(ts[i] * 1000).toISOString().slice(0, 10), close: +c.toFixed(4) });
+      out.push(candle(new Date(ts[i] * 1000).toISOString().slice(0, 10), +c.toFixed(4), parseVolume(volumes?.[i])));
     }
   }
   return out.length >= 30 ? out : null;
 }
 
 const SOURCES: { name: string; get: (s: string) => Promise<Candle[] | null> }[] = [
+  ...(TD_KEY ? [{ name: 'twelvedata', get: fromTwelveData }] : []),
   { name: 'stooq', get: fromStooq },
-  { name: 'yahoo1', get: (s) => fromYahooHost('query1.finance.yahoo.com', s) },
-  { name: 'yahoo2', get: (s) => fromYahooHost('query2.finance.yahoo.com', s) },
+  { name: 'yahoo', get: fromYahoo },
 ];
 
-/**
- * How many symbols in a row a source has thrown on before it is written off
- * for the rest of the run.
- */
+/** Consecutive symbols a source may throw on before it is skipped for the run. */
 const GIVE_UP_AFTER = 8;
 
-/**
- * Try each source in turn, retrying transient failures.
- *
- * A source can be blocked for the entire run rather than for one ticker —
- * Yahoo answers 429 to every request from a GitHub runner, which is exactly
- * how the screener job came back with 0 of 164. `health` counts consecutive
- * throws per source and drops one that is clearly not talking to us, so a
- * dead source costs a handful of requests instead of three per symbol for the
- * whole universe. A "no data" answer is a fact about the ticker, not the
- * source, so it does not count against it.
- */
 async function fetchHistory(
   symbol: string,
   health: Map<string, number>,
@@ -131,14 +178,13 @@ async function fetchHistory(
         errors.push(`${src.name}: no data`);
         break;
       } catch (e) {
+        if (e instanceof OutOfCredits || e instanceof BadKey) throw e;
         const msg = e instanceof Error ? e.message : String(e);
         if (attempt === MAX_RETRIES) {
           const n = (health.get(src.name) ?? 0) + 1;
           health.set(src.name, n);
           errors.push(`${src.name}: ${msg}`);
-          if (n === GIVE_UP_AFTER) {
-            console.log(`  (${src.name} has failed ${n} symbols running — skipping it from here)`);
-          }
+          if (n === GIVE_UP_AFTER) console.log(`  (${src.name} has failed ${n} symbols running — skipping it from here)`);
         } else {
           await sleep(800 * (attempt + 1));
         }
@@ -148,23 +194,58 @@ async function fetchHistory(
   return { error: errors.join(' | ') || 'no source produced data' };
 }
 
+let lastPaced = 0;
+async function pace() {
+  const wait = lastPaced + TD_SPACING_MS - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastPaced = Date.now();
+}
+
+// ------------------------------------------------------------ your holdings
+
+/** Your holdings' tickers, read from the encrypted portfolio file. */
+async function privateHoldings(): Promise<{ symbols: string[]; password: string; salt: string } | null> {
+  const password = process.env.PORTFOLIO_PASSWORD ?? '';
+  if (!password) {
+    console.log('PORTFOLIO_PASSWORD not set — skipping the encrypted history for your holdings.');
+    return null;
+  }
+  if (!fs.existsSync(PORTFOLIO_PATH)) {
+    console.log('No portfolio.enc.json — skipping the encrypted history for your holdings.');
+    return null;
+  }
+  const file = JSON.parse(fs.readFileSync(PORTFOLIO_PATH, 'utf8')) as VaultFile;
+  try {
+    const doc = await decryptJson<{ positions?: { symbol?: string }[] }>(file, password);
+    const symbols = [...new Set((doc.positions ?? []).map((p) => String(p.symbol ?? '').toUpperCase()).filter(Boolean))];
+    return { symbols, password, salt: file.salt };
+  } catch (e) {
+    if (e instanceof WrongPasswordError) {
+      console.log('PORTFOLIO_PASSWORD does not open portfolio.enc.json — skipping your holdings. Update the secret.');
+      return null;
+    }
+    throw e;
+  }
+}
+
+/** The bundle as last published, so an unchanged one is not re-committed. */
+async function previousBundle(password: string): Promise<ChartBundle | null> {
+  if (!fs.existsSync(BUNDLE_PATH)) return null;
+  try {
+    return await decryptJson<ChartBundle>(JSON.parse(fs.readFileSync(BUNDLE_PATH, 'utf8')), password);
+  } catch {
+    return null;
+  }
+}
+
 // -------------------------------------------------------------------- main
 
-function symbolList(): string[] {
+function publicSymbols(): string[] {
   const set = new Set<string>();
-  for (const s of SCREENER_UNIVERSE) set.add(s.toUpperCase());
   // The deck's own candidate list, so every company that can reach a card or
-  // the catalog has a chart.
+  // the catalog has a chart, plus benchmarks.
   for (const e of APP_UNIVERSE) set.add(e.symbol.toUpperCase());
   for (const s of EXTRA_SYMBOLS) set.add(s.toUpperCase());
-  // Anything already published keeps being refreshed, so a symbol added once
-  // by hand does not silently go stale later.
-  if (fs.existsSync(CHART_DIR)) {
-    for (const f of fs.readdirSync(CHART_DIR)) {
-      if (f.endsWith('.json')) set.add(f.slice(0, -5).toUpperCase());
-    }
-  }
-  // Symbols passed to the workflow by hand, e.g. holdings outside the universe.
   for (const s of (process.env.EXTRA_SYMBOLS ?? '').split(/[,\s]+/)) {
     const t = s.trim().toUpperCase();
     if (t) set.add(t);
@@ -174,58 +255,125 @@ function symbolList(): string[] {
 
 async function main() {
   fs.mkdirSync(CHART_DIR, { recursive: true });
-  const symbols = symbolList();
-  console.log(`fetching daily history for ${symbols.length} symbols`);
+  if (!TD_KEY && process.env.GITHUB_ACTIONS === 'true') {
+    // The keyless sources refuse GitHub's runners, so there is nothing to try.
+    // Not a failure: the app fetches history on the device with the key saved
+    // in its Settings. This job only pre-publishes it when the secret is set.
+    console.log('TWELVE_DATA_KEY not set — skipping. The app loads history on the device instead.');
+    return;
+  }
+  if (!TD_KEY) console.log('TWELVE_DATA_KEY not set — trying the keyless sources.');
+
+  const mine = await privateHoldings();
+  const pub = publicSymbols();
+  const privateOnly = new Set((mine?.symbols ?? []).filter((s) => !pub.includes(s)));
+  const all = [...new Set([...pub, ...(mine?.symbols ?? [])])];
+  console.log(`fetching ${pub.length} public symbols and ${mine?.symbols.length ?? 0} holdings (${all.length} requests)`);
 
   const health = new Map<string, number>();
-  const written: string[] = [];
-  const failed: { symbol: string; error: string }[] = [];
+  const got = new Map<string, Candle[]>();
+  const failedPublic: string[] = [];
+  let failedPrivate = 0;
   const bySource: Record<string, number> = {};
+  let outOfCredits = false;
 
-  for (const symbol of symbols) {
-    const got = await fetchHistory(symbol, health);
-    if ('error' in got) {
-      failed.push({ symbol, error: got.error });
-      console.log(`  ${symbol}: ${got.error}`);
-    } else {
-      bySource[got.source] = (bySource[got.source] ?? 0) + 1;
-      const candles = got.candles.slice(-KEEP_DAYS);
-      fs.writeFileSync(
-        path.join(CHART_DIR, `${symbol}.json`),
-        JSON.stringify({
-          symbol,
-          source: got.source,
-          updated: candles[candles.length - 1].date,
-          candles: candles.map((c) => [c.date, c.close]),
-        }),
-      );
-      written.push(symbol);
+  // Your holdings first: if the day's allowance runs out, they matter most.
+  const order = [...(mine?.symbols ?? []), ...pub.filter((s) => !(mine?.symbols ?? []).includes(s))];
+  for (const symbol of order) {
+    const secret = privateOnly.has(symbol);
+    let res;
+    try {
+      res = await fetchHistory(symbol, health);
+    } catch (e) {
+      if (e instanceof BadKey) {
+        console.error(`FATAL: Twelve Data rejected the key (${e.message}). Check the TWELVE_DATA_KEY secret.`);
+        process.exit(1);
+      }
+      if (e instanceof OutOfCredits) {
+        console.log("Out of Twelve Data credits for today — publishing what was fetched.");
+        outOfCredits = true;
+        break;
+      }
+      throw e;
     }
-    await sleep(REQUEST_SPACING_MS);
+    if ('error' in res) {
+      if (secret) failedPrivate++;
+      else failedPublic.push(symbol);
+      // Never name one of your holdings in a public log.
+      console.log(`  ${secret ? 'one of your holdings' : symbol}: ${res.error}`);
+      continue;
+    }
+    bySource[res.source] = (bySource[res.source] ?? 0) + 1;
+    got.set(symbol, res.candles);
   }
 
-  if (written.length === 0) {
-    console.error('FATAL: no symbol produced history from any source.');
-    if (failed.length) console.error(`first error: ${failed[0].error}`);
+  // ---- public chart files
+  let written = 0;
+  for (const symbol of pub) {
+    const candles = got.get(symbol)?.slice(-KEEP_DAYS);
+    if (!candles?.length) continue;
+    fs.writeFileSync(
+      path.join(CHART_DIR, `${symbol}.json`),
+      JSON.stringify({
+        symbol,
+        updated: candles[candles.length - 1].date,
+        // [date, close] or [date, close, volume]; the app reads either.
+        candles: candles.map((c) => (c.volume ? [c.date, c.close, c.volume] : [c.date, c.close])),
+      }),
+    );
+    written++;
+  }
+  // A plain file must never exist for a symbol outside the public list: that
+  // covers your holdings, and stale files from older, wider lists.
+  const pubSet = new Set(pub);
+  for (const f of fs.readdirSync(CHART_DIR)) {
+    if (f.endsWith('.json') && !pubSet.has(f.slice(0, -5))) fs.unlinkSync(path.join(CHART_DIR, f));
+  }
+  const published = fs.existsSync(CHART_DIR)
+    ? fs.readdirSync(CHART_DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)).sort()
+    : [];
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify({ count: published.length, symbols: published }));
+
+  // ---- your holdings, encrypted
+  let bundled = 0;
+  if (mine) {
+    const prev = await previousBundle(mine.password);
+    const charts: ChartBundle['charts'] = {};
+    for (const symbol of mine.symbols) {
+      const fresh = got.get(symbol);
+      if (fresh?.length) charts[symbol] = packSeries(fresh.slice(-KEEP_DAYS_PRIVATE));
+      // A failed fetch keeps yesterday's history rather than dropping the chart.
+      else if (prev?.charts[symbol]) charts[symbol] = prev.charts[symbol];
+    }
+    bundled = Object.keys(charts).length;
+    const unchanged = prev && JSON.stringify(prev.charts) === JSON.stringify(charts);
+    if (bundled && !unchanged) {
+      const bundle: ChartBundle = { schema: 1, built: new Date().toISOString(), charts };
+      // Same salt as the portfolio file, so the app derives one key for both.
+      const enc = await encryptJson(bundle, mine.password, { salt: mine.salt });
+      const check = await decryptJson<ChartBundle>(enc, mine.password);
+      if (unpackSeries(Object.values(check.charts)[0]).length === 0) throw new Error('bundle round-trip failed');
+      fs.writeFileSync(BUNDLE_PATH, JSON.stringify(enc) + '\n');
+    }
+    console.log(
+      `holdings: ${bundled}/${mine.symbols.length} in the encrypted bundle` +
+        (unchanged ? ' (unchanged, not rewritten)' : '') +
+        (failedPrivate ? `, ${failedPrivate} kept from the last run or missing` : ''),
+    );
+  }
+
+  const sources = Object.entries(bySource).map(([k, v]) => `${k} ${v}`).join(', ') || 'none';
+  console.log(`public: wrote ${written}/${pub.length} chart files (${sources})`);
+  if (failedPublic.length) console.log(`public missing: ${failedPublic.join(', ')}`);
+
+  if (written === 0 && bundled === 0) {
+    console.error('FATAL: no history fetched from any source.');
     process.exit(1);
   }
-
-  fs.writeFileSync(
-    MANIFEST_PATH,
-    JSON.stringify({
-      builtAt: new Date().toISOString(),
-      count: written.length,
-      symbols: written,
-      failed: failed.map((f) => f.symbol),
-    }),
-  );
-
-  const sources = Object.entries(bySource).map(([k, v]) => `${k} ${v}`).join(', ');
-  console.log(`\nwrote ${written.length} chart files (${sources})`);
-  if (failed.length) console.log(`missing ${failed.length}: ${failed.map((f) => f.symbol).join(', ')}`);
+  if (outOfCredits) console.log('Stopped early: out of credits.');
 }
 
 main().catch((e) => {
-  console.error(e);
+  console.error(e instanceof Error ? e.message : e);
   process.exit(1);
 });

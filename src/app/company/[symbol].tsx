@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -6,10 +7,13 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import { fetchDailyCandles, lastNCandles } from '@/api/stooq';
+import { useSettings } from '@/store/settings';
+import { fetchDailyCandles, lastNCandles, useCandlesVersion } from '@/api/stooq';
+import { ChartRange, ExpandChart } from '@/components/chartExplorer';
+import { HistoryNotice } from '@/components/HistoryNotice';
+import { PressableScale } from '@/components/motion';
 import { InteractiveChart, RangePills } from '@/components/charts';
 import { BulletList, ConfidenceMeter, Paragraphs, VerdictChip } from '@/components/research';
 import {
@@ -29,15 +33,21 @@ import { useResearch } from '@/store/research';
 import { colors, radius, spacing } from '@/theme';
 import { Candle } from '@/types';
 import { capTierLabel, fmtCompact, fmtMoney, fmtPct } from '@/utils/format';
+import { readableColumn, useLayout } from '@/lib/layout';
 
 const RANGES = [
   { label: '1M', days: 21 },
   { label: '3M', days: 63 },
+  { label: '6M', days: 126 },
   { label: '1Y', days: 252 },
+  { label: '2Y', days: 504 },
+  { label: '5Y', days: 1260 },
 ] as const;
 
 export default function CompanyDetailScreen() {
-  const { width } = useWindowDimensions();
+  // Pushed over the tabs, so no sidebar; capped at the readable column so a
+  // chart matches the card it sits in on a wide window.
+  const { readableWidth: width, desktop } = useLayout(false);
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
   const catalogEntry = useCatalog((s) => s.entries.find((e) => e.card.symbol === symbol));
   const deckCard = useDeck((s) => s.cards.find((c) => c.symbol === symbol));
@@ -46,6 +56,8 @@ export default function CompanyDetailScreen() {
   const [candles, setCandles] = useState<Candle[] | null>(null);
   const [loadingCandles, setLoadingCandles] = useState(true);
   const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[1]);
+  const candlesVersion = useCandlesVersion();
+  const hasHistoryKey = useSettings((s) => s.hasTwelveDataKey);
   const [scrub, setScrub] = useState<number | null>(null);
 
   const card = catalogEntry?.card ?? deckCard;
@@ -53,16 +65,15 @@ export default function CompanyDetailScreen() {
   useEffect(() => {
     if (!symbol) return;
     let live = true;
-    setLoadingCandles(true);
-    fetchDailyCandles(symbol).then((c) => {
+    fetchDailyCandles(symbol, { priority: true }).then((c) => {
       if (!live) return;
-      setCandles(c);
+      if (c) setCandles(c);
       setLoadingCandles(false);
     });
     return () => {
       live = false;
     };
-  }, [symbol]);
+  }, [symbol, candlesVersion, hasHistoryKey]);
 
   const windowed = useMemo(
     () => (candles ? lastNCandles(candles, range.days) : []),
@@ -77,7 +88,7 @@ export default function CompanyDetailScreen() {
     return (
       <>
         <Stack.Screen options={{ title: report.name }} />
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+        <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <Logo uri={useMarket.getState().profiles[report.symbol]?.logo} symbol={report.symbol} size={52} />
             <View style={{ flex: 1 }}>
@@ -126,6 +137,7 @@ export default function CompanyDetailScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <EmptyState
+          icon="document-text-outline"
           title={symbol ?? 'Unknown'}
           body="No analysis stored for this company. It appears here after it shows up in a deck or your catalog."
         />
@@ -153,7 +165,7 @@ export default function CompanyDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: card.profile.name }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Logo uri={card.profile.logo} symbol={card.symbol} size={52} />
           <View style={{ flex: 1 }}>
@@ -218,8 +230,21 @@ export default function CompanyDetailScreen() {
                 }}
               />
             </View>
+            <View style={styles.detailRow}>
+              <PressableScale
+                onPress={() => router.push(`/charts?symbol=${symbol}&t=${Date.now()}`)}
+                accessibilityLabel="Open the detailed chart"
+                style={styles.detailLink}>
+                <Ionicons name="stats-chart" size={13} color={colors.blue} />
+                <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+                <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+              </PressableScale>
+              {desktop ? <ExpandChart sel={symbol} range={range.label as ChartRange} /> : null}
+            </View>
           </Card>
-        ) : null}
+        ) : (
+          <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
+        )}
 
         <SectionTitle>Why it was recommended</SectionTitle>
         <Card>
@@ -358,6 +383,9 @@ export default function CompanyDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 2 },
+  detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
+  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800' },
   price: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   body: { color: colors.text, fontSize: 14, lineHeight: 21 },

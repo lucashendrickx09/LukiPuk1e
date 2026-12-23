@@ -6,6 +6,9 @@ import { ResearchOverlay } from '@/components/ResearchOverlay';
 import { colors } from '@/theme';
 import { getSecret, KEYS } from '@/lib/secure';
 import { useSettings } from '@/store/settings';
+import { usePortfolio } from '@/store/portfolio';
+import { usePortfolioFile } from '@/store/portfolioFile';
+import { useSync } from '@/store/sync';
 
 const theme = {
   ...DarkTheme,
@@ -21,14 +24,48 @@ const theme = {
 
 export default function RootLayout() {
   useEffect(() => {
+    // Cross-device sync: waits for stored holdings to load, then keeps them in
+    // step with the other devices. A no-op until sync is turned on.
+    useSync.getState().start();
+
+    // Your holdings published (encrypted) in the repo: load them if this
+    // device has the password, or let the Portfolio screen offer to unlock.
+    usePortfolioFile.getState().check();
+
     // Mirror key presence (not key material) into settings so UI can react.
     (async () => {
-      const [finnhub, anthropic] = await Promise.all([
+      const [finnhub, anthropic, twelveData] = await Promise.all([
         getSecret(KEYS.finnhub),
         getSecret(KEYS.anthropic),
+        getSecret(KEYS.twelveData),
       ]);
-      useSettings.getState().set({ hasFinnhubKey: !!finnhub, hasAnthropicKey: !!anthropic });
+      useSettings.getState().set({
+        hasFinnhubKey: !!finnhub,
+        hasAnthropicKey: !!anthropic,
+        hasTwelveDataKey: !!twelveData,
+      });
     })();
+  }, []);
+
+  // The holdings already here are charted as if held all along; anything
+  // added later counts from its own buy date. Settled once, after both stores
+  // have loaded and there are holdings to go by.
+  useEffect(() => {
+    const settle = () => {
+      if (!useSettings.persist.hasHydrated() || !usePortfolio.persist.hasHydrated()) return;
+      if (useSettings.getState().fullHistoryUntil) return;
+      const ps = usePortfolio.getState().positions;
+      if (!ps.length) return;
+      const latest = ps.reduce((m, p) => (p.buyDate > m ? p.buyDate : m), ps[0].buyDate);
+      useSettings.getState().set({ fullHistoryUntil: latest });
+    };
+    settle();
+    const stops = [
+      useSettings.persist.onFinishHydration(settle),
+      usePortfolio.persist.onFinishHydration(settle),
+      usePortfolio.subscribe(settle),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, []);
 
   return (

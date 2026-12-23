@@ -6,22 +6,29 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { showDialog } from '@/components/Dialog';
 import { CatalogGrid, GridItem } from '@/components/CatalogGrid';
 import { NameInputModal } from '@/components/NameInputModal';
+import { AlertsBell } from '@/components/AlertsBell';
+import { Enter } from '@/components/motion';
+import { Screen } from '@/components/Screen';
 import { Button, Card, Chip, EmptyState, Logo, PctText, ScoreBar } from '@/components/ui';
 import { useCatalog } from '@/store/catalog';
+import { useLayout } from '@/lib/layout';
 import { Folder, useFolders } from '@/store/folders';
 import { useMarket } from '@/store/market';
 import { colors, radius, spacing } from '@/theme';
 import { CatalogEntry } from '@/types';
 import { capTierLabel, fmtCompact, fmtMoney } from '@/utils/format';
 
+const CATALOG_MAX = 960;
+
 export default function CatalogScreen() {
-  const { width } = useWindowDimensions();
+  // Width next to the sidebar, capped so the springboard grid keeps a sane
+  // number of columns on a monitor.
+  const width = Math.min(useLayout().contentWidth, CATALOG_MAX);
   const entries = useCatalog((s) => s.entries);
   const removeFromCatalog = useCatalog((s) => s.removeFromCatalog);
   const quotes = useMarket((s) => s.quotes);
@@ -124,26 +131,34 @@ export default function CatalogScreen() {
 
   if (entries.length === 0) {
     return (
-      <View style={styles.center}>
-        <EmptyState
-          title="Catalog is empty"
-          body="Swipe right on companies in Discover to shortlist them here for deeper research."
-        />
-      </View>
+      <Screen title="Catalog" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+        <View style={styles.center}>
+          <Enter>
+            <EmptyState
+              icon="bookmark"
+              title="Catalog is empty"
+              body="Swipe right on companies in Discover to shortlist them here for deeper research."
+              action="Open Discover"
+              onAction={() => router.push('/discover')}
+            />
+          </Enter>
+        </View>
+      </Screen>
     );
   }
 
   const contentW = width - spacing.lg * 2;
 
   return (
-    <ScrollView
-      ref={scrollRef}
+    <Screen
+      title="Catalog"
+      right={<AlertsBell />}
+      scrollRef={scrollRef}
       scrollEnabled={!dragging}
-      onScroll={(e) => {
-        scrollY.current = e.nativeEvent.contentOffset.y;
+      onScrollY={(y) => {
+        scrollY.current = y;
       }}
-      scrollEventThrottle={16}
-      contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+      contentStyle={{ width: '100%', maxWidth: CATALOG_MAX, alignSelf: 'center' }}>
       <Text style={styles.hint}>
         Tap for a quick look, and to file it in a group. Holding and dragging one tile onto another
         groups them too.
@@ -165,7 +180,7 @@ export default function CatalogScreen() {
         <>
           <Text style={styles.groupsHeading}>Groups</Text>
           <Text style={styles.groupsSub}>
-            These are the same folders as the Folders tab — renaming here renames them there too.
+            Tap a group to open, rename or ungroup it. Ungrouping keeps the companies in your catalog.
           </Text>
           {folders.map((f) => (
             <TouchableOpacity key={f.id} onPress={() => folderMenu(f)}>
@@ -326,7 +341,7 @@ export default function CatalogScreen() {
         onSubmit={(name) => renaming && renameFolder(renaming.id, name)}
         onClose={() => setRenaming(null)}
       />
-    </ScrollView>
+    </Screen>
   );
 }
 

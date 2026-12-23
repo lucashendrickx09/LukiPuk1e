@@ -6,23 +6,39 @@ import { useNotifications } from '@/store/notifications';
 import { colors } from '@/theme';
 
 // Header bell with an unread badge. Used as headerRight on the tab screens.
-export function AlertsBell() {
+export function AlertsBell({ inset = 0 }: { inset?: number }) {
   const count = useNotifications((s) => s.items.filter((i) => !i.read).length);
   return (
     <TouchableOpacity
       onPress={() => router.push('/alerts')}
-      style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
-      <Ionicons name="notifications-outline" size={22} color={colors.text} />
+      accessibilityRole="button"
+      accessibilityLabel={count > 0 ? `Alerts, ${count} unread` : 'Alerts'}
+      activeOpacity={0.7}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        marginRight: inset,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.surface,
+        borderWidth: 1,
+        borderColor: colors.hairline,
+        borderTopColor: colors.highlight,
+      }}>
+      <Ionicons name="notifications-outline" size={20} color={colors.text} />
       {count > 0 ? (
         <View
           style={{
             position: 'absolute',
-            top: -1,
-            right: 10,
+            top: -3,
+            right: -3,
+            borderWidth: 2,
+            borderColor: colors.bg,
             backgroundColor: colors.red,
-            borderRadius: 9,
-            minWidth: 16,
-            height: 16,
+            borderRadius: 10,
+            minWidth: 20,
+            height: 20,
             alignItems: 'center',
             justifyContent: 'center',
             paddingHorizontal: 3,

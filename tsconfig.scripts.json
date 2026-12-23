@@ -11,12 +11,19 @@
     "rootDir": ".",
     "types": [
       "node"
+    ],
+    "lib": [
+      "es2020",
+      "dom"
     ]
   },
   "include": [
     "src/screener/**/*.ts",
     "scripts/screener/**/*.ts",
     "scripts/charts/**/*.ts",
-    "src/data/universe.ts"
+    "src/data/universe.ts",
+    "scripts/portfolio/**/*.ts",
+    "src/lib/vault.ts",
+    "src/lib/chartBundle.ts"
   ]
 }

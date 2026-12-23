@@ -1,14 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { fetchDailyCandles } from '@/api/stooq';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { AlertsBell } from '@/components/AlertsBell';
+import { portfolioValueSeries, useHistory } from '@/lib/history';
+import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import {
   Donut,
@@ -19,20 +16,26 @@ import {
   Sparkline,
 } from '@/components/charts';
 import { Heatmap, HeatmapLegend } from '@/components/Heatmap';
+import { easeOut, Enter, PressableScale, Reveal, Ticker, useMotionOK } from '@/components/motion';
+import { HeroGlow, Screen } from '@/components/Screen';
+import { UnlockBanner } from '@/components/PortfolioFile';
+import { PortfolioDashboard } from '@/components/PortfolioDashboard';
 import {
   Button,
   Card,
+  ChangePill,
   Chip,
   EmptyState,
   Logo,
-  PctText,
-  SectionTitle,
+  SectionHeader,
+  Segmented,
   StatusLine,
-  Tappable,
 } from '@/components/ui';
 import { UNIVERSE_BY_SYMBOL } from '@/data/universe';
 import { buildRecommendations, recKindLabel, Recommendation } from '@/engine/recommend';
 import { buildHoldings, SORT_OPTIONS, sortHoldings } from '@/lib/holdings';
+import { useLayout } from '@/lib/layout';
+import { capSlices, friendlyError } from '@/lib/portfolioStats';
 import { useAnalytics } from '@/store/analytics';
 import { useCatalog } from '@/store/catalog';
 import { useMarket } from '@/store/market';
@@ -40,52 +43,31 @@ import { useNotifications } from '@/store/notifications';
 import { usePortfolio } from '@/store/portfolio';
 import { useResearch } from '@/store/research';
 import { useSettings } from '@/store/settings';
+import { useSyncLabel } from '@/store/sync';
 import { colors, plColor, spacing, tabular } from '@/theme';
-import { Candle, Position } from '@/types';
-import { fmtClock, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
+import { Position } from '@/types';
+import { dirGlyph, fmtClock, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
 
 const POLL_MS = 3 * 60 * 1000;
 
-const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252 } as const;
+const RANGES = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504, '5Y': 1260 } as const;
 type RangeKey = keyof typeof RANGES;
 const RANGE_LABEL: Record<RangeKey, string> = {
   '1M': 'past month',
   '3M': 'past 3 months',
   '6M': 'past 6 months',
   '1Y': 'past year',
+  '2Y': 'past 2 years',
+  '5Y': 'past 5 years',
 };
-
-/**
- * Keep the largest slices and roll the rest into "Other".
- *
- * Slicing to the top 8 and dropping the remainder made the legend divide by a
- * partial total, so eight holdings out of twelve summed to 100%.
- */
-function capSlices(slices: { label: string; value: number }[], max = 8) {
-  const sorted = [...slices].sort((a, b) => b.value - a.value);
-  if (sorted.length <= max) return sorted;
-  const head = sorted.slice(0, max - 1);
-  const rest = sorted.slice(max - 1).reduce((s, x) => s + x.value, 0);
-  return rest > 0 ? [...head, { label: `Other (${sorted.length - max + 1})`, value: rest }] : head;
-}
-
-/** Turn a raw fetch rejection into something a person can act on. */
-function friendlyError(raw: string): string {
-  if (/failed to fetch|network|load failed/i.test(raw)) {
-    return 'Could not reach the price service. Showing the last prices saved on this device.';
-  }
-  if (/rate|429|limit/i.test(raw)) {
-    return 'The free data tier is rate-limiting requests. Prices will catch up shortly.';
-  }
-  if (/401|403|key/i.test(raw)) return 'The market-data key was rejected. Check it in Settings.';
-  return 'Prices did not refresh. Showing the last ones saved on this device.';
-}
 
 const sevColor = (s: Recommendation['severity']) =>
   s === 'high' ? colors.red : s === 'medium' ? colors.gold : colors.blue;
 
 export default function PortfolioScreen() {
-  const { width } = useWindowDimensions();
+  const layout = useLayout();
+  const syncLabel = useSyncLabel();
+  const { width } = layout;
   const positions = usePortfolio((s) => s.positions);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
   const loadSample = usePortfolio((s) => s.loadSamplePortfolio);
@@ -94,11 +76,13 @@ export default function PortfolioScreen() {
   const lastError = useMarket((s) => s.lastError);
   const latestRun = useResearch((s) => s.runs[0]);
   const hasKey = useSettings((s) => s.hasFinnhubKey);
-  const [candles, setCandles] = useState<Record<string, Candle[]>>({});
-  const [loadingCandles, setLoadingCandles] = useState(false);
+  const fullHistoryUntil = useSettings((s) => s.fullHistoryUntil);
   const [scrub, setScrub] = useState<number | null>(null);
+  const [allocMode, setAllocMode] = useState<'Industry' | 'Holding'>('Industry');
 
   const symbols = useMemo(() => [...new Set(positions.map((p) => p.symbol))], [positions]);
+  // Daily history for the sparklines and the value line (cached per day).
+  const { candles, loading: loadingCandles, loadingText } = useHistory(symbols);
 
   // Live-ish prices: refresh on focus, then every few minutes while focused.
   useFocusEffect(
@@ -124,25 +108,6 @@ export default function PortfolioScreen() {
       useAnalytics.getState().compute();
     }, []),
   );
-
-  // Daily history for sparklines + the portfolio value line (cached per day).
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const missing = symbols.filter((s) => !candles[s]);
-      if (missing.length === 0) return;
-      setLoadingCandles(true);
-      for (const symbol of missing) {
-        const c = await fetchDailyCandles(symbol);
-        if (c && !cancelled) setCandles((prev) => ({ ...prev, [symbol]: c }));
-      }
-      if (!cancelled) setLoadingCandles(false);
-    })();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbols]);
 
   const priceOf = (p: Position) => quotes[p.symbol]?.price ?? p.buyPrice;
   const totalValue = positions.reduce((s, p) => s + p.shares * priceOf(p), 0);
@@ -210,24 +175,10 @@ export default function PortfolioScreen() {
 
   // Portfolio value over the chosen range from daily closes. Positions only
   // contribute on dates after their buy date, so buys show up as steps.
-  const { values: valueSeries, dates: valueDates } = useMemo(() => {
-    const withData = positions.filter((p) => candles[p.symbol]?.length);
-    if (withData.length === 0) return { values: [] as number[], dates: [] as string[] };
-    const axis = candles[withData[0].symbol].slice(-RANGES[range]).map((c) => c.date);
-    const closeMaps = new Map(
-      withData.map((p) => [p.id, new Map(candles[p.symbol].map((c) => [c.date, c.close]))]),
-    );
-    const values = axis.map((date) => {
-      let v = 0;
-      for (const p of withData) {
-        if (date < p.buyDate) continue;
-        const close = closeMaps.get(p.id)?.get(date);
-        if (close) v += p.shares * close;
-      }
-      return v;
-    });
-    return { values, dates: axis };
-  }, [positions, candles, range]);
+  const { values: valueSeries, dates: valueDates } = useMemo(
+    () => portfolioValueSeries(positions, candles, RANGES[range], fullHistoryUntil),
+    [positions, candles, range, fullHistoryUntil],
+  );
 
   // What the hero shows: live totals, or the point under the finger.
   const scrubbed = scrub !== null && valueSeries[scrub] !== undefined ? valueSeries[scrub] : null;
@@ -253,239 +204,326 @@ export default function PortfolioScreen() {
 
   if (positions.length === 0) {
     return (
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, flexGrow: 1, justifyContent: 'center' }}>
-        <EmptyState
-          title="No positions yet"
-          body="Track what you own: import a portfolio from a spreadsheet, add positions manually, or load the sample to explore."
-        />
-        <View style={{ gap: spacing.sm, marginTop: spacing.xl }}>
-          <Button label="Import portfolio" onPress={() => router.push('/import-portfolio')} />
-          <Button
-            label="Add a position manually"
-            variant="secondary"
-            onPress={() => router.push('/add-position')}
-          />
-          <Button label="Load sample portfolio" variant="ghost" onPress={loadSample} />
+      <Screen title="Portfolio" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+        <View style={{ flex: 1, justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center' }}>
+          <UnlockBanner />
+          <Enter>
+            <EmptyState
+              icon="pie-chart"
+              title="No positions yet"
+              body="Track what you own: import a portfolio from a spreadsheet, add positions manually, or load the sample to explore."
+            />
+          </Enter>
+          <View style={{ gap: spacing.sm, marginTop: spacing.lg }}>
+            <Enter index={1}>
+              <Button label="Import portfolio" onPress={() => router.push('/import-portfolio')} />
+            </Enter>
+            <Enter index={2}>
+              <Button label="Add a position manually" variant="secondary" onPress={() => router.push('/add-position')} />
+            </Enter>
+            <Enter index={3}>
+              <Button label="Load sample portfolio" variant="ghost" onPress={loadSample} />
+            </Enter>
+          </View>
         </View>
-      </ScrollView>
+      </Screen>
     );
   }
 
+  // A wide screen gets the dashboard: sections side by side rather than one
+  // long column. The phone layout below is unchanged.
+  if (layout.desktop) {
+    return (
+      <PortfolioDashboard
+        holdings={holdings}
+        heatCells={heatCells}
+        candles={candles}
+        loadingCandles={loadingCandles}
+        loadingText={loadingText}
+        valueSeries={valueSeries}
+        valueDates={valueDates}
+        range={range}
+        onRange={(r) => setSettings({ homeRange: r })}
+        sortKey={sortKey}
+        onSort={(k) => setSettings({ sortKey: k })}
+        lastUpdated={lastUpdated}
+        lastError={lastError}
+        onRetry={() => useMarket.getState().refreshQuotes(symbols, true)}
+        hasKey={hasKey}
+        recs={recs}
+        latestRun={latestRun}
+        logos={Object.fromEntries(symbols.map((s) => [s, profiles[s]?.logo]))}
+      />
+    );
+  }
+
+  const todayPct = totalValue - dayChange > 0 ? (dayChange / (totalValue - dayChange)) * 100 : 0;
+  const chartUp = valueSeries.length > 1 ? valueSeries[valueSeries.length - 1] >= valueSeries[0] : dayChange >= 0;
+  const chartColor = chartUp ? colors.green : colors.red;
+  const byMove = [...holdings].sort((a, b) => b.dayChangePct - a.dayChangePct);
+  const best = byMove[0];
+  const worst = byMove[byMove.length - 1];
+  const biggest = [...holdings].sort((a, b) => b.value - a.value)[0];
+  const upCount = holdings.filter((h) => h.dayChangePct > 0).length;
+  const allocSlices = allocMode === 'Industry' ? sectorSlices : weightSlices;
+
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48 }}>
+    <Screen
+      title="Portfolio"
+      right={<AlertsBell />}
+      subtitle={`${fmtMoney(totalValue)}  ${dirGlyph(dayChange)} ${fmtPct(todayPct)}`}
+      subtitleColor={plColor(dayChange)}
+      subtitleAfter={120}>
+      <HeroGlow color={dayChange >= 0 ? colors.green : colors.red} />
+      <UnlockBanner />
+
       {/* The hero answers the three questions a returning user has, in the
           order they ask them: how much, how did it move, what shape. Hold the
           chart to read any day — the big numbers swap rather than a tooltip
-          appearing under your finger. */}
-      <Card>
-        <Text style={styles.totalLabel}>
-          {scrubbed !== null ? valueDates[scrub as number] : 'Total value'}
+          appearing under your finger, and the digits roll to each new value. */}
+      <Enter>
+        <Text style={styles.heroLabel}>
+          {scrubbed !== null ? fmtDay(valueDates[scrub as number]) : 'Total value'}
           {hasKey || scrubbed !== null ? '' : ' · demo prices'}
         </Text>
-        <Text style={styles.totalValue}>{fmtMoney(heroValue)}</Text>
-        <Text style={{ color: plColor(heroChange), fontSize: 15, fontWeight: '700', marginTop: 4 }}>
-          {fmtMoneySigned(heroChange)} ({fmtPct(heroChangePct)}) {heroPeriod}
-        </Text>
-        {scrubbed === null ? (
-          <Text style={styles.allTime}>
-            {fmtMoneySigned(totalPl)} ({fmtPct(totalPlPct)}) all time
+        <Ticker value={fmtMoney(heroValue)} style={styles.heroValue} />
+        <View style={styles.heroChangeRow}>
+          <Text style={[styles.heroChange, { color: plColor(heroChange) }]}>
+            {dirGlyph(heroChange)} {fmtMoneySigned(heroChange)} ({fmtPct(heroChangePct)})
           </Text>
-        ) : null}
-
-        {/* When there is no history, say so in one line instead of holding
-            230px of empty chart open above the holdings. */}
-        {valueSeries.length > 1 || loadingCandles ? (
-          <>
-            <View style={{ marginTop: spacing.md }}>
-              <InteractiveChart
-                values={valueSeries}
-                dates={valueDates}
-                width={width - spacing.lg * 4}
-                height={170}
-                loading={loadingCandles && valueSeries.length === 0}
-                onScrub={setScrub}
-              />
-            </View>
-            <View style={{ marginTop: spacing.sm }}>
-              <RangePills
-                ranges={['1M', '3M', '6M', '1Y'] as const}
-                value={range}
-                onChange={(r) => {
-                  setScrub(null);
-                  setSettings({ homeRange: r });
-                }}
-              />
-            </View>
-          </>
-        ) : (
-          <Text style={styles.noHistory}>
-            No value history yet. Price history is published each weekday evening; holdings added
-            since the last run appear after the next one.
-          </Text>
-        )}
-
-        {lastError ? (
-          <StatusLine
-            text={friendlyError(lastError)}
-            tone="warn"
-            onRetry={() => useMarket.getState().refreshQuotes(symbols, true)}
-          />
-        ) : lastUpdated > 0 ? (
-          <StatusLine text={`Updated ${fmtClock(lastUpdated)}`} />
-        ) : null}
-      </Card>
-
-      {/* Holdings come straight after the money. They used to sit a screen and
-          a half down, behind the map, analytics, research and suggestions. */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <SectionTitle>Holdings</SectionTitle>
-        <View style={{ flexDirection: 'row', gap: spacing.lg }}>
-          <Tappable onPress={() => router.push('/import-portfolio')}>
-            <Text style={{ color: colors.blue, fontWeight: '700' }}>Import</Text>
-          </Tappable>
-          <Tappable onPress={() => router.push('/add-position')}>
-            <Text style={{ color: colors.blue, fontWeight: '700' }}>+ Add</Text>
-          </Tappable>
+          <Text style={styles.heroPeriod}>{heroPeriod === 'today' ? 'Today' : heroPeriod}</Text>
         </View>
-      </View>
+        {/* Kept in the layout while scrubbing so nothing below jumps. */}
+        <Text style={[styles.allTime, scrubbed !== null && { opacity: 0 }]}>
+          {fmtMoneySigned(totalPl)} ({fmtPct(totalPlPct)}) all time
+        </Text>
+      </Enter>
 
-      {/* Sort, plus the switch that says what the right-hand number means.
-          It used to be an unlabelled percentage that was total P/L, directly
-          under a market map colouring the same names by today's move. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+      {/* When there is no history, say so in one line instead of holding
+          230px of empty chart open above the holdings. */}
+      {valueSeries.length > 1 || loadingCandles ? (
+        <Enter index={1}>
+          <View style={styles.chartBleed}>
+            <InteractiveChart
+              values={valueSeries}
+              dates={valueDates}
+              width={width - spacing.lg - 6}
+              height={214}
+              showDates={false}
+              loading={loadingCandles}
+              loadingText={loadingText}
+              onScrub={setScrub}
+            />
+          </View>
+          <RangePills
+            ranges={['1M', '3M', '6M', '1Y', '2Y', '5Y'] as const}
+            value={range}
+            accent={chartColor}
+            onChange={(r) => {
+              setScrub(null);
+              setSettings({ homeRange: r });
+            }}
+          />
+          <PressableScale
+            onPress={() => router.push(`/charts?symbol=portfolio&t=${Date.now()}`)}
+            accessibilityLabel="Open the detailed chart"
+            style={styles.detailLink}>
+            <Ionicons name="stats-chart" size={13} color={colors.blue} />
+            <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+            <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+          </PressableScale>
+        </Enter>
+      ) : (
+        <HistoryNotice what="Value charts" />
+      )}
+
+      {lastError ? (
+        <StatusLine
+          text={friendlyError(lastError)}
+          tone="warn"
+          onRetry={() => useMarket.getState().refreshQuotes(symbols, true)}
+        />
+      ) : lastUpdated > 0 ? (
+        <StatusLine text={`Updated ${fmtClock(lastUpdated)}${syncLabel ? ` · ${syncLabel}` : ''}`} />
+      ) : null}
+
+      {/* Today at a glance: a strip of small tiles you can flick through. */}
+      {holdings.length > 1 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flex: 1, marginHorizontal: -spacing.lg }}
-          contentContainerStyle={{
-            gap: spacing.sm,
-            paddingBottom: spacing.sm,
-            paddingHorizontal: spacing.lg,
-          }}>
-          {SORT_OPTIONS.map((opt) => {
-            const active = opt.key === sortKey;
-            return (
-              <TouchableOpacity
-                key={opt.key}
-                onPress={() => setSettings({ sortKey: opt.key })}
-                accessibilityRole="button"
-                accessibilityState={active ? { selected: true } : {}}
-                style={[styles.sortChip, active && styles.sortChipActive]}>
-                <Text style={[styles.sortChipTxt, active && styles.sortChipTxtActive]}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+          style={styles.stripBleed}
+          contentContainerStyle={styles.strip}>
+          <Enter index={2}>
+            <StatTile
+              label="Best today"
+              value={best.symbol}
+              sub={`${dirGlyph(best.dayChangePct)} ${fmtPct(best.dayChangePct)}`}
+              tint={plColor(best.dayChangePct)}
+              onPress={() => router.push(`/holding/${best.symbol}`)}
+            />
+          </Enter>
+          <Enter index={3}>
+            <StatTile
+              label="Worst today"
+              value={worst.symbol}
+              sub={`${dirGlyph(worst.dayChangePct)} ${fmtPct(worst.dayChangePct)}`}
+              tint={plColor(worst.dayChangePct)}
+              onPress={() => router.push(`/holding/${worst.symbol}`)}
+            />
+          </Enter>
+          <Enter index={4}>
+            <StatTile
+              label="Breadth"
+              value={`${upCount} of ${holdings.length}`}
+              sub="rising today"
+              tint={colors.blue}
+            />
+          </Enter>
+          <Enter index={5}>
+            <StatTile
+              label="Largest stake"
+              value={biggest.symbol}
+              sub={`${fmtPct(totalValue > 0 ? (biggest.value / totalValue) * 100 : 0, false)} of portfolio`}
+              tint={colors.gold}
+              onPress={() => router.push(`/holding/${biggest.symbol}`)}
+            />
+          </Enter>
         </ScrollView>
-      </View>
+      ) : null}
 
-      <TouchableOpacity
-        onPress={() => setSettings({ homeMetric: homeMetric === 'today' ? 'total' : 'today' })}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        style={styles.metricRow}>
-        <Text style={styles.metricLabel}>
-          Rows show {homeMetric === 'today' ? 'today’s move' : 'total gain / loss'}
-        </Text>
-        <Text style={styles.metricSwap}>
-          Show {homeMetric === 'today' ? 'total' : 'today'} ⇄
-        </Text>
-      </TouchableOpacity>
+      {/* Holdings come straight after the money. */}
+      <SectionHeader title="Holdings">
+        {/* What the right-hand number means: today's move or total gain. */}
+        <Segmented
+          options={['today', 'total'] as const}
+          value={homeMetric}
+          format={(m) => (m === 'today' ? 'Today' : 'Total')}
+          onChange={(m) => setSettings({ homeMetric: m })}
+          style={{ width: 132 }}
+        />
+      </SectionHeader>
 
-      {sortedHoldings.map((h) => {
-        const spark = (candles[h.symbol] ?? []).slice(-30).map((c) => c.close);
-        const metricPct = homeMetric === 'today' ? h.dayChangePct : h.plPct;
-        const metricAbs = homeMetric === 'today' ? h.dayChange : h.pl;
-        return (
-          <TouchableOpacity
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.stripBleed}
+        contentContainerStyle={[styles.strip, { paddingBottom: spacing.md }]}>
+        {SORT_OPTIONS.map((opt) => {
+          const active = opt.key === sortKey;
+          return (
+            <TouchableOpacity
+              key={opt.key}
+              onPress={() => setSettings({ sortKey: opt.key })}
+              accessibilityRole="button"
+              accessibilityState={active ? { selected: true } : {}}
+              activeOpacity={0.7}
+              style={[styles.sortChip, active && styles.sortChipActive]}>
+              <Text style={[styles.sortChipTxt, active && styles.sortChipTxtActive]}>{opt.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      {/* One grouped list, the way iOS and Robinhood do it, instead of a
+          stack of separate boxes. Re-sorting slides rows to their new places. */}
+      <View style={styles.list}>
+        {sortedHoldings.map((h, i) => (
+          <HoldingRow
             key={h.symbol}
-            activeOpacity={0.7}
+            index={i}
+            first={i === 0}
+            symbol={h.symbol}
+            shares={h.shares}
+            price={h.price}
+            value={h.value}
+            pct={homeMetric === 'today' ? h.dayChangePct : h.plPct}
+            spark={(candles[h.symbol] ?? []).slice(-30).map((c) => c.close)}
+            logo={profiles[h.symbol]?.logo}
             onPress={() => router.push(`/holding/${h.symbol}`)}
             onLongPress={() =>
               showDialog(h.symbol, `Remove ${h.symbol} from your portfolio?`, [
                 { text: 'Cancel', style: 'cancel' },
-                {
-                  text: 'Remove',
-                  style: 'destructive',
-                  onPress: () => removeSymbol(h.symbol),
-                },
+                { text: 'Remove', style: 'destructive', onPress: () => removeSymbol(h.symbol) },
               ])
-            }>
-            <Card style={{ marginBottom: spacing.sm }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                <Logo uri={profiles[h.symbol]?.logo} symbol={h.symbol} size={38} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={{ color: colors.text, fontWeight: '700', fontSize: 15 }}>
-                    {h.symbol}
-                  </Text>
-                  {/* Shares and price only. The sector used to be here too
-                      and was always cut to one letter by the sparkline and
-                      the value column; it lives on the detail page. */}
-                  <Text style={{ color: colors.faint, fontSize: 12 }} numberOfLines={1}>
-                    {h.shares} × {fmtMoney(h.price)}
-                  </Text>
-                </View>
-                {/* Only reserve the 72px when there is a line to draw — an
-                    empty placeholder was squeezing the sector to one letter. */}
-                {spark.length > 1 ? <Sparkline values={spark} /> : null}
-                <View style={{ alignItems: 'flex-end', minWidth: 84 }}>
-                  <Text style={{ color: colors.text, fontWeight: '700', ...tabular }}>
-                    {fmtMoney(h.value, 0)}
-                  </Text>
-                  <PctText value={metricPct} size={12} />
-                  <Text style={{ color: plColor(metricAbs), fontSize: 11, ...tabular }}>
-                    {fmtMoneySigned(metricAbs, 0)}
-                  </Text>
-                </View>
-              </View>
-            </Card>
+            }
+          />
+        ))}
+        <View style={styles.listFoot}>
+          <TouchableOpacity style={styles.footBtn} activeOpacity={0.7} onPress={() => router.push('/add-position')}>
+            <Ionicons name="add-circle" size={18} color={colors.blue} />
+            <Text style={styles.footTxt}>Add position</Text>
           </TouchableOpacity>
-        );
-      })}
+          <View style={styles.footDivider} />
+          <TouchableOpacity style={styles.footBtn} activeOpacity={0.7} onPress={() => router.push('/import-portfolio')}>
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.blue} />
+            <Text style={styles.footTxt}>Import</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
       {/* Market map: area = what the position is worth, colour = today's move.
-          Thumbnail — the full-height version with sector grouping, a Total P/L
-          lens and per-tile detail lives on /market-map. */}
-      <TouchableOpacity activeOpacity={0.85} onPress={() => router.push('/market-map')}>
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.analyticsTitle}>Today&apos;s market map</Text>
-              <Text style={styles.analyticsSub}>Size is what it is worth · tap to expand</Text>
-            </View>
-            <Text style={styles.analyticsArrow}>→</Text>
-          </View>
+          The full version with sector grouping and a Total P/L lens is on
+          /market-map. */}
+      <SectionHeader title="Market map" action="Expand" onAction={() => router.push('/market-map')} />
+      <Reveal>
+        <Card onPress={() => router.push('/market-map')} accessibilityLabel="Open the market map">
+          <Text style={styles.cardSub}>Size is what it is worth, colour is today&apos;s move</Text>
           <View style={{ marginTop: spacing.md }} pointerEvents="none">
             <Heatmap cells={heatCells} width={width - spacing.lg * 4} height={heatHeight} />
           </View>
           <HeatmapLegend />
         </Card>
-      </TouchableOpacity>
+      </Reveal>
+
+      <SectionHeader title="Allocation" action="Analytics" onAction={() => router.push('/analytics')} />
+      <Reveal>
+        <Card>
+          <Segmented
+            options={['Industry', 'Holding'] as const}
+            value={allocMode}
+            onChange={setAllocMode}
+            style={{ marginBottom: spacing.lg }}
+          />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
+            <Donut
+              key={allocMode}
+              slices={allocSlices}
+              center={String(allocMode === 'Industry' ? sectorSlices.length : holdings.length)}
+              centerSub={allocMode === 'Industry' ? 'industries' : 'holdings'}
+            />
+            <DonutLegend slices={allocSlices} />
+          </View>
+        </Card>
+      </Reveal>
+
+      {/* One bar per company, matching the list above. Bars grow in as the
+          card scrolls into view. */}
+      <SectionHeader title="Profit & loss" />
+      <Reveal>
+        <Card>
+          {sortedHoldings.map((h) => (
+            <HBar key={h.symbol} label={h.symbol} value={h.plPct} maxAbs={plMaxAbs} suffix={fmtPct(h.plPct)} />
+          ))}
+        </Card>
+      </Reveal>
 
       {recs.length > 0 ? (
         <>
-          <SectionTitle>Suggestions</SectionTitle>
-          {recs.map((r) => (
-            <TouchableOpacity
-              key={r.id}
-              activeOpacity={0.7}
-              disabled={r.symbols.length === 0}
-              onPress={() => r.symbols[0] && router.push(`/company/${r.symbols[0]}`)}>
+          <SectionHeader title="Suggestions" />
+          {recs.map((r, i) => (
+            <Reveal key={r.id} delay={Math.min(i, 3) * 60}>
               <Card
-                style={{
-                  marginBottom: spacing.sm,
-                  borderLeftWidth: 3,
-                  borderLeftColor: sevColor(r.severity),
-                  opacity: r.symbols.length === 0 ? 0.6 : 1,
-                }}>
+                onPress={r.symbols.length > 0 ? () => router.push(`/company/${r.symbols[0]}`) : undefined}
+                style={[styles.recCard, { opacity: r.symbols.length === 0 ? 0.7 : 1 }]}>
+                <View style={[styles.recAccent, { backgroundColor: sevColor(r.severity) }]} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
                   <Chip label={recKindLabel(r.kind)} color={sevColor(r.severity)} />
                   <Text style={styles.recTitle}>{r.title}</Text>
                 </View>
                 <Text style={styles.recDetail}>{r.detail}</Text>
               </Card>
-            </TouchableOpacity>
+            </Reveal>
           ))}
           <Text style={styles.recNote}>
             Educational suggestions from your holdings + catalog — not financial advice.
@@ -493,126 +531,227 @@ export default function PortfolioScreen() {
         </>
       ) : null}
 
-      <TouchableOpacity onPress={() => router.push('/analytics')} activeOpacity={0.7}>
-        <Card style={styles.analyticsRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.analyticsTitle}>Portfolio analytics</Text>
-            <Text style={styles.analyticsSub}>
-              Risk, drawdown and diversification, measured against the S&amp;P 500
-            </Text>
-          </View>
-          <Text style={styles.analyticsArrow}>→</Text>
-        </Card>
-      </TouchableOpacity>
-
-      {/* Deep research: the sourced, evidence-backed layer over the quick
-          suggestions above. */}
-      <TouchableOpacity onPress={() => router.push('/research')} activeOpacity={0.8}>
-        <Card style={{ borderColor: colors.purple + '55' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.analyticsTitle}>Deep research</Text>
-              <Text style={styles.researchSub}>
-                {latestRun
-                  ? latestRun.actions.length > 0
-                    ? latestRun.actions[0].headline
-                    : 'Researched — nothing worth changing right now.'
-                  : 'Read filings, bank research, institutional positioning and congressional trades for every company you own or watch.'}
-              </Text>
-            </View>
-            <Text style={styles.analyticsArrow}>→</Text>
-          </View>
-          {latestRun && latestRun.actions.length > 1 ? (
-            <Text style={styles.recNote}>
-              +{latestRun.actions.length - 1} more suggested move
-              {latestRun.actions.length === 2 ? '' : 's'}
-            </Text>
-          ) : null}
-        </Card>
-      </TouchableOpacity>
-
-      <SectionTitle>Allocation by industry</SectionTitle>
-      <TouchableOpacity onPress={() => router.push('/analytics')} activeOpacity={0.8}>
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-            <Donut slices={sectorSlices} />
-            <DonutLegend slices={sectorSlices} />
-          </View>
-        </Card>
-      </TouchableOpacity>
-
-      <SectionTitle>Allocation by holding</SectionTitle>
-      <TouchableOpacity onPress={() => router.push('/analytics')} activeOpacity={0.8}>
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-            <Donut slices={weightSlices} />
-            <DonutLegend slices={weightSlices} />
-          </View>
-        </Card>
-      </TouchableOpacity>
-
-      {/* One bar per company, matching the list above — it used to iterate raw
-          lots, so a symbol bought twice appeared twice. */}
-      <SectionTitle>Profit & loss</SectionTitle>
-      <Card>
-        {sortedHoldings.map((h) => (
-          <HBar
-            key={h.symbol}
-            label={h.symbol}
-            value={h.plPct}
-            maxAbs={plMaxAbs}
-            suffix={fmtPct(h.plPct)}
+      <SectionHeader title="Go deeper" />
+      <Reveal>
+        <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <DeeperTile
+            icon="analytics"
+            tint={colors.blue}
+            title="Analytics"
+            body="Risk, drawdown and diversification vs the S&P 500"
+            onPress={() => router.push('/analytics')}
           />
-        ))}
+          <DeeperTile
+            icon="flask"
+            tint={colors.purple}
+            title="Deep research"
+            body={
+              latestRun
+                ? latestRun.actions.length > 0
+                  ? latestRun.actions[0].headline
+                  : 'Researched — nothing worth changing right now.'
+                : 'Filings, bank research and insider trades for what you own'
+            }
+            onPress={() => router.push('/research')}
+          />
+        </View>
+      </Reveal>
+    </Screen>
+  );
+}
+
+/** One small "today at a glance" tile in the flickable strip. */
+function StatTile({
+  label,
+  value,
+  sub,
+  tint,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  sub: string;
+  tint: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Card onPress={onPress} style={styles.statTile}>
+      <View style={[styles.statDot, { backgroundColor: tint }]} />
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={[styles.statSub, { color: tint === colors.blue || tint === colors.gold ? colors.muted : tint }]} numberOfLines={1}>
+        {sub}
+      </Text>
+    </Card>
+  );
+}
+
+/** A row in the grouped holdings list. */
+function HoldingRow({
+  index,
+  first,
+  symbol,
+  shares,
+  price,
+  value,
+  pct,
+  spark,
+  logo,
+  onPress,
+  onLongPress,
+}: {
+  index: number;
+  first: boolean;
+  symbol: string;
+  shares: number;
+  price: number;
+  value: number;
+  pct: number;
+  spark: number[];
+  logo?: string;
+  onPress: () => void;
+  onLongPress: () => void;
+}) {
+  const ok = useMotionOK();
+  return (
+    <Animated.View
+      layout={ok ? LinearTransition.springify().damping(20).stiffness(180) : undefined}
+      entering={
+        ok && index < 12
+          ? FadeInDown.delay(180 + index * 45).duration(480).easing(easeOut)
+          : undefined
+      }>
+      <Pressable
+        onPress={onPress}
+        onLongPress={onLongPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${symbol}, ${fmtMoney(value)}, ${fmtPct(pct)}`}
+        style={(s) => [styles.row, (s as { pressed?: boolean }).pressed && styles.rowPressed]}>
+        {!first ? <View style={styles.rowDivider} /> : null}
+        <Logo uri={logo} symbol={symbol} size={40} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.rowSymbol}>{symbol}</Text>
+          <Text style={styles.rowSub} numberOfLines={1}>
+            {shares} × {fmtMoney(price)}
+          </Text>
+        </View>
+        {spark.length > 1 ? <Sparkline values={spark} width={60} height={26} /> : null}
+        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+          <Text style={styles.rowValue}>{fmtMoney(value, 0)}</Text>
+          <ChangePill value={pct} size={12} />
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** A big friendly link tile into a deeper screen. */
+function DeeperTile({
+  icon,
+  tint,
+  title,
+  body,
+  onPress,
+}: {
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  tint: string;
+  title: string;
+  body: string;
+  onPress: () => void;
+}) {
+  return (
+    <View style={{ flex: 1 }}>
+      <Card onPress={onPress} style={[styles.deeper, { borderColor: tint + '33', borderTopColor: tint + '55' }]}>
+        <View style={[styles.deeperIcon, { backgroundColor: tint + '22' }]}>
+          <Ionicons name={icon} size={20} color={tint} />
+        </View>
+        <Text style={styles.deeperTitle}>{title}</Text>
+        <Text style={styles.deeperBody} numberOfLines={3}>
+          {body}
+        </Text>
+        <Text style={[styles.deeperGo, { color: tint }]}>Open →</Text>
       </Card>
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  totalLabel: { color: colors.muted, fontSize: 13, ...tabular },
-  totalValue: { color: colors.text, fontSize: 34, fontWeight: '800', marginTop: 2, ...tabular },
-  allTime: { color: colors.muted, fontSize: 13, marginTop: 2, ...tabular },
-  cardTitle: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm },
-  tapHint: { color: colors.blue, fontSize: 12, fontWeight: '600' },
-  metricRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    marginBottom: spacing.xs,
-  },
-  metricLabel: { color: colors.muted, fontSize: 12 },
-  noHistory: { color: colors.faint, fontSize: 12, lineHeight: 17, marginTop: spacing.md },
-  metricSwap: { color: colors.blue, fontSize: 12, fontWeight: '700' },
+  detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
+  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
+  heroLabel: { color: colors.muted, fontSize: 14, fontWeight: '600', ...tabular },
+  heroValue: { color: colors.text, fontSize: 44, fontWeight: '800', letterSpacing: -1.5, lineHeight: 52 },
+  heroChangeRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
+  heroChange: { fontSize: 16, fontWeight: '700', ...tabular },
+  heroPeriod: { color: colors.muted, fontSize: 15, fontWeight: '600' },
+  allTime: { color: colors.faint, fontSize: 13, marginTop: 3, ...tabular },
+  // Bleeds off the left edge; stops short on the right so the live dot breathes.
+  chartBleed: { marginLeft: -spacing.lg, marginTop: spacing.lg, marginBottom: spacing.xs },
+  stripBleed: { marginHorizontal: -spacing.lg, marginTop: spacing.lg },
+  strip: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  statTile: { width: 138, marginBottom: 0, padding: 14, paddingTop: 12 },
+  statDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 8 },
+  statLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+  statValue: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 3, letterSpacing: -0.3, ...tabular },
+  statSub: { fontSize: 12, fontWeight: '700', marginTop: 2, ...tabular },
   sortChip: {
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    height: 34,
+    justifyContent: 'center',
     borderRadius: 999,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.hairline,
   },
-  sortChipActive: { backgroundColor: colors.blue, borderColor: colors.blue },
-  sortChipTxt: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  sortChipTxtActive: { color: '#08111E' },
-  analyticsRow: { flexDirection: 'row', alignItems: 'center' },
-  analyticsTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  researchSub: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 3 },
-  analyticsSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  analyticsArrow: { color: colors.blue, fontSize: 20, fontWeight: '700', marginLeft: spacing.md },
-  recTitle: { color: colors.text, fontSize: 14, fontWeight: '700', flex: 1 },
-  recDetail: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 6 },
-  recNote: { color: colors.faint, fontSize: 11, marginBottom: spacing.md },
-  error: { color: colors.red, fontSize: 12, marginTop: 8 },
-  primaryBtn: {
-    backgroundColor: colors.blue,
-    borderRadius: 12,
-    padding: 14,
+  sortChipActive: { backgroundColor: colors.blue + '22', borderColor: colors.blue + '66' },
+  sortChipTxt: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  sortChipTxtActive: { color: colors.blue, fontWeight: '700' },
+  list: {
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.hairline,
+    borderTopColor: colors.highlight,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: spacing.xl,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 13,
+    minHeight: 68,
   },
-  primaryBtnTxt: { color: '#08111E', fontWeight: '800', fontSize: 15 },
-  secondaryBtn: { padding: 14, alignItems: 'center', marginTop: spacing.sm },
-  secondaryBtnTxt: { color: colors.blue, fontWeight: '600', fontSize: 14 },
+  rowPressed: { backgroundColor: colors.surfaceAlt },
+  rowDivider: {
+    position: 'absolute',
+    top: 0,
+    left: 68,
+    right: 0,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+  },
+  rowSymbol: { color: colors.text, fontWeight: '700', fontSize: 16, letterSpacing: -0.2 },
+  rowSub: { color: colors.faint, fontSize: 12, marginTop: 2, ...tabular },
+  rowValue: { color: colors.text, fontWeight: '700', fontSize: 15, ...tabular },
+  listFoot: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  footBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  footDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 12 },
+  footTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  cardSub: { color: colors.muted, fontSize: 13 },
+  recCard: { overflow: 'hidden', paddingLeft: spacing.lg + 4 },
+  recAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  recTitle: { color: colors.text, fontSize: 15, fontWeight: '700', flex: 1 },
+  recDetail: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 8 },
+  recNote: { color: colors.faint, fontSize: 11, marginBottom: spacing.md },
+  deeper: { flex: 1, minHeight: 170, marginBottom: 0 },
+  deeperIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
+  deeperTitle: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
+  deeperBody: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 4, flex: 1 },
+  deeperGo: { fontSize: 13, fontWeight: '800', marginTop: spacing.md },
 });

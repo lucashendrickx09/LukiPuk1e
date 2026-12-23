@@ -7,6 +7,7 @@ import { notificationPermission } from '@/lib/deviceNotify';
 import { useNotifications } from '@/store/notifications';
 import { colors, spacing } from '@/theme';
 import { NotificationItem } from '@/types';
+import { readableColumn } from '@/lib/layout';
 
 function sevStyle(s: NotificationItem['severity']) {
   if (s === 'urgent') return { color: colors.red, label: 'Urgent' };
@@ -48,7 +49,7 @@ export default function AlertsScreen() {
             ) : null,
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, flexGrow: 1 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 48, flexGrow: 1 }}>
         {notificationPermission() !== 'granted' ? <NotificationSetup compact /> : null}
         {items.length === 0 ? (
           <View style={{ flex: 1, justifyContent: 'center' }}>

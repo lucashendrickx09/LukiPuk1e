@@ -15,6 +15,7 @@ import { confidenceLabel, PILLAR_LABELS } from '@/engine/deepResearch';
 import { useMarket } from '@/store/market';
 import { useResearch } from '@/store/research';
 import { colors, radius, spacing } from '@/theme';
+import { readableColumn } from '@/lib/layout';
 
 export default function ResearchReportScreen() {
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
@@ -35,7 +36,7 @@ export default function ResearchReportScreen() {
   return (
     <>
       <Stack.Screen options={{ title: report.symbol }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 64 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 64 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Logo uri={logo} symbol={report.symbol} size={50} />
           <View style={{ flex: 1 }}>

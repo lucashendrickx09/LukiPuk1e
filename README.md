@@ -6,7 +6,7 @@ and serves them as a daily Tinder-style swipe deck — alongside a personal
 portfolio tracker.
 
 **Status:** v0.1 shipped (2026-06-12), extended 2026-06-17 with portfolio
-**Suggestions** and **Folders** (a fifth tab). See *Running the app* below.
+**Suggestions** and **groups** (folders, inside the Catalog tab). See *Running the app* below.
 
 ---
 
@@ -59,7 +59,7 @@ Keys are stored in the device keychain and sent only to Finnhub/Anthropic.
 ### Code map
 
 ```
-src/app/        screens (expo-router): (tabs)/ portfolio·discover·catalog·folders·settings,
+src/app/        screens (expo-router): (tabs)/ portfolio·discover·catalog·research·settings,
                 company/[symbol] detail, folder/[id] detail, add-position modal
 src/engine/     analysis pipeline (signals → gate → scoring → personalization →
                 thesis) + recommend (portfolio suggestions). Pure TS, lifts to a server in v0.2
@@ -95,6 +95,13 @@ src/components/ swipe deck (core Animated, no native deps) + hand-rolled SVG cha
 
 ## The screens
 
+**Getting around on a phone.** Tap a tab, or press on the tab bar and slide
+along it to drag through the tabs: the glass highlight swells while you hold
+it (stretching when you slide fast) and follows your finger, a label
+names the tab under it, the screen shows which tab you're on, and letting go
+opens it. Let go back on the tab you started from to stay put. An up or down
+swipe that starts on the bar does nothing.
+
 ### 1. Portfolio
 Tracks every position the user entered manually (ticker, shares, buy price, buy date).
 
@@ -110,7 +117,8 @@ Tracks every position the user entered manually (ticker, shares, buy price, buy 
 - Holdings list: per-position price, P/L, day move, sparkline.
 - Visual breakdowns: allocation by **industry/sector**, by **market-cap size**
   (mega/large/mid/small), by **profit percentage** (winners vs losers), and
-  portfolio-value-over-time chart.
+  portfolio-value-over-time chart. The chart here is the simple line; a
+  **Detailed chart** link opens the Charts tab.
 - Prices poll every few minutes while the app is foregrounded (free-tier quote API).
 
 ### 2. Discover (swipe deck)
@@ -146,17 +154,58 @@ Everything swiped right, persisted as a research shortlist.
   - Source receipts: links to the actual articles/filings/ratings behind the thesis.
 - Catalogued stocks are monitored: major news/earnings/thesis-changing events
   trigger a push notification.
-- **Long-press → Folders**: assign the stock to any number of folders, or spin
-  up a new folder inline.
+- **Groups** (folders) live in the Catalog tab — there is no separate Folders
+  tab. Organize catalogued stocks into named groups (e.g. "AI", "Dividends",
+  "Watch closely"):
+  - File a stock into any number of groups from its tile, or spin up a new group
+    inline; dragging one tile onto another groups the two.
+  - The groups are listed under the grid. **Tap** one to open it (live prices per
+    stock, tap-through to the full company analysis), rename it or ungroup it.
+  - Remove a stock from a group with a long-press. Removing a stock from the
+    catalog automatically prunes it from every group.
 
-### 4. Folders
-Organize catalogued stocks into named groups (e.g. "AI", "Dividends", "Watch
-closely").
+### 4. Charts
+The detailed charts, one tab for all of them. Pick **Portfolio** or any
+holding from the chips at the top (a stock page's **Detailed chart** link opens
+that stock here, even one from Discover you don't hold).
 
-- List of folders, each previewing its holdings; **tap** opens the folder, with
-  live prices per stock and tap-through to the full company analysis.
-- Create / rename / delete folders; remove a stock with a long-press. Removing a
-  stock from the catalog automatically prunes it from every folder.
+- Price scale on the right with gridlines, dates along the bottom, the range's
+  high and low, and the latest price tagged on the scale.
+- Drag for a crosshair, with the price and day tagged on the scale and axis.
+- Ranges 1M / 3M / 6M / 1Y / 2Y / 5Y, and a Start / High / Low / Change row.
+- On a stock: volume bars along the bottom (green up day, red down day; on
+  long ranges days are grouped so each bar stays readable), with the day's
+  volume on the scale and the bar under your finger lit while you drag.
+- On a holding: your average cost as a dashed gold line (an arrow says which
+  way when it's off the visible range) and a gold dot on each day you bought.
+- On the portfolio: how each holding moved over the same range; tap one to
+  chart it.
+
+**How the portfolio line is drawn.** Imported holdings carry the import day as
+their buy date, so counting each from its buy date drew a portfolio that
+"started" that day. Instead, the holdings already on the device when this
+arrived are charted as if held for the whole range (the trend of what you own
+now), and anything added after that counts from its own buy date, so new money
+shows as a step. The cutoff is remembered once per device
+(`settings.fullHistoryUntil`); the Charts tab says what it is. A holding with
+less history than the range is held at its first price before it.
+
+**History depth.** Twelve Data is asked for about five years (1300 days, still
+one credit per symbol) with volume, and the cache stores it packed (~23 KB per
+symbol). A copy that isn't complete (a published file, the encrypted bundle, or
+one saved by an older version) gets one fresh fetch behind it per session when
+a key is saved.
+
+The Portfolio tab and stock pages keep the simple line.
+
+**Expanding a graph (web layout, 900px and wider).** Every graph on the
+Portfolio dashboard, the Charts tab chart and a stock page's chart have an
+**Expand** button. It opens the graph full-window, drawn at that size rather
+than scaled up. A price chart expands into the full chart (portfolio or any
+holding, every range, volume, average cost and buys). Point at a price chart to
+read any day, no click needed. Keys while it's open: ← → previous or next holding,
+1–6 for the ranges, Esc to close (as does a click outside). Phone layouts don't
+show the button.
 
 ### 5. Settings & utility
 - Deck tuning: strictness (1/2/3+ sources), cards per day, style filter

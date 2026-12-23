@@ -29,5 +29,11 @@ export async function setSecret(key: string, value: string): Promise<void> {
 
 export const KEYS = {
   finnhub: 'stockpile.finnhubKey',
+  /** Daily price history, fetched on this device (twelvedata.com, free plan). */
+  twelveData: 'stockpile.twelveDataKey',
   anthropic: 'stockpile.anthropicKey',
+  /** The cross-device sync code. Whoever has it can read and change the portfolio. */
+  syncCode: 'stockpile.syncCode',
+  /** Unlocks the encrypted portfolio published in the repo. */
+  portfolioPassword: 'stockpile.portfolioPassword',
 };

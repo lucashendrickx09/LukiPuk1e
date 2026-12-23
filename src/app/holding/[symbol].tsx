@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -9,35 +10,46 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import { fetchDailyCandles, lastNCandles, pctReturn } from '@/api/stooq';
+import { fetchDailyCandles, lastNCandles, pctReturn, useCandlesVersion } from '@/api/stooq';
+import { ExpandChart } from '@/components/chartExplorer';
+import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import { InteractiveChart, RangePills } from '@/components/charts';
+import { Enter, PressableScale, Reveal, Ticker } from '@/components/motion';
+import { HeroGlow } from '@/components/Screen';
 import { ConfidenceMeter, VerdictChip } from '@/components/research';
 import { Button, Card, Chip, EmptyState, Logo, PctText, SectionTitle } from '@/components/ui';
 import { buildHoldings } from '@/lib/holdings';
 import { useMarket } from '@/store/market';
 import { usePortfolio } from '@/store/portfolio';
+import { usePortfolioFile } from '@/store/portfolioFile';
 import { useResearch } from '@/store/research';
+import { useSettings } from '@/store/settings';
 import { colors, plColor, radius, spacing, tabular } from '@/theme';
 import { Candle } from '@/types';
-import { capTierLabel, fmtCompact, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
+import { capTierLabel, dirGlyph, fmtCompact, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
 import { capTierOf } from '@/utils/format';
+import { readableColumn, useLayout } from '@/lib/layout';
 
-const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252 } as const;
+const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504, '5Y': 1260 } as const;
 type RangeKey = keyof typeof RANGE_DAYS;
-const RANGE_KEYS = ['1M', '3M', '6M', '1Y'] as const;
+const RANGE_KEYS = ['1M', '3M', '6M', '1Y', '2Y', '5Y'] as const;
 const RANGE_WORD: Record<RangeKey, string> = {
   '1M': 'past month',
   '3M': 'past 3 months',
   '6M': 'past 6 months',
   '1Y': 'past year',
+  '2Y': 'past 2 years',
+  '5Y': 'past 5 years',
 };
 
 export default function HoldingDetailScreen() {
-  const { width } = useWindowDimensions();
+  // Pushed over the tabs, so no sidebar; capped at the readable column so a
+  // chart matches the card it sits in on a wide window.
+  const layout = useLayout(false);
+  const width = layout.readableWidth;
   const { symbol } = useLocalSearchParams<{ symbol: string }>();
   const positions = usePortfolio((s) => s.positions);
   const quotes = useMarket((s) => s.quotes);
@@ -46,6 +58,9 @@ export default function HoldingDetailScreen() {
   const sellShares = usePortfolio((s) => s.sellShares);
   const removeSymbol = usePortfolio((s) => s.removeSymbol);
   const report = useResearch((s) => (symbol ? s.reports[symbol] : undefined));
+  const chartsVersion = usePortfolioFile((s) => s.chartsVersion);
+  const candlesVersion = useCandlesVersion();
+  const hasHistoryKey = useSettings((s) => s.hasTwelveDataKey);
 
   const [candles, setCandles] = useState<Candle[] | null>(null);
   const [loadingCandles, setLoadingCandles] = useState(true);
@@ -64,17 +79,22 @@ export default function HoldingDetailScreen() {
   useEffect(() => {
     if (!symbol) return;
     let live = true;
-    setLoadingCandles(true);
-    fetchDailyCandles(symbol).then((c) => {
+    // The screen you are looking at goes to the front of the history queue.
+    fetchDailyCandles(symbol, { priority: true }).then((c) => {
       if (!live) return;
-      setCandles(c);
+      if (c) setCandles(c);
       setLoadingCandles(false);
     });
-    useMarket.getState().refreshQuotes([symbol]);
-    useMarket.getState().ensureProfiles([symbol]);
     return () => {
       live = false;
     };
+    // chartsVersion: your holdings' encrypted history arrived after this opened.
+    // candlesVersion: a fresher copy landed. hasHistoryKey: a key was just saved.
+  }, [symbol, chartsVersion, candlesVersion, hasHistoryKey]);
+  useEffect(() => {
+    if (!symbol) return;
+    useMarket.getState().refreshQuotes([symbol]);
+    useMarket.getState().ensureProfiles([symbol]);
   }, [symbol]);
 
   const windowed = useMemo(
@@ -182,95 +202,111 @@ export default function HoldingDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: holding.symbol }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 56 }}>
+        {!layout.desktop ? <HeroGlow color={plColor(holding.dayChangePct)} height={420} /> : null}
         {/* Header */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <Logo uri={profiles[holding.symbol]?.logo} symbol={holding.symbol} size={52} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.name}>{holding.name}</Text>
-            <Text style={styles.sub}>
-              {holding.symbol} · {holding.sector}
-            </Text>
+        <Enter>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Logo uri={profiles[holding.symbol]?.logo} symbol={holding.symbol} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name} numberOfLines={1}>
+                {holding.name}
+              </Text>
+              <Text style={styles.sub}>
+                {holding.symbol} · {holding.sector}
+              </Text>
+            </View>
           </View>
-        </View>
+        </Enter>
 
         {/* Price, then the chart that reads it. Holding the chart swaps these
-            two lines rather than putting a tooltip under your finger. */}
-        <Card style={{ marginTop: spacing.lg }}>
-          <Text style={styles.valueLabel}>
-            {scrubPrice !== null ? seriesDates[scrub as number] : 'Price'}
+            lines rather than putting a tooltip under your finger. */}
+        <Enter index={1}>
+          <Text style={[styles.valueLabel, { marginTop: spacing.xl }]}>
+            {scrubPrice !== null ? fmtDay(seriesDates[scrub as number]) : 'Price'}
           </Text>
-          <Text style={styles.value}>{fmtMoney(scrubPrice ?? holding.price)}</Text>
-          <Text style={{ color: plColor(headerPct), fontSize: 15, fontWeight: '700', marginTop: 2 }}>
-            {fmtPct(headerPct)} {scrubPrice !== null ? RANGE_WORD[range] : 'today'}
-          </Text>
-
-          {series.length > 1 || loadingCandles ? (
-            <>
-              <View style={{ marginTop: spacing.md }}>
-                <InteractiveChart
-                  values={series}
-                  dates={seriesDates}
-                  width={width - spacing.lg * 4}
-                  height={190}
-                  loading={loadingCandles}
-                  onScrub={setScrub}
-                />
-              </View>
-              <View style={{ marginTop: spacing.sm }}>
-                <RangePills
-                  ranges={RANGE_KEYS}
-                  value={range}
-                  onChange={(r) => {
-                    setScrub(null);
-                    setRange(r);
-                  }}
-                />
-              </View>
-            </>
-          ) : (
-            <Text style={styles.note}>
-              No price history for {holding.symbol} yet. It is published each weekday evening — a
-              ticker added since the last run appears after the next one.
+          <Ticker value={fmtMoney(scrubPrice ?? holding.price)} style={styles.heroValue} />
+          <Text style={{ color: plColor(headerPct), fontSize: 16, fontWeight: '700', marginTop: 2, ...tabular }}>
+            {dirGlyph(headerPct)} {fmtPct(headerPct)}{' '}
+            <Text style={{ color: colors.muted, fontWeight: '600' }}>
+              {scrubPrice !== null ? RANGE_WORD[range] : 'Today'}
             </Text>
-          )}
-        </Card>
+          </Text>
+        </Enter>
+
+        {series.length > 1 || loadingCandles ? (
+          <Enter index={2}>
+            <View style={{ marginLeft: layout.desktop ? 0 : -spacing.lg, marginTop: spacing.lg }}>
+              <InteractiveChart
+                values={series}
+                dates={seriesDates}
+                width={layout.desktop ? width - spacing.lg * 2 : width - spacing.lg - 6}
+                height={200}
+                loading={loadingCandles}
+                onScrub={setScrub}
+              />
+            </View>
+            <View style={{ marginTop: spacing.sm }}>
+              <RangePills
+                ranges={RANGE_KEYS}
+                value={range}
+                accent={series.length > 1 && series[series.length - 1] < series[0] ? colors.red : colors.green}
+                onChange={(r) => {
+                  setScrub(null);
+                  setRange(r);
+                }}
+              />
+            </View>
+            <View style={styles.detailRow}>
+              <PressableScale
+                onPress={() => router.push(`/charts?symbol=${holding.symbol}&t=${Date.now()}`)}
+                accessibilityLabel="Open the detailed chart"
+                style={styles.detailLink}>
+                <Ionicons name="stats-chart" size={13} color={colors.blue} />
+                <Text style={styles.detailLinkTxt}>Detailed chart</Text>
+                <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+              </PressableScale>
+              {layout.desktop ? <ExpandChart sel={holding.symbol} range={range} /> : null}
+            </View>
+          </Enter>
+        ) : (
+          <HistoryNotice what="Price charts" style={{ marginTop: spacing.lg }} />
+        )}
 
         {/* Your position — the numbers that are only true for you. */}
-        <Card>
-          <Text style={styles.valueLabel}>Your position</Text>
-          <Text style={styles.value}>{fmtMoney(holding.value)}</Text>
-          <View style={{ flexDirection: 'row', gap: spacing.lg, marginTop: 4 }}>
-            <Text style={{ color: plColor(holding.dayChange), fontSize: 14, fontWeight: '600', ...tabular }}>
-              {fmtMoneySigned(holding.dayChange)} today
-            </Text>
-            <Text style={{ color: plColor(holding.pl), fontSize: 14, fontWeight: '600', ...tabular }}>
-              {fmtMoneySigned(holding.pl)} ({fmtPct(holding.plPct)})
-            </Text>
-          </View>
-          {holding.marketCapM ? (
-            <View style={{ marginTop: spacing.md }}>
-              <Chip label={capTierLabel(capTierOf(holding.marketCapM))} color={colors.gold} />
+        <Enter index={3}>
+          <Card style={{ marginTop: spacing.xl }}>
+            <Text style={styles.valueLabel}>Your position</Text>
+            <Ticker value={fmtMoney(holding.value)} style={styles.value} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: 4, marginTop: 4 }}>
+              <Text style={{ color: plColor(holding.dayChange), fontSize: 14, fontWeight: '700', ...tabular }}>
+                {fmtMoneySigned(holding.dayChange)} today
+              </Text>
+              <Text style={{ color: plColor(holding.pl), fontSize: 14, fontWeight: '700', ...tabular }}>
+                {fmtMoneySigned(holding.pl)} ({fmtPct(holding.plPct)}) total
+              </Text>
             </View>
-          ) : null}
-        </Card>
+            {holding.marketCapM ? (
+              <View style={{ marginTop: spacing.md }}>
+                <Chip label={capTierLabel(capTierOf(holding.marketCapM))} color={colors.gold} />
+              </View>
+            ) : null}
+          </Card>
+        </Enter>
 
         {/* Buy / Sell */}
-        <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.sm }}>
-          <Button
-            label="Buy more"
-            tone={colors.green}
-            onPress={() => openTrade('buy')}
-            style={{ flex: 1 }}
-          />
-          <Button
-            label="Sell"
-            variant="secondary"
-            tone={colors.red}
-            onPress={() => openTrade('sell')}
-            style={{ flex: 1 }}
-          />
-        </View>
+        <Enter index={4}>
+          <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.sm }}>
+            <Button label="Buy more" tone={colors.green} onPress={() => openTrade('buy')} style={{ flex: 1 }} />
+            <Button
+              label="Sell"
+              variant="secondary"
+              tone={colors.red}
+              onPress={() => openTrade('sell')}
+              style={{ flex: 1 }}
+            />
+          </View>
+        </Enter>
 
         {/* Deep research verdict, when this position has been researched. */}
         {report ? (
@@ -297,6 +333,7 @@ export default function HoldingDetailScreen() {
         )}
 
         <SectionTitle>Stats</SectionTitle>
+        <Reveal>
         <Card>
           <View style={styles.grid}>
             {stats.map(([label, val, kind]) => (
@@ -314,8 +351,10 @@ export default function HoldingDetailScreen() {
             ))}
           </View>
         </Card>
+        </Reveal>
 
         <SectionTitle>Purchase history</SectionTitle>
+        <Reveal>
         <Card>
           {holding.lots.map((lot) => {
             const lotPl = ((holding.price - lot.buyPrice) / lot.buyPrice) * 100;
@@ -325,13 +364,14 @@ export default function HoldingDetailScreen() {
                   <Text style={styles.lotMain}>
                     {lot.shares} @ {fmtMoney(lot.buyPrice)}
                   </Text>
-                  <Text style={styles.lotSub}>{lot.buyDate}</Text>
+                  <Text style={styles.lotSub}>{fmtDay(lot.buyDate)}</Text>
                 </View>
                 <PctText value={lotPl} size={13} />
               </View>
             );
           })}
         </Card>
+        </Reveal>
 
         <TouchableOpacity onPress={confirmRemove} style={styles.remove}>
           <Text style={styles.removeTxt}>Remove {holding.symbol} from portfolio</Text>
@@ -408,11 +448,15 @@ export default function HoldingDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  name: { color: colors.text, fontSize: 19, fontWeight: '800' },
+  detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 2 },
+  detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
+  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
+  name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  heroValue: { color: colors.text, fontSize: 42, fontWeight: '800', letterSpacing: -1.4, lineHeight: 50 },
   sub: { color: colors.muted, fontSize: 13, marginTop: 2 },
   price: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   valueLabel: { color: colors.muted, fontSize: 13 },
-  value: { color: colors.text, fontSize: 30, fontWeight: '800', fontVariant: ['tabular-nums'], marginTop: 2 },
+  value: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.8, lineHeight: 36, marginTop: 2 },
   rangeBtn: {
     paddingHorizontal: 16,
     paddingVertical: 13,
@@ -433,9 +477,9 @@ const styles = StyleSheet.create({
   },
   researchBtnTxt: { color: colors.purple, fontSize: 14, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: '50%', paddingVertical: 8 },
-  cellLabel: { color: colors.faint, fontSize: 11 },
-  cellValue: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 2, fontVariant: ['tabular-nums'] },
+  cell: { width: '50%', paddingVertical: 10 },
+  cellLabel: { color: colors.faint, fontSize: 12, fontWeight: '600' },
+  cellValue: { color: colors.text, fontSize: 16, fontWeight: '700', marginTop: 3, fontVariant: ['tabular-nums'] },
   lotRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -450,10 +494,11 @@ const styles = StyleSheet.create({
   sheetBg: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.hairline,
+    borderTopColor: colors.highlight,
     padding: spacing.xl,
     paddingBottom: spacing.xl * 2,
   },

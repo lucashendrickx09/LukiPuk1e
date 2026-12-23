@@ -5,6 +5,14 @@ export interface Position {
   shares: number;
   buyPrice: number;
   buyDate: string; // ISO date
+  /**
+   * Sector and size as recorded where the holding came from (your portfolio
+   * sheet). Fallbacks only: live company profiles win whenever they load.
+   * Without them, a device with no market-data key files most of a portfolio
+   * under "Other".
+   */
+  sector?: string;
+  capSize?: string; // 'Large' | 'Mid' | 'Small'
 }
 
 export interface Quote {
@@ -38,6 +46,8 @@ export interface KeyMetrics {
 export interface Candle {
   date: string; // YYYY-MM-DD
   close: number;
+  /** Shares traded that day, when the source gives it. */
+  volume?: number;
 }
 
 export type CapTier = 'Mega-cap' | 'Large-cap' | 'Mid-cap' | 'Small-cap';

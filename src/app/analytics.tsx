@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useWindowDimensions } from 'react-native';
 import {
   BarChart,
   CompareBars,
@@ -20,11 +19,13 @@ import {
   HBar,
   LineChart,
 } from '@/components/charts';
+import { Skeleton } from '@/components/motion';
 import { Button, Card, EmptyState, SectionTitle } from '@/components/ui';
 import { useAnalytics } from '@/store/analytics';
 import { usePortfolio } from '@/store/portfolio';
 import { colors, spacing } from '@/theme';
 import { fmtMoney, fmtPct } from '@/utils/format';
+import { readableColumn, useLayout } from '@/lib/layout';
 
 // Plain-English explanation for each metric (shown in the tap-through sheet).
 const EXPL: Record<string, string> = {
@@ -63,7 +64,9 @@ function ratio(n: number): string {
 }
 
 export default function AnalyticsScreen() {
-  const { width } = useWindowDimensions();
+  // Pushed over the tabs, so no sidebar; capped at the readable column so a
+  // chart matches the card it sits in on a wide window.
+  const width = useLayout(false).readableWidth;
   const chartW = width - spacing.lg * 4;
   const positions = usePortfolio((s) => s.positions);
   const result = useAnalytics((s) => s.result);
@@ -140,14 +143,26 @@ export default function AnalyticsScreen() {
     return (
       <>
         <Stack.Screen options={{ title: 'Analytics' }} />
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.blue} />
-          <Text style={styles.status}>{status || 'Crunching the numbers…'}</Text>
-          <Text style={styles.statusSub}>
+        {/* The shape of the page that's coming, shimmering, instead of a lone
+            spinner in an empty screen. */}
+        <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}>
+            <ActivityIndicator color={colors.blue} size="small" />
+            <Text style={styles.status}>{status || 'Crunching the numbers…'}</Text>
+          </View>
+          <Text style={[styles.statusSub, { textAlign: 'left', marginBottom: spacing.lg }]}>
             Pulling fundamentals and price history for each holding (free-tier rate limits make this
             take a moment).
           </Text>
-        </View>
+          <View style={{ flexDirection: 'row', gap: spacing.md, marginBottom: spacing.md }}>
+            <Skeleton width="48%" height={96} radius={18} />
+            <Skeleton width="48%" height={96} radius={18} />
+          </View>
+          <Skeleton width="100%" height={190} radius={20} style={{ marginBottom: spacing.md }} />
+          <Skeleton width="60%" height={18} radius={6} style={{ marginBottom: spacing.sm }} />
+          <Skeleton width="100%" height={140} radius={20} style={{ marginBottom: spacing.md }} />
+          <Skeleton width="100%" height={110} radius={20} />
+        </ScrollView>
       </>
     );
   }
@@ -157,7 +172,7 @@ export default function AnalyticsScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Analytics' }} />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 56 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 56 }}>
         <Text style={styles.intro}>Tap any metric for what it means and how to read your number.</Text>
         {computing ? <Text style={styles.updating}>Updating with the latest data…</Text> : null}
 

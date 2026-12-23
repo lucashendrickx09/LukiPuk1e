@@ -14,6 +14,7 @@ import { UNIVERSE_BY_SYMBOL } from '@/data/universe';
 import { usePortfolio } from '@/store/portfolio';
 import { colors, radius, spacing } from '@/theme';
 import { isoDate } from '@/utils/format';
+import { readableColumn } from '@/lib/layout';
 
 export default function AddPositionScreen() {
   const addPosition = usePortfolio((s) => s.addPosition);
@@ -68,7 +69,7 @@ export default function AddPositionScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg }} keyboardShouldPersistTaps="handled">
       <Text style={styles.label}>Ticker symbol</Text>
       <TextInput
         style={styles.input}

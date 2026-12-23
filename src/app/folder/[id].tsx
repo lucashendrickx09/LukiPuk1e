@@ -10,6 +10,7 @@ import { useFolders } from '@/store/folders';
 import { useMarket } from '@/store/market';
 import { colors, spacing } from '@/theme';
 import { fmtMoney } from '@/utils/format';
+import { readableColumn } from '@/lib/layout';
 
 export default function FolderDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,7 +71,7 @@ export default function FolderDetailScreen() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48 }}>
+      <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 48 }}>
         {stocks.length === 0 ? (
           <EmptyState
             title="No stocks in this folder"

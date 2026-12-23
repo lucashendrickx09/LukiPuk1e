@@ -1,4 +1,5 @@
-# Publishes daily price history so the web app can draw charts.
+# Publishes daily price history so the web app can draw charts, from Twelve
+# Data. Your holdings' history is published encrypted; see the fetch step.
 #
 # The PWA cannot fetch history itself — no market data host sends CORS headers,
 # so the browser blocks the request and every chart comes back empty. This job
@@ -43,10 +44,24 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install
 
+      # Optional: the app fetches history on the device with the Twelve Data
+      # key saved in its Settings. These secrets only make this job publish it
+      # ahead of time; without TWELVE_DATA_KEY the job skips, and passes.
+      # TWELVE_DATA_KEY: a free Twelve Data key (twelvedata.com). Stooq and
+      #   Yahoo refuse GitHub's runners, so without it nothing is fetched.
+      # PORTFOLIO_PASSWORD: the password for public/data/portfolio.enc.json.
+      #   It lets the job read which stocks you hold and publish their history
+      #   encrypted; it is never printed. Without it only the public list runs.
+      # Both are repository secrets: Settings -> Secrets and variables ->
+      # Actions -> Secrets. This log is public, so the job never names a
+      # holding in it.
       - name: Fetch daily price history
         env:
           EXTRA_SYMBOLS: ${{ inputs.symbols }}
-        timeout-minutes: 30
+          TWELVE_DATA_KEY: ${{ secrets.TWELVE_DATA_KEY }}
+          PORTFOLIO_PASSWORD: ${{ secrets.PORTFOLIO_PASSWORD }}
+        # ~80 requests at the free plan's 8 a minute is about 10 minutes.
+        timeout-minutes: 40
         run: npm run charts:fetch
 
       - name: Commit the refreshed history
