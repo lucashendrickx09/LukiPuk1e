@@ -15,6 +15,7 @@ import { Card, SectionTitle, Segmented, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
 import { notifyCandlesChanged } from '@/api/stooq';
 import { resetTwelveData } from '@/api/twelvedata';
+import { PasscodeCard } from '@/components/lock/PasscodeCard';
 import { NotificationSetup } from '@/components/NotificationSetup';
 import { PortfolioFileCard } from '@/components/PortfolioFile';
 import { SyncSettings } from '@/components/SyncSettings';
@@ -124,6 +125,9 @@ export default function SettingsScreen() {
 
       <SectionTitle>Sync across devices</SectionTitle>
       <SyncSettings initialCode={typeof linkCode === 'string' ? linkCode : undefined} />
+
+      <SectionTitle>Passcode</SectionTitle>
+      <PasscodeCard />
 
       <SectionTitle>API keys</SectionTitle>
       <Card>

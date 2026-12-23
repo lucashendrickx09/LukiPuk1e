@@ -32,7 +32,13 @@ export default function Root({ children }: PropsWithChildren) {
         <style dangerouslySetInnerHTML={{ __html: globalCss }} />
         <script dangerouslySetInnerHTML={{ __html: bootScript(BASE) }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Pages are pre-rendered, so without this the app would show for a
+            moment before the passcode screen could cover it. LockGate takes it
+            away once it knows whether to ask. */}
+        <div id="boot-cover" aria-hidden="true" />
+      </body>
     </html>
   );
 }
@@ -42,6 +48,7 @@ export default function Root({ children }: PropsWithChildren) {
 const globalCss = `
 html, body, #root { height: 100%; background-color: #0B0F14; }
 #root { display: flex; flex-direction: column; }
+#boot-cover { position: fixed; inset: 0; z-index: 2147482999; background-color: #0B0F14; }
 body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;

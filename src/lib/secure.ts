@@ -36,4 +36,6 @@ export const KEYS = {
   syncCode: 'stockpile.syncCode',
   /** Unlocks the encrypted portfolio published in the repo. */
   portfolioPassword: 'stockpile.portfolioPassword',
+  /** The lock screen's passcode (hashed) and its settings; see lib/passcode.ts. */
+  lock: 'stockpile.lock',
 };

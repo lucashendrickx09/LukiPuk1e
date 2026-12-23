@@ -58,6 +58,8 @@ interface State {
   /** Fetch the file and, if this device has the password, apply it. */
   check: () => Promise<void>;
   unlock: (password: string, replace?: boolean) => Promise<UnlockOutcome>;
+  /** Throws unless this is the saved portfolio's password. Changes nothing. */
+  checkPassword: (password: string) => Promise<void>;
   /** Forget the password here. Holdings already loaded stay. */
   forget: () => Promise<void>;
 }
@@ -237,6 +239,12 @@ export const usePortfolioFile = create<State>()(
           await setSecret(KEYS.portfolioPassword, normalizePassword(password));
           charts(password);
           return { kind: 'unlocked', holdings };
+        },
+
+        checkPassword: async (password) => {
+          const file = latest ?? (await fetchFile());
+          if (!file) throw new Error('There is no saved portfolio in the repo to check that against.');
+          await decryptJson<Payload>(file, password);
         },
 
         forget: async () => {
