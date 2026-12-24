@@ -27,6 +27,9 @@ interface Job {
   symbol: string;
   priority: boolean;
   run: () => Promise<void>;
+  /** The key it was queued with, and how to give up on it unsent. */
+  key: string;
+  drop: () => void;
 }
 
 const queue: Job[] = [];
@@ -88,13 +91,24 @@ export async function hasTwelveDataKey(): Promise<boolean> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Asking again today is pointless: the key was refused or its allowance is spent. */
+const pointless = (key: string) => key === rejectedKey || dayLimitOn === todayKey();
+
 async function pump() {
   if (pumping) return;
   pumping = true;
   try {
     while (queue.length) {
+      // Whatever was already in line when the limit hit is let go, not sent.
+      if (pointless(queue[0].key)) {
+        queue.shift()!.drop();
+        continue;
+      }
       const wait = lastStart + GAP_MS - Date.now();
-      if (wait > 0) await sleep(wait);
+      if (wait > 0) {
+        await sleep(wait);
+        continue; // the line may have changed meanwhile
+      }
       const job = queue.shift()!;
       lastStart = Date.now();
       await job.run();
@@ -133,7 +147,7 @@ export async function fetchTwelveData(
   }
   const key = await getSecret(KEYS.twelveData);
   const today = todayKey();
-  if (!key || key === rejectedKey || dayLimitOn === today || missingToday.get(sym) === today) {
+  if (!key || pointless(key) || missingToday.get(sym) === today) {
     return null;
   }
 
@@ -142,6 +156,8 @@ export async function fetchTwelveData(
       symbol: sym,
       priority: !!opts.priority,
       run: () => request(sym, key).then(resolve, () => resolve(null)),
+      key,
+      drop: () => resolve(null),
     };
     if (job.priority) {
       const at = queue.findIndex((j) => !j.priority);
