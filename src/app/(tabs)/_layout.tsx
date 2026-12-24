@@ -1,7 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ColorValue, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ColorValue,
+  PanResponder,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -13,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertsBell } from '@/components/AlertsBell';
 import { BrandMark } from '@/components/BrandMark';
 import { Braid, TitleRune } from '@/components/Rune';
-import { SCENE_BG } from '@/components/Sky';
+import { LIVE_SKY, SCENE_BG } from '@/components/Sky';
 import { springs, useMotionOK } from '@/components/motion';
 import { SIDEBAR_WIDE, TAB_BAR_HEIGHT, tabBarGap, useLayout } from '@/lib/layout';
 import { colors, glassBlur } from '@/theme';
@@ -439,12 +448,29 @@ const NO_BROWSER_GESTURES = {
   WebkitTouchCallout: 'none',
 };
 
+/**
+ * On the web, tabs you have visited are only stacked behind the current one,
+ * not hidden. Pages are see-through there, so without this every one of them
+ * shows at once. Made fully transparent rather than taken out of the layout, so
+ * each keeps its size and scroll position for when you come back. Not
+ * `visibility`: the fade-in effects set that back to visible on their own blocks.
+ */
+const HIDDEN: ViewStyle | null = LIVE_SKY ? { opacity: 0, pointerEvents: 'none' } : null;
+
+/**
+ * Goes by the tab bar's own state, not `isFocused`, which is also false while a
+ * page such as a holding is open on top of the tabs.
+ */
+function inFront(key: string, state: { index: number; routes: readonly { key: string }[] }) {
+  return state.routes[state.index]?.key === key;
+}
+
 export default function TabsLayout() {
   const layout = useLayout();
   return (
     <Tabs
       tabBar={(props) => <CustomTabBar {...(props as unknown as TabBarProps)} />}
-      screenOptions={{
+      screenOptions={({ route, navigation }) => ({
         tabBarPosition: layout.desktop ? 'left' : 'bottom',
         // Phone screens draw their own collapsing large title (Screen).
         headerShown: layout.desktop,
@@ -460,8 +486,8 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerRight: () => <AlertsBell inset={16} />,
-        sceneStyle: { backgroundColor: SCENE_BG },
-      }}>
+        sceneStyle: [{ backgroundColor: SCENE_BG }, !inFront(route.key, navigation.getState()) && HIDDEN],
+      })}>
       <Tabs.Screen name="index" options={{ title: 'Portfolio', tabBarIcon: tabIcon('pie-chart') }} />
       <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarIcon: tabIcon('flame') }} />
       <Tabs.Screen name="catalog" options={{ title: 'Catalog', tabBarIcon: tabIcon('bookmark') }} />
