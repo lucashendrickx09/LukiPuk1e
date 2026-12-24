@@ -37,12 +37,36 @@ create table if not exists reviews (
   would_take_again boolean not null,
   grade            int  check (grade between 1 and 7),
   tags             text[] not null default '{}' check (cardinality(tags) <= 3),
-  comment          text not null check (char_length(comment) between 40 and 1200),
+  comment          text not null default '' check (char_length(comment) <= 1200),
   year             text not null check (char_length(year) <= 10),
   client_id        text not null,
   created_at       timestamptz not null default now(),
   -- One review per browser per teacher per subject.
   unique (teacher_id, subject, client_id)
+);
+
+-- Fun ratings, "this class is like…" and survival tips. All optional.
+-- Added as separate steps so databases from earlier versions get them too.
+alter table reviews add column if not exists humour     int  check (humour between 1 and 5);
+alter table reviews add column if not exists energy     int  check (energy between 1 and 5);
+alter table reviews add column if not exists stories    int  check (stories between 1 and 5);
+alter table reviews add column if not exists chill      int  check (chill between 1 and 5);
+alter table reviews add column if not exists quiz_risk  int  check (quiz_risk between 1 and 5);
+alter table reviews add column if not exists class_like text check (class_like in
+  ('rollercoaster', 'gym', 'cafe', 'escape_room', 'podcast', 'documentary', 'marathon', 'sunday'));
+alter table reviews add column if not exists tip        text check (char_length(tip) between 1 and 140);
+-- Earlier versions required 40+ characters of text. Writing is now optional.
+alter table reviews alter column comment set default '';
+alter table reviews drop constraint if exists reviews_comment_check;
+alter table reviews add constraint reviews_comment_check check (char_length(comment) <= 1200);
+
+-- 👍 🙋 😂 🛟 on reviews. One of each kind per student per review.
+create table if not exists review_reactions (
+  review_id   uuid not null references reviews(id) on delete cascade,
+  kind        text not null check (kind in ('helpful', 'same', 'funny', 'lifesaver')),
+  client_id   text not null default auth.uid()::text,
+  created_at  timestamptz not null default now(),
+  primary key (review_id, kind, client_id)
 );
 
 create table if not exists review_reports (
@@ -55,11 +79,16 @@ create table if not exists review_reports (
 );
 
 -- Public view: reviews minus client_id, minus anything reported 3+ times.
+-- New columns must go at the end, or re-running this file fails.
 create or replace view visible_reviews as
   select r.id, r.teacher_id, r.subject, r.level, r.overall, r.difficulty,
          r.workload, r.clarity, r.feedback, r.would_take_again, r.grade,
          r.tags, r.comment, r.year, r.created_at,
-         (select count(*) from review_reports x where x.review_id = r.id)::int as reports
+         (select count(*) from review_reports x where x.review_id = r.id)::int as reports,
+         r.humour, r.energy, r.stories, r.chill, r.quiz_risk, r.class_like, r.tip,
+         (select jsonb_object_agg(k.kind, k.n) from (
+            select x.kind, count(*) as n from review_reactions x where x.review_id = r.id group by x.kind
+          ) k) as reactions
   from reviews r
   where (select count(*) from review_reports x where x.review_id = r.id) < 3;
 
@@ -103,6 +132,18 @@ grant usage, select on sequence review_reports_id_seq to authenticated;
 grant select on visible_reviews to anon, authenticated;
 revoke all on function add_teacher_subject(uuid, text) from public, anon;
 grant execute on function add_teacher_subject(uuid, text) to authenticated;
+
+-- Reactions: students can add and take back their own, and see only their own
+-- rows. Everyone else sees the totals in visible_reviews.
+alter table review_reactions enable row level security;
+drop policy if exists "own reactions read"   on review_reactions;
+drop policy if exists "own reactions add"    on review_reactions;
+drop policy if exists "own reactions delete" on review_reactions;
+create policy "own reactions read"   on review_reactions for select to authenticated using (client_id = auth.uid()::text);
+create policy "own reactions add"    on review_reactions for insert to authenticated with check (client_id = auth.uid()::text);
+create policy "own reactions delete" on review_reactions for delete to authenticated using (client_id = auth.uid()::text);
+revoke all on review_reactions from anon, authenticated;
+grant select, insert, delete on review_reactions to authenticated;
 
 -- ------------------------------ moderating ------------------------------
 -- See what's been reported:
@@ -288,11 +329,13 @@ drop trigger if exists daily_limit on reviews;
 drop trigger if exists daily_limit on comments;
 drop trigger if exists daily_limit on review_reports;
 drop trigger if exists daily_limit on comment_reports;
+drop trigger if exists daily_limit on review_reactions;
 create trigger daily_limit before insert on teachers        for each row execute function enforce_daily_limit('5',  'created_by', 'teachers');
 create trigger daily_limit before insert on reviews         for each row execute function enforce_daily_limit('10', 'client_id',  'reviews');
 create trigger daily_limit before insert on comments        for each row execute function enforce_daily_limit('30', 'client_id',  'comments');
 create trigger daily_limit before insert on review_reports  for each row execute function enforce_daily_limit('20', 'client_id',  'reports');
 create trigger daily_limit before insert on comment_reports for each row execute function enforce_daily_limit('20', 'client_id',  'reports');
+create trigger daily_limit before insert on review_reactions for each row execute function enforce_daily_limit('200', 'client_id', 'reactions');
 
 -- ============================= lock down ================================
 -- Keep this section LAST. Supabase grants the public API roles full access to

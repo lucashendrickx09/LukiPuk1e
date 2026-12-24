@@ -1,8 +1,7 @@
 /* ============================================================================
- *  fun.ts — the playful numbers: vibe badges, awards, rankings.
- *  Everything is derived from the ratings, so there's nothing new to store.
+ *  fun.ts — the playful side: fun ratings, reactions, vibe badges, rankings.
  * ========================================================================== */
-import type { Review, Teacher, TeacherStats } from '../types'
+import type { FunKey, ReactionKind, Review, Teacher, TeacherStats } from '../types'
 import { computeStats } from './stats'
 
 export interface Vibe { emoji: string; label: string; blurb: string }
@@ -73,3 +72,54 @@ export function subjectRanks(teacher: Teacher, allTeachers: Teacher[], reviewsFo
     })
     .filter((x) => x.of > 1)
 }
+
+/* ------------------------------ fun ratings ------------------------------ */
+/** Optional 1–5 ratings in the review form. Keep them about the lessons. */
+export const FUN_RATINGS: { key: FunKey; emoji: string; label: string; question: string; words: [string, string] }[] = [
+  { key: 'humour', emoji: '😂', label: 'Humour', question: 'How funny are the lessons?', words: ['Strictly business', 'Comedy show'] },
+  { key: 'energy', emoji: '⚡', label: 'Energy', question: "What's the energy like?", words: ['Nap time', 'Rocket launch'] },
+  { key: 'stories', emoji: '📖', label: 'Story time', question: 'How much story time?', words: ['Sticks to the slides', 'Basically a podcast'] },
+  { key: 'chill', emoji: '🧘', label: 'Chill', question: 'How chill is the classroom?', words: ['Boot camp', 'Zen garden'] },
+  { key: 'quiz_risk', emoji: '🎲', label: 'Pop quiz danger', question: 'Pop quiz danger?', words: ['Never happens', 'Always be ready'] },
+]
+
+/** "This class is like…". Keys are mirrored in supabase/setup.sql. */
+export const CLASS_LIKE: { key: string; emoji: string; label: string }[] = [
+  { key: 'rollercoaster', emoji: '🎢', label: 'a rollercoaster' },
+  { key: 'gym', emoji: '🏋️', label: 'a gym session' },
+  { key: 'cafe', emoji: '☕', label: 'a cosy café' },
+  { key: 'escape_room', emoji: '🧩', label: 'an escape room' },
+  { key: 'podcast', emoji: '🎙️', label: 'a good podcast' },
+  { key: 'documentary', emoji: '🎬', label: 'a documentary' },
+  { key: 'marathon', emoji: '🏃', label: 'a marathon' },
+  { key: 'sunday', emoji: '🛋️', label: 'a lazy Sunday' },
+]
+export const classLike = (key?: string | null) => CLASS_LIKE.find((c) => c.key === key) ?? null
+
+/** Reactions on a review. Keys are mirrored in supabase/setup.sql. */
+export const REACTIONS: { kind: ReactionKind; emoji: string; label: string }[] = [
+  { kind: 'helpful', emoji: '👍', label: 'Helpful' },
+  { kind: 'same', emoji: '🙋', label: 'Same here' },
+  { kind: 'funny', emoji: '😂', label: 'Funny' },
+  { kind: 'lifesaver', emoji: '🛟', label: 'Lifesaver' },
+]
+export const reactionTotal = (r: Review) => REACTIONS.reduce((n, x) => n + (r.reactions?.[x.kind] ?? 0), 0)
+
+/** Average of one fun rating over the reviews that filled it in. */
+export function funAvg(reviews: Review[], key: FunKey): number | null {
+  const xs = reviews.map((r) => r[key]).filter((n): n is number => n != null)
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
+}
+
+/** The comparison most students picked, with how many picked it. */
+export function topClassLike(reviews: Review[]) {
+  return CLASS_LIKE.map((c) => ({ ...c, n: reviews.filter((r) => r.class_like === c.key).length }))
+    .filter((c) => c.n > 0)
+    .sort((a, b) => b.n - a.n)[0] ?? null
+}
+
+/** Reviews with a survival tip, best-liked first, then newest. */
+export const withTips = (reviews: Review[]) =>
+  reviews
+    .filter((r) => r.tip)
+    .sort((a, b) => reactionTotal(b) - reactionTotal(a) || b.created_at.localeCompare(a.created_at))

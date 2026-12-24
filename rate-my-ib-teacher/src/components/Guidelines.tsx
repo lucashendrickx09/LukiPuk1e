@@ -17,6 +17,7 @@ export function Guidelines() {
           <li>Only review teachers you've actually had for that subject.</li>
           <li>Talk about the teaching: lesson style, pace, homework, how tests compare to IB exams, IA / EE / IO support.</li>
           <li>Say who the class would suit — “great if you're aiming for a 7”, “hard if you're new to the subject”.</li>
+          <li>Writing is optional, and so are the fun ratings. Rate the lessons, not the person: “funny” means the class makes you laugh, not that you're laughing at them.</li>
           <li>Be specific and fair. Mention the good alongside the bad.</li>
         </ul>
       </Card>

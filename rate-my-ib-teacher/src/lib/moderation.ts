@@ -10,8 +10,9 @@
 /** How many student reports hide a review. Mirrored in supabase/setup.sql. */
 export const HIDE_AFTER_REPORTS = 3
 
-export const MIN_COMMENT = 40
+/** The written part of a review is optional, so there's no minimum. */
 export const MAX_COMMENT = 1200
+export const MAX_TIP = 140
 /** Replies under a review can be short ("same here, SL 2024"). */
 export const MIN_REPLY = 2
 export const MAX_REPLY = 500
@@ -46,20 +47,25 @@ function containsWord(text: string, word: string): boolean {
 
 /** Rules for a review's written part. */
 export function checkComment(raw: string): ModerationResult {
-  return checkText(raw, MIN_COMMENT, MAX_COMMENT, `so it's actually useful`)
+  return checkText(raw, 0, MAX_COMMENT)
+}
+
+/** Same rules for the one-line survival tip. */
+export function checkTip(raw: string): ModerationResult {
+  return checkText(raw, 0, MAX_TIP)
 }
 
 /** Same rules for a reply under a review, with shorter length limits. */
 export function checkReply(raw: string): ModerationResult {
-  return checkText(raw, MIN_REPLY, MAX_REPLY, '')
+  return checkText(raw, MIN_REPLY, MAX_REPLY)
 }
 
-function checkText(raw: string, min: number, max: number, why: string): ModerationResult {
+function checkText(raw: string, min: number, max: number): ModerationResult {
   const text = raw.trim()
   const problems: string[] = []
 
   if (text.length < min) {
-    problems.push(`Write at least ${min} characters${why ? ' ' + why : ''} (${text.length} so far).`)
+    problems.push(`Write at least ${min} characters (${text.length} so far).`)
   }
   if (text.length > max) {
     problems.push(`Keep it under ${max} characters.`)

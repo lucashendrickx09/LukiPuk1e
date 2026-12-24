@@ -15,7 +15,20 @@ the next class knows what they're signing up for before picking HLs and SLs.
   difficulty, workload, would-take-again %, average reported IB grade, rating
   spread, most-used tags and every review (filterable by subject).
 - **Rate a teacher**: five 1–5 ratings, take-again, optional IB grade, up to 3
-  tags and a written review. Anonymous, no accounts.
+  tags. Anonymous, no accounts. Writing something is optional.
+- **Fun ratings** (optional): humour, energy, story time, chill and pop quiz
+  danger, plus "this class is like… 🎢 a rollercoaster". They're about the
+  lessons, never the person. They feed the teacher's *Vibe check*, two extra
+  sorts and five extra awards. Add your own in `src/lib/fun.ts` (new ones
+  also need a column in `setup.sql`).
+- **Survival tips**: one short tip per review, with the best-liked ones in the
+  Hall of Fame.
+- **Reactions** on reviews: 👍 Helpful, 🙋 Same here, 😂 Funny, 🛟 Lifesaver.
+- **💘 Teacher Match**: four questions, then teachers ranked by how well
+  their ratings fit your answers, with the reasons.
+- **🗓️ DP Planner**: pick six subjects and teachers, see the combined
+  pressure and a checklist of the usual diploma rules. Stays in the browser.
+- **🎲 Surprise me**: opens a random teacher.
 - **Add a teacher** with a duplicate warning ("Ms Jansen" vs "jansen").
 - **Compare** up to 3 teachers side by side.
 - **Comments** under every review, for adding to a review or asking the
@@ -48,8 +61,8 @@ graduation cap. It deliberately doesn't use the IB's own logo or marks.
 A teacher-rating site only survives if it stays about *teaching*. Built in:
 
 - Reviews are checked before posting: insults/slurs, personal-life topics,
-  emails/phone numbers/links/handles and ALL-CAPS rants are blocked, and a
-  minimum length keeps out one-liners (`src/lib/moderation.ts`).
+  emails/phone numbers/links/handles and ALL-CAPS rants are blocked
+  (`src/lib/moderation.ts`). Survival tips go through the same check.
 - Students must tick "I took this class, and this is about the teaching".
 - **Spam protection**: a Cloudflare Turnstile check before a browser's first
   post, verified by Supabase, plus daily limits per student (see below).
@@ -102,7 +115,7 @@ anonymous session (no name, no email). The database only accepts posts from
 those sessions, so a bot can't skip the check by calling the API directly.
 
 On top of that, each session can add at most **5 teachers, 10 reviews, 30
-comments and 20 reports a day**. Hiding a review takes 3 reports from 3
+comments, 20 reports and 200 reactions a day**. Hiding a review takes 3 reports from 3
 different verified sessions. Admins are exempt. Change the limits at the
 bottom of `setup.sql`.
 

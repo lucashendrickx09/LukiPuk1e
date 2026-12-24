@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useData } from '../lib/data'
-import { checkComment, MAX_COMMENT, MIN_COMMENT } from '../lib/moderation'
+import { CLASS_LIKE, FUN_RATINGS } from '../lib/fun'
+import { checkComment, checkTip, MAX_COMMENT, MAX_TIP } from '../lib/moderation'
 import { DuplicateError, hasReviewed } from '../lib/store'
 import { isCore, MAX_TAGS, schoolYears, SUBJECT_GROUPS, TAGS } from '../lib/subjects'
 import { go, href } from '../router'
-import type { Level } from '../types'
+import type { FunKey, Level } from '../types'
 import { HumanGate } from './HumanCheck'
 import { Button, Card, inputCls, ScaleInput } from './ui'
 
@@ -25,6 +26,9 @@ export function ReviewForm({ id }: { id: string }) {
   const [grade, setGrade] = useState<number | null>(null)
   const [tags, setTags] = useState<string[]>([])
   const [comment, setComment] = useState('')
+  const [fun, setFun] = useState<Partial<Record<FunKey, number>>>({})
+  const [like, setLike] = useState<string | null>(null)
+  const [tip, setTip] = useState('')
   const [agree, setAgree] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const [saving, setSaving] = useState(false)
@@ -49,7 +53,8 @@ export function ReviewForm({ id }: { id: string }) {
     if (!overall || !difficulty || !workload || !clarity || !feedback) problems.push('Fill in all five ratings.')
     if (takeAgain == null) problems.push('Would you take them again? Pick yes or no.')
     if (!agree) problems.push('Tick the box to confirm your review follows the guidelines.')
-    problems.push(...checkComment(comment).problems)
+    // A Set, so the same problem in both boxes is only listed once.
+    problems.push(...new Set([...checkComment(comment).problems, ...checkTip(tip).problems]))
     setErrors(problems)
     if (problems.length || !store || !teacher) return
 
@@ -59,6 +64,7 @@ export function ReviewForm({ id }: { id: string }) {
       await store.addReview({
         teacher_id: teacher.id, subject, level, year, overall, difficulty, workload, clarity, feedback,
         would_take_again: takeAgain!, grade, tags, comment: comment.trim(),
+        ...fun, class_like: like, tip: tip.trim() || null,
       })
       await refresh()
       go(href.teacher(teacher.id))
@@ -76,7 +82,7 @@ export function ReviewForm({ id }: { id: string }) {
       <a href={href.teacher(teacher.id)} className="text-sm font-medium text-slate-500 hover:text-brand">← {teacher.name}</a>
       <div>
         <h1 className="text-2xl font-extrabold">Rate {teacher.name}</h1>
-        <p className="text-sm text-slate-500">Anonymous. Be honest, be fair, and write what you'd have wanted to know before picking the class.</p>
+        <p className="text-sm text-slate-500">Anonymous. Be honest, be fair, and think about what you'd have wanted to know before picking the class.</p>
       </div>
 
       <Card className="grid gap-4 sm:grid-cols-3">
@@ -135,6 +141,28 @@ export function ReviewForm({ id }: { id: string }) {
         </fieldset>
       </Card>
 
+      <Card className="space-y-5">
+        <div>
+          <h2 className="font-bold">The fun part <span className="font-normal text-slate-400">(optional)</span></h2>
+          <p className="text-sm text-slate-500">Rate any you like. Tap again to undo.</p>
+        </div>
+        {FUN_RATINGS.map((f) => (
+          <ScaleInput key={f.key} label={`${f.emoji} ${f.question}`} value={fun[f.key] ?? 0} words={f.words}
+            onChange={(n) => setFun((cur) => ({ ...cur, [f.key]: cur[f.key] === n ? undefined : n }))} />
+        ))}
+        <fieldset>
+          <legend className="text-sm font-semibold text-slate-800">This class is like…</legend>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {CLASS_LIKE.map((c) => (
+              <button key={c.key} type="button" aria-pressed={like === c.key} onClick={() => setLike(like === c.key ? null : c.key)}
+                className={`rounded-xl border px-2 py-2 text-xs font-medium transition ${like === c.key ? 'border-brand bg-brand-soft text-brand-dark' : 'border-slate-300 bg-white text-slate-700 hover:border-brand'}`}>
+                <span className="block text-2xl" aria-hidden>{c.emoji}</span>{c.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </Card>
+
       <Card className="space-y-4">
         <fieldset>
           <legend className="text-sm font-semibold text-slate-800">Tags <span className="font-normal text-slate-400">— up to {MAX_TAGS}</span></legend>
@@ -152,7 +180,7 @@ export function ReviewForm({ id }: { id: string }) {
           </div>
         </fieldset>
         <label className="block text-sm font-semibold text-slate-800">
-          Your review
+          Your review <span className="font-normal text-slate-400">(optional)</span>
           <textarea
             className={`${inputCls} mt-1 min-h-36`}
             value={comment}
@@ -160,9 +188,13 @@ export function ReviewForm({ id }: { id: string }) {
             onChange={(e) => setComment(e.target.value)}
             placeholder="What are lessons like? How do they help with the IA? How do tests compare to the real exams? Who would this class suit?"
           />
-          <span className={`mt-1 block text-right text-xs font-normal ${comment.trim().length < MIN_COMMENT || left < 0 ? 'text-rose-500' : 'text-slate-400'}`}>
-            {comment.trim().length < MIN_COMMENT ? `${MIN_COMMENT - comment.trim().length} more characters needed` : `${left} left`}
+          <span className={`mt-1 block text-right text-xs font-normal ${left < 0 ? 'text-rose-500' : 'text-slate-400'}`}>
+            {left} left
           </span>
+        </label>
+        <label className="block text-sm font-semibold text-slate-800">
+          🛟 One survival tip <span className="font-normal text-slate-400">(optional)</span>
+          <input className={`${inputCls} mt-1`} value={tip} maxLength={MAX_TIP} onChange={(e) => setTip(e.target.value)} placeholder="Start the IA before winter break." />
         </label>
         <label className="flex items-start gap-2 text-sm text-slate-700">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 accent-brand" />

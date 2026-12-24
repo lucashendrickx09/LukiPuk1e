@@ -8,7 +8,7 @@
  *     seeded with fictional teachers, so you can try the site with no setup.
  * ========================================================================== */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Comment, NewComment, NewReview, NewTeacher, Review, Teacher } from '../types'
+import type { Comment, NewComment, NewReview, NewTeacher, ReactionKind, Review, Teacher } from '../types'
 import { clientId } from './clientId'
 import { HIDE_AFTER_REPORTS, normaliseName } from './moderation'
 import { SEED_COMMENTS, SEED_REVIEWS, SEED_TEACHERS } from './seed'
@@ -22,6 +22,8 @@ export interface Store {
   addSubjectToTeacher(id: string, subject: string): Promise<void>
   addReview(r: NewReview): Promise<Review>
   reportReview(id: string, reason: string): Promise<void>
+  /** Add or take back this browser's reaction to a review. */
+  setReaction(reviewId: string, kind: ReactionKind, on: boolean): Promise<void>
   /** Visible comments only (heavily-reported ones are hidden). */
   listComments(): Promise<Comment[]>
   addComment(c: NewComment): Promise<Comment>
@@ -33,10 +35,16 @@ export interface Store {
 /* ---------- per-browser memory of what this student already did ---------- */
 const REVIEWED_KEY = 'rmibt:reviewed'
 const REPORTED_KEY = 'rmibt:reported'
+const REACTED_KEY = 'rmibt:reacted'
 const readSet = (k: string) => new Set<string>(JSON.parse(localStorage.getItem(k) ?? '[]'))
 const addToSet = (k: string, v: string) => {
   const s = readSet(k)
   s.add(v)
+  localStorage.setItem(k, JSON.stringify([...s]))
+}
+const removeFromSet = (k: string, v: string) => {
+  const s = readSet(k)
+  s.delete(v)
   localStorage.setItem(k, JSON.stringify([...s]))
 }
 /** Key = teacher + subject, so you can review the same teacher for TOK and Physics. */
@@ -45,6 +53,10 @@ export const hasReviewed = (teacherId: string, subject: string) => readSet(REVIE
 export const hasReported = (reviewId: string) => readSet(REPORTED_KEY).has(reviewId)
 /** Comments share the reported set, prefixed so ids can't collide with reviews. */
 export const hasReportedComment = (commentId: string) => readSet(REPORTED_KEY).has(`c:${commentId}`)
+
+export const hasReacted = (reviewId: string, kind: ReactionKind) => readSet(REACTED_KEY).has(`${reviewId}:${kind}`)
+const rememberReaction = (reviewId: string, kind: ReactionKind, on: boolean) =>
+  (on ? addToSet : removeFromSet)(REACTED_KEY, `${reviewId}:${kind}`)
 
 export class DuplicateError extends Error {}
 
@@ -70,6 +82,10 @@ export function loadDb(): LocalDb {
     db.comments ??= []
     db.reportLog ??= []
     db.views ??= []
+    for (const r of db.reviews) {
+      const seed = r.humour === undefined && SEED_REVIEWS.find((s) => s.id === r.id)
+      if (seed) Object.assign(r, { ...seed, ...r })
+    }
     return db
   }
   const db: LocalDb = { teachers: SEED_TEACHERS, reviews: SEED_REVIEWS, comments: SEED_COMMENTS, reportLog: [], views: [] }
@@ -79,7 +95,7 @@ export function loadDb(): LocalDb {
 export const saveDb = (db: LocalDb) => localStorage.setItem(DB_KEY, JSON.stringify(db))
 
 export function resetLocalDemo() {
-  for (const k of [DB_KEY, REVIEWED_KEY, REPORTED_KEY]) localStorage.removeItem(k)
+  for (const k of [DB_KEY, REVIEWED_KEY, REPORTED_KEY, REACTED_KEY]) localStorage.removeItem(k)
 }
 
 const localStore: Store = {
@@ -124,6 +140,14 @@ const localStore: Store = {
     db.reportLog.push({ kind: 'review', id, reason, at: new Date().toISOString() })
     saveDb(db)
     addToSet(REPORTED_KEY, id)
+  },
+  async setReaction(id, kind, on) {
+    if (hasReacted(id, kind) === on) return
+    const db = loadDb()
+    const r = db.reviews.find((x) => x.id === id)
+    if (r) r.reactions = { ...r.reactions, [kind]: Math.max(0, (r.reactions?.[kind] ?? 0) + (on ? 1 : -1)) }
+    saveDb(db)
+    rememberReaction(id, kind, on)
   },
   async listComments() {
     return loadDb().comments.filter((c) => (c.reports ?? 0) < HIDE_AFTER_REPORTS)
@@ -194,6 +218,13 @@ function supabaseStore(client: SupabaseClient): Store {
       const res = await client.from('review_reports').insert({ review_id: id, reason })
       if (res.error && res.error.code !== '23505') throw new Error(res.error.message)
       addToSet(REPORTED_KEY, id)
+    },
+    async setReaction(id, kind, on) {
+      const table = client.from('review_reactions')
+      // Row-level security limits the delete to this session's own reaction.
+      const res = on ? await table.insert({ review_id: id, kind }) : await table.delete().eq('review_id', id).eq('kind', kind)
+      if (res.error && res.error.code !== '23505') throw new Error(res.error.message)
+      rememberReaction(id, kind, on)
     },
     async listComments() {
       return must(await client.from('visible_comments').select('*').order('created_at'))

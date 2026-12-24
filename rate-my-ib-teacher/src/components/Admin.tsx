@@ -310,7 +310,7 @@ function Reports({ data, act }: { data: AdminData; act: Act }) {
               {item.hidden && <span className="rounded-full bg-rose-100 px-2 py-0.5 font-semibold text-rose-700">hidden from site</span>}
               <span className="ml-auto font-semibold text-rose-700">⚑ {item.reports} report{item.reports === 1 ? '' : 's'}</span>
             </div>
-            <p className="text-slate-800">{kind === 'review' ? (item as AdminReview).comment : (item as AdminComment).body}</p>
+            <p className="text-slate-800">{kind === 'review' ? <ReviewText review={item as AdminReview} /> : (item as AdminComment).body}</p>
             <div className="flex flex-wrap gap-1">
               {Object.entries(count(item.reasons)).map(([reason, n]) => (
                 <span key={reason} className="rounded-full bg-rose-50 px-2 py-0.5 text-xs text-rose-700">{reason}{n > 1 && ` ×${n}`}</span>
@@ -327,6 +327,12 @@ function Reports({ data, act }: { data: AdminData; act: Act }) {
   )
 }
 
+/** Everything a student typed into a review, so moderators see all of it. */
+function ReviewText({ review: r }: { review: AdminReview }) {
+  if (!r.comment && !r.tip) return <span className="text-slate-400">(ratings only, nothing written)</span>
+  return <>{r.comment}{r.tip && <span className="block text-sm text-slate-600">🛟 Tip: {r.tip}</span>}</>
+}
+
 const count = (xs: string[]) => xs.reduce<Record<string, number>>((m, x) => ({ ...m, [x]: (m[x] ?? 0) + 1 }), {})
 
 /* ------------------------------ all reviews ------------------------------ */
@@ -340,7 +346,7 @@ function AllReviews({ data, act }: { data: AdminData; act: Act }) {
     .filter((r) => {
       if (!needle) return true
       const comments = data.comments.filter((c) => c.review_id === r.id).map((c) => c.body).join(' ')
-      return `${r.comment} ${comments} ${name.get(r.teacher_id)} ${r.subject}`.toLowerCase().includes(needle)
+      return `${r.comment} ${r.tip ?? ''} ${comments} ${name.get(r.teacher_id)} ${r.subject}`.toLowerCase().includes(needle)
     })
 
   return (
@@ -359,7 +365,7 @@ function AllReviews({ data, act }: { data: AdminData; act: Act }) {
               Delete review
             </button>
           </div>
-          <p className="text-sm text-slate-800">{r.comment}</p>
+          <p className="text-sm text-slate-800"><ReviewText review={r} /></p>
           {data.comments.filter((c) => c.review_id === r.id).map((c) => (
             <div key={c.id} className="ml-4 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-1.5 text-sm">
               <span className="flex-1">💬 {c.body}{c.reports > 0 && <span className="ml-2 text-xs text-rose-600">⚑ {c.reports}</span>}</span>

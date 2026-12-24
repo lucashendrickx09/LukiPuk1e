@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useData } from '../lib/data'
-import { easy7, spread } from '../lib/fun'
+import { classLike, easy7, funAvg, spread, withTips } from '../lib/fun'
 import { computeStats, fmt } from '../lib/stats'
 import { href } from '../router'
 import type { Review, Teacher, TeacherStats } from '../types'
@@ -24,6 +24,11 @@ const AWARDS: Award[] = [
   { emoji: '📚', title: 'Homework machine', blurb: 'Heaviest workload', score: (r) => r.stats.workload, show: (r) => `${fmt(r.stats.workload)} / 5 workload` },
   { emoji: '🎯', title: 'Easy 7', blurb: 'High grades, low stress', score: (r) => easy7(r.stats), show: (r) => `${easy7(r.stats)} / 100` },
   { emoji: '🎓', title: 'Grade booster', blurb: 'Highest average IB grade reported', score: (r) => r.stats.avgGrade, show: (r) => `avg. ${fmt(r.stats.avgGrade)}` },
+  { emoji: '😂', title: 'Comedy gold', blurb: 'Funniest lessons', score: (r) => funAvg(r.reviews, 'humour'), show: (r) => `${fmt(funAvg(r.reviews, 'humour'))} / 5` },
+  { emoji: '⚡', title: 'Human espresso', blurb: 'Most energy', score: (r) => funAvg(r.reviews, 'energy'), show: (r) => `${fmt(funAvg(r.reviews, 'energy'))} / 5` },
+  { emoji: '📖', title: 'Story time legend', blurb: 'Best at going off on a story', score: (r) => funAvg(r.reviews, 'stories'), show: (r) => `${fmt(funAvg(r.reviews, 'stories'))} / 5` },
+  { emoji: '🧘', title: 'Zen master', blurb: 'Most chill classroom', score: (r) => funAvg(r.reviews, 'chill'), show: (r) => `${fmt(funAvg(r.reviews, 'chill'))} / 5` },
+  { emoji: '🎲', title: 'Pop quiz alert', blurb: 'Best to always be ready', score: (r) => funAvg(r.reviews, 'quiz_risk'), show: (r) => `${fmt(funAvg(r.reviews, 'quiz_risk'))} / 5 danger` },
   { emoji: '🌶️', title: 'Most divisive', blurb: 'Students disagree the most', score: (r) => spread(r.reviews), show: (r) => `±${fmt(spread(r.reviews))} stars` },
   { emoji: '💬', title: 'Most talked about', blurb: 'Most reviews + comments', score: (r) => (r.stats.count + r.talk || null), show: (r) => `${r.stats.count} reviews, ${r.talk} comments` },
 ]
@@ -118,9 +123,33 @@ export function HallOfFame() {
               <TagCloud reviews={scopedReviews} />
             </div>
           </div>
+          <TopTips rows={rows} />
         </>
       )}
     </div>
+  )
+}
+
+/** The best-liked survival tips across every teacher. */
+function TopTips({ rows }: { rows: Row[] }) {
+  const name = new Map(rows.map((r) => [r.teacher.id, r.teacher.name]))
+  const tips = withTips(rows.flatMap((r) => r.reviews)).slice(0, 6)
+  if (!tips.length) return null
+  return (
+    <section>
+      <h2 className="mb-3 text-lg font-bold">🛟 Top survival tips</h2>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {tips.map((r) => (
+          <li key={r.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+            <p className="text-slate-800">{r.tip}</p>
+            <p className="mt-1 text-xs text-slate-500">
+              <a className="font-semibold text-brand hover:underline" href={href.teacher(r.teacher_id)}>{name.get(r.teacher_id)}</a> · {r.subject}
+              {classLike(r.class_like) && <> · like {classLike(r.class_like)!.label} {classLike(r.class_like)!.emoji}</>}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

@@ -5,6 +5,8 @@ import { Guidelines } from './components/Guidelines'
 import { HallOfFame } from './components/HallOfFame'
 import { Admin } from './components/Admin'
 import { Logo, Wordmark } from './components/Logo'
+import { Match } from './components/Match'
+import { Planner } from './components/Planner'
 import { ReviewForm } from './components/ReviewForm'
 import { TeacherPage } from './components/TeacherPage'
 import { DataProvider, useData } from './lib/data'
@@ -39,8 +41,9 @@ function Shell() {
           </a>
           <div className="ml-auto flex items-center gap-1 text-sm font-medium">
             <a href={href.browse()} className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100">Teachers</a>
-            <a href={href.stats()} className="rounded-lg px-3 py-2 whitespace-nowrap text-slate-600 hover:bg-slate-100">🏆<span className="hidden sm:inline"> Hall of Fame</span></a>
-            <a href={href.guidelines()} className="hidden rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 sm:block">Guidelines</a>
+            <a href={href.stats()} className="rounded-lg px-3 py-2 whitespace-nowrap text-slate-600 hover:bg-slate-100">🏆<span className="hidden md:inline"> Hall of Fame</span></a>
+            <a href={href.match()} className="hidden rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 md:block">Match</a>
+            <a href={href.planner()} className="hidden rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 md:block">Planner</a>
             <a href={href.add()} className="rounded-lg bg-brand px-3 py-2 whitespace-nowrap text-white hover:bg-brand-dark">+ Add</a>
           </div>
         </nav>
@@ -62,6 +65,8 @@ function Shell() {
         {route.name === 'compare' && <Compare ids={route.ids} />}
         {route.name === 'guidelines' && <Guidelines />}
         {route.name === 'stats' && <HallOfFame />}
+        {route.name === 'match' && <Match />}
+        {route.name === 'planner' && <Planner />}
         {route.name === 'admin' && <Admin />}
       </main>
 

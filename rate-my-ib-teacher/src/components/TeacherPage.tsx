@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useData } from '../lib/data'
+import { classLike, FUN_RATINGS, reactionTotal } from '../lib/fun'
 import { computeStats, fmt } from '../lib/stats'
 import { hasReported } from '../lib/store'
 import { toggleCompare, useCompare } from '../lib/compare'
@@ -8,9 +9,11 @@ import type { Review } from '../types'
 import { Comments } from './Comments'
 import { FunFacts } from './FunFacts'
 import { HumanGate } from './HumanCheck'
+import { Reactions } from './Reactions'
+import { VibeCheck } from './VibeCheck'
 import { Button, Card, LinkButton, Meter, ScoreBox, Tag, timeAgo } from './ui'
 
-type ReviewSort = 'newest' | 'highest' | 'lowest'
+type ReviewSort = 'newest' | 'liked' | 'highest' | 'lowest'
 
 export function TeacherPage({ id }: { id: string }) {
   const { teachers, reviewsFor, loading } = useData()
@@ -25,6 +28,7 @@ export function TeacherPage({ id }: { id: string }) {
   const sorted = useMemo(() => {
     const s = [...shown]
     if (sort === 'newest') s.sort((a, b) => b.created_at.localeCompare(a.created_at))
+    if (sort === 'liked') s.sort((a, b) => reactionTotal(b) - reactionTotal(a))
     if (sort === 'highest') s.sort((a, b) => b.overall - a.overall)
     if (sort === 'lowest') s.sort((a, b) => a.overall - b.overall)
     return s
@@ -115,6 +119,8 @@ export function TeacherPage({ id }: { id: string }) {
         </div>
       )}
 
+      <VibeCheck reviews={shown} />
+
       <FunFacts teacher={teacher} reviews={shown} stats={stats} />
 
       {sorted.length > 0 && (
@@ -123,6 +129,7 @@ export function TeacherPage({ id }: { id: string }) {
             <h2 className="text-lg font-bold">Reviews</h2>
             <select aria-label="Sort reviews" value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm">
               <option value="newest">Newest</option>
+              <option value="liked">Most reactions</option>
               <option value="highest">Highest rated</option>
               <option value="lowest">Lowest rated</option>
             </select>
@@ -165,6 +172,7 @@ const REPORT_REASONS = ['Personal attack or insult', 'Not about teaching', 'Priv
 
 function ReviewCard({ review: r }: { review: Review }) {
   const { store, refresh } = useData()
+  const like = classLike(r.class_like)
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(() => hasReported(r.id))
 
@@ -191,7 +199,7 @@ function ReviewCard({ review: r }: { review: Review }) {
             <span className="text-xs font-medium text-slate-500">Difficulty</span>
           </div>
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="font-semibold">{r.subject} {r.level !== 'Core' && r.level}</span>
             <span className="text-slate-400">·</span>
@@ -201,13 +209,23 @@ function ReviewCard({ review: r }: { review: Review }) {
               {r.would_take_again ? 'Would take again' : "Wouldn't take again"}
             </span>
           </div>
-          <p className="mt-2 whitespace-pre-line text-slate-800">{r.comment}</p>
+          {r.comment ? (
+            <p className="mt-2 whitespace-pre-line text-slate-800">{r.comment}</p>
+          ) : (
+            <p className="mt-2 text-sm text-slate-400">Left ratings only.</p>
+          )}
+          {r.tip && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-950">🛟 <b>Survival tip:</b> {r.tip}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            {like && <Tag tone="brand">{like.emoji} Like {like.label}</Tag>}
+            {FUN_RATINGS.filter((f) => r[f.key] != null).map((f) => (
+              <span key={f.key} title={`${f.label}: ${r[f.key]} out of 5`} className="text-xs font-medium text-slate-600">{f.emoji} {r[f.key]}</span>
+            ))}
             {r.tags.map((t) => <Tag key={t}>{t}</Tag>)}
             <span className="ml-auto text-xs text-slate-400">
               Workload {r.workload} · Clarity {r.clarity} · Feedback {r.feedback} · {timeAgo(r.created_at)}
             </span>
           </div>
+          <Reactions review={r} />
         </div>
       </div>
       <div className="mt-3 flex items-start justify-between gap-3 border-t border-slate-100 pt-2">

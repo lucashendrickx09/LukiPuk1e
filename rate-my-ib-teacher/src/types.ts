@@ -9,7 +9,11 @@ export interface Teacher {
   created_at: string
 }
 
-export interface Review {
+/** Optional 1–5 "fun" ratings. All about the lessons, never the person. */
+export type FunKey = 'humour' | 'energy' | 'stories' | 'chill' | 'quiz_risk'
+export type ReactionKind = 'helpful' | 'same' | 'funny' | 'lifesaver'
+
+export interface Review extends Partial<Record<FunKey, number | null>> {
   id: string
   teacher_id: string
   subject: string
@@ -28,12 +32,19 @@ export interface Review {
   /** Optional final or predicted IB grade, 1–7. */
   grade: number | null
   tags: string[]
+  /** May be empty: writing something is optional. */
   comment: string
+  /** "This class is like…": a key from CLASS_LIKE in lib/fun.ts. */
+  class_like?: string | null
+  /** One short survival tip for the next class. */
+  tip?: string | null
   /** School year the class was taken, e.g. "2025–26". */
   year: string
   created_at: string
   /** Number of student reports. Reviews with too many are hidden. */
   reports?: number
+  /** How many students tapped each reaction. */
+  reactions?: Partial<Record<ReactionKind, number>> | null
 }
 
 /** A reply under a review, e.g. "Same experience in SL" or "Does she still do weekly quizzes?" */
@@ -47,7 +58,7 @@ export interface Comment {
 
 export type NewComment = Omit<Comment, 'id' | 'created_at' | 'reports'>
 export type NewTeacher = Omit<Teacher, 'id' | 'created_at'>
-export type NewReview = Omit<Review, 'id' | 'created_at' | 'reports'>
+export type NewReview = Omit<Review, 'id' | 'created_at' | 'reports' | 'reactions'>
 
 export interface TeacherStats {
   count: number

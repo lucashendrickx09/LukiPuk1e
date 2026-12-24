@@ -2,13 +2,13 @@ import { useMemo, useState } from 'react'
 import { useData } from '../lib/data'
 import { SUBJECT_GROUPS } from '../lib/subjects'
 import { computeStats, fmt } from '../lib/stats'
-import { vibe } from '../lib/fun'
-import { href } from '../router'
+import { funAvg, vibe } from '../lib/fun'
+import { go, href } from '../router'
 import type { Teacher, TeacherStats } from '../types'
 import { toggleCompare, useCompare, MAX_COMPARE } from '../lib/compare'
 import { inputCls, LinkButton, ScoreBox, Tag } from './ui'
 
-type SortKey = 'best' | 'most' | 'easiest' | 'hardest' | 'workload' | 'feedback' | 'grade' | 'takeagain' | 'name' | 'newest'
+type SortKey = 'best' | 'most' | 'easiest' | 'hardest' | 'workload' | 'feedback' | 'grade' | 'takeagain' | 'funniest' | 'chill' | 'name' | 'newest'
 
 const SORTS: { key: SortKey; label: string }[] = [
   { key: 'best', label: 'Highest rated' },
@@ -19,16 +19,18 @@ const SORTS: { key: SortKey; label: string }[] = [
   { key: 'workload', label: 'Lightest workload' },
   { key: 'feedback', label: 'Best IA / EE feedback' },
   { key: 'grade', label: 'Highest avg. IB grade' },
+  { key: 'funniest', label: '😂 Funniest' },
+  { key: 'chill', label: '🧘 Most chill' },
   { key: 'name', label: 'Name A–Z' },
   { key: 'newest', label: 'Recently added' },
 ]
 
-interface Row { teacher: Teacher; stats: TeacherStats }
+interface Row { teacher: Teacher; stats: TeacherStats; humour: number | null; chill: number | null }
 
 /** Null scores always sink to the bottom, whichever direction we sort. */
-function byNum(get: (s: TeacherStats) => number | null, dir: 1 | -1) {
+function byNum(get: (s: TeacherStats, r: Row) => number | null, dir: 1 | -1) {
   return (a: Row, b: Row) => {
-    const x = get(a.stats), y = get(b.stats)
+    const x = get(a.stats, a), y = get(b.stats, b)
     if (x == null && y == null) return b.stats.count - a.stats.count
     if (x == null) return 1
     if (y == null) return -1
@@ -45,6 +47,8 @@ const SORTERS: Record<SortKey, (a: Row, b: Row) => number> = {
   workload: byNum((s) => s.workload, 1),
   feedback: byNum((s) => s.feedback, -1),
   grade: byNum((s) => s.avgGrade, -1),
+  funniest: byNum((_, r) => r.humour, -1),
+  chill: byNum((_, r) => r.chill, -1),
   name: (a, b) => a.teacher.name.localeCompare(b.teacher.name),
   newest: (a, b) => b.teacher.created_at.localeCompare(a.teacher.created_at),
 }
@@ -72,7 +76,7 @@ export function Browse() {
         const rs = reviewsFor(teacher.id)
           .filter((r) => !subject || r.subject === subject)
           .filter((r) => !level || r.level === level)
-        return { teacher, stats: computeStats(rs) }
+        return { teacher, stats: computeStats(rs), humour: funAvg(rs, 'humour'), chill: funAvg(rs, 'chill') }
       })
       .filter((r) => r.stats.count >= minReviews)
       .sort(SORTERS[sort])
@@ -99,11 +103,16 @@ export function Browse() {
           <a href={href.add()} className="inline-flex items-center justify-center rounded-xl bg-white/15 px-4 py-3 text-sm font-semibold ring-1 ring-white/40 hover:bg-white/25">
             + Add a teacher
           </a>
-          <a href={href.stats()} className="inline-flex items-center justify-center rounded-xl bg-white/15 px-4 py-3 text-sm font-semibold ring-1 ring-white/40 hover:bg-white/25">
-            🏆 Hall of Fame
-          </a>
         </div>
       </section>
+
+      <nav aria-label="Things to try" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile emoji="💘" title="Teacher Match" note="4 questions, your best fit" onClick={() => go(href.match())} />
+        <Tile emoji="🗓️" title="DP Planner" note="How heavy are your six?" onClick={() => go(href.planner())} />
+        <Tile emoji="🏆" title="Hall of Fame" note="Awards and leaderboards" onClick={() => go(href.stats())} />
+        <Tile emoji="🎲" title="Surprise me" note="Open a random teacher" disabled={!teachers.length}
+          onClick={() => go(href.teacher(teachers[Math.floor(Math.random() * teachers.length)].id))} />
+      </nav>
 
       <section className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 lg:grid-cols-5">
         <label className="col-span-2 text-xs font-semibold text-slate-500 lg:col-span-1">
@@ -173,6 +182,18 @@ export function Browse() {
         {rows.map((r) => <TeacherCard key={r.teacher.id} {...r} />)}
       </ul>
     </div>
+  )
+}
+
+function Tile({ emoji, title, note, onClick, disabled }: { emoji: string; title: string; note: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-brand hover:shadow-md disabled:opacity-50">
+      <span className="text-3xl" aria-hidden>{emoji}</span>
+      <span>
+        <span className="block text-sm font-bold text-slate-900">{title}</span>
+        <span className="block text-xs text-slate-500">{note}</span>
+      </span>
+    </button>
   )
 }
 
