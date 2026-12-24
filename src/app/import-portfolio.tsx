@@ -193,7 +193,7 @@ export default function ImportPortfolioScreen() {
         disabled={!url.trim() || busy}
         onPress={fromSheet}>
         {busy ? (
-          <ActivityIndicator color={colors.blue} />
+          <ActivityIndicator color={colors.accent} />
         ) : (
           <Text style={styles.ghostBtnTxt}>Import from Sheet</Text>
         )}
@@ -213,9 +213,9 @@ const styles = StyleSheet.create({
   toggleLabel: { color: colors.muted, fontSize: 13, marginBottom: 6 },
   segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: radius.sm, padding: 3 },
   segItem: { flex: 1, paddingVertical: 8, alignItems: 'center', borderRadius: 6 },
-  segActive: { backgroundColor: colors.blue },
+  segActive: { backgroundColor: colors.accent },
   segTxt: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  segTxtActive: { color: '#08111E' },
+  segTxtActive: { color: colors.onAccent },
   textarea: {
     backgroundColor: colors.surfaceAlt,
     borderRadius: radius.sm,
@@ -235,13 +235,13 @@ const styles = StyleSheet.create({
   numCol: { width: 80, textAlign: 'right' },
   more: { color: colors.faint, fontSize: 12, marginTop: 8 },
   primaryBtn: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accent,
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  primaryBtnTxt: { color: '#08111E', fontWeight: '800', fontSize: 15 },
+  primaryBtnTxt: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   btnDisabled: { opacity: 0.4 },
   divider: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginVertical: spacing.xl },
   line: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
@@ -259,12 +259,12 @@ const styles = StyleSheet.create({
   hint: { color: colors.faint, fontSize: 12, lineHeight: 17, marginTop: 6 },
   ghostBtn: {
     borderWidth: 1,
-    borderColor: colors.blue,
+    borderColor: colors.accent,
     borderRadius: 12,
     padding: 13,
     alignItems: 'center',
     marginTop: spacing.md,
   },
-  ghostBtnTxt: { color: colors.blue, fontWeight: '700', fontSize: 14 },
+  ghostBtnTxt: { color: colors.accent, fontWeight: '700', fontSize: 14 },
   msg: { fontSize: 13, marginTop: spacing.md, textAlign: 'center' },
 });

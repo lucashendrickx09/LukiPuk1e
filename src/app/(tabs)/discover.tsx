@@ -129,7 +129,7 @@ export default function DiscoverScreen() {
       <View style={styles.center}>
         <EmptyState
           icon={builtDay === todayKey() ? 'checkmark-done' : 'layers-outline'}
-          tint={builtDay === todayKey() ? colors.green : colors.blue}
+          tint={builtDay === todayKey() ? colors.green : colors.accent}
           title={builtDay === todayKey() ? 'Deck finished for today' : 'No deck yet'}
           body={
             builtDay === todayKey()
@@ -155,7 +155,7 @@ export default function DiscoverScreen() {
           {cards[0]?.demo ? ' · demo data' : ''}
         </Text>
         <TouchableOpacity onPress={() => build(true)} style={{ paddingVertical: 10, paddingLeft: 16 }}>
-          <Text style={{ color: colors.blue, fontSize: 13, fontWeight: '600' }}>Rebuild</Text>
+          <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '600' }}>Rebuild</Text>
         </TouchableOpacity>
       </View>
       <SwipeDeckView
@@ -232,5 +232,5 @@ const styles = StyleSheet.create({
   },
   undoTxt: { color: colors.text, fontSize: 13, flex: 1 },
   undoBtn: { paddingHorizontal: spacing.md, paddingVertical: 12 },
-  undoAction: { color: colors.blue, fontSize: 14, fontWeight: '800' },
+  undoAction: { color: colors.accent, fontSize: 14, fontWeight: '800' },
 });

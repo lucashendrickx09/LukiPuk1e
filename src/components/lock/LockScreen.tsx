@@ -9,7 +9,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandMark } from '@/components/BrandMark';
-import { RuneGlyph, RuneKeypad } from '@/components/lock/RuneKeypad';
+import { RuneKeypad } from '@/components/lock/RuneKeypad';
+import { RuneGlyph } from '@/components/Rune';
 import { RuneStage } from '@/components/lock/RuneStage';
 import { StageHandle } from '@/components/lock/stage';
 import { useMotionOK } from '@/components/motion';
@@ -426,7 +427,7 @@ const styles = StyleSheet.create({
     marginTop: 7,
     textAlign: 'center',
   },
-  warn: { color: colors.gold },
+  warn: { color: colors.warn },
   slots: { flexDirection: 'row', gap: 12, height: 28, alignItems: 'center' },
   slot: { width: 24, height: 28, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: colors.text },

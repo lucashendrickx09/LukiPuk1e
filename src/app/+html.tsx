@@ -24,9 +24,9 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-title" content="Stockpile" />
         <meta name="theme-color" content="#0B0F14" />
         <title>Stockpile</title>
-        <link rel="apple-touch-icon" sizes="180x180" href={`${BASE}/apple-touch-icon.png`} />
-        <link rel="icon" type="image/png" sizes="32x32" href={`${BASE}/favicon-32.png`} />
-        <link rel="icon" type="image/png" sizes="192x192" href={`${BASE}/icon-192.png`} />
+        <link rel="apple-touch-icon" sizes="180x180" href={`${BASE}/apple-touch-icon.png?v=2`} />
+        <link rel="icon" type="image/png" sizes="32x32" href={`${BASE}/favicon-32.png?v=2`} />
+        <link rel="icon" type="image/png" sizes="192x192" href={`${BASE}/icon-192.png?v=2`} />
         <link rel="manifest" href={`${BASE}/manifest.json`} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: globalCss }} />

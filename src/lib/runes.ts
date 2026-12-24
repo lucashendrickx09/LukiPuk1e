@@ -1,4 +1,5 @@
-// The ten symbols on the lock screen's number pad.
+// The ten symbols on the lock screen's number pad, a few of which also appear
+// around the app.
 //
 // These are Elder Futhark, the oldest runic alphabet. 1 to 8 are its first
 // eight letters in their original order (that row spells "futhark-gw"), and
@@ -33,5 +34,19 @@ export const RUNES: readonly Rune[] = [
   { digit: 9, name: 'Jera', path: 'M11.5 3.5L4.5 11.5L11.5 19.5 M12.5 12.5L19.5 20.5L12.5 28.5' },
   { digit: 0, name: 'Dagaz', path: 'M5 28V4 M19 28V4 M5 5L19 27 M19 5L5 27' },
 ];
+
+/**
+ * The rune in front of each tab's title, as a position in RUNES. Chosen by
+ * what they stood for: wealth, a journey, a gift, a year's harvest, a torch
+ * and daylight. The app never spells any of this out.
+ */
+export const TITLE_RUNES: Readonly<Record<string, number | undefined>> = {
+  Portfolio: 0,
+  Discover: 4,
+  Catalog: 6,
+  Charts: 8,
+  Research: 5,
+  Settings: 9,
+};
 
 export const CODE_LENGTH = 4;

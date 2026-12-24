@@ -62,7 +62,7 @@ const RANGE_LABEL: Record<RangeKey, string> = {
 };
 
 const sevColor = (s: Recommendation['severity']) =>
-  s === 'high' ? colors.red : s === 'medium' ? colors.gold : colors.blue;
+  s === 'high' ? colors.red : s === 'medium' ? colors.warn : colors.frost;
 
 export default function PortfolioScreen() {
   const layout = useLayout();
@@ -204,7 +204,7 @@ export default function PortfolioScreen() {
 
   if (positions.length === 0) {
     return (
-      <Screen title="Portfolio" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+      <Screen title="Portfolio" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }} endMark={false}>
         <View style={{ flex: 1, justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center' }}>
           <UnlockBanner />
           <Enter>
@@ -270,6 +270,7 @@ export default function PortfolioScreen() {
   return (
     <Screen
       title="Portfolio"
+      sky={false}
       right={<AlertsBell />}
       subtitle={`${fmtMoney(totalValue)}  ${dirGlyph(dayChange)} ${fmtPct(todayPct)}`}
       subtitleColor={plColor(dayChange)}
@@ -328,9 +329,9 @@ export default function PortfolioScreen() {
             onPress={() => router.push(`/charts?symbol=portfolio&t=${Date.now()}`)}
             accessibilityLabel="Open the detailed chart"
             style={styles.detailLink}>
-            <Ionicons name="stats-chart" size={13} color={colors.blue} />
+            <Ionicons name="stats-chart" size={13} color={colors.accent} />
             <Text style={styles.detailLinkTxt}>Detailed chart</Text>
-            <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+            <Ionicons name="chevron-forward" size={13} color={colors.accent} />
           </PressableScale>
         </Enter>
       ) : (
@@ -377,7 +378,7 @@ export default function PortfolioScreen() {
               label="Breadth"
               value={`${upCount} of ${holdings.length}`}
               sub="rising today"
-              tint={colors.blue}
+              tint={colors.frost}
             />
           </Enter>
           <Enter index={5}>
@@ -451,12 +452,12 @@ export default function PortfolioScreen() {
         ))}
         <View style={styles.listFoot}>
           <TouchableOpacity style={styles.footBtn} activeOpacity={0.7} onPress={() => router.push('/add-position')}>
-            <Ionicons name="add-circle" size={18} color={colors.blue} />
+            <Ionicons name="add-circle" size={18} color={colors.accent} />
             <Text style={styles.footTxt}>Add position</Text>
           </TouchableOpacity>
           <View style={styles.footDivider} />
           <TouchableOpacity style={styles.footBtn} activeOpacity={0.7} onPress={() => router.push('/import-portfolio')}>
-            <Ionicons name="cloud-upload-outline" size={18} color={colors.blue} />
+            <Ionicons name="cloud-upload-outline" size={18} color={colors.accent} />
             <Text style={styles.footTxt}>Import</Text>
           </TouchableOpacity>
         </View>
@@ -536,7 +537,7 @@ export default function PortfolioScreen() {
         <View style={{ flexDirection: 'row', gap: spacing.md }}>
           <DeeperTile
             icon="analytics"
-            tint={colors.blue}
+            tint={colors.accent}
             title="Analytics"
             body="Risk, drawdown and diversification vs the S&P 500"
             onPress={() => router.push('/analytics')}
@@ -581,7 +582,7 @@ function StatTile({
       <Text style={styles.statValue} numberOfLines={1}>
         {value}
       </Text>
-      <Text style={[styles.statSub, { color: tint === colors.blue || tint === colors.gold ? colors.muted : tint }]} numberOfLines={1}>
+      <Text style={[styles.statSub, { color: tint === colors.frost || tint === colors.gold ? colors.muted : tint }]} numberOfLines={1}>
         {sub}
       </Text>
     </Card>
@@ -679,7 +680,7 @@ function DeeperTile({
 
 const styles = StyleSheet.create({
   detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
-  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
+  detailLinkTxt: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   heroLabel: { color: colors.muted, fontSize: 14, fontWeight: '600', ...tabular },
   heroValue: { color: colors.text, fontSize: 44, fontWeight: '800', letterSpacing: -1.5, lineHeight: 52 },
   heroChangeRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
@@ -704,9 +705,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.hairline,
   },
-  sortChipActive: { backgroundColor: colors.blue + '22', borderColor: colors.blue + '66' },
+  sortChipActive: { backgroundColor: colors.accent + '22', borderColor: colors.accent + '66' },
   sortChipTxt: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  sortChipTxtActive: { color: colors.blue, fontWeight: '700' },
+  sortChipTxtActive: { color: colors.accent, fontWeight: '700' },
   list: {
     backgroundColor: colors.surface,
     borderRadius: 20,
@@ -742,7 +743,7 @@ const styles = StyleSheet.create({
   },
   footBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   footDivider: { width: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 12 },
-  footTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  footTxt: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   cardSub: { color: colors.muted, fontSize: 13 },
   recCard: { overflow: 'hidden', paddingLeft: spacing.lg + 4 },
   recAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },

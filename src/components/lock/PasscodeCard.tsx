@@ -15,7 +15,7 @@ export function PasscodeCard() {
   if (!enabled) {
     return (
       <Card>
-        <Row label="Turn on passcode" color={colors.blue} onPress={() => start('setup')} last />
+        <Row label="Turn on passcode" color={colors.accent} onPress={() => start('setup')} last />
         <Text style={styles.note}>Four runes, asked for each time you open Stockpile on this device.</Text>
       </Card>
     );

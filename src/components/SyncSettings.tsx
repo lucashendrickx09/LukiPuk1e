@@ -171,7 +171,7 @@ export function SyncSettings({ initialCode }: { initialCode?: string }) {
     return (
       <Card>
         <View style={styles.statusRow}>
-          <View style={[styles.dot, { backgroundColor: status === 'error' ? colors.gold : colors.green }]} />
+          <View style={[styles.dot, { backgroundColor: status === 'error' ? colors.warn : colors.green }]} />
           <Text style={styles.lead}>
             Syncing {holdings} holding{holdings === 1 ? '' : 's'}
           </Text>

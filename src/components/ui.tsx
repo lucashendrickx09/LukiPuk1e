@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Float, PressableScale, springs } from '@/components/motion';
+import { RuneRing } from '@/components/Rune';
 import { colors, HIT, plColor, radius, spacing, symbolTint, tabular } from '@/theme';
 import { dirGlyph, fmtPct } from '@/utils/format';
 
@@ -130,7 +131,7 @@ export function ChangePill({ value, size = 13 }: { value: number; size?: number 
   );
 }
 
-export function Chip({ label, color = colors.blue }: { label: string; color?: string }) {
+export function Chip({ label, color = colors.frost }: { label: string; color?: string }) {
   return (
     <View style={[styles.chip, { borderColor: color + '55', backgroundColor: color + '1A' }]}>
       <Text style={[styles.chipText, { color }]}>{label}</Text>
@@ -198,7 +199,7 @@ export function Button({
   tone?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const accent = tone ?? (variant === 'destructive' ? colors.red : colors.blue);
+  const accent = tone ?? (variant === 'destructive' ? colors.red : colors.accent);
   const filled = variant === 'primary' || variant === 'destructive';
   const height = size === 'sm' ? HIT : 50;
   const off = disabled || busy;
@@ -226,11 +227,11 @@ export function Button({
         },
         style,
       ]}>
-      {busy ? <ActivityIndicator size="small" color={filled ? '#08111E' : accent} /> : null}
+      {busy ? <ActivityIndicator size="small" color={filled ? colors.onAccent : accent} /> : null}
       <Text
         style={[
           styles.btnLabel,
-          { color: filled ? '#08111E' : accent, fontSize: size === 'sm' ? 14 : 15 },
+          { color: filled ? colors.onAccent : accent, fontSize: size === 'sm' ? 14 : 15 },
         ]}>
         {label}
       </Text>
@@ -249,7 +250,7 @@ export function Segmented<T extends string | number>({
   value,
   onChange,
   format,
-  accent = colors.blue,
+  accent = colors.accent,
   style,
 }: {
   options: readonly T[];
@@ -289,7 +290,7 @@ export function Segmented<T extends string | number>({
             style={styles.segmentItem}>
             <Text
               numberOfLines={1}
-              style={[styles.segmentTxt, active && { color: '#08111E', fontWeight: '700' }]}>
+              style={[styles.segmentTxt, active && { color: colors.onAccent, fontWeight: '700' }]}>
               {format ? format(opt) : String(opt)}
             </Text>
           </TouchableOpacity>
@@ -320,7 +321,7 @@ export function StatusLine({
 }) {
   return (
     <View style={styles.statusRow}>
-      <Text style={[styles.statusTxt, tone === 'warn' && { color: colors.gold }]} numberOfLines={2}>
+      <Text style={[styles.statusTxt, tone === 'warn' && { color: colors.warn }]} numberOfLines={2}>
         {text}
       </Text>
       {onRetry ? (
@@ -381,11 +382,13 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
  * A screen with nothing in it yet: a floating glyph in a soft halo, what's
  * missing, and the one thing to do about it.
  */
+const EMPTY_RING = 136;
+
 export function EmptyState({
   title,
   body,
   icon,
-  tint = colors.blue,
+  tint = colors.accent,
   action,
   onAction,
 }: {
@@ -400,7 +403,10 @@ export function EmptyState({
     <View style={styles.empty}>
       {icon ? (
         <Float>
-          <View style={[styles.emptyHalo, { backgroundColor: tint + '14', borderColor: tint + '30' }]}>
+          <View style={styles.emptyHalo}>
+            <View style={StyleSheet.absoluteFill}>
+              <RuneRing size={EMPTY_RING} />
+            </View>
             <View style={[styles.emptyCore, { backgroundColor: tint + '22' }]}>
               <Ionicons name={icon} size={30} color={tint} />
             </View>
@@ -427,7 +433,7 @@ export function ProgressBar({ done, total, message }: { done: number; total: num
   return (
     <View style={{ width: '100%', paddingHorizontal: spacing.xl }}>
       <View style={styles.scoreTrack}>
-        <Animated.View style={[styles.scoreFill, { backgroundColor: colors.blue }, fill]} />
+        <Animated.View style={[styles.scoreFill, { backgroundColor: colors.accent }, fill]} />
       </View>
       <Text style={{ color: colors.muted, fontSize: 12, marginTop: 8, textAlign: 'center' }}>
         {message} {total > 0 ? `(${done}/${total})` : ''}
@@ -468,7 +474,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   sectionHeaderTxt: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, flex: 1 },
-  sectionAction: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  sectionAction: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   pill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, minWidth: 72, alignItems: 'center' },
   chip: {
     paddingHorizontal: 10,
@@ -510,7 +516,7 @@ const styles = StyleSheet.create({
   segmentTxt: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: 8 },
   statusTxt: { color: colors.muted, fontSize: 12, lineHeight: 17, flex: 1 },
-  statusRetry: { color: colors.blue, fontSize: 12, fontWeight: '700' },
+  statusRetry: { color: colors.accent, fontSize: 12, fontWeight: '700' },
   scoreTrack: {
     height: 6,
     borderRadius: 3,
@@ -520,10 +526,8 @@ const styles = StyleSheet.create({
   scoreFill: { height: 6, borderRadius: 3 },
   empty: { alignItems: 'center', padding: spacing.xl, gap: spacing.sm, maxWidth: 420, alignSelf: 'center', width: '100%' },
   emptyHalo: {
-    width: 108,
-    height: 108,
-    borderRadius: 54,
-    borderWidth: 1,
+    width: EMPTY_RING,
+    height: EMPTY_RING,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,

@@ -12,6 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertsBell } from '@/components/AlertsBell';
 import { BrandMark } from '@/components/BrandMark';
+import { TitleRune } from '@/components/Rune';
 import { springs, useMotionOK } from '@/components/motion';
 import { SIDEBAR_WIDE, TAB_BAR_HEIGHT, tabBarGap, useLayout } from '@/lib/layout';
 import { colors, glassBlur } from '@/theme';
@@ -95,7 +96,7 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
                 focused && styles.railItemActive,
                 !focused && (s as { hovered?: boolean }).hovered && styles.railItemHover,
               ]}>
-              {options.tabBarIcon?.({ focused, color: focused ? colors.blue : color, size: 21 })}
+              {options.tabBarIcon?.({ focused, color: focused ? colors.accent : color, size: 21 })}
               <Text
                 style={labelled ? [styles.railLabel, { color }] : [styles.railLabelCompact, { color }]}
                 numberOfLines={1}>
@@ -397,7 +398,7 @@ function TabButton({ item, active, lifted }: { item: TabItem; active: boolean; l
     was.current = active;
   }, [active, ok, pop]);
   const iconStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() * grow.get() }] }));
-  const color = active ? colors.blue : colors.faint;
+  const color = active ? colors.accent : colors.faint;
   return (
     <Pressable
       accessibilityRole="button"
@@ -444,7 +445,14 @@ export default function TabsLayout() {
         // Phone screens draw their own collapsing large title (Screen).
         headerShown: layout.desktop,
         headerStyle: { backgroundColor: colors.bg },
-        headerTitleStyle: { color: colors.text, fontWeight: '700', fontSize: 22 },
+        headerTitle: ({ children }) => (
+          <View style={styles.headerTitle}>
+            <TitleRune title={children} size={20} />
+            <Text style={styles.headerTitleTxt} accessibilityRole="header">
+              {children}
+            </Text>
+          </View>
+        ),
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerRight: () => <AlertsBell inset={16} />,
@@ -461,6 +469,8 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerTitleTxt: { color: colors.text, fontWeight: '700', fontSize: 22 },
   barWrap: { position: 'absolute', left: 12, right: 12 },
   // The tab you are dragging to, shown in place of the screen until you let go.
   preview: {
@@ -509,9 +519,9 @@ const styles = StyleSheet.create({
     bottom: BAR_PAD,
     left: BAR_PAD,
     borderRadius: 25,
-    backgroundColor: 'rgba(90, 169, 255, 0.14)',
+    backgroundColor: 'rgba(255, 201, 92, 0.14)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(90, 169, 255, 0.28)',
+    borderColor: 'rgba(255, 201, 92, 0.28)',
   },
   sheen: {
     position: 'absolute',

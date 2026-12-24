@@ -7,7 +7,7 @@
 // API calls (Finnhub/Stooq/Anthropic) are cross-origin and pass straight
 // through to the network — only the app's own files are cached.
 
-const CACHE = 'stockpile-shell-v1';
+const CACHE = 'stockpile-shell-v2';
 const ASSET_RE = /\/_expo\/|\.(?:js|css|png|jpe?g|gif|svg|webp|woff2?|ttf|ico|json|map)$/i;
 
 self.addEventListener('install', () => self.skipWaiting());

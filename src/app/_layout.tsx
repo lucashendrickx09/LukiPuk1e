@@ -19,7 +19,7 @@ const theme = {
     card: colors.surface,
     border: colors.border,
     text: colors.text,
-    primary: colors.blue,
+    primary: colors.accent,
   },
 };
 
@@ -76,7 +76,7 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTitleStyle: { color: colors.text, fontWeight: '700', fontSize: 18 },
-          headerTintColor: colors.blue,
+          headerTintColor: colors.accent,
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: colors.bg },

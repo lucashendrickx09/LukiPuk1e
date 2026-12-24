@@ -131,7 +131,7 @@ export default function CatalogScreen() {
 
   if (entries.length === 0) {
     return (
-      <Screen title="Catalog" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+      <Screen title="Catalog" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }} endMark={false}>
         <View style={styles.center}>
           <Enter>
             <EmptyState
@@ -228,7 +228,7 @@ export default function CatalogScreen() {
                 <Chip label={capTierLabel(peek.card.capTier)} color={colors.gold} />
               </View>
               <Text style={styles.peekBlurb}>{peek.card.thesis.blurb}</Text>
-              <ScoreBar label="Long-term score" value={peek.card.longTermScore} color={colors.blue} />
+              <ScoreBar label="Long-term score" value={peek.card.longTermScore} color={colors.frost} />
               <ScoreBar label="Momentum score" value={peek.card.momentumScore} color={colors.purple} />
               <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
                 <Button
@@ -294,7 +294,7 @@ export default function CatalogScreen() {
                     style={styles.fileRow}
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: inIt }}>
-                    <Text style={{ color: inIt ? colors.blue : colors.faint, fontSize: 17, width: 24 }}>
+                    <Text style={{ color: inIt ? colors.accent : colors.faint, fontSize: 17, width: 24 }}>
                       {inIt ? '✓' : '○'}
                     </Text>
                     <Text style={{ color: colors.text, fontSize: 15, flex: 1 }}>{f.name}</Text>
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   groupsSub: { color: colors.faint, fontSize: 12, marginBottom: spacing.md, lineHeight: 17 },
   folderName: { color: colors.text, fontSize: 15, fontWeight: '700' },
   folderSub: { color: colors.faint, fontSize: 12, marginTop: 2 },
-  manage: { color: colors.blue, fontSize: 13, fontWeight: '600' },
+  manage: { color: colors.accent, fontSize: 13, fontWeight: '600' },
   modalBg: { flex: 1, backgroundColor: '#000000AA', justifyContent: 'center', padding: spacing.xl },
   peekCard: {
     backgroundColor: colors.surface,

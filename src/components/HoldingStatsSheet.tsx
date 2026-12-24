@@ -152,11 +152,11 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   openBtn: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  openBtnTxt: { color: '#08111E', fontWeight: '800', fontSize: 15 },
+  openBtnTxt: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
 });

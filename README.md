@@ -95,6 +95,24 @@ src/components/ swipe deck (core Animated, no native deps) + hand-rolled SVG cha
 
 ## The screens
 
+### The look
+
+Night-sky dark, rune gold and a little northern light, carried over from the
+passcode screen (`theme.ts`):
+
+- **Gold** (`accent`) is anything you can tap, and whatever is selected.
+- **Green and red** only ever mean up and down. **Ember** (`warn`) means worth
+  a look, and **frost** is plain information.
+- **Chart categories** use `chartPalette`, always in order. Neighbours were
+  checked to stay apart for colour-blind readers as well.
+- **Runes** (`components/Rune.tsx`) are decoration: one in front of each tab's
+  title, a small row at the end of a page, and a ring on empty screens. During
+  deep research the ring lights one rune for every tenth done. They are never
+  labelled, and screen readers skip them.
+- **The logo** is Fehu, the rune for wealth, whose arms point up and to the
+  right. The drawing is `assets/images/icon-source.svg`, and `BrandMark.tsx`
+  is the same shape inside the app.
+
 ### 0. The passcode
 
 Opening the app asks for a four-symbol passcode on a number pad whose numbers

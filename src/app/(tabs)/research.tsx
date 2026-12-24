@@ -76,7 +76,7 @@ export default function ResearchScreen() {
 
   if (!hasKey) {
     return (
-      <Screen title="Research" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+      <Screen title="Research" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }} endMark={false}>
         <View style={styles.center}>
           <Enter>
             <EmptyState
@@ -111,7 +111,7 @@ export default function ResearchScreen() {
               style={[styles.segmentBtn, scope === o.key && styles.segmentBtnActive]}
               onPress={() => setScope(o.key)}>
               <Text
-                style={[styles.segmentTxt, scope === o.key && { color: '#08111E', fontWeight: '800' }]}>
+                style={[styles.segmentTxt, scope === o.key && { color: colors.onAccent, fontWeight: '800' }]}>
                 {o.label}
               </Text>
             </TouchableOpacity>
@@ -162,7 +162,7 @@ export default function ResearchScreen() {
                 style={[styles.segmentBtn, depth === d && styles.segmentBtnActive]}
                 onPress={() => useResearch.getState().setDepth(d)}>
                 <Text
-                  style={[styles.segmentTxt, depth === d && { color: '#08111E', fontWeight: '800' }]}>
+                  style={[styles.segmentTxt, depth === d && { color: colors.onAccent, fontWeight: '800' }]}>
                   {d === 'standard' ? 'Standard' : 'Deep'} · {searchesPerCompany(d)} searches
                 </Text>
               </TouchableOpacity>
@@ -177,7 +177,7 @@ export default function ResearchScreen() {
                 style={[styles.segmentBtn, model === m && styles.segmentBtnActive]}
                 onPress={() => useResearch.getState().setModel(m)}>
                 <Text
-                  style={[styles.segmentTxt, model === m && { color: '#08111E', fontWeight: '800' }]}
+                  style={[styles.segmentTxt, model === m && { color: colors.onAccent, fontWeight: '800' }]}
                   numberOfLines={1}>
                   {m.replace('claude-', '')}
                 </Text>
@@ -322,7 +322,7 @@ function ActionCard({ action }: { action: RebalanceAction }) {
     );
   };
 
-  const c = action.confidence >= 70 ? colors.green : action.confidence >= 45 ? colors.gold : colors.red;
+  const c = action.confidence >= 70 ? colors.green : action.confidence >= 45 ? colors.warn : colors.red;
 
   return (
     <Card style={{ marginBottom: spacing.sm, borderColor: c + '44' }}>
@@ -385,26 +385,26 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   segmentBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.sm, alignItems: 'center' },
-  segmentBtnActive: { backgroundColor: colors.blue },
+  segmentBtnActive: { backgroundColor: colors.accent },
   segmentTxt: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   scopeHelp: { color: colors.faint, fontSize: 12, marginTop: spacing.sm },
 
   primaryBtn: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  primaryBtnTxt: { color: '#08111E', fontWeight: '800', fontSize: 15 },
+  primaryBtnTxt: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   secondaryBtn: {
     borderWidth: 1,
-    borderColor: colors.blue,
+    borderColor: colors.accent,
     borderRadius: radius.md,
     paddingVertical: 12,
     alignItems: 'center',
   },
-  secondaryBtnTxt: { color: colors.blue, fontWeight: '700', fontSize: 14 },
+  secondaryBtnTxt: { color: colors.accent, fontWeight: '700', fontSize: 14 },
   costLine: { color: colors.faint, fontSize: 11, textAlign: 'center', marginTop: spacing.sm },
   error: { color: colors.red, fontSize: 13, lineHeight: 19, marginTop: spacing.md },
 
@@ -427,9 +427,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     padding: spacing.md,
   },
-  riskLabel: { color: colors.gold, fontSize: 11, fontWeight: '700', marginBottom: 4 },
+  riskLabel: { color: colors.warn, fontSize: 11, fontWeight: '700', marginBottom: 4 },
   riskTxt: { color: colors.muted, fontSize: 13, lineHeight: 19 },
-  sourceLink: { color: colors.blue, fontSize: 11 },
+  sourceLink: { color: colors.accent, fontSize: 11 },
   noPrice: { color: colors.faint, fontSize: 11, lineHeight: 16, marginTop: spacing.md },
 
   briefSym: { color: colors.text, fontSize: 15, fontWeight: '800' },
@@ -437,6 +437,6 @@ const styles = StyleSheet.create({
   briefName: { color: colors.faint, fontSize: 12, marginTop: 1 },
   briefConf: { color: colors.muted, fontSize: 11, fontVariant: ['tabular-nums'] },
 
-  failures: { color: colors.gold, fontSize: 12, lineHeight: 18, marginTop: spacing.md },
+  failures: { color: colors.warn, fontSize: 12, lineHeight: 18, marginTop: spacing.md },
   disclaimer: { color: colors.faint, fontSize: 11, lineHeight: 16, marginTop: spacing.md },
 });

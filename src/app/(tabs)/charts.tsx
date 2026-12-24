@@ -66,7 +66,7 @@ export default function ChartsScreen() {
 
   if (positions.length === 0 && !extra) {
     return (
-      <Screen title="Charts" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }}>
+      <Screen title="Charts" right={<AlertsBell />} contentStyle={{ flexGrow: 1 }} endMark={false}>
         <View style={styles.center}>
           <Enter>
             <EmptyState
@@ -88,7 +88,7 @@ export default function ChartsScreen() {
   const chartW = layout.desktop ? Math.min(layout.readableWidth, 760) - spacing.lg * 2 : layout.width - spacing.lg - 6;
 
   return (
-    <Screen title="Charts" right={<AlertsBell />} contentStyle={readableColumn}>
+    <Screen title="Charts" right={<AlertsBell />} contentStyle={readableColumn} sky={false}>
       {!layout.desktop ? <HeroGlow color={tint} height={420} /> : null}
 
       {/* What to chart: the whole portfolio, or one holding. */}
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   legendVal: { color: colors.text, fontWeight: '700', ...tabular },
   positionLine: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: spacing.sm, ...tabular },
   openLink: { alignSelf: 'flex-start', marginTop: spacing.sm, paddingVertical: 4 },
-  openLinkTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  openLinkTxt: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   hint: { color: colors.faint, fontSize: 12, marginTop: spacing.sm },
   legendBar: { width: 4, height: 11, borderRadius: 1, marginLeft: spacing.md, opacity: 0.8 },
 });

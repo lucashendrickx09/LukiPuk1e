@@ -10,8 +10,8 @@ import { confidenceLabel, verdictLabel } from '@/engine/deepResearch';
 const VERDICT_COLOR: Record<ResearchVerdict, string> = {
   buy: colors.green,
   accumulate: colors.green,
-  hold: colors.blue,
-  trim: colors.gold,
+  hold: colors.frost,
+  trim: colors.warn,
   exit: colors.red,
   avoid: colors.red,
 };
@@ -28,7 +28,7 @@ export function VerdictChip({ verdict, size = 12 }: { verdict: ResearchVerdict; 
 }
 
 export function ConfidenceMeter({ value, compact }: { value: number; compact?: boolean }) {
-  const c = value >= 70 ? colors.green : value >= 45 ? colors.gold : colors.red;
+  const c = value >= 70 ? colors.green : value >= 45 ? colors.warn : colors.red;
   return (
     <View style={{ marginTop: compact ? 4 : spacing.sm }}>
       <View style={styles.rowBetween}>
@@ -114,12 +114,12 @@ const KIND_LABEL: Record<SourceKind, string> = {
 };
 
 const KIND_COLOR: Record<SourceKind, string> = {
-  filing: colors.blue,
-  transcript: colors.blue,
+  filing: colors.frost,
+  transcript: colors.frost,
   investorLetter: colors.purple,
   analyst: colors.gold,
   institutional: colors.purple,
-  political: '#4DD0E1',
+  political: '#6CCAD4',
   news: colors.muted,
   other: colors.faint,
 };
@@ -137,7 +137,7 @@ export function EvidencePillar({
   sources: ResearchSource[];
 }) {
   const strengthColor =
-    block.strength >= 60 ? colors.green : block.strength >= 30 ? colors.gold : colors.faint;
+    block.strength >= 60 ? colors.green : block.strength >= 30 ? colors.warn : colors.faint;
   return (
     <View style={{ marginBottom: spacing.lg }}>
       <View style={styles.rowBetween}>
@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   },
   collapsibleTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
   collapsibleSub: { color: colors.faint, fontSize: 12, marginTop: 2 },
-  chevron: { color: colors.blue, fontSize: 15, fontWeight: '700', paddingLeft: spacing.md },
+  chevron: { color: colors.accent, fontSize: 15, fontWeight: '700', paddingLeft: spacing.md },
   body: { color: colors.text, fontSize: 14, lineHeight: 21 },
   pillarTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 6 },
   evidenceItem: {
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   evidenceClaim: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   evidenceDetail: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 3 },
-  evidenceSource: { color: colors.blue, fontSize: 11, marginTop: 4 },
+  evidenceSource: { color: colors.frost, fontSize: 11, marginTop: 4 },
   caveat: { color: colors.faint, fontSize: 11, lineHeight: 16, marginTop: spacing.sm },
   sourceRow: {
     flexDirection: 'row',
@@ -267,5 +267,5 @@ const styles = StyleSheet.create({
   },
   kindTag: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.sm, marginTop: 1 },
   sourceTitle: { color: colors.text, fontSize: 13, lineHeight: 18 },
-  sourceMeta: { color: colors.blue, fontSize: 11, marginTop: 2 },
+  sourceMeta: { color: colors.frost, fontSize: 11, marginTop: 2 },
 });

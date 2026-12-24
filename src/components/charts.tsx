@@ -922,7 +922,7 @@ export function RangePills<T extends string>({
   ranges,
   value,
   onChange,
-  accent = colors.blue,
+  accent = colors.accent,
 }: {
   ranges: readonly T[];
   value: T;
@@ -1282,8 +1282,8 @@ export function CorrelationHeatmap({
   const colorFor = (v: number) => {
     // green (diversified) -> gold -> red (moves together)
     if (v >= 0.8) return colors.red;
-    if (v >= 0.6) return colors.gold;
-    if (v >= 0.3) return colors.blue;
+    if (v >= 0.6) return colors.warn;
+    if (v >= 0.3) return colors.frost;
     return colors.green;
   };
   return (
@@ -1400,10 +1400,10 @@ export function CompareBars({
               {r.label}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              {bar(r.a, r.a >= 0 ? colors.blue : colors.red)}
+              {bar(r.a, r.a >= 0 ? colors.frost : colors.red)}
               <Text
                 style={{
-                  color: colors.blue,
+                  color: colors.frost,
                   fontSize: 11,
                   width: 62,
                   textAlign: 'right',

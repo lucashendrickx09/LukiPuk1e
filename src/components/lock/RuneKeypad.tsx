@@ -1,26 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
-import { RUNE_H, RUNE_W, RUNES } from '@/lib/runes';
+import { RuneGlyph } from '@/components/Rune';
+import { RUNES } from '@/lib/runes';
 import { colors } from '@/theme';
 
-export function RuneGlyph({ index, size, color }: { index: number; size: number; color: string }) {
-  return (
-    <Svg width={(size * RUNE_W) / RUNE_H} height={size} viewBox={`0 0 ${RUNE_W} ${RUNE_H}`}>
-      <Path
-        d={RUNES[index].path}
-        fill="none"
-        stroke={color}
-        strokeWidth={2.3}
-        strokeLinecap="square"
-        strokeLinejoin="miter"
-      />
-    </Svg>
-  );
-}
-
-/** One round key: a rune where the number would be, its name where the letters would be. */
+/** One round key: a rune where the number would be. Only screen readers get its name. */
 function Key({
   index,
   size,
@@ -51,7 +36,7 @@ function Key({
   const web = Platform.OS === 'web';
 
   const rune = RUNES[index];
-  const glyph = size * 0.4;
+  const glyph = size * 0.46;
   return (
     <Pressable
       ref={keyRef}
@@ -76,13 +61,12 @@ function Key({
         (s as { hovered?: boolean }).hovered && styles.keyHover,
       ]}>
       <Animated.View style={[styles.keyLit, { borderRadius: size / 2 }, glow]} />
-      <View ref={glyphRef} collapsable={false} style={{ marginBottom: size * 0.06 }}>
+      <View ref={glyphRef} collapsable={false}>
         <RuneGlyph index={index} size={glyph} color={colors.text} />
         <Animated.View style={[StyleSheet.absoluteFill, glow]}>
           <RuneGlyph index={index} size={glyph} color={colors.gold} />
         </Animated.View>
       </View>
-      <Text style={[styles.name, { fontSize: size < 60 ? 7.5 : 9 }]}>{rune.name.toUpperCase()}</Text>
     </Pressable>
   );
 }
@@ -155,5 +139,4 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 201, 92, 0.6)',
   },
-  name: { color: '#A3AFBD', fontWeight: '600', letterSpacing: 1.1 },
 });

@@ -262,9 +262,9 @@ export default function HoldingDetailScreen() {
                 onPress={() => router.push(`/charts?symbol=${holding.symbol}&t=${Date.now()}`)}
                 accessibilityLabel="Open the detailed chart"
                 style={styles.detailLink}>
-                <Ionicons name="stats-chart" size={13} color={colors.blue} />
+                <Ionicons name="stats-chart" size={13} color={colors.accent} />
                 <Text style={styles.detailLinkTxt}>Detailed chart</Text>
-                <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+                <Ionicons name="chevron-forward" size={13} color={colors.accent} />
               </PressableScale>
               {layout.desktop ? <ExpandChart sel={holding.symbol} range={range} /> : null}
             </View>
@@ -317,7 +317,7 @@ export default function HoldingDetailScreen() {
                 <Text style={{ color: colors.muted, fontSize: 12, flex: 1 }}>
                   Does it still earn its place? · {report.generatedAt.slice(0, 10)}
                 </Text>
-                <Text style={{ color: colors.blue, fontSize: 13, fontWeight: '700' }}>Read ›</Text>
+                <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700' }}>Read ›</Text>
               </View>
               <ConfidenceMeter value={report.confidence} compact />
             </Card>
@@ -450,7 +450,7 @@ export default function HoldingDetailScreen() {
 const styles = StyleSheet.create({
   detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 2 },
   detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
-  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
+  detailLinkTxt: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
   heroValue: { color: colors.text, fontSize: 42, fontWeight: '800', letterSpacing: -1.4, lineHeight: 50 },
   sub: { color: colors.muted, fontSize: 13, marginTop: 2 },
@@ -463,10 +463,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.surfaceAlt,
   },
-  rangeActive: { backgroundColor: colors.blue },
+  rangeActive: { backgroundColor: colors.accent },
   note: { color: colors.faint, fontSize: 12, lineHeight: 17, marginTop: spacing.sm },
   action: { flex: 1, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginBottom: spacing.sm },
-  actionTxt: { color: '#08111E', fontWeight: '800', fontSize: 15 },
+  actionTxt: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
   researchBtn: {
     borderWidth: 1,
     borderColor: colors.purple,
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 16,
   },
-  sellAll: { color: colors.blue, fontSize: 13, fontWeight: '600', marginTop: spacing.sm },
+  sellAll: { color: colors.accent, fontSize: 13, fontWeight: '600', marginTop: spacing.sm },
   err: { color: colors.red, fontSize: 13, marginTop: spacing.md },
   sheetBtn: { flex: 1, borderRadius: 10, paddingVertical: 13, alignItems: 'center' },
 });

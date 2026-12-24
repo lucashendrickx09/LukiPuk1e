@@ -162,11 +162,11 @@ const styles = StyleSheet.create({
   resolved: { color: colors.green, fontSize: 12, marginTop: 6 },
   error: { color: colors.red, fontSize: 13, marginTop: spacing.md },
   primaryBtn: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accent,
     borderRadius: 12,
     padding: 15,
     alignItems: 'center',
     marginTop: spacing.xl,
   },
-  primaryBtnTxt: { color: '#08111E', fontWeight: '800', fontSize: 15 },
+  primaryBtnTxt: { color: colors.onAccent, fontWeight: '800', fontSize: 15 },
 });

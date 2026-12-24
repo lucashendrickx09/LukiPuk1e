@@ -149,7 +149,7 @@ export default function ResearchReportScreen() {
         {report.speculation ? (
           <>
             <SectionTitle>Speculation</SectionTitle>
-            <Card style={{ borderColor: colors.gold + '55' }}>
+            <Card style={{ borderColor: colors.warn + '55' }}>
               <Text style={styles.specLabel}>
                 Not from any document — this is judgement about what happens next.
               </Text>
@@ -162,7 +162,7 @@ export default function ResearchReportScreen() {
           <>
             <SectionTitle>What would prove this wrong</SectionTitle>
             <Card>
-              <BulletList items={report.disconfirming} color={colors.gold} glyph="◆" />
+              <BulletList items={report.disconfirming} color={colors.warn} glyph="◆" />
             </Card>
           </>
         ) : null}
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   dataNote: { color: colors.faint, fontSize: 11, marginTop: 2, textAlign: 'right' },
-  specLabel: { color: colors.gold, fontSize: 11, fontWeight: '700', marginBottom: spacing.sm },
+  specLabel: { color: colors.warn, fontSize: 11, fontWeight: '700', marginBottom: spacing.sm },
   limits: { color: colors.faint, fontSize: 11, lineHeight: 17 },
   linkBtn: {
     borderWidth: 1,
@@ -236,5 +236,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: spacing.lg,
   },
-  linkBtnTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  linkBtnTxt: { color: colors.accent, fontSize: 14, fontWeight: '700' },
 });

@@ -3,6 +3,7 @@ import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, TouchableOpacity
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { showDialog } from '@/components/Dialog';
 import { useResearch } from '@/store/research';
+import { RuneRing } from '@/components/Rune';
 import { colors, radius, spacing } from '@/theme';
 
 // Deep research takes minutes — each company is a live web-search call, not a
@@ -56,7 +57,7 @@ export function ResearchOverlay() {
     const spinning = Animated.loop(
       Animated.timing(spin, {
         toValue: 1,
-        duration: 2600,
+        duration: 60_000,
         easing: Easing.linear,
         useNativeDriver: false,
       }),
@@ -92,8 +93,9 @@ export function ResearchOverlay() {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={stop}>
       <View style={[styles.fill, { paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.lg }]}>
-        {/* Orbiting ring around a steady core — deliberately slow, because the
-            work underneath is slow and a fast spinner would over-promise. */}
+        {/* Ten runes around a steady core, one lit for every tenth done. The ring
+            turns slowly, because the work underneath is slow and a fast spinner
+            would over-promise. */}
         <View style={styles.ringWrap}>
           <Animated.View
             style={[
@@ -108,8 +110,9 @@ export function ResearchOverlay() {
                   },
                 ],
               },
-            ]}
-          />
+            ]}>
+            <RuneRing size={RING} lit={Math.floor(pct / 10)} />
+          </Animated.View>
           <Animated.View
             style={[
               styles.core,
@@ -192,12 +195,13 @@ const LABEL: Record<string, string> = {
 const MARK_STYLE: Record<string, { color: string }> = {
   done: { color: colors.green },
   failed: { color: colors.red },
-  throttled: { color: colors.gold },
-  active: { color: colors.blue },
+  throttled: { color: colors.warn },
+  active: { color: colors.accent },
   queued: { color: colors.faint },
 };
 
-const RING = 104;
+const RING = 156;
+const CORE = 82;
 
 const styles = StyleSheet.create({
   fill: {
@@ -207,22 +211,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   ringWrap: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
-  ring: {
-    position: 'absolute',
-    width: RING,
-    height: RING,
-    borderRadius: RING / 2,
-    borderWidth: 3,
-    borderColor: colors.surfaceAlt,
-    borderTopColor: colors.blue,
-    borderRightColor: colors.purple,
-  },
+  ring: { position: 'absolute', width: RING, height: RING },
   core: {
     position: 'absolute',
-    width: RING - 34,
-    height: RING - 34,
-    borderRadius: (RING - 34) / 2,
-    backgroundColor: colors.blue + '1F',
+    width: CORE,
+    height: CORE,
+    borderRadius: CORE / 2,
+    backgroundColor: colors.accent + '1F',
   },
   pctTxt: { color: colors.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
 
@@ -250,7 +245,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: spacing.md,
   },
-  trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.blue },
+  trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
   meta: { color: colors.faint, fontSize: 12, marginTop: spacing.sm, fontVariant: ['tabular-nums'] },
 
   list: {
