@@ -16,7 +16,7 @@ import {
 import { HBar, InteractiveChart, RangePills, RangeStats } from '@/components/charts';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { Enter, PressableScale, Reveal, Ticker } from '@/components/motion';
-import { HeroGlow, Screen } from '@/components/Screen';
+import { Screen } from '@/components/Screen';
 import { Card, EmptyState, Logo, SectionHeader } from '@/components/ui';
 import { readableColumn, useLayout } from '@/lib/layout';
 import { colors, plColor, spacing, tabular } from '@/theme';
@@ -88,8 +88,7 @@ export default function ChartsScreen() {
   const chartW = layout.desktop ? Math.min(layout.readableWidth, 760) - spacing.lg * 2 : layout.width - spacing.lg - 6;
 
   return (
-    <Screen title="Charts" right={<AlertsBell />} contentStyle={readableColumn} sky={false}>
-      {!layout.desktop ? <HeroGlow color={tint} height={420} /> : null}
+    <Screen title="Charts" right={<AlertsBell />} contentStyle={readableColumn}>
 
       {/* What to chart: the whole portfolio, or one holding. */}
       <HoldingPicker sel={sel} holdings={holdings} extra={extra} onSel={pick} style={styles.pickerBleed} />

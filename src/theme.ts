@@ -1,15 +1,15 @@
 export const colors = {
   bg: '#0B0F14',
   surface: '#121821',
+  /** Cards. A little see-through, so the sky glows faintly behind them. */
+  panel: 'rgba(18, 24, 33, 0.8)',
   surfaceAlt: '#1A222E',
   border: '#232D3B',
   text: '#E6EDF3',
-  muted: '#8B98A9',
-  // Was #5C6878 — 3.4:1 on the page background, below the 4.5:1 AA floor, and
-  // it is the colour on the app's *smallest* text (captions, chart axis
-  // labels, inactive tab labels). #808D9E clears AA on all three surfaces:
-  // 5.69 on bg, 5.28 on surface, 4.74 on surfaceAlt.
-  faint: '#808D9E',
+  // Both greys are used for small text, often straight on the sky, so they are
+  // light enough to clear 4.5:1 even where the northern lights are brightest.
+  muted: '#A3AFBE',
+  faint: '#93A0B0',
   green: '#53D769',
   red: '#FF6B6B',
   /**

@@ -10,8 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { useMotionOK } from '@/components/motion';
 import { EndMark, TitleRune } from '@/components/Rune';
+import { LIVE_SKY, SCENE_BG } from '@/components/Sky';
 import { useLayout, useTabBarInset } from '@/lib/layout';
 import { colors, glassBlur, spacing } from '@/theme';
 
@@ -48,7 +48,6 @@ export function Screen({
   scrollRef,
   scrollEnabled = true,
   onScrollY,
-  sky = true,
   endMark = true,
 }: {
   title: string;
@@ -66,8 +65,6 @@ export function Screen({
   scrollEnabled?: boolean;
   /** Plain JS callback with the scroll offset. */
   onScrollY?: (y: number) => void;
-  /** Faint northern lights behind the title. Off where a HeroGlow is used. */
-  sky?: boolean;
   /** The small row of runes that closes the page. Off on empty screens. */
   endMark?: boolean;
 }) {
@@ -120,7 +117,7 @@ export function Screen({
 
   return (
     <ScrollY.Provider value={y}>
-      <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <View style={{ flex: 1, backgroundColor: SCENE_BG }}>
         <Animated.ScrollView
           {...scrollProps}
           contentContainerStyle={[
@@ -131,7 +128,7 @@ export function Screen({
             },
             contentStyle,
           ]}>
-          {sky ? <NightSky /> : null}
+          {LIVE_SKY ? null : <NightSky />}
           <View style={[styles.largeRow, !padded && { paddingHorizontal: spacing.lg }]}>
             <Animated.View style={[styles.titleRow, largeTitle]}>
               <TitleRune title={title} />
@@ -184,8 +181,8 @@ export function StaticScreen({
   const bottom = useTabBarInset();
   if (layout.desktop) return <View style={{ flex: 1 }}>{children}</View>;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 6, paddingBottom: bottom - 8 }}>
-      <NightSky />
+    <View style={{ flex: 1, backgroundColor: SCENE_BG, paddingTop: insets.top + 6, paddingBottom: bottom - 8 }}>
+      {LIVE_SKY ? null : <NightSky />}
       <View style={[styles.largeRow, { paddingHorizontal: spacing.lg }]}>
         <View style={styles.titleRow}>
           <TitleRune title={title} />
@@ -221,7 +218,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    backgroundColor: colors.glass,
+    // More solid than the tab bar: figures scroll right behind the ones on it.
+    backgroundColor: 'rgba(14, 19, 27, 0.93)',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.hairline,
   },
@@ -231,39 +229,8 @@ const styles = StyleSheet.create({
 });
 
 /**
- * A soft wash of colour behind the top of a screen — green on an up day, red
- * on a down one. It drifts at half the scroll speed and fades as you go, so
- * the page has depth without anything competing with the numbers.
- */
-export function HeroGlow({ color, height = 460 }: { color: string; height?: number }) {
-  const y = useScreenScroll();
-  const ok = useMotionOK();
-  const { width } = useWindowDimensions();
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: ok ? y.get() * 0.45 : 0 }],
-    opacity: interpolate(y.get(), [0, 320], [1, 0.15], 'clamp'),
-  }));
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[{ position: 'absolute', top: 0, left: 0, width, height }, style]}>
-      <Svg width={width} height={height}>
-        <Defs>
-          <RadialGradient id="heroglow" cx="50%" cy="28%" rx="75%" ry="58%">
-            <Stop offset="0" stopColor={color} stopOpacity={0.2} />
-            <Stop offset="0.55" stopColor={color} stopOpacity={0.06} />
-            <Stop offset="1" stopColor={color} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x={0} y={0} width={width} height={height} fill="url(#heroglow)" />
-      </Svg>
-    </Animated.View>
-  );
-}
-
-/**
- * The passcode screen's northern lights, turned right down: a hint of green
- * and blue behind a tab's title that stays put and fades as you scroll.
+ * A still stand-in for the live sky in the phones' own builds: a hint of green
+ * and blue behind a tab's title that fades as you scroll.
  */
 function NightSky() {
   const y = useScreenScroll();

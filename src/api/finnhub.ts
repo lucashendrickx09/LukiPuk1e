@@ -165,10 +165,47 @@ export async function fetchMetrics(key: string, symbol: string): Promise<KeyMetr
       revenueGrowthTTMYoy: num('revenueGrowthTTMYoy'),
       dividendYield: num('dividendYieldIndicatedAnnual'),
       beta: num('beta'),
+      netMarginTTM: num('netProfitMarginTTM'),
+      epsGrowthTTMYoy: num('epsGrowthTTMYoy'),
+      returnOnEquityTTM: num('roeTTM'),
     };
   } catch {
     return {};
   }
+}
+
+/** One reported quarter against what analysts expected, per share. */
+export interface EarningsQuarter {
+  period: string;
+  actual: number | null;
+  estimate: number | null;
+  surprisePercent: number | null;
+}
+
+/** The last few reported quarters, newest first. */
+export async function fetchEarnings(key: string, symbol: string): Promise<EarningsQuarter[]> {
+  const rows = await get<EarningsQuarter[]>(key, '/stock/earnings', { symbol });
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((r) => typeof r.period === 'string')
+    .sort((a, b) => b.period.localeCompare(a.period))
+    .slice(0, 4);
+}
+
+export interface NextEarnings {
+  date: string;
+  /** Before the market opens, after it closes, or during the day. */
+  hour?: string;
+  epsEstimate?: number | null;
+}
+
+/** The next date the company is due to report, if one is announced. */
+export async function fetchNextEarnings(key: string, symbol: string): Promise<NextEarnings | null> {
+  const from = new Date().toISOString().slice(0, 10);
+  const to = new Date(Date.now() + 120 * 86_400_000).toISOString().slice(0, 10);
+  const res = await get<{ earningsCalendar?: NextEarnings[] }>(key, '/calendar/earnings', { from, to, symbol });
+  const due = (res.earningsCalendar ?? []).filter((e) => typeof e.date === 'string' && e.date >= from);
+  return due.sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
 }
 
 export interface SearchHit {

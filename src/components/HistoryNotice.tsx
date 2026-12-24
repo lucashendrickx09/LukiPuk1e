@@ -24,7 +24,7 @@ export function HistoryNotice({ what = 'Charts', style }: { what?: string; style
   if (!hasKey) {
     title = `${what} need price history`;
     body =
-      'Add a free Twelve Data key in Settings and this device loads the last two years of daily prices itself.';
+      'Add a free Twelve Data key in Settings and this device loads five years of daily prices itself.';
     action = 'Add a key';
   } else if (state === 'bad-key') {
     icon = 'key-outline';
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.card,
     borderWidth: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.panel,
     marginTop: spacing.md,
   },
   badge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

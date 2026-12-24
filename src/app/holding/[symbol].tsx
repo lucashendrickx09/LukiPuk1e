@@ -12,13 +12,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { fetchDailyCandles, lastNCandles, pctReturn, useCandlesVersion } from '@/api/stooq';
+import { fetchDailyCandles, lastNCandles, useCandlesVersion } from '@/api/stooq';
 import { ExpandChart } from '@/components/chartExplorer';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import { InteractiveChart, RangePills } from '@/components/charts';
 import { Enter, PressableScale, Reveal, Ticker } from '@/components/motion';
-import { HeroGlow } from '@/components/Screen';
 import { ConfidenceMeter, VerdictChip } from '@/components/research';
 import { Button, Card, Chip, EmptyState, Logo, PctText, SectionTitle } from '@/components/ui';
 import { buildHoldings } from '@/lib/holdings';
@@ -31,7 +30,10 @@ import { colors, plColor, radius, spacing, tabular } from '@/theme';
 import { Candle } from '@/types';
 import { capTierLabel, dirGlyph, fmtCompact, fmtDay, fmtMoney, fmtMoneySigned, fmtPct } from '@/utils/format';
 import { capTierOf } from '@/utils/format';
+import { HoldingInsights } from '@/components/HoldingInsights';
+import { holdingFacts } from '@/engine/insights';
 import { readableColumn, useLayout } from '@/lib/layout';
+import { useStockFacts } from '@/lib/stockFacts';
 
 const RANGE_DAYS = { '1M': 21, '3M': 63, '6M': 126, '1Y': 252, '2Y': 504, '5Y': 1260 } as const;
 type RangeKey = keyof typeof RANGE_DAYS;
@@ -71,8 +73,13 @@ export default function HoldingDetailScreen() {
   const [price, setPrice] = useState('');
   const [err, setErr] = useState<string | null>(null);
 
-  const holding = useMemo(
-    () => buildHoldings({ positions, quotes, profiles }).find((h) => h.symbol === symbol),
+  const { holding, share } = useMemo(
+    () => {
+      const all = buildHoldings({ positions, quotes, profiles });
+      const mine = all.find((h) => h.symbol === symbol);
+      const total = all.reduce((s, h) => s + h.value, 0);
+      return { holding: mine, share: mine && total > 0 ? (mine.value / total) * 100 : 0 };
+    },
     [positions, quotes, profiles, symbol],
   );
 
@@ -96,6 +103,20 @@ export default function HoldingDetailScreen() {
     useMarket.getState().refreshQuotes([symbol]);
     useMarket.getState().ensureProfiles([symbol]);
   }, [symbol]);
+
+  // The market, to compare with. It waits behind this holding's own history.
+  const [market, setMarket] = useState<Candle[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchDailyCandles('SPY').then((c) => {
+      if (live && c) setMarket(c);
+    });
+    return () => {
+      live = false;
+    };
+  }, [chartsVersion, candlesVersion, hasHistoryKey]);
+  const facts = useMemo(() => (candles ? holdingFacts(candles, market) : null), [candles, market]);
+  const company = useStockFacts(symbol);
 
   const windowed = useMemo(
     () => (candles ? lastNCandles(candles, RANGE_DAYS[range]) : []),
@@ -182,20 +203,14 @@ export default function HoldingDetailScreen() {
       ? ((scrubPrice - series[0]) / series[0]) * 100
       : holding.dayChangePct;
 
-  const r1m = candles ? pctReturn(candles, 21) : null;
-  const r3m = candles ? pctReturn(candles, 63) : null;
-  const r1y = candles ? pctReturn(candles, 252) : null;
-
   const stats: [string, string, string?][] = [
     ['Shares', String(holding.shares)],
     ['Avg cost', fmtMoney(holding.avgCost)],
     ['Invested', fmtMoney(holding.cost, 0)],
     ['Market value', fmtMoney(holding.value, 0)],
+    ['Of your portfolio', `${share.toFixed(1)}%`],
     ['Today', fmtMoneySigned(holding.dayChange, 2), 'day'],
     ['Total P/L', fmtMoneySigned(holding.pl, 2), 'pl'],
-    ['1M', r1m !== null ? fmtPct(r1m) : '–'],
-    ['3M', r3m !== null ? fmtPct(r3m) : '–'],
-    ['1Y', r1y !== null ? fmtPct(r1y) : '–'],
     ['Market cap', holding.marketCapM ? fmtCompact(holding.marketCapM * 1e6) : '–'],
   ];
 
@@ -203,7 +218,6 @@ export default function HoldingDetailScreen() {
     <>
       <Stack.Screen options={{ title: holding.symbol }} />
       <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg, paddingBottom: 56 }}>
-        {!layout.desktop ? <HeroGlow color={plColor(holding.dayChangePct)} height={420} /> : null}
         {/* Header */}
         <Enter>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -352,6 +366,8 @@ export default function HoldingDetailScreen() {
           </View>
         </Card>
         </Reveal>
+
+        <HoldingInsights holding={holding} facts={facts} company={company} />
 
         <SectionTitle>Purchase history</SectionTitle>
         <Reveal>

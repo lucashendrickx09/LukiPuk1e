@@ -12,7 +12,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertsBell } from '@/components/AlertsBell';
 import { BrandMark } from '@/components/BrandMark';
-import { TitleRune } from '@/components/Rune';
+import { Braid, TitleRune } from '@/components/Rune';
+import { SCENE_BG } from '@/components/Sky';
 import { springs, useMotionOK } from '@/components/motion';
 import { SIDEBAR_WIDE, TAB_BAR_HEIGHT, tabBarGap, useLayout } from '@/lib/layout';
 import { colors, glassBlur } from '@/theme';
@@ -105,6 +106,9 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
             </Pressable>
           );
         })}
+        <View style={styles.railFoot}>
+          <Braid length={labelled ? layout.sidebarWidth - 56 : 40} opacity={0.4} />
+        </View>
       </View>
     );
   }
@@ -444,7 +448,7 @@ export default function TabsLayout() {
         tabBarPosition: layout.desktop ? 'left' : 'bottom',
         // Phone screens draw their own collapsing large title (Screen).
         headerShown: layout.desktop,
-        headerStyle: { backgroundColor: colors.bg },
+        headerStyle: { backgroundColor: SCENE_BG },
         headerTitle: ({ children }) => (
           <View style={styles.headerTitle}>
             <TitleRune title={children} size={20} />
@@ -456,7 +460,7 @@ export default function TabsLayout() {
         headerShadowVisible: false,
         headerTitleAlign: 'left',
         headerRight: () => <AlertsBell inset={16} />,
-        sceneStyle: { backgroundColor: colors.bg },
+        sceneStyle: { backgroundColor: SCENE_BG },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Portfolio', tabBarIcon: tabIcon('pie-chart') }} />
       <Tabs.Screen name="discover" options={{ title: 'Discover', tabBarIcon: tabIcon('flame') }} />
@@ -537,13 +541,15 @@ const styles = StyleSheet.create({
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   label: { fontSize: 10, fontWeight: '600', letterSpacing: 0.1 },
   rail: {
-    backgroundColor: colors.bg,
+    // Dark glass, so the sky carries on behind it.
+    backgroundColor: 'rgba(11, 15, 20, 0.6)',
     borderRightWidth: StyleSheet.hairlineWidth,
     borderRightColor: colors.border,
     paddingHorizontal: 12,
     paddingTop: 18,
     gap: 4,
   },
+  railFoot: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 22 },
   brand: {
     flexDirection: 'row',
     alignItems: 'center',

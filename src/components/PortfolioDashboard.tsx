@@ -1,6 +1,8 @@
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { router } from 'expo-router';
 import React, { useMemo, useState } from 'react';
+import { StandoutPeek } from '@/components/insightCards';
+import { Standout } from '@/lib/standouts';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ExpandedChart, PORTFOLIO } from '@/components/chartExplorer';
 import { Donut, InteractiveChart, RangePills, Sparkline } from '@/components/charts';
@@ -77,6 +79,7 @@ export function PortfolioDashboard({
   hasKey,
   recs,
   latestRun,
+  findings,
   logos,
 }: {
   holdings: Holding[];
@@ -96,6 +99,8 @@ export function PortfolioDashboard({
   hasKey: boolean;
   recs: Recommendation[];
   latestRun?: ResearchRun;
+  /** Null while they are being worked out. */
+  findings: Standout[] | null;
   logos: Record<string, string | undefined>;
 }) {
   const stats = useMemo(() => portfolioStats(holdings), [holdings]);
@@ -590,6 +595,13 @@ export function PortfolioDashboard({
         {/* Stacked tiles sit at their natural height; a numeric basis would
             turn into a minimum height in a column and leave empty boxes. */}
         <View style={{ flexGrow: 1, flexBasis: 320, gap: 16 }}>
+          {!findings || findings.length > 0 ? (
+            <Tile grow={0} basis="auto" title="What stands out" onPress={() => router.push('/analytics')}>
+              <View style={{ marginVertical: -8 }}>
+                <StandoutPeek items={findings} />
+              </View>
+            </Tile>
+          ) : null}
           {recs.length > 0 ? (
             <Tile grow={0} basis="auto" title="Suggestions" subtitle="From your holdings and catalog — not financial advice">
               <View style={{ gap: 10 }}>

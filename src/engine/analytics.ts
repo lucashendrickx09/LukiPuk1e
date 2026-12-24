@@ -1,3 +1,4 @@
+import { portfolioPath } from '@/engine/insights';
 import { Candle, KeyMetrics, Position, Quote } from '@/types';
 
 // Institutional-style portfolio analytics: risk-adjusted return, market
@@ -115,9 +116,10 @@ export function computeAnalytics(args: {
   // Positions are stored as individual lots; collapse them to one row per
   // symbol first. Keying by symbol without this would overwrite duplicate lots
   // (wrong weights/HHI) and double-count them in the return series.
-  const bySymbol = new Map<string, { symbol: string; value: number; cost: number; dayChange: number }>();
+  const bySymbol = new Map<string, { symbol: string; shares: number; value: number; cost: number; dayChange: number }>();
   for (const p of positions) {
-    const row = bySymbol.get(p.symbol) ?? { symbol: p.symbol, value: 0, cost: 0, dayChange: 0 };
+    const row = bySymbol.get(p.symbol) ?? { symbol: p.symbol, shares: 0, value: 0, cost: 0, dayChange: 0 };
+    row.shares += p.shares;
     row.value += p.shares * priceOf(p);
     row.cost += p.shares * p.buyPrice;
     row.dayChange += p.shares * (quotes[p.symbol]?.change ?? 0);
@@ -160,24 +162,13 @@ export function computeAnalytics(args: {
   const weightedPE = wAvg((m) => m.peTTM, (v) => v > 0);
   const weightedDivYield = wAvg((m) => m.dividendYield);
 
-  // History-based portfolio daily returns (current-weight approximation)
-  const series = rows
-    .map((row) => ({
-      w: weights.get(row.symbol) ?? 0,
-      r: candlesBySymbol[row.symbol]
-        ? dailyReturns(candlesBySymbol[row.symbol])
-        : new Map<string, number>(),
-    }))
-    .filter((s) => s.r.size > 0 && s.w > 0);
-
-  let portByDate: { date: string; r: number }[] = [];
-  if (series.length > 0) {
-    const wsum = series.reduce((s, x) => s + x.w, 0) || 1;
-    const common = [...series[0].r.keys()].filter((d) => series.every((s) => s.r.has(d)));
-    portByDate = common
-      .slice(-TRADING_DAYS)
-      .map((d) => ({ date: d, r: series.reduce((s, x) => s + (x.w / wsum) * (x.r.get(d) as number), 0) }));
-  }
+  // Daily returns of today's shares over the past year: the same path the
+  // insights and the portfolio chart follow, so no two figures disagree. A
+  // recent listing joins when it starts rather than shortening the window.
+  const path = portfolioPath(rows, candlesBySymbol, TRADING_DAYS + 1);
+  const portByDate = path.dates
+    .slice(1)
+    .map((date, i) => ({ date, r: path.level[i + 1] / path.level[i] - 1 }));
   const portRet = portByDate.map((x) => x.r);
   const hasHistory = portRet.length >= 30;
 
@@ -336,7 +327,7 @@ export function computeAnalytics(args: {
     totalValue,
     totalPlPct,
     dayPct,
-    holdings: positions.length,
+    holdings: rows.length,
     effectiveHoldings: hhi > 0 ? 1 / hhi : 0,
     hhi,
     topWeightSymbol: top[0] as string,
