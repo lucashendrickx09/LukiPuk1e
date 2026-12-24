@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   hit: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.panel,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,

@@ -5,6 +5,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { AlertsBell } from '@/components/AlertsBell';
 import { portfolioValueSeries, useHistory } from '@/lib/history';
+import { StandoutPeek } from '@/components/insightCards';
+import { useInsights } from '@/lib/useInsights';
 import { HistoryNotice } from '@/components/HistoryNotice';
 import { showDialog } from '@/components/Dialog';
 import {
@@ -17,7 +19,7 @@ import {
 } from '@/components/charts';
 import { Heatmap, HeatmapLegend } from '@/components/Heatmap';
 import { easeOut, Enter, PressableScale, Reveal, Ticker, useMotionOK } from '@/components/motion';
-import { HeroGlow, Screen } from '@/components/Screen';
+import { Screen } from '@/components/Screen';
 import { UnlockBanner } from '@/components/PortfolioFile';
 import { PortfolioDashboard } from '@/components/PortfolioDashboard';
 import {
@@ -129,6 +131,8 @@ export default function PortfolioScreen() {
     () => buildHoldings({ positions, quotes, profiles }),
     [positions, quotes, profiles],
   );
+  // Held back until the passcode's gateway and the page's entrance are over.
+  const { findings, loading: findingsLoading } = useInsights(holdings, candles, loadingCandles, 1500);
   const sortedHoldings = useMemo(() => sortHoldings(holdings, sortKey), [holdings, sortKey]);
 
   const heatCells = useMemo(() => {
@@ -252,6 +256,7 @@ export default function PortfolioScreen() {
         hasKey={hasKey}
         recs={recs}
         latestRun={latestRun}
+        findings={findingsLoading ? null : findings}
         logos={Object.fromEntries(symbols.map((s) => [s, profiles[s]?.logo]))}
       />
     );
@@ -270,12 +275,10 @@ export default function PortfolioScreen() {
   return (
     <Screen
       title="Portfolio"
-      sky={false}
       right={<AlertsBell />}
       subtitle={`${fmtMoney(totalValue)}  ${dirGlyph(dayChange)} ${fmtPct(todayPct)}`}
       subtitleColor={plColor(dayChange)}
       subtitleAfter={120}>
-      <HeroGlow color={dayChange >= 0 ? colors.green : colors.red} />
       <UnlockBanner />
 
       {/* The hero answers the three questions a returning user has, in the
@@ -462,6 +465,21 @@ export default function PortfolioScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* The most useful few of the findings on the Analytics page. */}
+      {findingsLoading || findings.length > 0 ? (
+        <>
+          <SectionHeader title="What stands out" action="Analytics" onAction={() => router.push('/analytics')} />
+          <Reveal>
+            <Card
+              onPress={() => router.push('/analytics')}
+              accessibilityLabel="Open Analytics"
+              style={{ paddingVertical: 6 }}>
+              <StandoutPeek items={findingsLoading ? null : findings} />
+            </Card>
+          </Reveal>
+        </>
+      ) : null}
 
       {/* Market map: area = what the position is worth, colour = today's move.
           The full version with sector grouping and a Total P/L lens is on
@@ -701,7 +719,7 @@ const styles = StyleSheet.create({
     height: 34,
     justifyContent: 'center',
     borderRadius: 999,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.panel,
     borderWidth: 1,
     borderColor: colors.hairline,
   },
@@ -709,7 +727,7 @@ const styles = StyleSheet.create({
   sortChipTxt: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   sortChipTxtActive: { color: colors.accent, fontWeight: '700' },
   list: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.panel,
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.hairline,

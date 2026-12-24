@@ -41,6 +41,9 @@ export interface KeyMetrics {
   revenueGrowthTTMYoy?: number;
   dividendYield?: number;
   beta?: number;
+  netMarginTTM?: number;
+  epsGrowthTTMYoy?: number;
+  returnOnEquityTTM?: number;
 }
 
 export interface Candle {

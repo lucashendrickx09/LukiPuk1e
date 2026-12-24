@@ -100,10 +100,10 @@ export function todayKey(): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "Sep 10" this year, "Sep 10, 2025" otherwise. Takes an ISO date. */
-export function fmtDay(iso: string): string {
+/** "Sep 10" this year, "Sep 10, 2025" otherwise or when asked. Takes an ISO date. */
+export function fmtDay(iso: string, withYear = false): string {
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
   const label = `${MONTHS[m - 1]} ${d}`;
-  return y === new Date().getFullYear() ? label : `${label}, ${y}`;
+  return !withYear && y === new Date().getFullYear() ? label : `${label}, ${y}`;
 }

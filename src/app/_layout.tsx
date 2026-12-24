@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { DialogHost } from '@/components/Dialog';
+import { SCENE_BG, Sky } from '@/components/Sky';
 import { LockGate } from '@/components/lock/LockGate';
 import { ResearchOverlay } from '@/components/ResearchOverlay';
 import { colors } from '@/theme';
@@ -15,7 +16,7 @@ const theme = {
   ...DarkTheme,
   colors: {
     ...DarkTheme.colors,
-    background: colors.bg,
+    background: SCENE_BG,
     card: colors.surface,
     border: colors.border,
     text: colors.text,
@@ -72,14 +73,15 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
+      <Sky />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: SCENE_BG },
           headerTitleStyle: { color: colors.text, fontWeight: '700', fontSize: 18 },
           headerTintColor: colors.accent,
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: colors.bg },
+          contentStyle: { backgroundColor: SCENE_BG },
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="company/[symbol]" options={{ title: 'Company' }} />

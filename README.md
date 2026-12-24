@@ -105,10 +105,19 @@ passcode screen (`theme.ts`):
   a look, and **frost** is plain information.
 - **Chart categories** use `chartPalette`, always in order. Neighbours were
   checked to stay apart for colour-blind readers as well.
+- **The sky** (`components/Sky.web.tsx`) is one slow aurora and a few stars
+  behind every screen, painted by the same code as the passcode's
+  (`lib/aurora.ts`). Screens and cards are see-through so it shows. It stands
+  still with Reduce Motion on and rests while the passcode covers it. Its
+  brightest moment leaves the palest grey text above 4.5:1, so measure again
+  before turning it up. Native builds draw a still version per screen.
 - **Runes** (`components/Rune.tsx`) are decoration: one in front of each tab's
-  title, a small row at the end of a page, and a ring on empty screens. During
-  deep research the ring lights one rune for every tenth done. They are never
-  labelled, and screen readers skip them.
+  title, and a ring on empty screens. During deep research the ring lights one
+  rune for every tenth done. They are never labelled, and screen readers skip
+  them.
+- **Carving**: section titles trail a line ending in a lozenge, the computer
+  sidebar ends in a strip of knotwork, and each tab closes on a fjord with a
+  longship above the first six runes.
 - **The logo** is Fehu, the rune for wealth, whose arms point up and to the
   right. The drawing is `assets/images/icon-source.svg`, and `BrandMark.tsx`
   is the same shape inside the app.
@@ -159,6 +168,28 @@ Tracks every position the user entered manually (ticker, shares, buy price, buy 
   portfolio-value-over-time chart. The chart here is the simple line; a
   **Detailed chart** link opens the Charts tab.
 - Prices poll every few minutes while the app is foregrounded (free-tier quote API).
+
+**Analytics** (from the Portfolio tab) works out what your price history says,
+in four views. The three findings that matter most also sit on the Portfolio
+tab, under the holdings.
+
+- **Overview**: what stands out in plain words, growth against the S&P 500 on
+  one graph, and returns from one week to five years beside the market's.
+- **Returns**: every month of every year, and the risk-adjusted figures.
+- **Risk**: what a bad day costs in dollars, each holding's share of your money
+  beside its share of your ups and downs, how what you own did when the market
+  fell, your own deepest falls and how long they took to recover, and how bumpy
+  it has been.
+- **Holdings**: every holding in one table you can sort, plus the breakdowns.
+
+Each **holding's page** adds its past-year range with your average cost marked,
+its returns against the market, how it usually moves, and, with a Finnhub key,
+the company's figures, analyst ratings and earnings dates.
+
+The sums live in `engine/insights.ts`, on their own, with no fetching or
+drawing. Returns assume today's shares were held all along, as the portfolio
+chart does, so "1Y" is the same number everywhere. Risk uses today's mix over
+past days. Both are by daily close and leave out dividends.
 
 ### 2. Discover (swipe deck)
 The daily deck of companies the pipeline found "semi-agreeable potential" in.

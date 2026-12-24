@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { Float, PressableScale, springs } from '@/components/motion';
-import { RuneRing } from '@/components/Rune';
+import { HeadingLine, RuneRing } from '@/components/Rune';
 import { colors, HIT, plColor, radius, spacing, symbolTint, tabular } from '@/theme';
 import { dirGlyph, fmtPct } from '@/utils/format';
 
@@ -86,7 +86,14 @@ export function Card({
 }
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
+  return (
+    <View style={styles.sectionTitleRow}>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        {children}
+      </Text>
+      <HeadingLine />
+    </View>
+  );
 }
 
 /** A section heading with an optional action on the right ("See all"). */
@@ -107,6 +114,7 @@ export function SectionHeader({
       <Text style={styles.sectionHeaderTxt} accessibilityRole="header">
         {title}
       </Text>
+      <HeadingLine />
       {children}
       {action && onAction ? (
         <Tappable onPress={onAction} expand={10}>
@@ -444,7 +452,7 @@ export function ProgressBar({ done, total, message }: { done: number; total: num
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.panel,
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.hairline,
@@ -463,6 +471,12 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     letterSpacing: -0.4,
+    flexShrink: 1,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
@@ -473,7 +487,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     marginBottom: spacing.md,
   },
-  sectionHeaderTxt: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, flex: 1 },
+  sectionHeaderTxt: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, flexShrink: 1 },
   sectionAction: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   pill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, minWidth: 72, alignItems: 'center' },
   chip: {

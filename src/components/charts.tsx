@@ -23,7 +23,7 @@ import Svg, {
 } from 'react-native-svg';
 import { PulseDot, Skeleton, springs, useMotionOK, useReveal, useTween } from '@/components/motion';
 import { chartPalette, colors, plColor, radius, spacing, tabular } from '@/theme';
-import { fmtDay, fmtMoney, fmtPct, fmtVolume } from '@/utils/format';
+import { fmtDay, fmtMoney, fmtPct, fmtVolume, MINUS } from '@/utils/format';
 
 /** An id safe to use inside url(#…) — React's useId contains colons. */
 function useSvgId(prefix: string): string {
@@ -144,8 +144,15 @@ function niceTicks(min: number, max: number, target = 4): number[] {
   return out;
 }
 
+/** `percent` is a gain or a loss, so it carries its sign; `rate` is a plain percentage. */
+export type ChartUnit = 'money' | 'percent' | 'rate';
+
+const pctTag = (v: number, digits: number, unit: ChartUnit) =>
+  `${v > 0 && unit === 'percent' ? '+' : ''}${v.toFixed(digits)}%`.replace('-', MINUS);
+
 /** Labels for the price scale, with only as many decimals as the step needs. */
-function axisFormatter(step: number, top: number): (v: number) => string {
+function axisFormatter(step: number, top: number, unit: ChartUnit): (v: number) => string {
+  if (unit !== 'money') return (v) => pctTag(v, step >= 1 ? 0 : 1, unit);
   if (top >= 10_000) {
     const dec = step >= 1000 ? 0 : step >= 100 ? 1 : 2;
     return (v) => `$${(v / 1000).toFixed(dec)}K`;
@@ -156,7 +163,8 @@ function axisFormatter(step: number, top: number): (v: number) => string {
 }
 
 /** A precise but short price for a tag on the scale: $186.40, $1,240, $45.1K. */
-function tagText(v: number): string {
+function tagText(v: number, unit: ChartUnit = 'money'): string {
+  if (unit !== 'money') return pctTag(v, Math.abs(v) >= 100 ? 0 : 1, unit);
   if (Math.abs(v) >= 10_000) return `$${(v / 1000).toFixed(1)}K`;
   if (Math.abs(v) >= 1_000) return '$' + Math.round(v).toLocaleString('en-US');
   return '$' + v.toFixed(2);
@@ -240,8 +248,17 @@ export function InteractiveChart({
   markers,
   volumes,
   hover = false,
+  compare,
+  unit = 'money',
 }: {
   values: number[];
+  /**
+   * A second, quieter line on the same scale, e.g. the S&P 500 behind your
+   * portfolio. Same length as values.
+   */
+  compare?: number[] | null;
+  /** What the scale and its tags read in. */
+  unit?: ChartUnit;
   /** Same length as values; used only by the caller for its own label. */
   dates?: string[];
   /**
@@ -314,8 +331,9 @@ export function InteractiveChart({
 
   const { min, max } = useMemo(() => {
     if (!n) return { min: 0, max: 1 };
-    return { min: Math.min(...values), max: Math.max(...values) };
-  }, [values, n]);
+    const all = compare && compare.length === n ? values.concat(compare) : values;
+    return { min: Math.min(...all), max: Math.max(...all) };
+  }, [values, compare, n]);
   const range = max - min || 1;
   const py = useCallback(
     (v: number) => plotH - padB - volH - ((v - min) / range) * (plotH - padT - padB - volH),
@@ -593,7 +611,8 @@ export function InteractiveChart({
 
   // ---- Detail: price scale, reference lines, extremes, dates ----
   const ticks = scale ? niceTicks(min, max) : [];
-  const fmtAxis = axisFormatter(ticks.length > 1 ? ticks[1] - ticks[0] : range, max);
+  const fmtAxis = axisFormatter(ticks.length > 1 ? ticks[1] - ticks[0] : range, max, unit);
+  const other = compare && compare.length === n && !morphing ? compare : null;
   const refs = (detailed ? (refLines ?? []) : []).map((r) => ({
     ...r,
     inside: r.value >= min && r.value <= max,
@@ -648,8 +667,8 @@ export function InteractiveChart({
     );
   };
   // The latest point already has its tag on the scale, so it gets no label.
-  const showHi = detailed && idle && hiIdx !== loIdx && hiIdx !== n - 1;
-  const showLo = detailed && idle && hiIdx !== loIdx && loIdx !== n - 1;
+  const showHi = detailed && !compare && idle && hiIdx !== loIdx && hiIdx !== n - 1;
+  const showLo = detailed && !compare && idle && hiIdx !== loIdx && loIdx !== n - 1;
 
   return (
     <View
@@ -699,6 +718,16 @@ export function InteractiveChart({
             </>
           ) : null}
           <Path d={area} fill={`url(#${fillId})`} />
+          {other ? (
+            <Path
+              d={other.map((v, i) => `${i ? 'L' : 'M'} ${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join(' ')}
+              fill="none"
+              stroke={colors.muted}
+              strokeWidth={1.6}
+              strokeLinejoin="round"
+              opacity={scrubAt !== null ? 0.5 : 0.85}
+            />
+          ) : null}
           {dim ? <Path d={dim} fill="none" stroke={colors.faint} strokeWidth={2} opacity={0.4} strokeLinejoin="round" /> : null}
           <Path d={d} fill="none" stroke={stroke} strokeWidth={2.25} strokeLinejoin="round" strokeLinecap="round" />
           {detailed && !morphing
@@ -735,6 +764,7 @@ export function InteractiveChart({
             {detailed ? (
               <Line x1={0} y1={sy} x2={plotW} y2={sy} stroke={colors.faint} strokeWidth={1} strokeDasharray="3 4" opacity={0.5} />
             ) : null}
+            {other ? <Circle cx={sx} cy={py(other[scrubAt as number])} r={3.5} fill={colors.muted} stroke={colors.bg} strokeWidth={1.5} /> : null}
             <Circle cx={sx} cy={sy} r={9} fill={stroke} opacity={0.18} />
             <Circle cx={sx} cy={sy} r={4.5} fill={stroke} stroke={colors.bg} strokeWidth={2} />
           </>
@@ -785,9 +815,9 @@ export function InteractiveChart({
         )}
         {showHi ? extreme(hiIdx, true) : null}
         {showLo ? extreme(loIdx, false) : null}
-        {scale && idle ? <ScaleTag left={plotW + 2} y={ys[last]} maxY={plotH} text={tagText(values[n - 1])} color={stroke} filled /> : null}
+        {scale && idle ? <ScaleTag left={plotW + 2} y={ys[last]} maxY={plotH} text={tagText(values[n - 1], unit)} color={stroke} filled /> : null}
         {scale && scrubAt !== null && sy !== null ? (
-          <ScaleTag left={plotW + 2} y={sy} maxY={plotH} text={tagText(values[scrubAt])} color={stroke} filled />
+          <ScaleTag left={plotW + 2} y={sy} maxY={plotH} text={tagText(values[scrubAt], unit)} color={stroke} filled />
         ) : null}
 
         {/* Volume on the scale: the latest day's, or the day under your finger. */}
@@ -886,7 +916,7 @@ export function RangeStats({ values, style }: { values: number[]; style?: object
           borderRadius: 14,
           borderWidth: 1,
           borderColor: colors.hairline,
-          backgroundColor: colors.surface,
+          backgroundColor: colors.panel,
           paddingVertical: 10,
           marginTop: spacing.sm,
         },

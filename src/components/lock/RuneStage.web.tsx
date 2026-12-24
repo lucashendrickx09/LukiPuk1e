@@ -1,6 +1,7 @@
 import React, { Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { View } from 'react-native';
 import { RuneSpot, StageHandle } from '@/components/lock/stage';
+import { auroraGrid, paintAurora } from '@/lib/aurora';
 import { RUNE_H, RUNE_W, RUNES } from '@/lib/runes';
 
 // Everything behind and after the number pad, drawn on one canvas: the aurora
@@ -10,11 +11,6 @@ import { RUNE_H, RUNE_W, RUNES } from '@/lib/runes';
 // of moving light (trails, embers, a widening gateway) and a phone redraws a
 // single canvas far more smoothly than it restyles a page.
 
-type RGB = readonly [number, number, number];
-const BG: RGB = [11, 15, 20];
-const GREEN: RGB = [64, 214, 130];
-const BLUE: RGB = [70, 150, 255];
-const PURPLE: RGB = [150, 100, 255];
 const GOLD = '255, 201, 92';
 const PALE = '255, 240, 208';
 
@@ -126,10 +122,9 @@ class Stage {
     this.canvas.width = Math.round(box.width * dpr);
     this.canvas.height = Math.round(box.height * dpr);
     this.g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // The sky is worked out on a tiny grid and stretched: it is all soft light.
-    const k = Math.sqrt(5200 / (box.width * box.height));
-    this.sky.width = Math.max(24, Math.round(box.width * k));
-    this.sky.height = Math.max(24, Math.round(box.height * k));
+    const grid = auroraGrid(box.width, box.height);
+    this.sky.width = grid.w;
+    this.sky.height = grid.h;
     this.skyPixels = this.sky.getContext('2d')?.createImageData(this.sky.width, this.sky.height) ?? null;
     this.paint(performance.now());
   };
@@ -260,52 +255,9 @@ class Stage {
     }
   }
 
-  /** Curtains of light: a sharp lower edge, with long rays fading upwards. */
   private paintSky(now: number, power: number) {
     const img = this.skyPixels as ImageData;
-    const { width: W, height: H, data } = img;
-    const s = this.still ? 20 : now / 1000;
-    const wide = this.w / this.h;
-    const curtains = [
-      { base: 0.27, amp: 0.3, low: GREEN, high: BLUE, f: 1.1, d: 0.13, ph: 0.4 },
-      { base: 0.19, amp: 0.2, low: GREEN, high: PURPLE, f: 1.7, d: -0.1, ph: 2.1 },
-      { base: 0.35, amp: 0.13, low: BLUE, high: PURPLE, f: 0.8, d: 0.08, ph: 4.4 },
-    ];
-    for (let x = 0; x < W; x++) {
-      const u = (x / W) * wide;
-      const cols = curtains.map((c) => ({
-        ...c,
-        edge:
-          c.base +
-          0.05 * Math.sin(u * TAU * c.f + s * c.d * 2 + c.ph) +
-          0.025 * Math.sin(u * TAU * c.f * 2.3 - s * 0.21 + c.ph * 2),
-        ray:
-          c.amp *
-          power *
-          (0.62 + 0.38 * Math.sin(u * 34 * c.f + 2.6 * Math.sin(u * 6 + s * 0.23 + c.ph) + s * 0.4)) *
-          (0.65 + 0.35 * Math.sin(u * 4 + s * 0.17 + c.ph)),
-      }));
-      for (let y = 0; y < H; y++) {
-        const v = y / H;
-        let r = BG[0];
-        let gr = BG[1];
-        let b = BG[2];
-        for (const c of cols) {
-          const up = c.edge - v;
-          const lit = c.ray * (up < 0 ? Math.exp(up * 26) : Math.exp(-up * 6.5));
-          if (lit < 0.004) continue;
-          const mix = clamp(up * 4.2);
-          r += lit * (c.low[0] + (c.high[0] - c.low[0]) * mix);
-          gr += lit * (c.low[1] + (c.high[1] - c.low[1]) * mix);
-          b += lit * (c.low[2] + (c.high[2] - c.low[2]) * mix);
-        }
-        const i = (y * W + x) * 4;
-        data[i] = r;
-        data[i + 1] = gr;
-        data[i + 2] = b;
-        data[i + 3] = 255;
-      }
-    }
+    paintAurora(img, this.w / this.h, this.still ? 20 : now / 1000, power);
     this.sky.getContext('2d')?.putImageData(img, 0, 0);
     this.g.imageSmoothingEnabled = true;
     this.g.imageSmoothingQuality = 'high';
