@@ -53,7 +53,8 @@ export function Sky() {
   useEffect(() => {
     const canvas = lights.current;
     const g = canvas?.getContext('2d');
-    if (!canvas || !g) return;
+    const sky = canvas?.parentElement;
+    if (!canvas || !sky || !g) return;
     let img: ImageData | null = null;
     let wide = 1;
     let drawn = 0;
@@ -65,8 +66,8 @@ export function Sky() {
       g.putImageData(img, 0, 0);
     };
     const resize = () => {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
+      const width = sky.clientWidth;
+      const height = sky.clientHeight;
       if (!width || !height) return;
       const grid = auroraGrid(width, height);
       canvas.width = grid.w;
@@ -82,10 +83,12 @@ export function Sky() {
       paint(now);
     };
     resize();
-    window.addEventListener('resize', resize);
+    // Its own size, not the window's: the two can differ (see app/+html.tsx).
+    const watch = new ResizeObserver(resize);
+    watch.observe(sky);
     if (!still) raf = requestAnimationFrame(tick);
     return () => {
-      window.removeEventListener('resize', resize);
+      watch.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [still]);

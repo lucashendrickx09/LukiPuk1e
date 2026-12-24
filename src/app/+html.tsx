@@ -30,6 +30,7 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="manifest" href={`${BASE}/manifest.json`} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: globalCss }} />
+        <script dangerouslySetInnerHTML={{ __html: fitScreenScript }} />
         <script dangerouslySetInnerHTML={{ __html: bootScript(BASE) }} />
       </head>
       <body>
@@ -48,6 +49,10 @@ export default function Root({ children }: PropsWithChildren) {
 const globalCss = `
 html, body, #root { height: 100%; background-color: #0B0F14; }
 #root { display: flex; flex-direction: column; }
+/* Set by fitScreenScript. The transform makes everything position:fixed (the
+   sky, sheets, the passcode) fill the stretched body, not the short window. */
+html.fit-screen, html.fit-screen body { height: var(--screen-height); overflow: hidden; }
+html.fit-screen body { transform: translate(0); }
 #boot-cover { position: fixed; inset: 0; z-index: 2147482999; background-color: #0B0F14; }
 body {
   overscroll-behavior-y: none;
@@ -89,6 +94,36 @@ input, textarea, [contenteditable="true"] {
 [data-tile="true"] img {
   pointer-events: none;
 }
+`;
+
+// Opened from the iPhone's home screen, the page can be laid out short by exactly
+// the height of the status bar, leaving an empty strip along the bottom. The
+// web view itself does reach the bottom edge (iOS reports a home-indicator inset
+// there), so when the numbers match that fault and nothing else, the page is
+// stretched to the full screen. A gap of any other size, such as an open
+// keyboard, changes nothing, and turning the phone sideways undoes it.
+const fitScreenScript = `
+(function () {
+  var root = document.documentElement;
+  if (navigator.standalone !== true) return;
+  function fit() {
+    if (innerWidth !== screen.width) { root.classList.remove('fit-screen'); return; }
+    var probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    root.appendChild(probe);
+    var pad = getComputedStyle(probe);
+    var top = parseFloat(pad.paddingTop) || 0, bottom = parseFloat(pad.paddingBottom) || 0;
+    root.removeChild(probe);
+    var gap = screen.height - innerHeight;
+    if (bottom > 0 && gap > 0 && Math.abs(gap - top) <= 6) {
+      root.style.setProperty('--screen-height', screen.height + 'px');
+      root.classList.add('fit-screen');
+    }
+  }
+  fit();
+  ['DOMContentLoaded', 'visibilitychange'].forEach(function (e) { document.addEventListener(e, fit); });
+  ['load', 'pageshow', 'resize', 'orientationchange'].forEach(function (e) { window.addEventListener(e, fit); });
+})();
 `;
 
 // Exposes the base path to runtime code and registers the notification SW.

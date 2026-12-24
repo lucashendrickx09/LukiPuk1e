@@ -111,6 +111,9 @@ passcode screen (`theme.ts`):
   still with Reduce Motion on and rests while the passcode covers it. Its
   brightest moment leaves the palest grey text above 4.5:1, so measure again
   before turning it up. Native builds draw a still version per screen.
+- **Full height on iPhone**: opened from the home screen, iOS can lay the page
+  out short by the height of the status bar. `app/+html.tsx` stretches it when
+  it measures exactly that, and otherwise leaves it alone.
 - **Runes** (`components/Rune.tsx`) are decoration: one in front of each tab's
   title, and a ring on empty screens. During deep research the ring lights one
   rune for every tenth done. They are never labelled, and screen readers skip
