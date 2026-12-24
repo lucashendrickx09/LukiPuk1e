@@ -208,7 +208,7 @@ export function CompositionBar({ cost, value }: { cost: number; value: number })
   return (
     <View style={{ marginTop: spacing.md }}>
       <View style={styles.compBar}>
-        <View style={{ width: `${costShare}%`, backgroundColor: colors.blue + 'AA' }} />
+        <View style={{ width: `${costShare}%`, backgroundColor: colors.frost + 'AA' }} />
         <View
           style={{
             width: `${deltaShare}%`,
@@ -217,7 +217,7 @@ export function CompositionBar({ cost, value }: { cost: number; value: number })
         />
       </View>
       <View style={styles.compLegend}>
-        <LegendDot color={colors.blue + 'AA'} label="Invested" value={fmtMoney(cost, 0)} />
+        <LegendDot color={colors.frost + 'AA'} label="Invested" value={fmtMoney(cost, 0)} />
         <LegendDot
           color={gain >= 0 ? colors.green : colors.red}
           label={gain >= 0 ? 'Gain' : 'Loss'}
@@ -620,7 +620,7 @@ export function PairedBars({
             </View>
             <View style={styles.pairTrack}>
               <View
-                style={[styles.pairBar, { width: `${(it.cost / max) * 100}%`, backgroundColor: colors.blue + '88' }]}
+                style={[styles.pairBar, { width: `${(it.cost / max) * 100}%`, backgroundColor: colors.frost + '88' }]}
               />
             </View>
             <View style={[styles.pairTrack, { marginTop: 3 }]}>
@@ -638,7 +638,7 @@ export function PairedBars({
         );
       })}
       <View style={[styles.compLegend, { marginTop: 0 }]}>
-        <LegendDot color={colors.blue + '88'} label="Invested" />
+        <LegendDot color={colors.frost + '88'} label="Invested" />
         <LegendDot color={colors.green} label="Worth now" />
       </View>
     </View>

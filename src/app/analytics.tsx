@@ -147,7 +147,7 @@ export default function AnalyticsScreen() {
             spinner in an empty screen. */}
         <ScrollView contentContainerStyle={{ ...readableColumn, padding: spacing.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md }}>
-            <ActivityIndicator color={colors.blue} size="small" />
+            <ActivityIndicator color={colors.accent} size="small" />
             <Text style={styles.status}>{status || 'Crunching the numbers…'}</Text>
           </View>
           <Text style={[styles.statusSub, { textAlign: 'left', marginBottom: spacing.lg }]}>
@@ -386,7 +386,7 @@ export default function AnalyticsScreen() {
                   <Text
                     style={[
                       styles.rowValue,
-                      { color: c.value >= 0.8 ? colors.red : c.value <= 0.4 ? colors.green : colors.gold },
+                      { color: c.value >= 0.8 ? colors.red : c.value <= 0.4 ? colors.green : colors.warn },
                     ]}>
                     {c.value.toFixed(2)}
                   </Text>
@@ -421,7 +421,7 @@ export default function AnalyticsScreen() {
             <Text style={styles.sheetValue}>{sheet?.value}</Text>
             <Text style={styles.sheetBody}>{sheet?.body}</Text>
             <TouchableOpacity style={styles.sheetClose} onPress={() => setSheet(null)}>
-              <Text style={{ color: colors.blue, fontWeight: '700' }}>Got it</Text>
+              <Text style={{ color: colors.accent, fontWeight: '700' }}>Got it</Text>
             </TouchableOpacity>
           </View>
         </TouchableOpacity>
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
   statusSub: { color: colors.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 },
   intro: { color: colors.muted, fontSize: 13, marginBottom: spacing.sm },
   chartCaption: { color: colors.muted, fontSize: 12, marginBottom: spacing.sm },
-  updating: { color: colors.blue, fontSize: 12, marginBottom: spacing.sm },
+  updating: { color: colors.frost, fontSize: 12, marginBottom: spacing.sm },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: spacing.lg },
   sheetTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
-  sheetValue: { color: colors.blue, fontSize: 28, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
+  sheetValue: { color: colors.accent, fontSize: 28, fontWeight: '800', marginTop: 4, fontVariant: ['tabular-nums'] },
   sheetBody: { color: colors.muted, fontSize: 14, lineHeight: 21, marginTop: spacing.md },
   sheetClose: { alignSelf: 'flex-end', marginTop: spacing.lg, paddingVertical: 6 },
 });

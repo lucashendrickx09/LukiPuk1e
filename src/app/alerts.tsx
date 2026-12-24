@@ -11,8 +11,8 @@ import { readableColumn } from '@/lib/layout';
 
 function sevStyle(s: NotificationItem['severity']) {
   if (s === 'urgent') return { color: colors.red, label: 'Urgent' };
-  if (s === 'important') return { color: colors.gold, label: 'Important' };
-  return { color: colors.blue, label: '' };
+  if (s === 'important') return { color: colors.warn, label: 'Important' };
+  return { color: colors.frost, label: '' };
 }
 
 function timeAgo(iso: string): string {
@@ -44,7 +44,7 @@ export default function AlertsScreen() {
           headerRight: () =>
             items.length > 0 ? (
               <TouchableOpacity onPress={markAllRead} hitSlop={8} style={{ paddingHorizontal: 12 }}>
-                <Text style={{ color: colors.blue, fontWeight: '600' }}>Read all</Text>
+                <Text style={{ color: colors.accent, fontWeight: '600' }}>Read all</Text>
               </TouchableOpacity>
             ) : null,
         }}

@@ -12,9 +12,20 @@ export const colors = {
   faint: '#808D9E',
   green: '#53D769',
   red: '#FF6B6B',
-  blue: '#5AA9FF',
+  /**
+   * The gold of the runes. Anything you can tap, and whatever is selected. It
+   * never carries a meaning of its own, so warnings have a colour to themselves.
+   */
+  accent: '#FFC95C',
+  /** Text and icons on top of a filled accent. */
+  onAccent: '#0B0F14',
   gold: '#FFC95C',
-  purple: '#B388FF',
+  /** Careful: worth a look, but not an error. Embers rather than gold. */
+  warn: '#FF9A5C',
+  /** Information and data that is neither good nor bad. */
+  frost: '#8FBFEA',
+  /** Research. The violet edge of the northern lights. */
+  purple: '#B7A2F2',
   /** Frosted surfaces that float over content (tab bar, collapsed header). */
   glass: 'rgba(16, 22, 31, 0.78)',
   /** Card edges: a faint line all round, a brighter one on top like a lit bevel. */
@@ -39,17 +50,35 @@ export const semantic = {
   flat: colors.muted,
 };
 
+/**
+ * Categories in a chart, always handed out in this order. The first eight were
+ * picked and ordered so that neighbours stay apart for colour-blind readers
+ * too; the last two only come into play past eight categories. None of them is
+ * the up green or the down red.
+ */
 export const chartPalette = [
-  '#5AA9FF',
-  '#53D769',
-  '#FFC95C',
-  '#FF6B6B',
-  '#B388FF',
-  '#4DD0E1',
-  '#F48FB1',
-  '#AED581',
-  '#FFB74D',
-  '#90A4AE',
+  '#C98F2B', // gold
+  '#4A90D0', // frost
+  '#35B384', // aurora
+  '#9579DC', // heather
+  '#C85A3C', // ember
+  '#2BA3B0', // fjord
+  '#7C8A2E', // moss
+  '#D977AB', // dawn
+  '#A8895E', // driftwood
+  '#7E8C9E', // slate
+];
+
+/** The same hues, light enough to be read as letters on a dark badge. */
+const badgeTints = [
+  '#F0C368',
+  '#8FBFEA',
+  '#6FD3AB',
+  '#BBA6F0',
+  '#F09A7C',
+  '#6CCAD4',
+  '#BCC96E',
+  '#EFA3C8',
 ];
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
@@ -60,7 +89,7 @@ export const radius = { sm: 8, md: 12, lg: 16, card: 20, xl: 24, pill: 999 };
 export function symbolTint(symbol: string): string {
   let h = 0;
   for (let i = 0; i < symbol.length; i++) h = (h * 31 + symbol.charCodeAt(i)) >>> 0;
-  return chartPalette[h % chartPalette.length];
+  return badgeTints[h % badgeTints.length];
 }
 
 /**

@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   tileWrap: { borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   tileHovered: {
     borderWidth: 2,
-    borderColor: colors.blue,
+    borderColor: colors.accent,
     borderRadius: radius.lg,
     transform: [{ scale: 1.08 }],
   },

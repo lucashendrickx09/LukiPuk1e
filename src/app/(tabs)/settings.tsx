@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import {
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -15,6 +16,7 @@ import { Card, SectionTitle, Segmented, Tappable } from '@/components/ui';
 import { KEYS, setSecret } from '@/lib/secure';
 import { notifyCandlesChanged } from '@/api/stooq';
 import { resetTwelveData } from '@/api/twelvedata';
+import { PasscodeCard } from '@/components/lock/PasscodeCard';
 import { NotificationSetup } from '@/components/NotificationSetup';
 import { PortfolioFileCard } from '@/components/PortfolioFile';
 import { SyncSettings } from '@/components/SyncSettings';
@@ -58,7 +60,7 @@ function KeyField({
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <Text style={{ color: colors.green, fontSize: 13 }}>•••••••• saved</Text>
           <Tappable onPress={() => setEditing(true)}>
-            <Text style={{ color: colors.blue, fontSize: 13, fontWeight: '600' }}>Replace</Text>
+            <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '600' }}>Replace</Text>
           </Tappable>
           <Tappable
             onPress={() => {
@@ -89,7 +91,7 @@ function KeyField({
                 setEditing(false);
               }
             }}>
-            <Text style={{ color: '#08111E', fontWeight: '800' }}>Save</Text>
+            <Text style={{ color: colors.onAccent, fontWeight: '800' }}>Save</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -124,6 +126,9 @@ export default function SettingsScreen() {
 
       <SectionTitle>Sync across devices</SectionTitle>
       <SyncSettings initialCode={typeof linkCode === 'string' ? linkCode : undefined} />
+
+      <SectionTitle>Passcode</SectionTitle>
+      <PasscodeCard />
 
       <SectionTitle>API keys</SectionTitle>
       <Card>
@@ -215,8 +220,10 @@ export default function SettingsScreen() {
             <Switch
               value={settings[key]}
               onValueChange={(v) => settings.set({ [key]: v })}
-              trackColor={{ true: colors.blue, false: colors.surfaceAlt }}
+              trackColor={{ true: colors.accent, false: colors.surfaceAlt }}
               thumbColor={colors.text}
+              // The web build ignores thumbColor once it is on, and turns it teal.
+              {...(Platform.OS === 'web' ? { activeThumbColor: colors.text } : null)}
             />
           </View>
         ))}
@@ -293,7 +300,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   saveBtn: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accent,
     borderRadius: radius.sm,
     paddingHorizontal: 16,
     justifyContent: 'center',
@@ -307,9 +314,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   segmentItem: { flex: 1, paddingVertical: 12, alignItems: 'center', borderRadius: 6 },
-  segmentActive: { backgroundColor: colors.blue },
+  segmentActive: { backgroundColor: colors.accent },
   segmentTxt: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  segmentTxtActive: { color: '#08111E' },
+  segmentTxtActive: { color: colors.onAccent },
   switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -317,7 +324,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   enableBtn: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.accent,
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 8,

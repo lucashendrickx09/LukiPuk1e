@@ -198,8 +198,8 @@ function Pick({
       onPress={onPress}
       accessibilityLabel={label}
       style={[styles.pick, active && styles.pickActive]}>
-      {icon ? <Ionicons name={icon} size={13} color={active ? colors.blue : colors.muted} /> : null}
-      <Text style={[styles.pickTxt, active && { color: colors.blue }]}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={13} color={active ? colors.accent : colors.muted} /> : null}
+      <Text style={[styles.pickTxt, active && { color: colors.accent }]}>{label}</Text>
       {sub ? <Text style={[styles.pickSub, { color: subColor }]}>{sub}</Text> : null}
     </PressableScale>
   );
@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.hairline,
   },
-  pickActive: { backgroundColor: colors.blue + '1F', borderColor: colors.blue + '66' },
+  pickActive: { backgroundColor: colors.accent + '1F', borderColor: colors.accent + '66' },
   pickTxt: { color: colors.text, fontSize: 13, fontWeight: '700' },
   pickSub: { fontSize: 11, fontWeight: '700', ...tabular },
   note: { color: colors.faint, fontSize: 12, lineHeight: 17, marginTop: spacing.md },
@@ -427,6 +427,6 @@ const styles = StyleSheet.create({
   changeWord: { color: colors.muted, fontWeight: '600' },
   footRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginTop: spacing.md },
   openLink: { paddingVertical: 2 },
-  openLinkTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  openLinkTxt: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   keys: { color: colors.faint, fontSize: 11, fontWeight: '600' },
 });

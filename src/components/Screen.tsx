@@ -11,6 +11,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useMotionOK } from '@/components/motion';
+import { EndMark, TitleRune } from '@/components/Rune';
 import { useLayout, useTabBarInset } from '@/lib/layout';
 import { colors, glassBlur, spacing } from '@/theme';
 
@@ -47,6 +48,8 @@ export function Screen({
   scrollRef,
   scrollEnabled = true,
   onScrollY,
+  sky = true,
+  endMark = true,
 }: {
   title: string;
   right?: React.ReactNode;
@@ -63,6 +66,10 @@ export function Screen({
   scrollEnabled?: boolean;
   /** Plain JS callback with the scroll offset. */
   onScrollY?: (y: number) => void;
+  /** Faint northern lights behind the title. Off where a HeroGlow is used. */
+  sky?: boolean;
+  /** The small row of runes that closes the page. Off on empty screens. */
+  endMark?: boolean;
 }) {
   const layout = useLayout();
   const insets = useSafeAreaInsets();
@@ -105,6 +112,7 @@ export function Screen({
           {...scrollProps}
           contentContainerStyle={[padded && { padding: spacing.lg, paddingBottom: 48 }, contentStyle]}>
           {children}
+          {endMark ? <EndMark /> : null}
         </Animated.ScrollView>
       </ScrollY.Provider>
     );
@@ -123,13 +131,18 @@ export function Screen({
             },
             contentStyle,
           ]}>
+          {sky ? <NightSky /> : null}
           <View style={[styles.largeRow, !padded && { paddingHorizontal: spacing.lg }]}>
-            <Animated.Text style={[styles.largeTitle, largeTitle]} accessibilityRole="header" numberOfLines={1}>
-              {title}
-            </Animated.Text>
+            <Animated.View style={[styles.titleRow, largeTitle]}>
+              <TitleRune title={title} />
+              <Text style={styles.largeTitle} accessibilityRole="header" numberOfLines={1}>
+                {title}
+              </Text>
+            </Animated.View>
             {right}
           </View>
           {children}
+          {endMark ? <EndMark /> : null}
         </Animated.ScrollView>
 
         <Animated.View
@@ -172,10 +185,14 @@ export function StaticScreen({
   if (layout.desktop) return <View style={{ flex: 1 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 6, paddingBottom: bottom - 8 }}>
+      <NightSky />
       <View style={[styles.largeRow, { paddingHorizontal: spacing.lg }]}>
-        <Text style={styles.largeTitle} accessibilityRole="header" numberOfLines={1}>
-          {title}
-        </Text>
+        <View style={styles.titleRow}>
+          <TitleRune title={title} />
+          <Text style={styles.largeTitle} accessibilityRole="header" numberOfLines={1}>
+            {title}
+          </Text>
+        </View>
         {right}
       </View>
       <View style={{ flex: 1 }}>{children}</View>
@@ -196,9 +213,9 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: '800',
     letterSpacing: -0.8,
-    transformOrigin: 'left center',
     flexShrink: 1,
   },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1, transformOrigin: 'left center' },
   bar: {
     position: 'absolute',
     left: 0,
@@ -239,6 +256,39 @@ export function HeroGlow({ color, height = 460 }: { color: string; height?: numb
           </RadialGradient>
         </Defs>
         <Rect x={0} y={0} width={width} height={height} fill="url(#heroglow)" />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/**
+ * The passcode screen's northern lights, turned right down: a hint of green
+ * and blue behind a tab's title that stays put and fades as you scroll.
+ */
+function NightSky() {
+  const y = useScreenScroll();
+  const { width } = useWindowDimensions();
+  const height = 300;
+  const style = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 220], [1, 0.2], 'clamp') }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: 'absolute', top: 0, left: 0, width, height }, style]}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <RadialGradient id="sky-green" cx="18%" cy="22%" rx="62%" ry="70%">
+            <Stop offset="0" stopColor="#2FA377" stopOpacity={0.2} />
+            <Stop offset="0.5" stopColor="#2FA377" stopOpacity={0.07} />
+            <Stop offset="1" stopColor="#2FA377" stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="sky-blue" cx="82%" cy="6%" rx="60%" ry="72%">
+            <Stop offset="0" stopColor="#4A78B8" stopOpacity={0.2} />
+            <Stop offset="0.5" stopColor="#4A78B8" stopOpacity={0.07} />
+            <Stop offset="1" stopColor="#4A78B8" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill="url(#sky-green)" />
+        <Rect x={0} y={0} width={width} height={height} fill="url(#sky-blue)" />
       </Svg>
     </Animated.View>
   );

@@ -53,8 +53,8 @@ export function NameInputModal({
             <TouchableOpacity style={styles.btn} onPress={onClose}>
               <Text style={{ color: colors.muted, fontWeight: '700' }}>Cancel</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.btn, { backgroundColor: colors.blue }]} onPress={submit}>
-              <Text style={{ color: '#08111E', fontWeight: '800' }}>{submitLabel}</Text>
+            <TouchableOpacity style={[styles.btn, { backgroundColor: colors.accent }]} onPress={submit}>
+              <Text style={{ color: colors.onAccent, fontWeight: '800' }}>{submitLabel}</Text>
             </TouchableOpacity>
           </View>
         </View>

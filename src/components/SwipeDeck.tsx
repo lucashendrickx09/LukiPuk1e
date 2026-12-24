@@ -183,7 +183,7 @@ function CardFace({ card, onOpenDetail }: { card: DeckCard; onOpenDetail?: () =>
       </Text>
 
       <View style={{ marginTop: 'auto', gap: 2 }}>
-        <ScoreBar label="Long-term score" value={card.longTermScore} color={colors.blue} />
+        <ScoreBar label="Long-term score" value={card.longTermScore} color={colors.frost} />
         <ScoreBar label="Momentum score" value={card.momentumScore} color={colors.purple} />
         <View style={styles.whyBox}>
           <Text style={styles.whyLabel}>Why you’re seeing this</Text>
@@ -191,7 +191,7 @@ function CardFace({ card, onOpenDetail }: { card: DeckCard; onOpenDetail?: () =>
         </View>
         {onOpenDetail ? (
           <TouchableOpacity onPress={onOpenDetail} style={{ paddingVertical: 6 }}>
-            <Text style={{ color: colors.blue, fontSize: 13, textAlign: 'center' }}>
+            <Text style={{ color: colors.accent, fontSize: 13, textAlign: 'center' }}>
               View full analysis →
             </Text>
           </TouchableOpacity>

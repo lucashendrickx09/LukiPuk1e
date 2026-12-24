@@ -49,7 +49,7 @@ const RANGE_WORD: Record<RangeKey, string> = {
 };
 
 const sevColor = (s: Recommendation['severity']) =>
-  s === 'high' ? colors.red : s === 'medium' ? colors.gold : colors.blue;
+  s === 'high' ? colors.red : s === 'medium' ? colors.warn : colors.frost;
 
 /** 2025-03-14 → "Mar 14, 2025". An ISO date wraps badly at a hyphen. */
 function prettyDate(iso: string): string {
@@ -125,10 +125,10 @@ export function PortfolioDashboard({
   }, [byValue]);
 
   const tierColors: Record<string, string> = {
-    'Mega-cap': colors.blue,
-    'Large-cap': colors.purple,
-    'Mid-cap': colors.gold,
-    'Small-cap': '#4DD0E1',
+    'Mega-cap': chartPalette[0],
+    'Large-cap': chartPalette[1],
+    'Mid-cap': chartPalette[2],
+    'Small-cap': chartPalette[3],
     'Fund / unknown': colors.faint,
   };
 
@@ -536,7 +536,7 @@ export function PortfolioDashboard({
             <MiniStat
               label="Largest"
               value={`${stats.top1.toFixed(0)}%`}
-              color={stats.top1 > 30 ? colors.gold : undefined}
+              color={stats.top1 > 30 ? colors.warn : undefined}
             />
             <MiniStat label="Top 3" value={`${stats.top3.toFixed(0)}%`} />
             <MiniStat
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
   },
   recTitle: { color: colors.text, fontSize: 13, fontWeight: '700', flex: 1 },
   recDetail: { color: colors.muted, fontSize: 12, lineHeight: 17, marginTop: 6 },
-  arrow: { color: colors.blue, fontSize: 20, fontWeight: '700' },
+  arrow: { color: colors.accent, fontSize: 20, fontWeight: '700' },
   link: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -939,6 +939,6 @@ const styles = StyleSheet.create({
   numSub: { color: colors.faint, fontSize: 12, marginTop: 2, ...tabular },
   weightCell: { flexDirection: 'row', alignItems: 'center', gap: 8, width: '100%' },
   weightTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
-  weightFill: { height: 6, borderRadius: 3, backgroundColor: colors.blue },
+  weightFill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
   weightTxt: { color: colors.text, fontSize: 12, width: 44, textAlign: 'right', ...tabular },
 });

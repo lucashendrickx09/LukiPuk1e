@@ -125,5 +125,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  btnTxt: { color: colors.blue, fontSize: 16, fontWeight: '700' },
+  btnTxt: { color: colors.accent, fontSize: 16, fontWeight: '700' },
 });

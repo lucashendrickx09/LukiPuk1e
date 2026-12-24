@@ -16,7 +16,7 @@ export function HistoryNotice({ what = 'Charts', style }: { what?: string; style
   const { state } = useTwelveDataStatus();
 
   let icon: keyof typeof Ionicons.glyphMap = 'analytics-outline';
-  let tint = colors.blue;
+  let tint = colors.frost;
   let title: string;
   let body: string;
   let action: string | null = null;
@@ -34,7 +34,7 @@ export function HistoryNotice({ what = 'Charts', style }: { what?: string; style
     action = 'Open Settings';
   } else if (state === 'day-limit') {
     icon = 'time-outline';
-    tint = colors.gold;
+    tint = colors.warn;
     title = 'Today’s free allowance is used up';
     body = 'Twelve Data’s free plan allows 800 requests a day. Price history loads again tomorrow.';
   } else {

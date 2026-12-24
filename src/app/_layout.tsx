@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { DialogHost } from '@/components/Dialog';
+import { LockGate } from '@/components/lock/LockGate';
 import { ResearchOverlay } from '@/components/ResearchOverlay';
 import { colors } from '@/theme';
 import { getSecret, KEYS } from '@/lib/secure';
@@ -18,7 +19,7 @@ const theme = {
     card: colors.surface,
     border: colors.border,
     text: colors.text,
-    primary: colors.blue,
+    primary: colors.accent,
   },
 };
 
@@ -75,7 +76,7 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.bg },
           headerTitleStyle: { color: colors.text, fontWeight: '700', fontSize: 18 },
-          headerTintColor: colors.blue,
+          headerTintColor: colors.accent,
           headerShadowVisible: false,
           headerBackButtonDisplayMode: 'minimal',
           contentStyle: { backgroundColor: colors.bg },
@@ -101,6 +102,8 @@ export default function RootLayout() {
           work everywhere (RN's Alert is a no-op on web). */}
       <ResearchOverlay />
       <DialogHost />
+      {/* Last, and over everything: the passcode. */}
+      <LockGate />
     </ThemeProvider>
   );
 }

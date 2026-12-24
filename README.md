@@ -95,6 +95,45 @@ src/components/ swipe deck (core Animated, no native deps) + hand-rolled SVG cha
 
 ## The screens
 
+### The look
+
+Night-sky dark, rune gold and a little northern light, carried over from the
+passcode screen (`theme.ts`):
+
+- **Gold** (`accent`) is anything you can tap, and whatever is selected.
+- **Green and red** only ever mean up and down. **Ember** (`warn`) means worth
+  a look, and **frost** is plain information.
+- **Chart categories** use `chartPalette`, always in order. Neighbours were
+  checked to stay apart for colour-blind readers as well.
+- **Runes** (`components/Rune.tsx`) are decoration: one in front of each tab's
+  title, a small row at the end of a page, and a ring on empty screens. During
+  deep research the ring lights one rune for every tenth done. They are never
+  labelled, and screen readers skip them.
+- **The logo** is Fehu, the rune for wealth, whose arms point up and to the
+  right. The drawing is `assets/images/icon-source.svg`, and `BrandMark.tsx`
+  is the same shape inside the app.
+
+### 0. The passcode
+
+Opening the app asks for a four-symbol passcode on a number pad whose numbers
+are runes: the first eight letters of the Elder Futhark for 1–8, then Jera and
+Dagaz for 9 and 0. The first time, it asks you to choose one. On a computer the
+number keys work too. Get it right and the runes lift off the pad, gather into
+a turning ring and open a gateway onto the app (`components/lock/`); with
+Reduce Motion on, it simply fades.
+
+- **When it asks:** every time the app is opened or reloaded, and after being
+  away for 5 minutes (Settings → Passcode: no wait, 1, 5 or 15 minutes).
+- **Wrong tries:** after five in a row the pad closes for 30 seconds, then for
+  1, 5 and 15 minutes. Reloading doesn't reset it.
+- **Forgot it:** the password for the saved portfolio lets you choose a new one.
+  Without that, clearing the site's data on the device resets it, along with
+  everything else saved there.
+- **What it is for:** it belongs to one device and keeps people who pick it up
+  out of the app. It is not encryption: what is saved in the browser is stored
+  as before, and someone with developer tools could read it. The passcode
+  itself is only ever saved as a salted hash.
+
 **Getting around on a phone.** Tap a tab, or press on the tab bar and slide
 along it to drag through the tabs: the glass highlight swells while you hold
 it (stretching when you slide fast) and follows your finger, a label

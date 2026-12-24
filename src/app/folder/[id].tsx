@@ -64,7 +64,7 @@ export default function FolderDetailScreen() {
               onPress={() => setEditing((e) => !e)}
               hitSlop={8}
               style={{ paddingHorizontal: 12 }}>
-              <Text style={{ color: colors.blue, fontWeight: '600' }}>
+              <Text style={{ color: colors.accent, fontWeight: '600' }}>
                 {editing ? 'Done' : 'Edit'}
               </Text>
             </TouchableOpacity>
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xl,
     marginBottom: spacing.sm,
   },
-  addTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  addTxt: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   footer: { marginTop: spacing.xl, gap: spacing.sm },
   footerBtn: {
     borderWidth: 1,
@@ -222,5 +222,5 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
     alignItems: 'center',
   },
-  footerBtnTxt: { color: colors.blue, fontSize: 14, fontWeight: '700' },
+  footerBtnTxt: { color: colors.accent, fontSize: 14, fontWeight: '700' },
 });

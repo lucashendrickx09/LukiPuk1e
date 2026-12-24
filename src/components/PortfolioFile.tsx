@@ -158,7 +158,7 @@ export function PortfolioFileCard() {
 }
 
 const styles = StyleSheet.create({
-  banner: { borderColor: colors.blue + '66' },
+  banner: { borderColor: colors.accent + '66' },
   title: { color: colors.text, fontSize: 15, fontWeight: '700' },
   body: { color: colors.muted, fontSize: 13, lineHeight: 19, marginTop: 6 },
   row: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', marginTop: spacing.md },

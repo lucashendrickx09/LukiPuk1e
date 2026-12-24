@@ -45,7 +45,10 @@ export default function MarketMapScreen() {
     () => buildHoldings({ positions, quotes, profiles }),
     [positions, quotes, profiles],
   );
-  const symbols = useMemo(() => holdings.map((h) => h.symbol), [holdings]);
+  // From the positions, not the holdings: those change with every price, so the
+  // refresh below would set itself off again. Without a Finnhub key, where the
+  // demo prices arrive at once, that never ended and the app froze.
+  const symbols = useMemo(() => [...new Set(positions.map((p) => p.symbol))], [positions]);
 
   useFocusEffect(
     useCallback(() => {
@@ -264,8 +267,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   segmentBtn: { flex: 1, paddingVertical: 12, borderRadius: radius.sm, alignItems: 'center' },
-  segmentActive: { backgroundColor: colors.blue },
+  segmentActive: { backgroundColor: colors.accent },
   segmentTxt: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  segmentTxtActive: { color: '#08111E', fontWeight: '800' },
+  segmentTxtActive: { color: colors.onAccent, fontWeight: '800' },
   footnote: { color: colors.faint, fontSize: 11, textAlign: 'center', marginTop: spacing.sm },
 });

@@ -203,7 +203,7 @@ export default function CompanyDetailScreen() {
                 <Text style={styles.researchStamp}>
                   Deep research · {report.generatedAt.slice(0, 10)}
                 </Text>
-                <Text style={{ color: colors.blue, fontSize: 13, fontWeight: '700' }}>Read ›</Text>
+                <Text style={{ color: colors.accent, fontSize: 13, fontWeight: '700' }}>Read ›</Text>
               </View>
               <ConfidenceMeter value={report.confidence} compact />
             </Card>
@@ -235,9 +235,9 @@ export default function CompanyDetailScreen() {
                 onPress={() => router.push(`/charts?symbol=${symbol}&t=${Date.now()}`)}
                 accessibilityLabel="Open the detailed chart"
                 style={styles.detailLink}>
-                <Ionicons name="stats-chart" size={13} color={colors.blue} />
+                <Ionicons name="stats-chart" size={13} color={colors.accent} />
                 <Text style={styles.detailLinkTxt}>Detailed chart</Text>
-                <Ionicons name="chevron-forward" size={13} color={colors.blue} />
+                <Ionicons name="chevron-forward" size={13} color={colors.accent} />
               </PressableScale>
               {desktop ? <ExpandChart sel={symbol} range={range.label as ChartRange} /> : null}
             </View>
@@ -249,7 +249,7 @@ export default function CompanyDetailScreen() {
         <SectionTitle>Why it was recommended</SectionTitle>
         <Card>
           <Text style={styles.whyTag}>{card.whyTag}</Text>
-          <ScoreBar label="Long-term score" value={card.longTermScore} color={colors.blue} />
+          <ScoreBar label="Long-term score" value={card.longTermScore} color={colors.frost} />
           <ScoreBar label="Momentum score" value={card.momentumScore} color={colors.purple} />
           {analyst ? (
             <View style={{ marginTop: spacing.sm }}>
@@ -356,7 +356,7 @@ export default function CompanyDetailScreen() {
                   <Text style={{ color: colors.text, fontSize: 13, lineHeight: 18 }}>
                     {h.headline}
                   </Text>
-                  <Text style={{ color: colors.blue, fontSize: 11, marginTop: 2 }}>
+                  <Text style={{ color: colors.frost, fontSize: 11, marginTop: 2 }}>
                     {h.source} ↗
                   </Text>
                 </TouchableOpacity>
@@ -385,7 +385,7 @@ export default function CompanyDetailScreen() {
 const styles = StyleSheet.create({
   detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 2 },
   detailLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12, marginTop: 2 },
-  detailLinkTxt: { color: colors.blue, fontSize: 13, fontWeight: '700' },
+  detailLinkTxt: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   name: { color: colors.text, fontSize: 19, fontWeight: '800' },
   price: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   body: { color: colors.text, fontSize: 14, lineHeight: 21 },
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: colors.surfaceAlt,
   },
-  rangeBtnActive: { backgroundColor: colors.blue },
+  rangeBtnActive: { backgroundColor: colors.accent },
   researchStamp: { color: colors.muted, fontSize: 12, flex: 1 },
   subhead: {
     color: colors.muted,
