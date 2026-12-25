@@ -51,14 +51,19 @@ const fonts = (await Promise.all([
 
 const three = await bundle('src/lib/three-lib.js', { minify: true, globalName: 'THREE' });
 
+// The licences of what is built in travel with the file.
+const licence = async (pkg) => (await readFile(p(`node_modules/${pkg}/LICENSE`), 'utf8')).replaceAll('*/', '* /').trim();
+const ofl = await licence('@fontsource/b612'), owners = (await Promise.all(['b612', 'barlow-condensed'].map((f) => licence(`@fontsource/${f}`)))).map((t) => t.match(/^Copyright.*?\)/)[0]);
+const fontNote = `/*\nFonts: B612, B612 Mono and Barlow Condensed\n${owners.join('\n')}\n\n${ofl.slice(ofl.indexOf('This Font Software'))}\n*/`, threeNote = `/*\nthree.js r187, https://threejs.org\n${await licence('three')}\n*/`;
+
 const page = async (template, entry) => {
   const html = await readFile(p(template), 'utf8');
   const css = await readFile(p('src/ui/style.css'), 'utf8').catch(() => '');
   const game = await bundle(entry, { plugins: [globalThree, workers] });
   const put = (s, k, v) => s.replace(k, () => v);
-  let out = put(html, '/*FONTS*/', fonts);
+  let out = put(html, '/*FONTS*/', `${fontNote}\n${fonts}`);
   out = put(out, '/*STYLE*/', css);
-  out = put(out, '/*THREE*/', `/* three.js r187, MIT licence, https://threejs.org */\n${three}\nglobalThis.THREE = THREE;`);
+  out = put(out, '/*THREE*/', `${threeNote}\n${three}\nglobalThis.THREE = THREE;`);
   return put(out, '/*GAME*/', game);
 };
 

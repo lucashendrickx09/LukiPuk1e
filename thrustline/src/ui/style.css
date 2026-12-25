@@ -372,7 +372,10 @@ body[data-side=left] .fight .tb>*{transform:scaleX(-1)}
 #chart{width:min(94vmin,760px)}
 .fight{transform:scale(.86);transform-origin:100% 100%}
 body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
-#lesson{width:min(270px,62%);left:calc(10px + var(--sl));top:calc(74px + var(--safe-top));padding:10px 12px}
+#lesson{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px;width:min(256px,62%);left:calc(10px + var(--sl));top:calc(168px + var(--safe-top));padding:8px 12px 12px}
+#lesson>*{grid-column:1/-1}
+#lesson h2{grid-area:1/1}
+#lesson .note{grid-area:1/2;margin:0;white-space:nowrap}
 #lesson h2{font-size:21px}
 #lesson p{font-size:14px;line-height:1.35;margin:4px 0 8px}
 .zone{width:46%;height:44%}
@@ -409,7 +412,11 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 #chart{width:auto;height:calc(100% - 16px);aspect-ratio:1}
 .zone{height:74%;width:38%}
 .gate{height:52%}
-#lesson{width:258px;top:calc(56px + var(--safe-top))}
+#lesson{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:14px;width:min(400px,calc(100% - 402px - var(--sl)));left:calc(126px + var(--sl));top:calc(8px + var(--safe-top));padding:8px 12px 12px}
+#lesson>*{grid-column:1/-1}
+#lesson h2{grid-area:1/1;font-size:21px}
+#lesson p{font-size:14px;line-height:1.35;margin:3px 0 8px}
+#lesson .note{grid-area:1/2;margin:0;white-space:nowrap}
 .extra{grid-template-columns:repeat(3,44px)}
 .extra .tb{width:44px;height:44px}
 }
