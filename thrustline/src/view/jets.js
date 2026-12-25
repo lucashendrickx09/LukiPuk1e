@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { buildJet, setGear, TYPES } from '../aircraft/index.js';
 import { storeGeo, storeMaterial, shoe } from '../aircraft/stores.js';
+import { Panel } from './panel.js';
 import { DEG, TAU, clamp, lerp, smooth } from '../lib/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), rnd = () => Math.random() * 2 - 1;
@@ -23,7 +24,7 @@ export class JetView {
     if (lod === this.lod) return; if (!this.models[lod]) { const p = this.p, j = buildJet(this.id, { scheme: p.scheme ?? 0, lod, hi: lod === 0 && p.player, tally: p.player ? this.v.tally ?? 0 : 0 }); j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); if (lod === 0) this.nodes = this.sort(j.nodes); this.models[lod] = j; this.root.add(j.group); }
     this.lod = lod; this.models.forEach((m, i) => { if (m) m.group.visible = i === lod; }); this.jet = this.models[lod];
   }
-  sort(nodes) { const o = {}; for (const n of Object.values(nodes)) { const k = /^(slat|flap|ail|elv|stab|can|rud|spoil|swing|brake|bay|hatch|noz|intake|pilot)/.exec(n.name)?.[1]; if (k) (o[k] ??= []).push({ n, s: /L$|L\d*$/.test(n.name) ? -1 : 1 }); } return o; }
+  sort(nodes) { const o = {}; for (const n of Object.values(nodes)) { const k = /^(slat|flap|ail|elv|stab|can|rud|spoil|swing|brake|bay|hatch|noz|intake|pilot|hoopOut|hoopIn|stick|throt)/.exec(n.name)?.[1]; if (k) (o[k] ??= []).push({ n, s: /L$|L\d*$/.test(n.name) ? -1 : 1 }); } return o; }
 
   /** Weapon models under the wings, rebuilt when the loadout object changes. */
   hang() {
@@ -40,8 +41,17 @@ export class JetView {
     j.u.uBurn.value = f.ab * v.flame + (f.spool > 0.6 ? (f.spool - 0.6) * 0.12 : 0) * (p.alive ? 1 : 0.3); j.u.uNoz.value = Math.max(f.ab, smooth(0.35, 0.0, f.spool) * 0.8) * (j.anchors.exhaust?.[0]?.open ?? 0.2);
     if (p.burnMarks.length !== this.marks) { this.marks = p.burnMarks.length; for (let i = 0; i < 8; i++) { const h = p.burnMarks[i]; for (const m of this.models) m?.u.uHits.value[i].set(h?.x ?? 0, h?.y ?? 0, h?.z ?? 0, h ? h.r : 0); } }
     const st = d < 900 || (p.player && d < 3000); this.hang(); for (const x of this.stores) x.m.visible = st && !x.it.gone && (x.it.w.kind !== 'rocket' || true) && (!x.it.inside || p.bayOpen > 0.02);
+    if (this.lod === 0 && this.nodes.hoopOut) { const me = v.camera.userData.inside && p === v.eyeOf; for (const q of this.nodes.hoopOut) q.n.obj.visible = !me; for (const q of this.nodes.hoopIn) q.n.obj.visible = !!me; }
+    if (this.lod === 0) this.cockpit(dt, s, f, v.camera.userData.inside && p === v.eyeOf);
     if (this.lod === 0 && this.nodes.pilot) for (const q of this.nodes.pilot) q.n.obj.visible = !p.bailed && !(v.camera.userData.inside && p === v.eyeOf);
     if (!p.out) this.effects(dt, d);
+  }
+
+  /** Stick, throttle and the live instrument panel, which only exists while someone sits behind it. */
+  cockpit(dt, s, f, me) {
+    const st = this.nodes.stick?.[0]?.n, a = this.jet.anchors.panel?.[0]; if (this.panel) this.panel.group.visible = me; if (!me) return;
+    if (st) { const P = st.pivot; st.obj.matrix.makeTranslation(P[0], P[1], P[2]).multiply(_m.makeRotationX(s.p * 0.22)).multiply(_m.makeRotationZ(-s.r * 0.2)).multiply(_m.makeTranslation(-P[0], -P[1], -P[2])); st.obj.matrixWorldNeedsUpdate = true; }
+    this.nodes.throt?.[0]?.n.set(lerp(0.42, -0.5, clamp(f.ctl.thr * 0.82 + f.ab * 0.18))); if (a && !this.panel) { this.panel = new Panel(this.v, a, this.p); this.root.add(this.panel.group); } this.panel?.update(dt);
   }
 
   surfaces(s, f) {
@@ -76,6 +86,6 @@ export class JetView {
     if (d > 1300) fx.glow(this.pos, 1, 0.012, 0.013, 0.016, clamp((d - 1300) / 1500) * (1 - smooth(9000, 16000, d)) * 0.9, 1.15, 1);
   }
   stopTrails() { for (const t of [...(this.con ?? []), this.smk, ...(this.vor ?? []), this.fuelT, this.dmg]) t?.stop(); this.con = []; this.smk = this.vor = this.fuelT = this.dmg = null; }
-  dispose() { this.stopTrails(); this.v.scene.remove(this.root); for (const m of this.models) if (m) { m.mat.dispose(); m.glass.dispose(); } }
+  dispose() { this.stopTrails(); this.panel?.dispose(); this.v.scene.remove(this.root); for (const m of this.models) if (m) { m.mat.dispose(); m.glass.dispose(); } }
 }
 const _one = new V3(1, 1, 1);

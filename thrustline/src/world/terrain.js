@@ -138,6 +138,10 @@ export class Terrain {
     if (this.tN) this.tN.needsUpdate = true;
   }
 
+  /** Fells the trees around a ground site so it can be seen; uncut() brings every wood back for the next battle. */
+  cut(x, z, r) { const c = [(x / SIZE + 0.5) * N, (z / SIZE + 0.5) * N], R = Math.ceil((r * 1.5) / TX); this.felled ??= new Map(); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const a = Math.round(c[0]) + i, b = Math.round(c[1]) + j, d = Math.hypot(a - c[0], b - c[1]) * TX, k = ((b & (N - 1)) * N + (a & (N - 1))) * 4 + 3; if (d > r * 1.5) continue; if (!this.felled.has(k)) this.felled.set(k, this.nrm[k]); this.nrm[k] = Math.min(this.nrm[k], 255 * smooth(r, r * 1.5, d)); } if (this.tN) this.tN.needsUpdate = true; }
+  uncut() { if (!this.felled?.size) return; for (const [k, v] of this.felled) this.nrm[k] = v; this.felled.clear(); if (this.tN) this.tN.needsUpdate = true; }
+
   // ---- drawing ----------------------------------------------------------------
   createMesh(q, atmo, clouds) {
     const tex = (d, w, fmt, type, linear, mip) => { const t = new THREE.DataTexture(d, w, w, fmt, type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = linear ? THREE.LinearFilter : THREE.NearestFilter; t.minFilter = linear ? (mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter) : THREE.NearestFilter; t.generateMipmaps = !!mip; t.anisotropy = mip ? 8 : 1; t.needsUpdate = true; return t; };
@@ -231,7 +235,7 @@ void main(){
   vec3 hv=normalize(tlSun-v); float ro=mix(.09,.2,smoothstep(300.,9000.,d)), a2=ro*ro*ro*ro, nh=max(dot(wn,hv),0.), dn=nh*nh*(a2-1.)+1.; col+=sunG*vis*min(a2/(3.14159*dn*dn),160.)*F*.55;
   if(sea){ float sh=sin(dep*3.4+time*.8+nc.r*7.)*.5+.5; float fo=smoothstep(1.5,.05,dep)*(.3+.7*sh)*smoothstep(.42,.66,ne.b+nc.b*.3)*smoothstep(5200.,1200.,d); fo+=smoothstep(.77,.84,w1.b+.5+w2.g*.55)*smoothstep(.45,.62,na.r)*.5*near; col=mix(col,vec3(.86)*(sunG*max(tlSun.y,0.)*vis+amb)/3.14159,clamp(fo,0.,.85)); }
  } else {
-  vec3 g=mix(gA,gB,smoothstep(.3,.7,na.r*.55+nb.r*.45)); g=mix(g,dry,smoothstep(.5,.82,nb.g*.6+na.b*.45)*.75); g*=.62+.76*mix(.5,nc.r*.6+nc.b*.4,near); g*=mix(1.,.72+.56*ne.b,fine); { float bush=smoothstep(.84,.95,nc.a+(nb.g-.5)*.5+(na.a-.62)*.35)*near*smoothstep(180.,900.,d); g=mix(g,wood*(.7+.5*nc.g),bush*.75); }
+  vec3 g=mix(gA,gB,smoothstep(.3,.7,na.r*.55+nb.r*.45)); g=mix(g,dry,smoothstep(.5,.82,nb.g*.6+na.b*.45)*.75); g=mix(vec3(dot(g,vec3(.3,.59,.11))),g,.88); g*=.62+.76*mix(.5,nc.r*.6+nc.b*.4,near); g*=mix(1.,.72+.56*ne.b,fine); { float bush=smoothstep(.84,.95,nc.a+(nb.g-.5)*.5+(na.a-.62)*.35)*near*smoothstep(180.,900.,d); g=mix(g,wood*(.7+.5*nc.g),bush*.75); }
   vec3 alb=g; vec3 rk=mix(rA,rB,smoothstep(.3,.7,nb.b*.5+nc.g*.5)); { float st=sin((h+nb.r*46.)*.11)*.5+.5; rk*=.8+.32*st; } rk*=.7+.6*mix(.5,nc.a*.6+ne.g*.4,near);
   float rf=smoothstep(.13,.27,slope+(nc.r-.5)*.1*near+(nb.g-.5)*.08);
   float fd=ld.r; if(fd>.02){ vec2 wp=p+(na.rg-.5)*900.+(nb.rg-.5)*170.; vec2 rg=floor(wp/1900.); float ra=floor(h12(rg)*7.)*.449, sz=mix(.75,1.5,h12(rg+5.)); vec2 cell=vec2(118.,290.)*sz; vec2 f=mat2(cos(ra),-sin(ra),sin(ra),cos(ra))*(p+(nb.rg-.5)*46.)/cell; f.y+=h12(vec2(floor(f.x),rg.x))*.9; vec2 id=floor(f), fr=fract(f); float hh=h12(id+rg*17.), h2=h12(id.yx+31.); vec3 cc=crop(hh,c1,c2,c3,soil); cc=mix(cc,g*1.05,.34+.3*h2)*(.84+.32*h2); float fur=sin(fr.x*(hh>.5?150.:96.))*.5+.5; cc*=mix(1.,.86+.24*fur,smoothstep(420.,60.,d)); vec2 e=min(fr,1.-fr)*cell; float hd=1.-smoothstep(1.2,3.+fp,min(e.x,e.y)); cc=mix(cc,wood*1.15,hd*.6*step(.35,h12(rg+id.xx))); vec2 rf2=fract(wp/1900.); vec2 re=min(rf2,1.-rf2)*1900.; cc=mix(cc,wood*(.8+.5*nc.a),1.-smoothstep(5.,13.+fp,min(re.x,re.y))); float far=smoothstep(40.,190.,fp); cc=mix(cc,mix((c1+c2+c3+soil)*.25,g,.45),far*.8); alb=mix(alb,cc*(.82+.36*nb.r),smoothstep(.1,.45,fd)); }
@@ -242,7 +246,7 @@ void main(){
   float ro1=abs(rd.g),ro2=abs(rd.b),rr=min(ro1,ro2),raa=(ro1<ro2?fwidth(rd.g):fwidth(rd.b))+.15, okr=(1.-smoothstep(.05,.13,slope))*smoothstep(4.,9.,h)*(1.-smoothstep(snow*.5,snow*.7,h))*(1.-smoothstep(500.,900.,h))*(1.-ld.a); float rwid=4.6; float ra2=clamp((rwid-rr)/raa+.5,0.,1.)*min(1.,rwid*2./raa); alb=mix(alb,snd*.62,clamp((rwid+5.-rr)/(raa+.4)+.5,0.,1.)*min(1.,rwid*2./raa)*okr*.5); alb=mix(alb,vec3(.105,.105,.11),ra2*okr); alb=mix(alb,vec3(.7),step(rr,.13)*step(.5,fract((p.x+p.y)*.09))*okr*fine);
   if(dryR>.5) alb=mix(alb,snd*1.08*(.85+.3*nc.r),riv); else if(riv>.0) alb=mix(alb,soil*.7,riv);
   float ln=snow+(nb.r-.5)*340.+(na.g-.5)*260.; float sn=smoothstep(ln-70.,ln+130.,h)*(1.-smoothstep(.24,.42,slope+(nc.g-.5)*.14)); alb=mix(alb,vec3(.82,.86,.9),sn);
-  alb=mix(alb,mix(gA,gB,.5)*(.82+.3*nc.r)*mix(1.,.8+.4*ne.b,fine),ld.a*.85);
+  { vec3 mown=mix(mix(gA,gB,smoothstep(.3,.7,nb.r)),dry,.12+.5*smoothstep(.45,.75,nb.g*.7+nc.b*.3)); vec2 mw=vec2(p.x*bs[0].z+p.y*bs[0].w,0.); mown*=(.93+.1*step(.5,fract(mw.x/84.))*near)*(.78+.42*mix(.5,nc.r*.5+nc.a*.5,near))*mix(1.,.74+.52*ne.b,fine); mown=mix(vec3(dot(mown,vec3(.3,.59,.11))),mown,.72); alb=mix(alb,mown,ld.a*.85); }
   float pav=0.;
   if(ld.a>.02){ int bi=distance(p,bs[0].xy)<distance(p,bs[1].xy)?0:1; vec4 B=bs[bi], bN=bn[bi]; vec2 r=p-B.xy, q2=vec2(r.x*B.z+r.y*B.w, r.x*B.w-r.y*B.z), a=fwidth(q2)+.03; float u=q2.x, y=q2.y, ay=abs(y);
    float rwy=boxAA(q2,vec2(0.),vec2(25.,1450.),a), over=boxAA(q2,vec2(0.),vec2(25.,1530.),a);

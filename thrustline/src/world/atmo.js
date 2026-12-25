@@ -124,8 +124,8 @@ export class Atmosphere {
   }
 }
 export const TIMES = {
-  dawn: { label: 'Dawn', elevation: 5.5, azimuth: 100, haze: 5, intensity: 24, cirrus: 0.55, exposure: 0.62 },
-  day: { label: 'Midday', elevation: 48, azimuth: 150, haze: 2.4, intensity: 20, cirrus: 0.35, exposure: 0.31 },
-  evening: { label: 'Afternoon', elevation: 16, azimuth: 245, haze: 3.6, intensity: 21, cirrus: 0.6, exposure: 0.44 },
+  dawn: { label: 'Dawn', elevation: 5.5, azimuth: 100, haze: 5, intensity: 24, cirrus: 0.55, exposure: 0.74 },
+  day: { label: 'Midday', elevation: 48, azimuth: 150, haze: 2.4, intensity: 20, cirrus: 0.35, exposure: 0.42 },
+  evening: { label: 'Afternoon', elevation: 16, azimuth: 245, haze: 3.6, intensity: 21, cirrus: 0.6, exposure: 0.55 },
   night: { label: 'Night', elevation: 34, azimuth: 200, haze: 2.4, intensity: 0.16, cirrus: 0.25, exposure: 13, moon: true },
 };

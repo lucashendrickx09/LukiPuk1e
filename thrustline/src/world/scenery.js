@@ -18,7 +18,7 @@ void main(){
 #endif
  float white=step(2.97,color.r+color.g+color.b);
 #ifdef USE_INSTANCING_COLOR
- vDead=step(instanceColor.r+instanceColor.g+instanceColor.b,.1); vC=mix(color*mix(vec3(1.),instanceColor*2.,TINTALL),instanceColor,white*(1.-vDead));
+ vDead=step(instanceColor.r+instanceColor.g+instanceColor.b,.1); vec3 ti=instanceColor/max(.02,(instanceColor.r+instanceColor.g+instanceColor.b)/3.); vC=mix(color*mix(vec3(1.),mix(vec3(1.),ti,.5)*1.2,TINTALL),instanceColor,white*(1.-vDead));
 #endif
  vec4 w=m*vec4(position,1.); vN=normalize(mat3(m)*normal); vR=w.xyz-cameraPosition; ${DROP} vU=aU; vSeed=fract(sin(dot(m[3].xz,vec2(12.9898,78.233)))*43758.5453);
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);
@@ -49,25 +49,28 @@ void main(){
 const TREE_VS = `
 ${GROUND_GLSL}
 attribute vec2 cell; attribute vec3 color; uniform sampler2D tN; uniform float sp,rad,snow; uniform vec2 hgt; uniform vec4 shape; uniform vec3 leafA,leafB,bark; uniform float farT;
-varying vec3 vN,vC,vR; varying float vY;
+varying vec3 vN,vC,vR; varying float vY,vL;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){ vec2 g=modelMatrix[3].xz/sp+cell; g=mod(g,8192.); float a=hh(g),b=hh(g+17.3),c=hh(g+41.7); vec2 p=modelMatrix[3].xz+(cell+vec2(a,b))*sp;
  vec4 nm=textureLod(tN,p/131072.+.5+.5/2048.,0.); vec4 ld=textureLod(tL,p/131072.+.5+.5/1024.,0.); vec4 nb=textureLod(tNz,p/1130.+textureLod(tNz,p/7300.,0.).rg*.06,0.); float den=smoothstep(.42,.6,nm.a+(nb.b-.5)*.45)*.96+.012*step(ld.a,.05); den*=1.-smoothstep(.05,.2,ld.g)*.85;
  vec3 rel0=vec3(p.x,0.,p.y)-cameraPosition; float dd=length(rel0.xz); float k=step(c,den)*(1.-smoothstep(rad*.86,rad,dd)); 
- gl_Position=vec4(2.,2.,2.,1.); vR=vec3(0.); vN=vec3(0.,1.,0.); vC=vec3(0.); vY=0.; if(k<.02) return;
+ gl_Position=vec4(2.,2.,2.,1.); vR=vec3(0.); vN=vec3(0.,1.,0.); vC=vec3(0.); vY=0.; vL=0.; if(k<.02) return;
  float h=hCR(p)+hDet(p); if(h<2.5) return;
  float s=mix(hgt.x,hgt.y,fract(b*7.3+c*3.1))*k, w=mix(.85,1.2,a), r=a*6.283; mat2 R=mat2(cos(r),-sin(r),sin(r),cos(r)); vec3 q=position; q.xz=R*(q.xz*w); vN=normal; vN.xz=R*vN.xz; vec3 wpos=vec3(p.x,h-.3,p.y)+q*s; vR=wpos-cameraPosition; ${DROP} vY=position.y;
- float leaf=color.g; vec3 L=mix(leafA,leafB,fract(c*11.3))*(.62+.62*hh(g+3.))*(.5+.62*position.y); L=mix(L,vec3(.8,.84,.88),smoothstep(snow-260.,snow+60.,h)*.75*step(.5,leaf)*max(0.,normal.y+.3)); vC=mix(bark,L,step(.5,leaf));
+ float leaf=color.g; vL=leaf; vec3 L=mix(leafA,leafB,fract(c*11.3))*(.62+.62*hh(g+3.))*(.5+.62*position.y); L=mix(L,vec3(.8,.84,.88),smoothstep(snow-260.,snow+60.,h)*.75*step(.5,leaf)*max(0.,normal.y+.3)); vC=mix(bark,L,step(.5,leaf));
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);
  #include <logdepthbuf_vertex>
 }`;
 const TREE_FS = `
-varying vec3 vN,vC,vR; varying float vY; uniform vec3 sunG; uniform sampler2D tAmb; uniform sampler2D tCov; uniform vec4 cvA; uniform vec3 cvB;
+varying vec3 vN,vC,vR; varying float vY,vL; uniform vec3 sunG; uniform sampler2D tNz; uniform sampler2D tAmb; uniform sampler2D tCov; uniform vec4 cvA; uniform vec3 cvB;
 ${AIR_GLSL}
-void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float cs=1.-smoothstep(cvB.y,cvB.y+.2,texture2D(tCov,sp*cvA.x+cvA.zw).r)*cvB.z; float nl=dot(n,tlSun); nl=max(0.,nl*.62+.38)*max(0.,nl*.62+.38); vec3 amb=mix(texture2D(tAmb,vec2(.75,.5)).rgb,texture2D(tAmb,vec2(.25,.5)).rgb,n.y*.5+.5)*mix(.45,1.,vY);
- vec3 v=normalize(vR); float bl=pow(max(dot(v,tlSun),0.),3.)*.35; vec3 col=vC*(sunG*(nl+bl)*cs+amb)/3.14159; gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.); }`;
+void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=.5;
+ // up close the crowns break up into leaves: ragged edges, gaps and dappled light
+ if(vL>.5&&d<420.){ vec2 q=vec2(wp.x+wp.y*.62,wp.z-wp.y*.78); vec4 a=texture2D(tNz,q/7.5), b=texture2D(tNz,q.yx/2.6); lf=a.a*.45+b.g*.55; float e=abs(dot(n,vR))/d, fd=smoothstep(420.,160.,d); if(LEAFY>.5&&lf<mix(.6,.31,smoothstep(.05,.62,e))*fd) discard; n=normalize(n+vec3(a.r-.5,b.r-.5,a.b-.5)*1.1*fd); lf=mix(.5,lf,fd); }
+ vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float cs=1.-smoothstep(cvB.y,cvB.y+.2,texture2D(tCov,sp*cvA.x+cvA.zw).r)*cvB.z; float nl=dot(n,tlSun); nl=max(0.,nl*.62+.38)*max(0.,nl*.62+.38); vec3 amb=mix(texture2D(tAmb,vec2(.75,.5)).rgb,texture2D(tAmb,vec2(.25,.5)).rgb,n.y*.5+.5)*mix(.45,1.,vY);
+ vec3 v=vR/d; float bl=pow(max(dot(v,tlSun),0.),3.)*.35; vec3 col=vC*(.45+1.1*lf)*(sunG*(nl+bl)*cs+amb)/3.14159; gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.); }`;
 
 function treeGeo(kind, far) {
   const P = [], N = [], C = [], tri = (a, b, c, leaf, na, nb, nc) => { P.push(...a, ...b, ...c); const f = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a)).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...c), new THREE.Vector3(...a))).normalize().toArray(); N.push(...(na ?? f), ...(nb ?? f), ...(nc ?? f)); for (let i = 0; i < 3; i++) C.push(0, leaf, 0); };
@@ -89,7 +92,7 @@ class Forest {
     const mk = (far) => { const g = treeGeo(kind, far); g.setAttribute('cell', ia); g.instanceCount = M * M; return g; };
     this.geo = [mk(false), mk(true)]; const f = P.forest, up = (k, r = 1, b = 1) => new THREE.Color(f[0] * k * r, f[1] * k, f[2] * k * b);
     const u = { ...base, ...terrain.u, tHa: { value: terrain.tH[0] }, szA: { value: 2048 }, sp: { value: T.sp }, rad: { value: rad }, hgt: { value: new THREE.Vector2(...T.h) }, leafA: { value: up(1.35) }, leafB: { value: up(1.75, 1.25, 0.9) }, bark: { value: new THREE.Color(0.07, 0.05, 0.035) } };
-    this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: TREE_VS, fragmentShader: TREE_FS, side: kind === 'palm' ? THREE.DoubleSide : THREE.FrontSide }); this.tiles = [];
+    this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: TREE_VS, fragmentShader: TREE_FS, side: kind === 'palm' ? THREE.DoubleSide : THREE.FrontSide, defines: { LEAFY: kind === 'palm' ? '0.' : '1.' } }); this.tiles = [];
     for (let i = 0; i < side * side; i++) { const m = new THREE.Mesh(this.geo[1], this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); this.tiles.push(m); }
   }
   dense(x, z) { const t = this.t, i = Math.round((x / 131072 + 0.5) * 2048) & 2047, j = Math.round((z / 131072 + 0.5) * 2048) & 2047; return t.nrm[(j * 2048 + i) * 4 + 3]; }

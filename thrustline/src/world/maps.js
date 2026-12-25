@@ -71,7 +71,7 @@ export const MAPS = {
   },
   meridian: {
     name: 'Meridian Isles', blurb: 'Volcanic islands and shallow lagoons', seed: 91, tree: 'palm',
-    pal: pal({ grassA: '#3f6a2c', grassB: '#5d8238', dry: '#83894a', forest: '#345a26', rockA: '#4a443d', rockB: '#6b6156', sand: '#e2d3a8', soil: '#5f4630', deep: '#06405c', shallow: '#35b5ab', cropA: '#6f8a3c', cropB: '#8c9a4a', cropC: '#7a6a44' }),
+    pal: pal({ grassA: '#465f31', grassB: '#687a45', dry: '#8b8655', forest: '#38562b', rockA: '#4a443d', rockB: '#6b6156', sand: '#e2d3a8', soil: '#5f4630', deep: '#06405c', shallow: '#35b5ab', cropA: '#6f8a3c', cropB: '#8c9a4a', cropC: '#7a6a44' }),
     snow: 9000, farm: 0.4, wood: 0.66, ground: [0.05, 0.1, 0.11], clouds: { cover: 0.42, base: 900, top: 3000 },
     bases: [{ x: -11000, z: 20000, h: 0.55 }, { x: 8500, z: -20500, h: 0.2 }],
     height(x, z, T) {

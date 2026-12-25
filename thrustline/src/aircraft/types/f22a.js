@@ -3,7 +3,7 @@ import { flatNozzle, lamp, louvre } from '../parts.js';
 
 // F-22A: 18.92 m long, 13.56 m span, 5.08 m tall.
 export default {
-  id: 'f22a', cg: [0, 0, 10.55], tally: [3.4, 0.0], top: 3.05, wing: [7.9, 15.5], tip: [6.7, 0.12, 2.9], glass: '#5a3f14', glassA: 0.42, move: { flap: 24, ail: 20, slat: 18, stab: 22, stabRoll: 6, rud: 25 }, bays: { bayA: 92, bayB: -92, bayS: 80 },
+  id: 'f22a', cg: [0, 0, 10.55], tally: [3.4, 0.0], top: 3.05, wing: [7.9, 15.5], tip: [6.7, 0.12, 2.9], glass: '#5a3f14', glassA: 0.5, move: { flap: 24, ail: 20, slat: 18, stab: 22, stabRoll: 6, rud: 25 }, bays: { bayA: 92, bayB: -92, bayS: 80 },
   st: { b1: [[0.36, -0.98, 9.2]], b2: [[0.72, -1.0, 9.35]], b3: [[1.06, -0.98, 9.2]], b4: [[2.28, -0.5, 9.3]] },
   build(k) {
     // chined forebody running into a flat centre body
@@ -39,7 +39,7 @@ export default {
     { k: 'tri', v: 'S', z: 3.7, h: 0.3, s: 0.09 }, { k: 'stencils', v: 'S', z: 8, h: 0, l: 9, n: 14, s: 0.04 },
   ],
   schemes: [
-    { name: 'Raptor grey', type: 1, a: '#7f878c', b: '#939b9f', c: '#6e767b', u: '#969da1', radome: '#80888d', accent: '#939b9f', die: '#838b90', scale: 0.23, seed: 1.7, soft: 0.6, under: -0.2, fade: 0.3, gloss: 0.4, wear: 0.55, low: true, ink: '#51585c', glass: '#6a4a18', glassA: 0.42 },
-    { name: 'Dark aggressor', type: 1, a: '#4c5459', b: '#6d777c', c: '#3c4347', u: '#7f888d', radome: '#4c5459', accent: '#4c5459', scale: 0.27, seed: 9.1, soft: 0.4, under: -0.2, fade: 0.3, gloss: 0.4, wear: 0.6, low: true, ink: '#a9b0b3', glass: '#6a4a18', glassA: 0.42 },
+    { name: 'Raptor grey', type: 1, a: '#7f878c', b: '#939b9f', c: '#6e767b', u: '#969da1', radome: '#80888d', accent: '#939b9f', die: '#838b90', scale: 0.23, seed: 1.7, soft: 0.6, under: -0.2, fade: 0.3, gloss: 0.4, wear: 0.55, low: true, ink: '#51585c', glass: '#6a4a18', glassA: 0.5 },
+    { name: 'Dark aggressor', type: 1, a: '#4c5459', b: '#6d777c', c: '#3c4347', u: '#7f888d', radome: '#4c5459', accent: '#4c5459', scale: 0.27, seed: 9.1, soft: 0.4, under: -0.2, fade: 0.3, gloss: 0.4, wear: 0.6, low: true, ink: '#a9b0b3', glass: '#6a4a18', glassA: 0.5 },
   ],
 };

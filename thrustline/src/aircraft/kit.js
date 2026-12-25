@@ -134,7 +134,7 @@ export class Kit {
     z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b);
 
     const sill = cut && pchip(cut.sill.length > 1 ? cut.sill : [cut.sill[0], [cut.sill[0][0] + 1, cut.sill[0][1]]]);
-    const rings = [], z0 = z[0], z1 = z[z.length - 1];
+    const rings = [], tub = [], z0 = z[0], z1 = z[z.length - 1];
     for (const zz of z) {
       const [hw, top, bot, ym, nt, nb, xc] = f(zz);
       const at = (th) => {
@@ -145,13 +145,14 @@ export class Kit {
       if (cut && zz >= cut.z0 && zz <= cut.z1) {
         const ys = Math.min(sill(zz)[0], top - 0.001);
         // angle at which the skin reaches the sill
-        let lo = 0, hi = Math.PI; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (at(mid)[1] > ys) lo = mid; else hi = mid; }
-        const ts = (lo + hi) / 2, xs = at(ts)[0], xi = xs - (cut.wall ?? 0.05);
+        const find = (y) => { let lo = 0, hi = Math.PI; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (at(mid)[1] > y) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+        const ts = find(ys), xs = at(ts)[0], wl = cut.wall ?? 0.05, xi = xs - wl, wide = (y) => Math.max(xi, Math.min(at(find(y))[0] - wl, 0.47)); // the walls bulge out inside the skin
         const J = Math.max(4, Math.round(N * 0.4));
         for (let j = 0; j < J; j++) {
           const t = j / (J - 1);
-          half.push(t < 0.6 ? [xi * (t / 0.6), cut.floor] : t < 0.99 ? [xi, lerp(cut.floor, ys, (t - 0.6) / 0.4)] : [xi, ys]);
+          const y = lerp(cut.floor, ys, (t - 0.6) / 0.4); half.push(t < 0.6 ? [wide(cut.floor) * (t / 0.6), cut.floor] : t < 0.99 ? [wide(y), y] : [xi, ys]);
         }
+        const L = half.map(([x, y]) => [x - 0.006, y + (y === cut.floor ? 0.006 : 0), zz]); tub.push([...L.slice(1).reverse().map((q) => [2 * xc - q[0], q[1], zz]), [xc, L[0][1], zz], ...L.slice(1)]);
         for (let j = 0; j <= N - J; j++) half.push(at(lerp(ts, Math.PI, j / (N - J))));
       } else for (let j = 0; j <= N; j++) half.push(at((Math.PI * j) / N));
       const ring = [];
@@ -163,6 +164,7 @@ export class Kit {
       rings.push(ring);
     }
     if (nose) { const i = z.indexOf(+nose.toFixed(5)); this.rings(rings.slice(0, i + 1), { m: MAT.radome, crease, capF }); this.rings(rings.slice(i), { m, crease, capB, col }); this.line('S', [[nose, f(nose)[2]], [nose, f(nose)[1]]], 0.03, 1.5); this.line('T', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); this.line('B', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); } else this.rings(rings, { m, crease, capF, capB, col, glass });
+    if (tub.length && !this.lod) this.rings(tub, { m: cut.teal ? MAT.tubTeal : MAT.tub, crease: 30, open: true, capF: true, capB: true });
     if (mouth) this.mouth(rings[0], mouth);
 
     if (lines && !this.lod && !glass) {
@@ -425,10 +427,10 @@ export class Kit {
   canopy(st, { frames = [], rail = 0.05, m = null, node = null, frameMat = MAT.paint, dz = 0.16, n = 22, edge = null } = {}) {
     const f = pchip(st.map((s) => [s[0], s[1], s[2], s[3], s[4] ?? 2.1]));
     const N = Math.max(8, Math.round(n * this.q));
-    const arch = (z, out = 0, rake = 0) => {
+    const arch = (z, out = 0, rake = 0, M = N) => {
       const r = [];
-      for (let j = 0; j <= N; j++) {
-        const t = lerp(-Math.PI / 2, Math.PI / 2, j / N), s = Math.sin(t), c = Math.cos(t);
+      for (let j = 0; j <= M; j++) {
+        const t = lerp(-Math.PI / 2, Math.PI / 2, j / M), s = Math.sin(t), c = Math.cos(t);
         let zz = z, p = null;
         for (let it = 0; it < (rake ? 3 : 1); it++) { const [hw, top, base, e] = f(zz); p = [(hw + out) * sup(s, 2 / e), base + (top - base + out) * sup(Math.max(0, c), 2 / e)]; zz = z + rake * (p[1] - f(z)[2]); }
         r.push([p[0], p[1], zz]);
@@ -439,11 +441,14 @@ export class Kit {
     for (let i = 0; i <= K; i++) rings.push(arch(lerp(z0, z1, i / K)));
     const go = () => {
       this.rings(rings, { m: m ?? MAT.lens, crease: 80, open: true, glass: true });
-      const strap = (a, b, th = 0.022) => { // raised strip between two arches
-        const lo = arch(a.z, 0.002, a.rake), hi = arch(b.z, 0.002, b.rake), lo2 = arch(a.z, th, a.rake), hi2 = arch(b.z, th, b.rake);
-        this.rings([lo, lo2, hi2, hi, lo], { m: frameMat, crease: 30, open: true });
+      const strap = (a, b, th = 0.022, M = N, m = frameMat, d = 0.002) => { // raised strip between two arches
+        const lo = arch(a.z, d, a.rake, M), hi = arch(b.z, d, b.rake, M), lo2 = arch(a.z, th, a.rake, M), hi2 = arch(b.z, th, b.rake, M);
+        this.rings([lo, lo2, hi2, hi, lo], { m, crease: 30, open: true });
       };
-      for (const q of frames) strap({ z: q.z - q.w / 2, rake: q.rake ?? 0 }, { z: q.z + q.w / 2, rake: q.rake ?? 0 }, q.th);
+      const hoops = (k, th, M, m, d) => { for (const q of frames) strap({ z: q.z - (q.w / 2) * k, rake: q.rake ?? 0 }, { z: q.z + (q.w / 2) * k, rake: q.rake ?? 0 }, th ?? q.th, M, m, d); };
+      const mirrors = () => { for (const q of frames) if ((q.rake ?? 0) > 0.25) { const A = arch(q.z + q.w * 0.4, -0.055, q.rake, 24); for (const j of [8, 16]) { const c = A[j], s = Math.sign(c[0]), o = { ry: -s * 12, rz: -s * 14 }; this.box([c[0], c[1], c[2] + 0.02], [0.082, 0.036, 0.016], tint(MAT.black, '#2a2d30'), o); this.box([c[0], c[1] + 0.0065, c[2] + 0.0295], [0.074, 0.0155, 0.003], tint(MAT.black, '#86a7c4', 0.25), o); this.box([c[0], c[1] - 0.0085, c[2] + 0.0295], [0.074, 0.0145, 0.003], tint(MAT.black, '#59645c', 0.25), o); } } };
+      // seen from the seat the hoops are drawn slimmer, as two eyes would see past them
+      if (this.lod || !frames.length || node) hoops(1); else { this.node('hoopOut'); this.in('hoopOut', () => hoops(1)); this.node('hoopIn'); this.in('hoopIn', () => { hoops(0.26, 0.003, 64, tint(MAT.black, '#34383b', 0.7), -0.011); mirrors(); }); }
       if (rail) for (const s of [-1, 1]) {
         const R = []; for (let i = 0; i <= K; i++) { const z = lerp(z0, z1, i / K), [hw, , base] = f(z); const w = 0.014; R.push([[s * (hw - w), base - 0.03, z], [s * (hw + w), base - 0.03, z], [s * (hw + w), base + rail, z], [s * (hw - w * 0.6), base + rail, z]]); }
         this.rings(s > 0 ? R.map((r) => r.slice().reverse()) : R, { m: frameMat, crease: 30, capF: true, capB: true });
@@ -465,14 +470,16 @@ export class Kit {
       this.box([0, y - 0.2, pz], [w * 1.75, 0.5, 0.05], tint(MAT.black, teal ? '#2f5452' : '#1a1c1e'), { rx: -12 });
       const sw = (w * 1.6) / Math.max(1, screens);
       for (let i = 0; i < screens; i++) this.box([(i - (screens - 1) / 2) * sw, y - 0.12, pz + 0.035], [sw * 0.82, sw * 0.82, 0.02], MAT.screen, { rx: -12 });
-      this.loft([[pz - 0.42, w * 0.7, y + coaming * 0.55, y - 0.12, null, 2.4], [pz - 0.1, w * 0.92, y + coaming, y - 0.1, null, 2.6], [pz + 0.1, w * 0.95, y + coaming * 0.9, y - 0.05, null, 3]].map((s) => s.map((v) => v ?? undefined)), { m: MAT.black, capB: true, lines: false, dz: 0.2, n: 10 });
+      const lip = y + coaming * 0.93, cm = tint(MAT.black, '#212427', 0.94); this.loft([[pz - 0.42, w * 0.7, y + coaming * 0.55, y - 0.12, null, 2.4], [pz - 0.1, w * 0.92, y + coaming, y + coaming * 0.3, null, 2.6], [pz + 0.06, w * 1.02, y + coaming * 0.985, lip - 0.05, null, 2.8], [pz + 0.125, w * 1.04, lip, lip - 0.022, null, 2.8]].map((s) => s.map((v) => v ?? undefined)), { m: cm, capB: true, lines: false, dz: 0.07, n: 22 });
+      if (!second) this.anchors.panel = [{ p: [0, y, pz], w: w * 2.12, h: Math.max(0.005, coaming * 0.93 - 0.06) }];
       if (hud) {
         this.box([0, y + coaming + 0.02, pz - 0.06], [0.16, 0.07, 0.24], MAT.black);
         for (const s of [-1, 1]) this.plate([[s * 0.085, y + coaming + 0.03, pz - 0.02], [s * 0.085, y + coaming + 0.03, pz + 0.03], [s * 0.085, y + coaming + 0.24, pz - 0.05], [s * 0.085, y + coaming + 0.24, pz - 0.09]], 0.008, MAT.black);
         const g = [[-0.085, y + coaming + 0.05, pz + 0.02], [0.085, y + coaming + 0.05, pz + 0.02], [0.085, y + coaming + 0.26, pz - 0.08], [-0.085, y + coaming + 0.26, pz - 0.08]];
         this.add(g.flat(), [0, 1, 2, 0, 2, 3], tint(MAT.lens, '#2a4636'), { glass: true });
       }
-      this.rod([0, by + 0.1, z - 0.42], [0, y - 0.33, z - 0.38], 0.018, 0.016, MAT.black, 8); this.ball([0, y - 0.29, z - 0.38], 0.035, MAT.black, 8, [1, 1.7, 1]);
+      const grip = () => { this.rod([0, by + 0.1, z - 0.42], [0, y - 0.34, z - 0.38], 0.018, 0.016, MAT.black, 10); this.loft([[z - 0.415, 0.012, y - 0.2, y - 0.33], [z - 0.385, 0.026, y - 0.185, y - 0.35], [z - 0.35, 0.02, y - 0.2, y - 0.345]], { m: tint(MAT.black, '#26292b', 0.8), capF: true, capB: true, lines: false, n: 9, dz: 0.03 }); this.ball([0.012, y - 0.182, z - 0.375], 0.0085, tint(MAT.black, '#b9301c', 0.5), 8); this.ball([-0.012, y - 0.184, z - 0.365], 0.0075, tint(MAT.black, '#c9cdca', 0.5), 8); };
+      if (second) grip(); else { this.node('stick', { pivot: [0, by + 0.1, z - 0.42] }); this.in('stick', grip); this.node('throt', { pivot: [-(w - 0.02), y - 0.3, z - 0.24] }); this.in('throt', () => { for (const q of [0, 0.035]) this.rod([-(w - 0.02) + q, y - 0.3, z - 0.24], [-(w - 0.02) + q, y - 0.13, z - 0.24], 0.008, 0.008, MAT.steel, 6); this.box([-(w - 0.0375), y - 0.12, z - 0.245], [0.085, 0.045, 0.06], tint(MAT.black, '#26292b', 0.8)); }); }
     }
     // ejection seat
     const rec = 0.32; // recline per metre

@@ -126,11 +126,13 @@ export class Flight {
         // the same push also turns the aircraft
         _t.applyQuaternion(_q.copy(this.quat).conjugate()); const Ix = m * (this.len * 0.2) ** 2, Iz = m * (this.s.span * 0.16) ** 2, Iy = Ix * 1.1; const tx = wh.y * _t.z - wh.z * _t.y, tz = wh.x * _t.y - wh.y * _t.x, ty = wh.z * _t.x - wh.x * _t.z; this.w.x = clamp(this.w.x + (tx / Ix) * dt, -3, 3); this.w.z = clamp(this.w.z + (tz / Iz) * dt, -4, 4); this.w.y = clamp(this.w.y + (ty / Iy) * dt * 0.35, -2, 2);
       }
-      if (hitN > 0) { this.onGround = true; const V = this.speed, sm = Math.min(1, dt * 5); this.w.y += (-this.ctl.yaw * clamp(V / 7, 0, 1) * lerp(0.75, 0.07, smooth(12, 90, V)) - this.w.y) * sm; this.w.x *= 1 - dt * 1.6; this.w.z *= 1 - dt * 2.6; if (!this.s.vtol || this.nozzle < 30) this.w.z += -this.right.y * dt * 3; }
+      if (hitN > 0) { this.onGround = true; const V = this.speed, sm = Math.min(1, dt * 5); this.w.y += (-this.ctl.yaw * clamp(V / 7, 0, 1) * lerp(0.75, 0.07, smooth(12, 90, V)) - this.w.y) * sm; this.w.x *= 1 - dt * 1.6; this.w.z *= 1 - dt * 2.6; if (!this.s.vtol || this.nozzle < 30) this.w.z += -this.right.y * dt * 3;
+        // on the wheels the nose stops rising just before the tail would scrape
+        const mw = this.wheels[1] ?? this.wheels[0], lim = Math.atan2(-mw.y - 0.35, this.len * 0.36 - mw.z), up = Math.asin(clamp(this.fwd.dot(flat), -1, 1)); if (up > lim * 0.55) this.w.x = Math.min(this.w.x, (lim * 0.86 - up) * 5); }
       if (!terrain.water(this.pos.x, this.pos.z)) this.settle = true; else if (agl < 1.2) this.hit = { kind: 'water', v: this.speed };
     }
     // airframe against the ground
-    if (!this.hit) { const L = this.len, hs = this.s.span * 0.48; for (const [x, y, z] of [[0, -0.75, -L * 0.42], [0, -0.75, 0], [0, -0.2, L * 0.36], [hs, 0, L * 0.12], [-hs, 0, L * 0.12]]) { _p.set(x, y, z).applyQuaternion(this.quat); const g = terrain.surface(this.pos.x + _p.x, this.pos.z + _p.z); if (this.pos.y + _p.y < g) { _t.copy(this.vel); const vn = -_t.dot(flat); this.hit = { kind: terrain.water(this.pos.x, this.pos.z) ? 'water' : 'ground', v: Math.max(vn, this.onGround ? 0 : this.speed * 0.2), scrape: this.onGround && vn < 6 }; break; } } }
+    if (!this.hit) { const L = this.len, hs = this.s.span * 0.48; for (const [x, y, z] of [[0, -0.75, -L * 0.42], [0, -0.75, 0], [0, -0.2, L * 0.36], [hs, 0, L * 0.12], [-hs, 0, L * 0.12]]) { const tail = z > L * 0.3 && this.gear > 0.92; _p.set(x, y, z).applyQuaternion(this.quat); const g = terrain.surface(this.pos.x + _p.x, this.pos.z + _p.z); if (this.pos.y + _p.y < g) { _t.copy(this.vel); const vn = -_t.dot(flat); if (tail && vn < 9.5) { this.w.x = Math.min(this.w.x, -0.12); this.hard = Math.max(this.hard ?? 0, 6); continue; } this.hit = { kind: terrain.water(this.pos.x, this.pos.z) ? 'water' : 'ground', v: Math.max(vn, this.onGround ? 0 : this.speed * 0.2), scrape: this.onGround && vn < 6 }; break; } } }
   }
 }
 const _e = new THREE.Euler();
