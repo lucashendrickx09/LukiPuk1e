@@ -2,7 +2,7 @@
 // through the same control laws as the player, and differ in skill.
 import * as THREE from 'three';
 import { DEG, clamp, lerp, smooth } from '../lib/util.js';
-import { G0 } from './flight.js';
+import { G0, polar } from './flight.js';
 import { fallPoint, lead } from './shots.js';
 import { heatFrom, tailCos } from './sensors.js';
 import { steer } from './steer.js';
@@ -13,7 +13,7 @@ export class Pilot {
   constructor(p, b, k = 0.5) { this.p = p; this.b = b; this.k = k; this.mode = 'patrol'; this.t = Math.random() * 0.2; this.dir = new V3().copy(p.f.fwd); this.thr = 1.1; this.brk = 0; this.g = null; this.err = new V3(); this.errT = 0; this.shotT = 2 + Math.random() * 3; this.side = Math.random() < 0.5 ? 1 : -1; this.bold = Math.random(); this.way = null; this.aware = new Map(); this.jink = 0; this.support = null; this.run = null; }
 
   step(dt) {
-    const p = this.p, c = p.f.ctl; if (!p.alive || p.out) return; this.shotT -= dt; this.errT -= dt; this.jink -= dt; if (this.errT <= 0) { this.errT = 0.5 + Math.random() * 0.8; this.err.set(rnd(), rnd(), rnd()).multiplyScalar(lerp(0.016, 0.0028, this.k)); }
+    const p = this.p, c = p.f.ctl; if (!p.alive || p.out) return; this.shotT -= dt; this.errT -= dt; this.jink -= dt; if (this.errT <= 0) { this.errT = 0.5 + Math.random() * 0.8; this.err.set(rnd(), rnd(), rnd()).multiplyScalar(lerp(0.0125, 0.0018, this.k)); }
     if ((this.t -= dt) <= 0) { this.t = lerp(0.16, 0.07, this.k); this.think(); }
     p.trig.gun = false; if (this.hose > 0) { this.hose -= dt; p.trig.gun = this.mode === 'strafe'; } if (p.f.onGround) return this.takeoff(c); if (this.mode === 'gun') this.gunAim(dt); if (this.mode !== 'attack' && this.mode !== 'strafe') this.diving = false; if (this.diving && this.mode === 'attack') this.toss(); else { this.alongP = undefined; this.salvo = 0; } if (this.mode !== 'land') { p.f.gearT = 0; c.flap = 0; } const o = { g: this.g ?? undefined, soft: this.mode === 'patrol' ? 0.6 : 1, level: this.mode === 'patrol' }; if (this.avoid()) { o.g = undefined; o.soft = 1; o.level = false; p.trig.gun = false; } c.over = !!this.over && p.f.speed < 230; steer(p.f, this.go ?? this.dir, c, o); c.thr = this.thr; c.brake = this.brk; c.wheel = 0;
   }
@@ -43,17 +43,22 @@ export class Pilot {
     const p = this.p, b = this.b, f = p.f, T = p.trig; this.brk = 0; this.g = null; this.over = false; T.fire = false; const agl = f.pos.y - b.terrain.surface(f.pos.x, f.pos.z); this.agl = agl;
     const m = this.threat(); if (m && this.inT < (m.w.k === 'ir' ? 7 : 16)) return this.defend(m);
     const old = this.tgt; this.tgt = this.pickTarget(); p.tgtOf = this.tgt; if (this.tgt !== old && p.lock && p.lock !== this.tgt && !this.support?.alive) p.unlock('new'); const t = this.tgt, d = t ? t.pos.distanceTo(p.pos) : 1e9;
+    if (b.hold) return this.pass(b.planes.find((q) => q.team !== p.team && q.alive));
     // someone on the tail with guns
-    for (const [e] of b.track[1 - p.team === 0 ? 1 : 0] ?? []) { void e; break; }
     const foe = this.gunner(); if (foe && !(t && d < 700 && _a.subVectors(t.pos, p.pos).normalize().dot(f.fwd) > 0.985)) return this.breakFrom(foe);
     const ag = p.groups.find((g) => g.n > 0 && g.w.kind !== 'aam'), hunter = p.spec.ground, armed = p.has((w) => w.kind === 'aam') || p.gun.ammo > 20;
     if (ag && b.units.length && (!t || d > (hunter || this.striker ? 4200 : 9000)) && !(this.support?.alive)) { const u = this.pickGround(); if (u) return this.attack(u, ag); }
     if (hunter && !ag && p.gun.ammo > 60 && b.units.length && (!t || d > 4000)) { const u = this.pickGround(); if (u) return this.strafe(u); }
-    if (!armed) return this.home(); if (!t) return this.patrol(); const off = _a.subVectors(t.pos, p.pos).normalize().angleTo(f.fwd);
-    const rad = p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir' && g.w.max > 25) ?? p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir'); if (rad && d > 6500 && f.pos.y > 800) return this.bvr(t, d, off, rad); if (d > 9000) return this.close(t, d, off, rad); return this.fight(t, d, off, rad);
+    if (!armed) return this.home(); if (!t) { this.patrol(); return this.skirt(); } const off = _a.subVectors(t.pos, p.pos).normalize().angleTo(f.fwd);
+    const rad = p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir' && g.w.max > 25) ?? p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir'); if (rad && d > 6500 && f.pos.y > 800) { this.bvr(t, d, off, rad); return this.skirt(); } if (d > 9000) { this.close(t, d, off, rad); return this.skirt(); } return this.fight(t, d, off, rad);
   }
 
   sel(g) { const i = this.p.groups.indexOf(g); if (i >= 0 && this.p.sel !== i) this.p.pick(i); }
+
+  /** Flies past the other jet before a duel begins. */
+  pass(t) { const p = this.p, f = p.f; this.mode = 'pass'; if (!t) return this.patrol(); _a.subVectors(t.pos, f.pos); const d = _a.length(); _b.crossVectors(_a, _up).normalize(); this.dir.copy(_a).addScaledVector(_b, 190).normalize(); if (d < 1200 && this.dir.dot(f.fwd) < 0.6) this.dir.copy(f.fwd); this.thr = f.speed > 285 ? 0.85 : 1; p.tgtOf = t; }
+  /** Bends the course around missile sites the pilot has no business with. */
+  skirt() { const p = this.p.f.pos; for (const u of this.b.units) { if (u.dead || u.team === this.p.team || !u.k.sam) continue; const dx = p.x - u.pos.x, dz = p.z - u.pos.z, d = Math.hypot(dx, dz) || 1, R = u.k.sreach * 1.1; if (d > R * 1.5) continue; const k = smooth(R * 1.5, R * 0.85, d) * (u.k.radar ? 0.8 : 0.4); this.dir.x += (dx / d) * k; this.dir.z += (dz / d) * k; } this.dir.normalize(); }
 
   // ---- long range --------------------------------------------------------------------
   bvr(t, d, off, g) {
@@ -67,14 +72,18 @@ export class Pilot {
   }
   close(t, d, off, rad) { const f = this.p.f; this.mode = 'close'; lead(f.pos, f.vel, t, Math.max(280, f.speed), _c); this.dir.copy(_c.normalize()); if (f.pos.y < t.pos.y + 600 && d > 14000) this.dir.y += 0.1; this.dir.normalize(); this.thr = 1.1; const ir = this.p.groups.find((g) => g.n > 0 && g.w.k === 'ir'); if (ir) { this.sel(ir); this.shootIR(t, d, off, ir); } void rad; }
 
+  /** Load factor the wing could give now against the limit: 1 at the best turning speed, more when too fast. */
+  edge() { const f = this.p.f; return (polar(f.P, f.mach, f.sweep, f.aLim ?? 0.4).CL * f.q * f.s.S) / (f.mass * G0 * (f.nMax ?? 7)); }
+
   // ---- close in ------------------------------------------------------------------------
   fight(t, d, off, rad) {
-    const p = this.p, f = p.f, b = this.b, k = this.k; this.mode = 'fight'; this.thr = p.fuelLow ? 1 : 1.1; const vc = Math.max(150, p.spec.vc ?? 190); _a.subVectors(t.pos, f.pos); const los = _b.copy(_a).normalize(), rel = _c.subVectors(t.vel, f.vel), closing = -rel.dot(los), tc = tailCos(t, f.pos);
+    const p = this.p, f = p.f, b = this.b, k = this.k; this.mode = 'fight'; this.thr = p.fuelLow ? 1 : 1.1; _a.subVectors(t.pos, f.pos); const los = _b.copy(_a).normalize(), rel = _c.subVectors(t.vel, f.vel), closing = -rel.dot(los), tc = tailCos(t, f.pos);
     const ir = p.groups.find((g) => g.n > 0 && g.w.k === 'ir'); if (ir) this.sel(ir); else if (rad) this.sel(rad); if (p.spec.radar && !p.lock && off < 0.9) p.lockOn(t); p.aimAt = t;
     // where to point: lead when lined up, behind the target when the angle is large
     const lag = tc > -0.2 && d < 1500 ? clamp(off / 1.2 - 0.3, -0.25, 0.7) : 0; this.dir.copy(_a).addScaledVector(t.vel, d < 6000 ? -lag * 0.9 + clamp(d / 2600, 0, 1.3) * (off < 0.7 ? 0.5 : 0.15) : 1); this.dir.normalize();
     if (closing > 260 && d < 1500 && tc < -0.5) { _d.crossVectors(los, _up).normalize(); this.dir.addScaledVector(_d, this.side * 0.09).normalize(); } // pass, don't collide
-    if (f.ias < vc * 0.62 && off > 0.5) { this.dir.y -= 0.22; this.dir.normalize(); this.g = 4; } else if (f.ias < vc * 0.8 && off > 0.9 && d > 1500) this.g = Math.max(4, p.spec.g[0] * 0.7); if (p.spec.tvc && k > 0.55 && off > 0.6 && d < 2200 && f.ias < 170 && f.ias > 90) this.over = true;
+    // hold the speed that turns best: trade excess for height, or drop the nose to win some back
+    const e = this.edge(); if (off > 0.5) { if (e > 1.25) { this.thr = lerp(0.95, k > 0.35 ? 0 : 0.6, smooth(1.25, 1.8, e)); if (e > 1.6 && k > 0.3) this.brk = 1; this.dir.y += 0.42 * smooth(1.2, 2.2, e); this.dir.normalize(); } else if (e < 0.72) { this.dir.y -= lerp(0.26, 0.05, smooth(0.45, 0.72, e)); this.dir.normalize(); this.g = Math.max(3, p.spec.g[0] * lerp(0.4, 0.8, smooth(0.45, 0.72, e))); } } if (p.spec.tvc && k > 0.55 && off > 0.6 && d < 2200 && f.ias < 170 && f.ias > 90) this.over = true;
     if (d < 750 && off < 0.6 && closing > 35 && tc > 0.4) { this.thr = 0.45; if (closing > 70) this.brk = 1; }
     if (d < 1150 && off < 0.42 && p.gun.ammo > 0) { this.mode = 'gun'; this.gunT = t; }
     if (off > 0.5 && this.lapse()) { this.dir.copy(this.lapDir); this.dir.y += (0.05 - this.dir.y) * 0.3; this.dir.normalize(); this.g = 2.5; this.thr = 0.95; } else { const top = p.spec.g[0] * lerp(0.62, 1, Math.min(1, this.k * 1.15)); this.g = Math.min(this.g ?? 99, top); }
@@ -83,8 +92,9 @@ export class Pilot {
   }
   shootIR(t, d, off, g) { const p = this.p, b = this.b, w = g.w; p.aimAt = t; if (this.shotT > 0 || !p.seek.ok || p.seek.tgt !== t || b.shotsAt(t) > 1) return; const Z = b.zone(w, p, t), tc = tailCos(t, p.pos); if (d > lerp(Z.max * 0.85, Math.min(Z.max * 0.6, Z.ne * 1.35), this.k) || d < Z.min) return; if (!w.hms && off > lerp(0.45, 0.24, this.k)) return; if (this.k > 0.4 && w.asp < 2 && tc < 0.2) return; if (this.k > 0.55 && heatFrom(t, p.pos) < 0.12 && w.cc < 0.5) return; for (const q of b.planes) if (q !== p && q.team === p.team && q.alive) { _d.subVectors(q.pos, p.pos); const l = _d.length(); if (l < d + 500 && _d.dot(p.seek.dir) / l > 0.996) return; } if (p.release()) this.shotT = lerp(8, 3.4, this.k) * (0.7 + Math.random() * 0.6); }
 
-  gunAim() {
-    const p = this.p, f = p.f, t = this.gunT; if (!t?.alive || t.out) { this.mode = 'fight'; return; } const v = p.gun.g.v * 0.9, s = lead(f.pos, f.vel, t, v, _c, 1); const D = _c.length(); this.dir.copy(_c).divideScalar(D).add(this.err).normalize(); if (s > 1.9) return; const miss = _a.copy(_c).divideScalar(D).angleTo(f.fwd) * D; p.trig.gun = miss < (t.r * 0.75 + 5) * lerp(1.7, 1, this.k) && D < lerp(1300, 950, this.k) && f.stall < 0.9;
+  gunAim(dt) {
+    const p = this.p, f = p.f, t = this.gunT; if (!t?.alive || t.out) { this.mode = 'fight'; this.swept = 0; return; } const v = p.gun.g.v * 0.9, s = lead(f.pos, f.vel, t, v, _c, 1); const D = _c.length(); _d.copy(_c).divideScalar(D); // the nose trails a moving point, so aim where that point will be a moment later
+    const R = (this.sweep ??= new V3()), old = (this.was ??= new V3()); if (this.swept && this.b.time - this.swept < 0.05) R.lerp(_b.subVectors(_d, old).divideScalar(dt), Math.min(1, dt * 7)); else R.set(0, 0, 0); old.copy(_d); this.swept = this.b.time; this.dir.copy(_d).addScaledVector(R.clampLength(0, 0.6), 0.34).add(this.err).normalize(); if (s > 1.9) return; const miss = _a.copy(_c).divideScalar(D).angleTo(f.fwd) * D; p.trig.gun = miss < (t.r * 0.6 + 3) * lerp(1.7, 1, this.k) && D < lerp(1100, 850, this.k) && f.stall < 0.9;
   }
 
   // ---- defending -------------------------------------------------------------------------
@@ -102,7 +112,7 @@ export class Pilot {
   breakFrom(e) { const p = this.p, f = p.f; this.mode = 'break'; if (this.jink <= 0) { this.jink = lerp(3.4, 1.5, this.k) * (0.7 + Math.random() * 0.7); this.side = -this.side; } _a.subVectors(e.pos, f.pos).normalize(); _b.copy(_a).addScaledVector(f.fwd, -_a.dot(f.fwd)); if (_b.lengthSq() < 0.05) _b.crossVectors(f.fwd, _up); _b.normalize(); _c.crossVectors(f.fwd, _b).multiplyScalar(this.side * 0.65); this.dir.copy(_b).add(_c).addScaledVector(f.fwd, 0.25); if (this.agl < 900) this.dir.y = Math.max(this.dir.y, 0.05); this.dir.normalize(); this.thr = 1.1; if (e.arms?.w.k === 'ir' && Math.random() < this.k * 0.15) p.trig.flare = true; }
 
   // ---- ground attack ------------------------------------------------------------------------
-  pickGround() { const p = this.p, b = this.b; if (this.gt && !this.gt.dead && b.time - (this.gtT ?? 0) < 60) return this.gt; let best = null, bs = 1e9; for (const u of b.units) { if (u.dead || u.team === p.team || (u.base && !b.freeBase)) continue; const s = u.pos.distanceTo(p.pos) / 1000 + b.hunters(u, p) * 2.5 - u.pts * 0.03 + Math.random() * 3; if (s < bs) { bs = s; best = u; } } this.gt = best; this.gtT = b.time; p.tgtOf = best; return best; }
+  pickGround() { const p = this.p, b = this.b; if (this.gt && !this.gt.dead && b.time - (this.gtT ?? 0) < 60) return this.gt; let best = null, bs = 1e9; for (const u of b.units) { if (u.dead || u.team === p.team || (u.base && !b.freeBase)) continue; const s = u.pos.distanceTo(p.pos) / 1000 + b.hunters(u, p) * 2.5 - u.pts * 0.03 + Math.random() * 3 - (u.goal ? 9 : 0); if (s < bs) { bs = s; best = u; } } this.gt = best; this.gtT = b.time; p.tgtOf = best; return best; }
   attack(u, g) {
     const p = this.p, f = p.f, b = this.b, w = g.w; this.mode = 'attack'; this.sel(g); p.gtgt = u; p.tgtOf = u; _a.subVectors(u.pos, f.pos); const flat = Math.hypot(_a.x, _a.z), d = _a.length(), los = _b.copy(_a).normalize(), off = los.angleTo(f.fwd), up = f.pos.y - u.pos.y; this.thr = f.speed > 235 ? 0.8 : 1;
     if (this.out) { if (b.time < this.out) { this.dir.set(this.outD.x, 0.16, this.outD.z).normalize(); this.thr = 1.1; if (Math.random() < 0.08 && up < 2500) p.trig.flare = true; return; } this.out = 0; }

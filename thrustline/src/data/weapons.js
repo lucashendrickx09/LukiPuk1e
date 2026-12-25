@@ -98,10 +98,10 @@ rkt('s13', 'S-13', { m: 60, mp: 14, tb: 0.9, d: 0.122, L: 2.6, wh: 21, pod: 5, p
 rkt('sneb', 'SNEB 68 mm', { m: 6.2, mp: 1.8, tb: 0.8, d: 0.068, L: 0.9, wh: 3, pod: 18, podm: 185, max: 4 });
 
 // ---- fired from the ground ----
-rd('gsam', 'Medium-range SAM', 'sarh', { cd: 0.8, m: 600, mp: 260, tb: [3, 14, 0.35], d: 0.335, L: 5.8, g: 22, wh: 45, max: 22, cc: 0.35, look: 'gsam', life: 40, ground: 1 });
+rd('gsam', 'Medium-range SAM', 'sarh', { cd: 0.8, m: 600, mp: 260, tb: [3, 14, 0.35], d: 0.335, L: 5.8, g: 17, wh: 45, max: 22, cc: 0.25, look: 'gsam', life: 40, ground: 1 });
 rd('glr', 'Long-range SAM', 'sarh', { cd: 0.8, m: 1500, mp: 850, tb: 10, d: 0.5, L: 7.2, g: 24, wh: 90, max: 48, cc: 0.5, look: 'glr', life: 70, loft: 0.5, ground: 1 });
 rd('gsea', 'Naval SAM', 'sarh', { cd: 0.8, m: 510, mp: 220, tb: [4, 14, 0.4], d: 0.34, L: 4.7, g: 24, wh: 60, max: 28, cc: 0.4, look: 'gsam', life: 45, ground: 1 });
-ir('gman', 'Short-range SAM', { m: 42, mp: 15, tb: 3.2, d: 0.12, L: 2.2, g: 26, wh: 3.5, rng: 6, asp: 2, cc: 0.3, max: 5.5, look: 'r60', life: 14, ground: 1 });
+ir('gman', 'Short-range SAM', { m: 42, mp: 15, tb: 3.2, d: 0.12, L: 2.2, g: 26, wh: 3.5, rng: 6, asp: 2, cc: 0.15, max: 5.5, look: 'r60', life: 14, ground: 1 });
 G.aa23 = { id: 'aa23', name: '23 mm anti-aircraft gun', kind: 'gun', rpm: 1600, v: 960, w: 190, dmg: 9, sp: 7, cal: 23 };
 G.aa57 = { id: 'aa57', name: '57 mm anti-aircraft gun', kind: 'gun', rpm: 200, v: 1000, w: 2800, dmg: 34, sp: 8, cal: 57, flak: 1 };
 
