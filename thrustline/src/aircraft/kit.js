@@ -119,7 +119,7 @@ export class Kit {
    * Station: [z, halfWidth, top, bottom, yMid?, nTop?, nBottom?, xCentre?]
    */
   loft(st, o = {}) {
-    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false } = o;
+    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null } = o;
     const N = Math.max(5, Math.round(n * this.q));
     const f = pchip(st.map((s) => [s[0], s[1], s[2], s[3], s[4] ?? (s[2] + s[3]) / 2, s[5] ?? 2, s[6] ?? 2, s[7] ?? 0]));
     // sample positions along the body
@@ -129,7 +129,7 @@ export class Kit {
       for (let j = 0; j < k; j++) z.push(lerp(a, b, j / k));
     }
     z.push(st[st.length - 1][0]);
-    if (zs) z = z.concat(zs);
+    if (zs) z = z.concat(zs); if (nose) z.push(nose);
     if (cut) z = z.concat([cut.z0 - 0.002, cut.z0, cut.z1, cut.z1 + 0.002]);
     z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b);
 
@@ -162,7 +162,7 @@ export class Kit {
       if (shearB) sh(shearB, 1 - clamp((z1 - zz) / (shearB.len ?? 1)));
       rings.push(ring);
     }
-    this.rings(rings, { m, crease, capF, capB, col, glass });
+    if (nose) { const i = z.indexOf(+nose.toFixed(5)); this.rings(rings.slice(0, i + 1), { m: MAT.radome, crease, capF }); this.rings(rings.slice(i), { m, crease, capB, col }); this.line('S', [[nose, f(nose)[2]], [nose, f(nose)[1]]], 0.03, 1.5); this.line('T', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); this.line('B', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); } else this.rings(rings, { m, crease, capF, capB, col, glass });
     if (mouth) this.mouth(rings[0], mouth);
 
     if (lines && !this.lod && !glass) {

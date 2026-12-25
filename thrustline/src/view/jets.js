@@ -47,8 +47,8 @@ export class JetView {
   surfaces(s, f) {
     const N = this.nodes, M = this.mv, set = (k, fn) => { for (const { n, s: q } of N[k] ?? []) n.set(fn(q, n.name) * DEG); }, flaps = s.fl, ground = f.onGround;
     set('slat', () => s.sl * M.slat); set('flap', (q) => flaps * M.flap - q * s.r * M.flapRoll); set('ail', (q) => -q * s.r * M.ail + flaps * (M.ailDroop ?? 0)); set('elv', (q) => -s.p * M.elv - q * s.r * M.elvRoll + flaps * (M.elvDroop ?? 0));
-    set('stab', (q) => -s.p * M.stab - q * s.r * M.stabRoll + (ground && f.speed > 30 && f.brake > 0.5 ? 0 : 0)); set('can', () => s.p * M.can - (f.alpha / DEG) * 0.4 - (ground && f.brake > 0.5 ? 40 : 0)); set('rud', () => s.y * M.rud); set('spoil', (q) => Math.max(0, q * s.r) * M.spoil + (ground ? f.brake * M.spoil : 0));
-    set('brake', (q, nm) => f.brake * (this.def.brakes?.[nm.replace(/[RL]$/, '')] ?? M.brake)); if (N.swing) set('swing', (q) => -q * (lerp(this.def.sweep[0], this.def.sweep[1], f.sweep) - this.def.sweep[2]));
+    set('stab', (q) => -s.p * M.stab - q * s.r * M.stabRoll + (ground && f.speed > 30 && f.brake > 0.5 ? 0 : 0)); set('can', () => s.p * M.can - (f.alpha / DEG) * 0.4 - (ground && f.brake > 0.5 ? 40 : 0)); set('rud', (q) => q * s.y * M.rud); set('spoil', (q) => -(Math.max(0, q * s.r) * M.spoil + (ground ? f.brake * M.spoil : 0)));
+    set('brake', (q, nm) => f.brake * (this.def.brakes?.[nm.replace(/[RL]$/, '')] ?? M.brake)); if (N.swing) set('swing', () => -(lerp(this.def.sweep[0], this.def.sweep[1], f.sweep) - this.def.sweep[2]));
     set('hatch', () => (f.nozzle / 90) * (M.hatch ?? 70)); set('bay', (q, nm) => this.p.bayOpen * (this.def.bays?.[nm] ?? this.def.bays?.[nm.replace(/[RL]$/, '')] ?? 90));
     if (this.p.spec.vtol) for (const { n } of N.noz ?? []) n.set(f.nozzle * DEG); else if (this.p.spec.tvc) for (const { n, s: q } of N.noz ?? []) n.set((-s.p * 14 - q * s.r * 6) * DEG);
   }

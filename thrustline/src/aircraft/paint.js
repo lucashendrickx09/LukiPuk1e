@@ -69,7 +69,7 @@ if(tlId>0){
   base*=1.-ln.r*.62;
   vec4 dc=textureGrad(uDecals,ud,dx,dy); base=mix(base,dc.rgb/max(dc.a,.004),dc.a*(.94-.12*strk*uWear));
   tlRgh=clamp(uGloss+(mott-.5)*.14+ln.b*.2,.12,1.);
-  if(uBayOpen>.01&&tlE!=8&&N.y<-.25&&vP.y<0.) for(int i=0;i<4;i++){ vec4 b=uBay[i]; if(b.y<=b.x) break; float ax=b.z<0.?vP.x:abs(vP.x); vec2 q=vec2(ax,vP.z), e=min(q-vec2(b.z,b.x),vec2(b.w,b.y)-q); float in1=min(e.x,e.y); if(in1>0.){ float rib=smoothstep(.02,.035,abs(fract(vP.z*3.2)-.5)*.31), dp=smoothstep(0.,.16,in1); vec3 c=vec3(.42,.44,.43)*mix(1.,.16,dp)*(.55+.45*rib); base=mix(base,c*(.35+.65*step(.012,in1)),uBayOpen); tlRgh=.7; } }
+  if(uBayOpen>.01&&tlE!=8&&N.y<-.55&&vP.y<0.) for(int i=0;i<4;i++){ vec4 b=uBay[i]; if(b.y<=b.x) break; float ax=b.z<0.?vP.x:abs(vP.x); vec2 q=vec2(ax,vP.z), e=min(q-vec2(b.z,b.x),vec2(b.w,b.y)-q); float in1=min(e.x,e.y); if(in1>0.){ float rib=smoothstep(.02,.035,abs(fract(vP.z*3.2)-.5)*.31), dp=smoothstep(0.,.16,in1); vec3 c=vec3(.42,.44,.43)*mix(1.,.16,dp)*(.55+.45*rib); base=mix(base,c*(.35+.65*step(.012,in1)),uBayOpen); tlRgh=.7; } }
   diffuseColor.rgb=base;
 }
 for(int i=0;i<8;i++){ if(uHits[i].w<=0.) break; float d=length(vP-uHits[i].xyz), r=uHits[i].w; if(d<r){ float n=tlF(vP*9.); float k=smoothstep(r,r*.25,d+(n-.5)*r*.7); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.016,.015),k*.93); float hole=smoothstep(r*.22,r*.12,d+(n-.5)*r*.15); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.2,.19),hole*step(.5,n)); tlRgh=mix(tlRgh,.95,k); tlMet*=1.-k; } }
@@ -198,7 +198,7 @@ export function buildAtlas(def, art, box, scheme, { hi = true, tally = 0 } = {})
   };
   const each = (m, fn) => { const vs = m.v === 'S' ? ['L', 'R'] : m.v === 'TB' ? ['T', 'B'] : [m.v]; for (const v of vs) for (const sgn of m.both && (v === 'T' || v === 'B') ? [1, -1] : [1]) at(v, m.z, m.h * sgn, (m.rot ?? 0) * sgn, (c) => fn(c, v, sgn)); };
   for (const a of art) if (a.k === 'soot') each({ ...a, v: a.side ? a.side : 'S' }, (c) => { const gr = c.createRadialGradient(0, 0, 0, 0, 0, a.l); gr.addColorStop(0, `rgba(12,11,10,${a.a ?? 0.75})`); gr.addColorStop(0.4, `rgba(12,11,10,${(a.a ?? 0.75) * 0.4})`); gr.addColorStop(1, 'rgba(12,11,10,0)'); c.scale(1, a.r / a.l); c.fillStyle = gr; c.fillRect(-a.l, -a.l, a.l * 2, a.l * 2); });
-  for (const m of [...(def.marks ?? []), ...(scheme.marks ?? [])]) {
+  for (const m of [...(scheme.only ?? def.marks ?? []), ...(scheme.marks ?? [])]) {
     if (m.k === 'soot') continue;
     each(m, (c, v, sgn) => MARKS[m.k]?.(c, { low: scheme.low, ink: scheme.ink ?? '#22272b', ...m }, v, sgn));
   }

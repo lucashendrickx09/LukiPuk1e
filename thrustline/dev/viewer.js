@@ -14,7 +14,8 @@ const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(es, 0, 
 const sun = new THREE.DirectionalLight('#fff3e0', 3.2); sun.position.set(22, 25, -18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200, 40, 40), new THREE.MeshStandardMaterial({ color: '#7d8082', roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-let jet = null;
+import { rig } from '../src/sim/plane.js';
+const hung = []; let jet = null;
 window.ready = (async () => { await document.fonts.load('700 20px "Barlow Condensed"'); await document.fonts.ready; return true; })();
 window.show = (id, o = {}) => {
   if (jet) scene.remove(jet.group);
@@ -22,15 +23,15 @@ window.show = (id, o = {}) => {
   jet = buildJet(id, { scheme: o.scheme ?? 0, lod: o.lod ?? 0 }); scene.add(jet.group);
   const t1 = performance.now();
   const D = Math.PI / 180, gearDown = o.gear ?? true;
-  setGear(jet, gearDown ? 1 : 0);
+  setGear(jet, typeof gearDown === 'number' ? gearDown : gearDown ? 1 : 0); for (const g of hung) scene.remove(g); hung.length = 0; if (o.load != null) { const def = TYPES[id], sh = { st: Object.fromEntries(Object.entries(def.st ?? {}).map(([n, l]) => [n, l.map((p) => p.map((v, i) => v - def.cg[i]))])) }, R = rig(id, o.load, sh); for (const it of [...R.groups.flatMap((x) => x.items), ...R.fixed]) { const m = new THREE.Mesh(storeGeo(it.w.id), storeMaterial()); m.position.copy(it.pos); m.castShadow = true; scene.add(m); hung.push(m); } } for (const n of Object.values(jet.nodes)) if (o.hide && n.name.startsWith(o.hide)) n.obj.visible = false;
   for (const [k, v] of Object.entries(o.set ?? {})) for (const n of Object.values(jet.nodes)) if (n.name.startsWith(k)) n.set(v * D);
   jet.u.uBurn.value = o.burn ?? 0; jet.u.uNoz.value = o.burn ? (jet.anchors.exhaust?.[0].open ?? 0.2) : 0;
   for (const h of o.hits ?? []) jet.u.uHits.value[(o.hits).indexOf(h)].set(...h);
   ground.visible = o.ground ?? true; ground.position.y = jet.box.y0 + 0.05;
   const L = jet.box.z1 - jet.box.z0, c = new THREE.Vector3(0, (o.cy ?? 0), (o.cz ?? (jet.box.z0 + jet.box.z1) / 2));
   let cam;
-  if (o.ortho) { const h = (o.size ?? L * 1.08) / 2; cam = new THREE.OrthographicCamera(-h, h, h * H / W, -h * H / W, 0.1, 200); } else cam = new THREE.PerspectiveCamera(o.fov ?? 28, W / H, 0.05, 1000);
-  const az = (o.az ?? 215) * D, el = (o.el ?? 14) * D, d = o.dist ?? L * 1.9;
+  if (o.ortho) { const h = (o.size ?? Math.max(L, Math.abs(o.el ?? 0) > 80 ? jet.box.x * 3.4 : 0) * 1.06) / 2; cam = new THREE.OrthographicCamera(-h, h, h * H / W, -h * H / W, 0.1, 200); } else cam = new THREE.PerspectiveCamera(o.fov ?? 28, W / H, 0.05, 1000);
+  const az = (o.az ?? 215) * D, el = (o.el ?? 14) * D, d = o.rel && o.dist ? o.dist * Math.max(L, jet.box.x * 2 * 0.95) : o.dist ?? L * 1.9;
   cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d);
   if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
   cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
