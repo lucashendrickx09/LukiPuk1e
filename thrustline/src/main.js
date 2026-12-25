@@ -7,6 +7,7 @@ import { Save } from './ui/save.js';
 import { Touch } from './ui/touch.js';
 import { Sound } from './audio/sound.js';
 import { apply } from './ui/settings.js';
+import { cloud } from './ui/cloud.js';
 import { $ } from './ui/dom.js';
 import { nextFrame } from './lib/util.js';
 
@@ -28,5 +29,6 @@ async function start(data) {
   // the frame loop: full speed in flight, half speed in the hangar when nothing is moving
   let last = performance.now(), slow = 0, bad = 0; const loop = (t) => { requestAnimationFrame(loop); const ms = Math.min(200, t - last); if (!game.battle && !app.hangar.busy && ms < 28) return; last = t; if (document.hidden || app.flight.state === 'load' || (!game.battle && !app.hangar.on)) return; const n = performance.now(); game.frame(ms / 1000); touch.tick(); if (app.flight.state === 'pause') { game.input.poll(); if (game.input.padHit?.pause) app.flight.resume(); } if (game.battle && !game.paused) { gfx.adapt(Math.min(ms, 60)); slow = slow * 0.985 + Math.min(ms, 60) * 0.015; if (save.d.set.quality === 'auto' && gfx.dyn < 0.62 && slow > 30) { if ((bad += ms) > 6000) { bad = -1e9; const L = Object.keys(PRESETS), i = L.indexOf(gfx.name); if (i > 0) { save.d.auto = L[i - 1]; save.keep(); gfx.later = L[i - 1]; } } } } void n; }; requestAnimationFrame(loop);
   boot(1, 'Ready'); app.open('hangar'); if (gfx.later) gfx.later = null; $('boot').classList.add('gone'); setTimeout(() => $('boot').remove(), 700); window.game = game; window.app = app;
+  cloud(window.claude, { save, idle: () => app.flight.state === 'off' || app.flight.state === 'log', joined: (n) => { app.id = app.sel = app.mine; if (!app.up) return; app.dress(); app.redraw(); if (n > 1) app.toast('Your progress from your account is here'); } }).then((c) => { app.cloud = c; if (c) addEventListener('visibilitychange', () => { if (document.hidden) c.flush(); }); }).catch(() => {});
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});

@@ -5,7 +5,8 @@ import { TYPES } from '../src/aircraft/index.js';
 import { Kit } from '../src/aircraft/kit.js';
 import { Battle, DT } from '../src/sim/battle.js';
 import { Pilot } from '../src/sim/pilot.js';
-import { Save, clean, LEVELS } from '../src/ui/save.js';
+import { Save, clean, gains, LEVELS } from '../src/ui/save.js';
+import { cloud } from '../src/ui/cloud.js';
 import { fakeTerrain } from '../dev/fake.mjs';
 
 let bad = 0, n = 0; const ok = (what, pass, more = '') => { n++; if (!pass) { bad++; console.log(`  FAILED  ${what} ${more}`); } }, part = (t) => console.log(t);
@@ -25,6 +26,19 @@ part('Progress and saving');
   const s = new Save({}); ok('a new player owns the three starters', s.d.own.length === 3); ok('nonsense is not loaded', [null, 7, 'x', { v: 9 }, { v: 1, own: 'all', jet: { us: 'zeppelin' } }].every((x) => { const d = clean(x); return d.own.length === 3 && d.jet.us === 'f5e'; }));
   for (const nation of Object.keys(NATIONS)) { let i = 0; while (treeOf(nation).some((id) => !s.owns(id)) && i++ < 200) s.book({ nation, jets: { [NATIONS[nation].start]: { score: 900, kills: 2, ground: 1, deaths: 0, sorties: 1 } }, score: 900, win: 0, mode: 'battle', skill: 1, time: 300, stats: { air: 2, ground: 1, dead: 0 } }); ok(`${nation} tree can be finished`, treeOf(nation).every((id) => s.owns(id)), `after ${i} flights`); }
   ok('jets reach the top level', s.level('f5e') === LEVELS.length); ok('a saved game loads again', JSON.stringify(clean(JSON.parse(JSON.stringify(s.d)))) === JSON.stringify(s.d)); const free = new Save({}); free.book({ nation: 'us', jets: {}, score: 1000, win: -1, mode: 'free', skill: 1, time: 1, stats: { air: 0, ground: 0, dead: 0 } }); ok('free flight pays a quarter', free.d.prog[free.d.next.us] === 250);
+}
+
+part('Progress on several devices');
+{
+  // a stand-in for the account store: frozen copies, keys in another order, answers after a moment
+  const store = () => { const docs = new Map(), ears = new Set(), T = { writes: 0, reads: 0, slow: 5, refuse: null, docs }, deep = (o) => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; }, turned = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => [k, turned(v)])) : o); const snap = (path) => { const v = docs.get(path); return { exists: v !== undefined, data: () => (v === undefined ? undefined : deep(turned(JSON.parse(v)))), metadata: { fromCache: false, hasPendingWrites: false } }; };
+    T.api = (who) => ({ use: async (n) => (n === 'user' ? { id: async () => who } : { doc: (path) => { if (path.split('/').length % 2) throw new TypeError('path'); return { set: async (d) => { if (T.refuse) throw { code: T.refuse }; T.writes++; docs.set(path, JSON.stringify(d)); setTimeout(() => ears.forEach((e) => e.path === path && e.f(snap(path))), T.slow); }, onSnapshot: (f) => { const e = { path, f }; ears.add(e); T.reads++; setTimeout(() => f(snap(path)), T.slow); return () => ears.delete(e); } }; } }) }); return T; };
+  const rest = (ms = 120) => new Promise((r) => setTimeout(r, ms)), fly = (s, nation, score = 900) => s.book({ nation, jets: { [NATIONS[nation].start]: { score, kills: 1, ground: 0, deaths: 0, sorties: 1 } }, score, win: 0, mode: 'battle', skill: 1, time: 100, stats: { air: 1, ground: 0, dead: 0 } }), join = (T, s, who = 'u_1', o = {}) => cloud(T.api(who), { save: s, idle: () => true, wait: 10, ...o });
+  { const T = store(), a = new Save({}); await join(T, a); await rest(); ok('a new player writes nothing', T.writes === 0); fly(a, 'us'); fly(a, 'us'); await rest(); ok('a flight is stored once', T.writes === 1, T.writes); ok('settings stay on the device', !/"set"/.test([...T.docs.values()][0]));
+    const b = new Save({}); await join(T, b); await rest(); ok('a second device gets everything', gains(b.d) === gains(a.d)); b.d.nation = 'ru'; b.keep(); fly(b, 'ru', 5000); fly(a, 'eu', 700); await rest(300); ok('two devices end up the same', gains(b.d) === gains(a.d)); ok('nothing is lost', a.owns('mig29') && a.d.prog.mirage2000 === b.d.prog.mirage2000 && a.d.total.battles >= 3, JSON.stringify(a.d.total)); const n = T.writes; await rest(300); ok('they do not write back and forth', T.writes === n && n < 8, `${n} then ${T.writes}`); ok('each keeps its own country', a.d.nation === 'us' && b.d.nation === 'ru');
+    a.reset(); await rest(300); ok('starting again reaches the other device', !b.owns('mig29') && b.d.total.battles === 0 && gains(a.d) === gains(b.d)); fly(b, 'us'); await rest(300); ok('and flying on after that works', a.d.total.battles === 1); }
+  { const T = store(), a = new Save({}); fly(a, 'us'); await join(T, a); await rest(); const b = new Save({}); fly(b, 'ru', 2000); let idle = false, told = 0; const S = await join(T, b, 'u_1', { idle: () => idle, joined: () => told++ }); await rest(); ok('nothing changes during a flight', b.d.total.battles === 1 && told === 0); idle = true; S.take(); await rest(); ok('it is joined back in the hangar', told === 1 && gains(b.d) === gains(a.d), `${told} ${gains(b.d)} ${gains(a.d)}`); }
+  { const T = store(), a = new Save({}); T.refuse = 'invalid_argument'; const S = await join(T, a); await rest(); fly(a, 'us'); await rest(); ok('a viewer who may not save keeps the browser copy', !S.on && a.kept === 'browser' && a.d.total.battles === 1); T.refuse = null; const c = new Save({}); await join(T, c, 'u_2'); await rest(); ok('people do not see each other', c.d.total.battles === 0); ok('works without an account', (await cloud(undefined, { save: a })) === null && (await cloud({ use: async () => null }, { save: a })) === null); }
 }
 
 part('Every aircraft in the air');

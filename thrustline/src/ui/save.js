@@ -8,27 +8,40 @@ export const LEVELS = [0, 900, 2200, 4200, 7000];
 export const PERKS = [null, null, { t: 'Tougher airframe', d: 'Takes 8% more damage' }, { t: 'Better g-suit', d: 'Stays awake half a g longer' }, { t: 'Armoured tanks', d: 'Takes another 8% more damage' }, { t: 'Crew chief’s best', d: 'A further third of a g' }];
 export const SKILLS = [{ v: 0, n: 'Rookie', k: 0.2, pay: 0.8, d: 'Slow to react, poor shots' }, { v: 1, n: 'Regular', k: 0.45, pay: 1, d: 'A fair fight' }, { v: 2, n: 'Veteran', k: 0.7, pay: 1.25, d: 'Good shots who watch their tails' }, { v: 3, n: 'Ace', k: 0.95, pay: 1.55, d: 'Expect to be shot down' }];
 
-const fresh = () => ({ v: 1, at: 0, nation: 'us', jet: { us: 'f5e', ru: 'mig23ml', eu: 'miragef1' }, own: ['f5e', 'mig23ml', 'miragef1'], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: 'f15a', ru: 'mig29', eu: 'mirage2000' }, air: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: 'battle', map: 'skarnvik', when: 'evening', enemy: 'ru', skill: 1, size: 8, start: 'air', foe: null, guns: false }, set: { quality: 'auto', units: 'metric', sens: 1, invert: false, shake: 1, strain: true, voice: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: 'right', fps: false } });
+const fresh = () => ({ v: 1, at: 0, era: 0, nation: 'us', jet: { us: 'f5e', ru: 'mig23ml', eu: 'miragef1' }, own: ['f5e', 'mig23ml', 'miragef1'], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: 'f15a', ru: 'mig29', eu: 'mirage2000' }, air: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: 'battle', map: 'skarnvik', when: 'evening', enemy: 'ru', skill: 1, size: 8, start: 'air', foe: null, guns: false }, set: { quality: 'auto', units: 'metric', sens: 1, invert: false, shake: 1, strain: true, voice: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: 'right', fps: false } });
 
 const known = (id) => !!AIRCRAFT[id];
+const AIR = { xp: 0, load: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 }, obj = (o) => (o && typeof o === 'object' ? o : {});
+/** Numbers from b over the defaults in a; anything that is not a sensible number is dropped. */
+const nums = (a, b, ok = () => true) => { const o = { ...a }; for (const k in obj(b)) if (Number.isFinite(b[k]) && b[k] >= 0 && ok(k)) o[k] = b[k]; return o; };
+
 /** Accepts anything and returns a usable save. */
 export function clean(d) {
-  const f = fresh(); if (!d || typeof d !== 'object' || d.v !== 1) return f; const o = { ...f, ...d, jet: { ...f.jet, ...d.jet }, bank: { ...f.bank, ...d.bank }, next: { ...f.next, ...d.next }, total: { ...f.total, ...d.total }, sortie: { ...f.sortie, ...d.sortie }, set: { ...f.set, ...d.set, vol: { ...f.set.vol, ...d.set?.vol }, keys: { ...d.set?.keys } }, prog: { ...d.prog }, air: { ...d.air }, seen: { ...d.seen } };
-  o.own = [...new Set([...f.own, ...(Array.isArray(d.own) ? d.own.filter(known) : [])])]; if (!NATIONS[o.nation]) o.nation = 'us'; if (!NATIONS[o.sortie.enemy] || (o.sortie.enemy === o.nation && o.sortie.mode !== 'duel')) o.sortie.enemy = o.nation === 'ru' ? 'us' : 'ru'; for (const n in NATIONS) { if (!o.own.includes(o.jet[n]) || AIRCRAFT[o.jet[n]].nation !== n) o.jet[n] = NATIONS[n].start; if (o.next[n] && (!known(o.next[n]) || o.own.includes(o.next[n]))) o.next[n] = null; } return o;
+  const f = fresh(); if (!d || typeof d !== 'object' || d.v !== 1) return f; const o = { ...f, ...d, jet: { ...f.jet, ...obj(d.jet) }, bank: nums(f.bank, d.bank), next: { ...f.next, ...obj(d.next) }, total: nums(f.total, d.total), sortie: { ...f.sortie, ...obj(d.sortie) }, set: { ...f.set, ...obj(d.set), vol: nums(f.set.vol, d.set?.vol), keys: { ...obj(d.set?.keys) } }, prog: nums({}, d.prog, known), air: Object.fromEntries(Object.entries(obj(d.air)).filter(([id]) => known(id)).map(([id, a]) => [id, nums(AIR, a)])), seen: { ...obj(d.seen) } };
+  for (const k of ['at', 'era']) if (!Number.isFinite(o[k])) o[k] = 0; o.own = [...new Set([...f.own, ...(Array.isArray(d.own) ? d.own.filter(known) : [])])]; if (!NATIONS[o.nation]) o.nation = 'us'; if (!NATIONS[o.sortie.enemy] || (o.sortie.enemy === o.nation && o.sortie.mode !== 'duel')) o.sortie.enemy = o.nation === 'ru' ? 'us' : 'ru'; for (const n in NATIONS) { if (!o.own.includes(o.jet[n]) || AIRCRAFT[o.jet[n]].nation !== n) o.jet[n] = NATIONS[n].start; if (o.next[n] && (!known(o.next[n]) || o.own.includes(o.next[n]))) o.next[n] = null; } for (const id of o.own) delete o.prog[id]; return o;
 }
 
+/** Everything earned, written so that two copies with the same progress read the same. */
+export function gains(d) { const o = clean(d), row = (x, ks) => ks.map((k) => x[k]), sorted = (x) => Object.keys(x).filter((k) => x[k]).sort().map((k) => [k, x[k]]); return JSON.stringify([o.era, [...o.own].sort(), sorted(o.prog), sorted(o.bank), sorted(o.total), Object.keys(o.air).sort().map((id) => [id, ...row(o.air[id], ['xp', 'kills', 'ground', 'deaths', 'sorties'])]).filter((a) => a.slice(1).some(Boolean))]); }
+const most = (a, b) => { const r = { ...a }; for (const k in b) r[k] = Math.max(r[k] ?? 0, b[k]); return r; };
+
 export class Save {
-  constructor(start) { let d = start; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch { d = null; } this.d = clean(d); this.ears = []; for (const n in NATIONS) this.course(n); }
+  constructor(start) { let d = start; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch { d = null; } this.d = clean(d); this.ears = []; this.kept = 'browser'; for (const n in NATIONS) this.course(n); }
   on(fn) { this.ears.push(fn); }
   /** Stores the current state; the page keeps working if the browser refuses. */
   keep() { this.d.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(this.d)); this.ok = true; } catch { this.ok = false; } for (const f of this.ears) f(this.d); }
-  /** Takes a copy from another device if more has been flown there. */
-  merge(d) { const o = clean(d), w = (x) => x.total.battles * 10 + x.own.length * 100 + Object.values(x.air).reduce((a, b) => a + (b.xp ?? 0), 0); if (w(o) <= w(this.d)) return false; o.set = this.d.at > o.at ? this.d.set : o.set; this.d = o; this.keep(); return true; }
-  reset() { const s = this.d.set; this.d = fresh(); this.d.set = s; this.keep(); }
+  /** Joins in what was flown on another device: every aircraft either one has, and the further of the two for each score. If one of them started again from 1975, that one counts. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
+  merge(d) {
+    const o = clean(JSON.parse(JSON.stringify(d))), m = this.d, was = gains(m); if (o.era < m.era) return 0; const mine = { set: m.set, ...(m.auto ? { auto: m.auto } : {}) }; let n;
+    if (o.era > m.era || !m.at) n = { ...o, ...mine }; // this copy has nothing to add
+    else { n = { ...m, own: [...new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air: { ...m.air } }; for (const id in o.air) { const a = m.air[id], b = o.air[id]; n.air[id] = a ? { ...most(a, b), load: a.load, scheme: a.scheme } : b; } }
+    n = clean(n); const more = gains(n) !== was; if (!more && (m.at || !o.at)) return 0; this.d = n; for (const q in NATIONS) this.course(q); this.keep(); return more ? 2 : 1;
+  }
+  reset() { const { set, auto, era } = this.d; this.d = { ...fresh(), set, era: era + 1 }; if (auto) this.d.auto = auto; this.keep(); }
 
   owns(id) { return this.d.own.includes(id); }
   /** One jet's record: {xp, load, scheme, kills, ground, deaths, sorties}. */
-  air(id) { return (this.d.air[id] ??= { xp: 0, load: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 }); }
+  air(id) { return (this.d.air[id] ??= { ...AIR }); }
   level(id) { const x = this.air(id).xp; let l = 1; while (l < 5 && x >= LEVELS[l]) l++; return l; }
   ups(id) { const l = this.level(id); return { hp: 1 + (l >= 2 ? 0.08 : 0) + (l >= 4 ? 0.08 : 0), g: (l >= 3 ? 0.5 : 0) + (l >= 5 ? 0.35 : 0) }; }
   /** Level needed for a paint scheme: the first is free. */

@@ -24,7 +24,7 @@ export class App {
   get up() { return !$('ui').hidden; }
 
   // ---- the frame of the menus ---------------------------------------------------------------
-  open(tab = this.tab) { this.tab = tab; $('ui').hidden = false; document.body.dataset.mode = 'menu'; this.draw(); this.layout(); if (!this.hangar.on && !this.loadingScene) this.scene(); }
+  open(tab = this.tab) { this.cloud?.take(); this.tab = tab; $('ui').hidden = false; document.body.dataset.mode = 'menu'; this.draw(); this.layout(); if (!this.hangar.on && !this.loadingScene) this.scene(); }
   close() { $('ui').hidden = true; this.shut(); }
 
   draw() {

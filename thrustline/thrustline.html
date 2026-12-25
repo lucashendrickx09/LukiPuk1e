@@ -11212,10 +11212,10 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
   var m2 = new THREE12.Matrix4();
   var m3 = new THREE12.Matrix4();
   var ax = new THREE12.Vector3();
-  function hinge(nd, obj) {
+  function hinge(nd, obj2) {
     return {
       name: nd.name,
-      obj,
+      obj: obj2,
       pivot: nd.pivot,
       axis: nd.axis,
       up: nd.up,
@@ -11231,8 +11231,8 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
         m1.makeTranslation(p[0], p[1], p[2]);
         m2.makeRotationAxis(ax.set(...nd.axis), rad);
         m3.makeTranslation(-p[0], -p[1], -p[2]);
-        obj.matrix.multiplyMatrices(m1, m2).multiply(m3);
-        obj.matrixWorldNeedsUpdate = true;
+        obj2.matrix.multiplyMatrices(m1, m2).multiply(m3);
+        obj2.matrixWorldNeedsUpdate = true;
       }
     };
   }
@@ -18826,12 +18826,20 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
   var LEVELS = [0, 900, 2200, 4200, 7e3];
   var PERKS = [null, null, { t: "Tougher airframe", d: "Takes 8% more damage" }, { t: "Better g-suit", d: "Stays awake half a g longer" }, { t: "Armoured tanks", d: "Takes another 8% more damage" }, { t: "Crew chief\u2019s best", d: "A further third of a g" }];
   var SKILLS = [{ v: 0, n: "Rookie", k: 0.2, pay: 0.8, d: "Slow to react, poor shots" }, { v: 1, n: "Regular", k: 0.45, pay: 1, d: "A fair fight" }, { v: 2, n: "Veteran", k: 0.7, pay: 1.25, d: "Good shots who watch their tails" }, { v: 3, n: "Ace", k: 0.95, pay: 1.55, d: "Expect to be shot down" }];
-  var fresh = () => ({ v: 1, at: 0, nation: "us", jet: { us: "f5e", ru: "mig23ml", eu: "miragef1" }, own: ["f5e", "mig23ml", "miragef1"], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: "f15a", ru: "mig29", eu: "mirage2000" }, air: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: "battle", map: "skarnvik", when: "evening", enemy: "ru", skill: 1, size: 8, start: "air", foe: null, guns: false }, set: { quality: "auto", units: "metric", sens: 1, invert: false, shake: 1, strain: true, voice: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: "right", fps: false } });
+  var fresh = () => ({ v: 1, at: 0, era: 0, nation: "us", jet: { us: "f5e", ru: "mig23ml", eu: "miragef1" }, own: ["f5e", "mig23ml", "miragef1"], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: "f15a", ru: "mig29", eu: "mirage2000" }, air: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: "battle", map: "skarnvik", when: "evening", enemy: "ru", skill: 1, size: 8, start: "air", foe: null, guns: false }, set: { quality: "auto", units: "metric", sens: 1, invert: false, shake: 1, strain: true, voice: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: "right", fps: false } });
   var known = (id) => !!AIRCRAFT[id];
+  var AIR2 = { xp: 0, load: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 };
+  var obj = (o) => o && typeof o === "object" ? o : {};
+  var nums = (a, b, ok = () => true) => {
+    const o = { ...a };
+    for (const k in obj(b)) if (Number.isFinite(b[k]) && b[k] >= 0 && ok(k)) o[k] = b[k];
+    return o;
+  };
   function clean(d) {
     const f = fresh();
     if (!d || typeof d !== "object" || d.v !== 1) return f;
-    const o = { ...f, ...d, jet: { ...f.jet, ...d.jet }, bank: { ...f.bank, ...d.bank }, next: { ...f.next, ...d.next }, total: { ...f.total, ...d.total }, sortie: { ...f.sortie, ...d.sortie }, set: { ...f.set, ...d.set, vol: { ...f.set.vol, ...d.set?.vol }, keys: { ...d.set?.keys } }, prog: { ...d.prog }, air: { ...d.air }, seen: { ...d.seen } };
+    const o = { ...f, ...d, jet: { ...f.jet, ...obj(d.jet) }, bank: nums(f.bank, d.bank), next: { ...f.next, ...obj(d.next) }, total: nums(f.total, d.total), sortie: { ...f.sortie, ...obj(d.sortie) }, set: { ...f.set, ...obj(d.set), vol: nums(f.set.vol, d.set?.vol), keys: { ...obj(d.set?.keys) } }, prog: nums({}, d.prog, known), air: Object.fromEntries(Object.entries(obj(d.air)).filter(([id]) => known(id)).map(([id, a]) => [id, nums(AIR2, a)])), seen: { ...obj(d.seen) } };
+    for (const k of ["at", "era"]) if (!Number.isFinite(o[k])) o[k] = 0;
     o.own = [.../* @__PURE__ */ new Set([...f.own, ...Array.isArray(d.own) ? d.own.filter(known) : []])];
     if (!NATIONS[o.nation]) o.nation = "us";
     if (!NATIONS[o.sortie.enemy] || o.sortie.enemy === o.nation && o.sortie.mode !== "duel") o.sortie.enemy = o.nation === "ru" ? "us" : "ru";
@@ -18839,8 +18847,18 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
       if (!o.own.includes(o.jet[n]) || AIRCRAFT[o.jet[n]].nation !== n) o.jet[n] = NATIONS[n].start;
       if (o.next[n] && (!known(o.next[n]) || o.own.includes(o.next[n]))) o.next[n] = null;
     }
+    for (const id of o.own) delete o.prog[id];
     return o;
   }
+  function gains(d) {
+    const o = clean(d), row = (x, ks) => ks.map((k) => x[k]), sorted = (x) => Object.keys(x).filter((k) => x[k]).sort().map((k) => [k, x[k]]);
+    return JSON.stringify([o.era, [...o.own].sort(), sorted(o.prog), sorted(o.bank), sorted(o.total), Object.keys(o.air).sort().map((id) => [id, ...row(o.air[id], ["xp", "kills", "ground", "deaths", "sorties"])]).filter((a) => a.slice(1).some(Boolean))]);
+  }
+  var most = (a, b) => {
+    const r = { ...a };
+    for (const k in b) r[k] = Math.max(r[k] ?? 0, b[k]);
+    return r;
+  };
   var Save = class {
     constructor(start2) {
       let d = start2;
@@ -18851,6 +18869,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
       }
       this.d = clean(d);
       this.ears = [];
+      this.kept = "browser";
       for (const n in NATIONS) this.course(n);
     }
     on(fn) {
@@ -18867,19 +18886,32 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
       }
       for (const f of this.ears) f(this.d);
     }
-    /** Takes a copy from another device if more has been flown there. */
+    /** Joins in what was flown on another device: every aircraft either one has, and the further of the two for each score. If one of them started again from 1975, that one counts. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
     merge(d) {
-      const o = clean(d), w = (x) => x.total.battles * 10 + x.own.length * 100 + Object.values(x.air).reduce((a, b) => a + (b.xp ?? 0), 0);
-      if (w(o) <= w(this.d)) return false;
-      o.set = this.d.at > o.at ? this.d.set : o.set;
-      this.d = o;
+      const o = clean(JSON.parse(JSON.stringify(d))), m = this.d, was = gains(m);
+      if (o.era < m.era) return 0;
+      const mine = { set: m.set, ...m.auto ? { auto: m.auto } : {} };
+      let n;
+      if (o.era > m.era || !m.at) n = { ...o, ...mine };
+      else {
+        n = { ...m, own: [.../* @__PURE__ */ new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air: { ...m.air } };
+        for (const id in o.air) {
+          const a = m.air[id], b = o.air[id];
+          n.air[id] = a ? { ...most(a, b), load: a.load, scheme: a.scheme } : b;
+        }
+      }
+      n = clean(n);
+      const more = gains(n) !== was;
+      if (!more && (m.at || !o.at)) return 0;
+      this.d = n;
+      for (const q in NATIONS) this.course(q);
       this.keep();
-      return true;
+      return more ? 2 : 1;
     }
     reset() {
-      const s2 = this.d.set;
-      this.d = fresh();
-      this.d.set = s2;
+      const { set, auto, era } = this.d;
+      this.d = { ...fresh(), set, era: era + 1 };
+      if (auto) this.d.auto = auto;
       this.keep();
     }
     owns(id) {
@@ -18887,7 +18919,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     }
     /** One jet's record: {xp, load, scheme, kills, ground, deaths, sorties}. */
     air(id) {
-      return this.d.air[id] ??= { xp: 0, load: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 };
+      return this.d.air[id] ??= { ...AIR2 };
     }
     level(id) {
       const x = this.air(id).xp;
@@ -19181,7 +19213,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
         apply(app);
         app.redraw();
       } }, "Put the keys back")),
-      flying ? null : box("Progress", h("p", { class: "note" }, app.save.ok === false ? "This browser is not letting the page store anything, so progress lasts until you close it." : "Kept in this browser."), app.wipe ? h("div", { class: "row" }, h("button", { id: "wipe-yes", class: "btn warn", onclick: () => {
+      flying ? null : box("Progress", h("p", { class: "note" }, app.save.ok === false ? "This browser is not letting the page store anything, so progress lasts until you close it." : app.save.kept === "account" ? "Kept with your Claude account, so it is the same on your other devices." : "Kept in this browser."), app.wipe ? h("div", { class: "row" }, h("button", { id: "wipe-yes", class: "btn warn", onclick: () => {
         app.wipe = false;
         app.save.reset();
         app.id = app.sel = app.mine;
@@ -19250,6 +19282,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     }
     // ---- the frame of the menus ---------------------------------------------------------------
     open(tab = this.tab) {
+      this.cloud?.take();
       this.tab = tab;
       $("ui").hidden = false;
       document.body.dataset.mode = "menu";
@@ -21780,6 +21813,94 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     }
   };
 
+  // src/ui/cloud.js
+  var pack = (d) => {
+    const { set, auto, ...rest } = d;
+    void set;
+    void auto;
+    return JSON.parse(JSON.stringify(rest));
+  };
+  var FINAL2 = /* @__PURE__ */ new Set(["invalid_argument", "quota_exceeded", "revoked", "not_granted", "capability_disabled", "capability_removed", "transform_error"]);
+  async function cloud(C4, { save, idle, joined, wait = 1500 }) {
+    if (!C4?.use) return null;
+    const [db, user] = await Promise.all(["db", "user"].map((n) => Promise.resolve(C4.use(n)).catch(() => null)));
+    let id = null;
+    try {
+      id = db && user ? await user.id() : null;
+    } catch {
+      id = null;
+    }
+    if (!id) return null;
+    const doc = db.doc(`data/users/${id}/save`), S = { on: true, sure: false };
+    let come = null, held = "", touched = false, mixing = false, busy = false, timer = 0, tries = 0;
+    const later = (ms = wait) => {
+      if (S.on && S.sure && !timer) timer = setTimeout(push2, ms);
+    }, need = () => save.d.at > 0 && (touched || gains(save.d) !== held);
+    async function push2() {
+      timer = 0;
+      if (come) S.take();
+      if (!S.on || !S.sure || busy || come || !need()) return;
+      busy = true;
+      const d = pack(save.d), g = gains(save.d);
+      touched = false;
+      try {
+        await doc.set(d);
+        held = g;
+        tries = 0;
+        save.kept = "account";
+      } catch (e) {
+        touched = true;
+        if (FINAL2.has(e?.code) || ++tries > 6) {
+          S.on = false;
+          save.kept = "browser";
+        } else {
+          busy = false;
+          later(3e3 + Math.random() * 5e3 * tries);
+          return;
+        }
+      }
+      busy = false;
+      if (need()) later();
+    }
+    S.take = () => {
+      if (!come || !idle()) return;
+      const d = come;
+      come = null;
+      mixing = true;
+      const changed = save.merge(d);
+      mixing = false;
+      if (changed) joined?.(changed);
+      if (need()) later();
+    };
+    S.flush = () => {
+      if (timer) {
+        clearTimeout(timer);
+        push2();
+      }
+    };
+    S.stop = doc.onSnapshot((s2) => {
+      if (s2.exists && !s2.metadata?.hasPendingWrites) {
+        come = s2.data();
+        held = gains(come);
+        save.kept = "account";
+        if (held === gains(save.d) && save.d.at) come = null;
+      }
+      if (!s2.metadata?.fromCache) S.sure = true;
+      S.take();
+      if (need()) later();
+    }, () => {
+      S.on = false;
+      save.kept = "browser";
+    });
+    save.on(() => {
+      if (!mixing) {
+        touched = true;
+        later();
+      }
+    });
+    return S;
+  }
+
   // src/main.js
   var boot = (f, t) => {
     $("boot").style.setProperty("--k", f);
@@ -21903,6 +22024,19 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     setTimeout(() => $("boot").remove(), 700);
     window.game = game;
     window.app = app;
+    cloud(window.claude, { save, idle: () => app.flight.state === "off" || app.flight.state === "log", joined: (n) => {
+      app.id = app.sel = app.mine;
+      if (!app.up) return;
+      app.dress();
+      app.redraw();
+      if (n > 1) app.toast("Your progress from your account is here");
+    } }).then((c) => {
+      app.cloud = c;
+      if (c) addEventListener("visibilitychange", () => {
+        if (document.hidden) c.flush();
+      });
+    }).catch(() => {
+    });
   }
   if (window.claude?.hot?.ready) window.claude.hot.ready(start);
   else start(window.claude?.hot?.data ?? {});
