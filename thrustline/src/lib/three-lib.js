@@ -1,7 +1,7 @@
 // Everything the game uses from three.js. Bundled on its own so the page
 // carries one minified copy of the library beside readable game code.
 export {
-  WebGLRenderer, WebGLRenderTarget, WebGLCubeRenderTarget, Scene, Group, Object3D, Mesh, InstancedMesh, Points, Sprite, SpriteMaterial,
+  WebGLRenderer, WebGLRenderTarget, WebGLArrayRenderTarget, WebGLCubeRenderTarget, Scene, Group, Object3D, Mesh, InstancedMesh, Points, Sprite, SpriteMaterial,
   PerspectiveCamera, OrthographicCamera, CubeCamera, Camera,
   BufferGeometry, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute, Float32BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute,
   BoxGeometry, SphereGeometry, CylinderGeometry, PlaneGeometry, ConeGeometry, CircleGeometry,

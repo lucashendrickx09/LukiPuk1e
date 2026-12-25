@@ -313,7 +313,7 @@ export class Kit {
       strip(s0, s1, A, B);
     }
     for (const d of dev) {
-      const gap = 0.012, s0 = d.a + gap, s1 = d.b - gap, h0 = d.h, h1 = d.h2 ?? d.h, S0 = at(d.a), S1 = at(d.b);
+      const gap = 0.012, s0 = d.a + 0.004, s1 = d.b - 0.004, h0 = d.h, h1 = d.h2 ?? d.h, S0 = at(d.a), S1 = at(d.b);
       const hp = (S, h) => { const u = P(S, h, 1), l = P(S, h, -1); return [(u[0] + l[0]) / 2, (u[1] + l[1]) / 2, (u[2] + l[2]) / 2]; };
       const p0 = hp(S0, h0), p1 = hp(S1, h1);
       const name = this.node(d.n, { parent, pivot: p0, axis: [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]] });
@@ -637,7 +637,7 @@ export class Kit {
     if (merge) {
       const all = joinGeo([...built.entries()].filter(([nd]) => !nd.gear && !nd.door && !nd.bay && !nd.hidden).map(([, g]) => g));
       const mesh = new THREE.Mesh(geo(all), material); mesh.name = 'body'; tris = all.idx.length / 3; group.add(mesh);
-      const gl = list.flatMap((nd) => nd.glass); if (gl.length) { const g = weldParts(gl); const me = new THREE.Mesh(geo(g), glass); me.renderOrder = 5; group.add(me); }
+      const gl = list.flatMap((nd) => nd.glass); if (gl.length) { const g = weldParts(gl); const me = new THREE.Mesh(geo(g), glass); me.renderOrder = 5; me.layers.set(1); group.add(me); }
       return { group, nodes: {}, tris, art: this.art, anchors: this.shift(cg) };
     }
     const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), ax = new THREE.Vector3();
@@ -645,7 +645,7 @@ export class Kit {
       const o = new THREE.Group(); o.name = nd.name; o.matrixAutoUpdate = false;
       const g = built.get(nd);
       if (g.idx.length) { const mesh = new THREE.Mesh(geo(g), material); mesh.castShadow = !nd.bay; mesh.receiveShadow = true; o.add(mesh); tris += g.idx.length / 3; }
-      if (nd.glass.length) { const gg = weldParts(nd.glass); const mesh = new THREE.Mesh(geo(gg), glass); mesh.renderOrder = 5; o.add(mesh); tris += gg.idx.length / 3; }
+      if (nd.glass.length) { const gg = weldParts(nd.glass); const mesh = new THREE.Mesh(geo(gg), glass); mesh.renderOrder = 5; mesh.layers.set(1); o.add(mesh); tris += gg.idx.length / 3; }
       const pv = nd.pivot.map((v, i) => v - cg[i]);
       out[nd.name] = {
         ...nd, obj: o, solid: undefined, glass: undefined, pivot: pv, angle: 0,

@@ -139,7 +139,7 @@ export class FX {
     this.nP = 96; const hull = (vs, fs, o, scene) => { const g = new THREE.CylinderGeometry(1.04, 1.04, 1, 12, 1); g.translate(0, 0.5, 0); g.rotateX(Math.PI / 2); const A = ['a0', 'a1'].map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.nP * 4), 4); a.setUsage(THREE.StreamDrawUsage); g.setAttribute(k, a); return a; }), m = new THREE.InstancedMesh(g, mat(vs, fs, { side: THREE.BackSide, ...o }), this.nP); m.frustumCulled = false; m.renderOrder = 3; scene.add(m); return { m, A, n: 0 }; };
     this.flames = hull(PLUME_VS, PLUME_FS, {}, this.scene); this.heatScene = new THREE.Scene(); const sum = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }; this.hot = hull(PLUME_VS, HEAT_FS, sum, this.heatScene);
     this.nW = 12; const wg = quad(); this.W = [4, 2].map((n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.nW * n), n); a.setUsage(THREE.StreamDrawUsage); wg.setAttribute('a' + k, a); return a; }); this.wm = new THREE.Mesh(wg, mat(WAVE_VS, WAVE_FS, sum)); this.wm.frustumCulled = false; this.heatScene.add(this.wm); this.waves = []; this.blasts = [];
-    this.fires = []; this.flash = new THREE.PointLight('#ffb070', 0, 400, 1.6); world.scene.add(this.flash); this.shake = 0; this.listeners = [];
+    this.fires = []; this.flash = new THREE.PointLight('#ffb070', 0, 400, 1.6); this.flash.layers.enable(1); world.scene.add(this.flash); this.shake = 0; this.listeners = [];
   }
   setTime() { this.u.emi.value = Math.pow(0.31 / this.w.atmo.exposure, 0.86); }
 

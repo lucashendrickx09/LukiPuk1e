@@ -35,7 +35,7 @@ window.show = (id, o = {}) => {
   cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d);
   if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
   cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
-  r.render(scene, cam); const t2 = performance.now(); r.render(scene, cam);
+  cam.layers.enableAll(); r.render(scene, cam); const t2 = performance.now(); r.render(scene, cam);
   return { build: Math.round(t1 - t0), render: Math.round(t2 - t1), tris: jet.tris, calls: r.info.render.calls, box: jet.box, L };
 };
 /** Shows part of a map on its own. which: uLines, uZones, uDecals or uGrain; ch: 0..3 for one channel, 4 for colour. */

@@ -162,7 +162,7 @@ export class Scenery {
   flatShadows() {
     const d = this.w.atmo.dir, k = 1 / Math.max(0.16, d.y), P = [], sx = -d.x * k, sz = -d.z * k;
     for (const [bb, x, y, z, ry] of this.shade) { const c = Math.cos(ry), s = Math.sin(ry), pts = []; for (const X of [bb.min.x, bb.max.x]) for (const Z of [bb.min.z, bb.max.z]) for (const h of [0, Math.min(bb.max.y, 26) * 0.93]) pts.push([x + X * c + Z * s + sx * h, z - X * s + Z * c + sz * h]); const H = hull(pts); for (let i = 1; i < H.length - 1; i++) for (const q of [H[0], H[i + 1], H[i]]) P.push(q[0], y + 0.06, q[1]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { amt: { value: this.w.atmo.moon ? 0.45 : 0.62 }, fc: { value: 2 / Math.log2(260001) } }, vertexShader: SHADOW_VS, fragmentShader: SHADOW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = -1; this.group.add(m); this.shadowMesh = m;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { amt: { value: this.w.atmo.moon ? 0.45 : 0.62 }, fc: { value: 2 / Math.log2(260001) } }, vertexShader: SHADOW_VS, fragmentShader: SHADOW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); m.frustumCulled = false; m.renderOrder = -1; this.group.add(m); this.shadowMesh = m;
   }
 
   /** Draws all living and wrecked ground units; list items are {type,pos,ry,dead,tint}. */

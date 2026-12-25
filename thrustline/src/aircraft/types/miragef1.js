@@ -34,7 +34,7 @@ export default {
     k.detail(() => { k.blade([0, 0.9, 6.5], 0.18, 0.22, { sweep: 0.5 }); k.blade([0, -0.62, 3.8], 0.13, 0.16, { sweep: 0.5, down: true }); k.rod([0.2, 0.42, 2.85], [0.2, 0.62, 2.9], 0.02, 0.018, MAT.steel, 6); });
   },
   marks: [
-    { k: 'france', v: 'T', z: 10.2, h: -2.7, s: 0.36 }, { k: 'france', v: 'B', z: 10.2, h: 2.7, s: 0.36 }, { k: 'france', v: 'S', z: 7.0, h: 0.0, s: 0.24 }, { k: 'flag', v: 'S', z: 13.75, h: 1.45, s: 0.36, cols: ['#22407e', '#e8e8e6', '#a32530'], vert: true }, { k: 'text', v: 'S', z: 3.25, h: -0.2, t: '30-MR', s: 0.28 }, { k: 'text', v: 'S', z: 12.2, h: 1.55, t: '30-MR', s: 0.28 }, { k: 'tri', v: 'S', z: 3.8, h: 0.24, s: 0.09 },
+    { k: 'france', v: 'T', z: 10.2, h: -2.7, s: 0.36 }, { k: 'france', v: 'B', z: 10.2, h: 2.7, s: 0.36 }, { k: 'france', v: 'S', z: 7.0, h: 0.0, s: 0.24 }, { k: 'flag', v: 'S', z: 13.75, h: 1.45, s: 0.36, cols: ['#22407e', '#e8e8e6', '#a32530'], vert: true }, { k: 'text', v: 'S', z: 3.25, h: -0.02, t: '30-MR', s: 0.25 }, { k: 'text', v: 'S', z: 12.2, h: 1.55, t: '30-MR', s: 0.28 }, { k: 'tri', v: 'S', z: 3.8, h: 0.24, s: 0.09 },
     { k: 'stencils', v: 'S', z: 7, h: 0, l: 9, n: 24, s: 0.04 }, { k: 'stencils', v: 'T', z: 9.6, h: 2, l: 2.4, n: 12, s: 0.045, both: true }, { k: 'stencils', v: 'B', z: 9.6, h: 1.8, l: 2.6, n: 12, s: 0.045, both: true },
   ],
   schemes: [

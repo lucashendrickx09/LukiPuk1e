@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const [out, json] = process.argv.slice(2), cfg = JSON.parse(json), W = cfg.W ?? 1280, H = cfg.H ?? 720;
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const p = await b.newPage({ viewport: { width: W, height: H } }); p.setDefaultTimeout(240000);
-  p.on('console', (m) => { const t = m.text(); if (!/GPU stall|GL Driver Message/.test(t)) console.log('[page]', t.slice(0, 2500)); }); p.on('pageerror', (e) => console.log('[error]', e.stack.slice(0, 1500)));
+  p.on('console', (m) => { const t = m.text(); if (/Shader Error/.test(t)) { console.log('[page]', (t.match(/ERROR: .*/g) ?? []).slice(0, 4).join('\n'), (t.match(/^> .*/m) ?? [''])[0].slice(0, 700)); process.exit(1); } if (!/GPU stall|GL Driver Message/.test(t)) console.log('[page]', t.slice(0, 2500)); }); p.on('pageerror', (e) => console.log('[error]', e.stack.slice(0, 1500)));
   await p.goto('file://' + path.resolve(__dirname, 'out/world.html')); await p.evaluate(() => window.ready);
   const files = []; let cur = '';
   for (const [i, v] of cfg.views.entries()) {

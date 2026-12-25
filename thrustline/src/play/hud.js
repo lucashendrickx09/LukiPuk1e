@@ -9,7 +9,8 @@ export const short = (id) => AIRCRAFT[id].short ?? AIRCRAFT[id].name.split(' ')[
 
 export class Hud {
   constructor(game, cv) { this.g = game; this.cv = cv; this.x = cv.getContext('2d'); this.notes = []; this.marks = []; this.points = []; this.kills = []; this.on = true; this.sil = new Map(); this.big = null; this.hitT = 0; this.t = 0; this.warnT = 0; }
-  resize(w, h) { const d = Math.min(1.6, devicePixelRatio || 1); this.w = w; this.h = h; this.d = d; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.s = clamp(Math.min(w / 1180, h / 680), 0.72, 1.35); this.small = Math.min(w, h) < 520; this.tall = w < h * 0.8; }
+  /** px is the page in screen pixels; most caps how finely the lettering is drawn. */
+  resize(w, h, px = [w, h], most = 2) { const k = Math.min(1, most / (px[0] / w)); this.w = w; this.h = h; this.cv.width = Math.round(px[0] * k); this.cv.height = Math.round(px[1] * k); this.d = [this.cv.width / w, this.cv.height / h]; this.s = clamp(Math.min(w / 1180, h / 680), 0.72, 1.35); this.small = Math.min(w, h) < 520; this.tall = w < h * 0.8; }
   note(t, bad = 0) { this.notes = this.notes.filter((n) => n.t !== t).slice(-2); this.notes.push({ t, bad, at: this.t }); }
   score(why, pts) { const l = this.points[this.points.length - 1]; if (l && l.why === why && this.t - l.at < 1.2) { l.pts += pts; l.at = this.t; } else this.points.push({ why, pts, at: this.t }); if (this.points.length > 4) this.points.shift(); }
   /** Takes everything off the screen, for when a flight is over. */
@@ -28,7 +29,7 @@ export class Hud {
   claim(x, y, w, h, force) { const T = this.taken; if (!force) for (const q of T) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < (q[3] + h) / 2) return false; T.push([x, y, w, h]); return true; }
 
   draw(dt) {
-    const k = this.x, g = this.g, b = g.battle; this.t += dt; this.taken = []; k.setTransform(this.d, 0, 0, this.d, 0, 0); k.clearRect(0, 0, this.w, this.h); if (!b || !this.on) return; k.textBaseline = 'middle'; k.lineJoin = 'round'; k.lineCap = 'round'; const P = g.player, p = P.p, live = p && p.alive && !p.out && !g.watching; this.u = g.settings.units ?? 'metric';
+    const k = this.x, g = this.g, b = g.battle; this.t += dt; this.taken = []; k.setTransform(this.d[0], 0, 0, this.d[1], 0, 0); k.clearRect(0, 0, this.w, this.h); if (!b || !this.on) return; k.textBaseline = 'middle'; k.lineJoin = 'round'; k.lineCap = 'round'; const P = g.player, p = P.p, live = p && p.alive && !p.out && !g.watching; this.u = g.settings.units ?? 'metric';
     this.top(b); this.feed(b); if (live && g.cam.view === 3) this.threat(b, p); else if (live) { this.contacts(b, p, P); this.home(b, p); this.sight(b, p, P); this.numbers(p, P); this.scope(b, p); this.arms(p, P); this.threat(b, p); } else if (g.watching) this.contacts(b, g.focus ?? p, P); this.messages(dt, live, p);
   }
   spd(v) { return this.u === 'metric' ? `${Math.round(v * 3.6)}` : `${Math.round(v * 1.94384)}`; }

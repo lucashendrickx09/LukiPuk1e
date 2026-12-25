@@ -23,7 +23,8 @@ export class Game {
   constructor(canvas, hudCanvas, settings) { this.settings = settings; this.canvas = canvas; this.input = new Input(hudCanvas); this.world = new World(canvas); this.stage = new Stage(this.world); this.stage.game = this; this.player = new Player(this); this.cam = new Cam(this); this.hud = new Hud(this, hudCanvas); this.warn = { list: [], missiles: [], locked: false, say: null, t: 0 }; this.battle = null; this.paused = false; this.acc = 0; this.ears = []; this.loaded = ''; this.ms = 16; this.still = matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
   on(fn) { this.ears.push(fn); } ev(t, d) { for (const f of this.ears) f(t, d); }
   keyName(a) { return keyLabel(this.input.map[a]); }
-  resize(w, h) { this.world.gfx.resize(w, h, Math.min(devicePixelRatio || 1, 2)); this.hud.resize(w, h); }
+  /** exact is the page's size in the screen's own pixels, when the browser tells it. */
+  resize(w, h, exact) { const g = this.world.gfx; g.resize(w, h, devicePixelRatio || 1, exact); this.hud.resize(w, h, g.native, g.res === 'auto' ? (g.name === 'low' ? 1.6 : 2) : 9); }
 
   /** Loads one place at a time; a second request waits for the first. */
   load(map, when, onProgress) { const p = (this.queue ?? Promise.resolve()).catch(() => {}).then(() => this.fetch(map, when, onProgress)); this.queue = p; return p; }

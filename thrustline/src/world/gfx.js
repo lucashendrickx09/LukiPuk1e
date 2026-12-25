@@ -35,7 +35,7 @@ export class Pass {
     this.u = uniforms;
     const { vs = VS, ...rest } = opts; this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: `precision highp float;\n${vs}`, fragmentShader: `precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2D;\nin vec2 vUv; out vec4 o;\n${frag}`, uniforms, depthTest: false, depthWrite: false, ...rest });
   }
-  render(r, target = null) { fsMesh.material = this.mat; r.setRenderTarget(target); r.render(fsScene, fsCam); }
+  render(r, target = null, layer = 0) { fsMesh.material = this.mat; r.setRenderTarget(target, layer); r.render(fsScene, fsCam); }
 }
 
 export const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
@@ -92,7 +92,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
 export class Gfx {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', logarithmicDepthBuffer: true });
-    r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace;
+    r.autoClear = false; r.setClearColor(0, 0); r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.name = 'high'; this.q = { ...PRESETS.high }; this.dyn = 1; this.size = new THREE.Vector2();
     this.dt = 1 / 60; this.fx = { black: 0, red: 0, grey: 0, hurt: 0 };
@@ -108,10 +108,12 @@ export class Gfx {
 
   /** w and h in page units; exact is the screen's own pixel count when the browser tells it. */
   resize(w, h, dpr, exact) { this.cw = w; this.ch = h; this.dpr = dpr; this.exact = exact; this.targets(true); }
+  /** The page in the screen's own pixels. */
+  get native() { return this.exact ?? [Math.round(this.cw * this.dpr), Math.round(this.ch * this.dpr)]; }
   setRes(res) { res = RES[res] ? res : 'auto'; if (res === this.res) return; this.res = res; this.dyn = 1; this.targets(true); }
 
   targets(force) {
-    if (!this.cw) return; const q = this.q, [W, H] = this.exact ?? [Math.round(this.cw * this.dpr), Math.round(this.ch * this.dpr)], css = this.cw * this.ch;
+    if (!this.cw) return; const q = this.q, [W, H] = this.native, css = this.cw * this.ch;
     // Automatic keeps to the preset's pixel count and lets the last step fit it to the screen; the others take the screen's pixels as they are
     let k = 1, c = 1; if (this.res === 'auto') { c = Math.min(1, Math.max(Math.sqrt(css / (W * H)), Math.sqrt((q.mp * 1.5e6) / (W * H)))); k = Math.min(1, Math.sqrt((q.mp * 1e6) / (W * H))) * q.scale * this.dyn; } else if (this.res === 'super') k = Math.max(1, Math.min(1.5, Math.sqrt(17e6 / (W * H))));
     k = Math.min(k, this.most / Math.max(W, H)); this.r.setPixelRatio(1); const sw = Math.max(1, Math.round(W * c)), sh = Math.max(1, Math.round(H * c)); if (this.sw !== sw || this.sh !== sh) this.r.setSize((this.sw = sw), (this.sh = sh), false);

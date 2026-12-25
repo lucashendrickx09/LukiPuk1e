@@ -41,16 +41,24 @@ void main(){
 
 const JOIN = `${LIB} uniform sampler2D tS,tC,tH; uniform vec2 cs; uniform float hist;
 // cloud in front of something at distance w, taken from the low-resolution texels that saw the same thing
-vec4 cl(float w){ vec2 g=vUv*cs-.5,f=fract(g); vec2 b=floor(g)+.5; vec4 c=vec4(0.); float n=0.,zl=1e9,zh=0.;
- for(int y=0;y<2;y++)for(int x=0;x<2;x++){ vec2 u=(b+vec2(x,y))/cs; float k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y), z=linW(texture(tDepth,u).r); zl=min(zl,z); zh=max(zh,z); k=(k+.01)/(.02+min(20.,abs(z-w)/max(w,1.)*8.)); c+=texture(tC,u)*k; n+=k; } c/=n;
- if(zh-zl<.12*zl||zl>40000.){ vec2 q=.6/cs; c=(texture(tC,vUv+vec2(q.x,q.y))+texture(tC,vUv+vec2(-q.x,q.y))+texture(tC,vUv+vec2(q.x,-q.y))+texture(tC,vUv-q))*.25; }
- return c; }
-void main(){ vec3 s=texture(tS,vUv).rgb; if(cs.x<1.){ o=vec4(s,1.); return; } float w=linW(texture(tDepth,vUv).r);
- // a pixel on an outline holds some background: work out how much, so cloud goes behind that part only
- vec2 px=1./vec2(textureSize(tS,0)); float n1=w,f1=w; vec2 dn=vec2(0.),df=vec2(0.);
- for(int i=0;i<4;i++){ vec2 d=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y); float z=linW(texture(tDepth,vUv+d).r); if(z<n1){ n1=z; dn=d; } if(z>f1){ f1=z; df=d; } }
- if(n1<25000.&&f1>n1*1.35){ vec2 out_=df!=vec2(0.)?df:-dn; vec3 S=texture(tS,vUv+out_*2.).rgb, J=texture(tS,vUv-out_*1.5).rgb, e=J-S; float l=dot(e,e)/(dot(J+S,J+S)+1e-6), k=clamp(dot(s-S,e)/max(dot(e,e),1e-9),0.,1.); k=mix(w<f1*.75?.75:.25,k,smoothstep(.0004,.006,l)); vec4 c=cl(f1), c2=cl(n1); o=vec4(max(vec3(0.),mix(s*c2.a+c2.rgb,s,step(n1,600.))+(1.-k)*(c.rgb-S*(1.-c.a))*step(n1,600.)+(1.-k)*(c.rgb-c2.rgb-S*(c2.a-c.a))*(1.-step(n1,600.))),1.); return; }
+vec4 cl(float w){ vec2 g=vUv*cs-.5,f=fract(g),b=floor(g)+.5; vec4 z,e; for(int i=0;i<4;i++) z[i]=linW(texture(tDepth,(b+vec2(i&1,i>>1))/cs).r); e=abs(z-w)/max(w,1.); float m=min(min(e.x,e.y),min(e.z,e.w));
+ vec4 c=vec4(0.); float n=0.; if(m>.35){ // none of the four saw it: look one texel further, and failing that take the air in front of something near as clear
+  for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ vec2 u=(b+vec2(x,y))/cs,q=vec2(x,y)-f; if(abs(linW(texture(tDepth,u).r)-w)<.35*w){ float k=1./(.2+dot(q,q)); c+=texture(tC,u)*k; n+=k; } } if(n>0.) return c/n; if(w<6000.) return vec4(0.,0.,0.,1.); m=9.; }
+ for(int i=0;i<4;i++){ vec2 q=vec2(i&1,i>>1),h=mix(1.-f,f,q); float k=(h.x*h.y+.02)*(1.-smoothstep(.5,1.,e[i]/(m*2.5+.12))); c+=texture(tC,(b+q)/cs)*k; n+=k; }
+ return c/max(n,1e-5); }
+void main(){ vec4 s4=texture(tS,vUv); vec3 s=s4.rgb; if(cs.x<1.){ o=vec4(s,1.); return; } float w=linW(texture(tDepth,vUv).r);
+ // the outline of a jet, a tree or a building: alpha says exactly how much of the pixel it fills, and the clearest neighbour shows what is behind
+ if(s4.a>.004&&s4.a<.996){ ivec2 p=ivec2(gl_FragCoord.xy),hi=textureSize(tS,0)-1; float wn=w,wf=w,lo=s4.a; vec3 B=s; for(int i=0;i<12;i++){ ivec2 k=clamp(p+(i<8?ivec2(int[8](-1,0,1,-1,1,-1,0,1)[i],int[8](-1,-1,-1,0,0,1,1,1)[i]):ivec2(int[4](-2,2,0,0)[i-8],int[4](0,0,-2,2)[i-8])),ivec2(0),hi); vec4 q=texelFetch(tS,k,0); float z=linW(texelFetch(tDepth,k,0).r); if(q.a<lo-.01){ lo=q.a; B=q.rgb; } if(i<8){ wn=min(wn,z); wf=max(wf,z); } }
+  vec4 a=cl(wn),b=cl(wf); float g=1.-s4.a; o=vec4(max(vec3(0.),s-g*B)*a.a+a.rgb*s4.a+g*(B*b.a+b.rgb),1.); return; }
+ // land against sky carries no such mark: work out from the colours how much of the pixel is background, so cloud goes behind that part only
+ vec2 px=1./vec2(textureSize(tS,0)); float n1=w,f1=w,al=s4.a; vec2 dn=vec2(0.),df=vec2(0.);
+ for(int i=0;i<4;i++){ vec2 d=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y); float z=linW(texture(tDepth,vUv+d).r); if(z<n1){ n1=z; dn=d; } if(z>f1){ f1=z; df=d; } al=max(al,texture(tS,vUv+d).a); }
+ if(al<.004&&n1<25000.&&f1>n1*1.35){ vec2 out_=df!=vec2(0.)?df:-dn; vec3 S=texture(tS,vUv+out_*2.).rgb, J=texture(tS,vUv-out_*1.5).rgb, e=J-S; float l=dot(e,e)/(dot(J+S,J+S)+1e-6), k=clamp(dot(s-S,e)/max(dot(e,e),1e-9),0.,1.); k=mix(w<f1*.75?.75:.25,k,smoothstep(.0004,.006,l)); vec4 c=cl(f1), c2=cl(n1); o=vec4(max(vec3(0.),mix(s*c2.a+c2.rgb,s,step(n1,600.))+(1.-k)*(c.rgb-S*(1.-c.a))*step(n1,600.)+(1.-k)*(c.rgb-c2.rgb-S*(c2.a-c.a))*(1.-step(n1,600.))),1.); return; }
  vec4 c=cl(w); o=vec4(s*c.a+c.rgb,1.); }`;
+
+// takes the grain out of the finished cloud picture without smearing it over anything nearer or farther
+const SOFT = `${LIB} uniform sampler2D tC; uniform vec2 cs;
+void main(){ float w=linW(texture(tDepth,vUv).r),n=4.; vec4 c=texture(tC,vUv)*4.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ if(x==0&&y==0) continue; vec2 u=vUv+vec2(x,y)/cs; if(abs(linW(texture(tDepth,u).r)-w)<.2*w){ float k=x==0||y==0?2.:1.; c+=texture(tC,u)*k; n+=k; } } o=c/n; }`;
 
 // blends this frame's march with the last one, re-projected
 const HIST = `${LIB} uniform sampler2D tC,tP; uniform mat4 prevVP; uniform vec3 prevCam; uniform vec2 cs; uniform float mixK;
@@ -68,6 +76,7 @@ export class Clouds {
     const common = (this.c = { ...AIR, ...this.shadowU, tDepth: { value: null }, tAmb: { value: atmo.tA.texture }, tVol: { value: cloudVolume() }, slab: { value: new THREE.Vector2(1500, 3600) }, invVP: { value: new THREE.Matrix4() }, cam: { value: new THREE.Vector3() }, fwd: { value: new THREE.Vector3() }, sunC: { value: this.sunC }, time: { value: 0 }, steps: { value: 40 }, frame: { value: 0 }, dense: { value: 1 } });
     this.march = new Pass(MARCH, common);
     this.hist = new Pass(HIST, { ...common, tC: { value: null }, tP: { value: null }, prevVP: { value: new THREE.Matrix4() }, prevCam: { value: new THREE.Vector3() }, cs: { value: new THREE.Vector2() }, mixK: { value: 0.86 } });
+    this.soft = new Pass(SOFT, { ...common, tC: { value: null }, cs: { value: new THREE.Vector2() } });
     this.join = new Pass(JOIN, { ...common, tS: { value: null }, tC: { value: null }, cs: { value: new THREE.Vector2() } });
     this.vp = new THREE.Matrix4(); this.on = true; this.n = 0;
   }
@@ -84,7 +93,7 @@ export class Clouds {
     return clamp(c * 1.4 - 0.25) * smooth(0, 0.1, h) * (1 - smooth(c * 0.42 + 0.06, c * 0.82 + 0.2, h));
   }
 
-  resize(w, h) { const k = this.gfx.q.clouds; this.a?.dispose(); this.b?.dispose(); this.p?.dispose(); this.a = this.b = this.p = null; if (k) { const cw = Math.round(w * k), ch = Math.round(h * k); this.a = rt(cw, ch); this.b = rt(cw, ch); this.p = rt(cw, ch); } this.fresh = true; }
+  resize(w, h) { const k = this.gfx.q.clouds; for (const t of [this.a, this.b, this.p, this.s]) t?.dispose(); this.a = this.b = this.p = this.s = null; if (k) { const cw = Math.round(w * k), ch = Math.round(h * k); this.a = rt(cw, ch); this.b = rt(cw, ch); this.p = rt(cw, ch); this.s = rt(cw, ch); } this.fresh = true; }
 
   /** Combines the rendered scene with clouds into gfx.comp. */
   render(camera, time) {
@@ -95,7 +104,7 @@ export class Clouds {
       this.march.render(g.r, this.a);
       const h = this.hist.u; h.tC.value = this.a.texture; h.tP.value = this.p.texture; h.cs.value.set(this.a.width, this.a.height); h.prevVP.value.copy(this.vp); h.prevCam.value.copy(this.pc ?? c.cam.value); h.mixK.value = this.fresh ? 0 : 0.9; this.fresh = false;
       this.hist.render(g.r, this.b); [this.b, this.p] = [this.p, this.b]; this.vp.copy(vp); this.pc = (this.pc ?? new THREE.Vector3()).copy(c.cam.value);
-      this.join.u.tC.value = this.p.texture; this.join.u.cs.value.set(this.p.width, this.p.height);
+      this.soft.u.tC.value = this.p.texture; this.soft.u.cs.value.set(this.p.width, this.p.height); this.soft.render(g.r, this.s); this.join.u.tC.value = this.s.texture; this.join.u.cs.value.set(this.s.width, this.s.height);
     }
     this.join.render(g.r, g.comp);
   }

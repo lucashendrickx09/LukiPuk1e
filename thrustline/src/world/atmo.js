@@ -61,7 +61,7 @@ void main(){ vec3 d=normalize(vD); vec3 c=tlSkyAt(d);
  if(cirrus>.01&&d.y>.015){ vec2 p=d.xz/(d.y+.06); float a=texture2D(tNoise,p*.045+time*.00012).r,b=texture2D(tNoise,p*vec2(.16,.05)+a*.12+.3).g,e=texture2D(tNoise,p*.5).b; float k=smoothstep(.62-cirrus*.32,.95,a*.62+b*.5)*(.55+.45*e)*smoothstep(.015,.16,d.y); vec3 li=sunCol*(.05+.22*pow(max(cs,0.),6.))+tlSkyAt(vec3(d.x,.35,d.z))*.9; c=mix(c,li,k*.72); }
  if(envMode>.5&&d.y<0.){ c=mix(groundCol,tlSkyAt(normalize(vec3(d.x,-.02,d.z))),exp(d.y*9.)); c=min(c,vec3(30.)); }
  if(envMode>.5) c=min(c,vec3(14.));
- gl_FragColor=vec4(c,1.); }`;
+ gl_FragColor=vec4(c,envMode); }`;
 
 const _lum = new THREE.Color();
 export class Atmosphere {
@@ -82,7 +82,7 @@ export class Atmosphere {
     this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
     this.envScene = new THREE.Scene();
     this.envDome = new THREE.Mesh(this.dome.geometry, new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: SKY_FS, uniforms: { ...su, envMode: { value: 1 } }, side: THREE.BackSide, depthWrite: false })); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
-    this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; scene.add(this.sun, this.sun.target);
+    this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.layers.enable(1); scene.add(this.sun, this.sun.target);
     const sc = this.sun.shadow; sc.mapSize.set(2048, 2048); Object.assign(sc.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 900 }); sc.bias = -0.00012; sc.normalBias = 0.03;
     scene.fog = new THREE.Fog('#fff', 1, 2); // enables the haze chunks above
   }

@@ -7,7 +7,7 @@ import { hex } from './kit.js';
 import { SKIN, drawSkin, grain, layout } from './skin.js';
 
 export const SHARED = { // uniforms every aircraft material shares
-  uNight: { value: 0 }, uTime: { value: 0 }, uWearK: { value: 1 }, uGrain: { value: null }, r: null,
+  uNight: { value: 0 }, uTime: { value: 0 }, uWearK: { value: 1 }, uGrain: { value: null }, tDep: { value: null }, uDep: { value: 0 }, r: null,
 };
 
 const COMMON = /* glsl */`
@@ -171,11 +171,12 @@ vP=position; vN0=normal; vM=aMat; vAO=vec4(aAO,aNoz.z,aNoz.xy); transformed.xy=a
 
 export function glassMaterial(tone = '#1a2026', amount = 0.3) {
   const c = new THREE.Color(tone);
-  const m = new THREE.MeshStandardMaterial({ color: c, metalness: 0, roughness: 0.045, transparent: true, opacity: amount, side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, envMapIntensity: 1 });
+  const m = new THREE.MeshStandardMaterial({ color: c, metalness: 0, roughness: 0.045, transparent: true, opacity: amount, side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, envMapIntensity: 1 });
   m.customProgramCacheKey = () => 'tl-glass';
   m.onBeforeCompile = (s) => {
-    SHARED.hook?.(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
+    SHARED.hook?.(s); s.uniforms.tDep = SHARED.tDep; s.uniforms.uDep = SHARED.uDep;
+    // in the game glass is drawn after the clouds, with no depth buffer of its own
+    s.fragmentShader = 'uniform highp sampler2D tDep; uniform float uDep;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n if(uDep>.5&&gl_FragCoord.z>texelFetch(tDep,ivec2(gl_FragCoord.xy),0).r+2e-6) discard;').replace('#include <opaque_fragment>', `
 float fr=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),5.);
 float a=clamp(diffuseColor.a+fr*.55,0.,.95);
 gl_FragColor=vec4(reflectedLight.directDiffuse*diffuseColor.a+reflectedLight.indirectDiffuse*diffuseColor.a+(reflectedLight.directSpecular*.6+reflectedLight.indirectSpecular*(.75+fr*.5)),a);`);

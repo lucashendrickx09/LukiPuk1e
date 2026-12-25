@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   const [out, json] = process.argv.slice(2), cfg = JSON.parse(json);
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-  p.on('console', (m) => { const t = m.text(); if (!/GPU stall|GL Driver/.test(t)) console.log('[page]', t.slice(0, 1500)); }); p.on('pageerror', (e) => console.log('[error]', e.stack));
+  p.on('console', (m) => { const t = m.text(); if (/Shader Error/.test(t)) { console.log('[page]', (t.match(/ERROR: .*/g) ?? []).slice(0, 4).join('\n'), (t.match(/^> .*/m) ?? [''])[0].slice(0, 700)); process.exit(1); } if (!/GPU stall|GL Driver/.test(t)) console.log('[page]', t.slice(0, 1500)); }); p.on('pageerror', (e) => console.log('[error]', e.stack));
   await p.goto('file://' + path.resolve(__dirname, 'out/viewer.html')); await p.evaluate(() => window.ready);
   const files = [];
   if (cfg.sheet) cfg.views = [{ az: 218, el: 16, dist: 1.28, gear: false, ground: false, load: 0 }, { az: 32, el: 22, dist: 1.28, gear: false, ground: false, burn: 0.6 }, { az: 270, el: 0, ortho: true, gear: true, ground: false }, { az: 180, el: 90, ortho: true, gear: false, ground: false }, { az: 212, el: 5, dist: 1.28, gear: true, load: 1 }, { az: 180, el: 1, ortho: true, gear: true, ground: false, load: 0 }].map((v) => ({ ...v, rel: true, ...(cfg.sheet[0] ?? {}) }));
