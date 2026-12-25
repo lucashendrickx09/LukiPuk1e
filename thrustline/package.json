@@ -1,0 +1,19 @@
+{
+  "name": "thrustline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Original browser jet combat game, 1975 to today",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/b612": "^5.2.0",
+    "@fontsource/b612-mono": "^5.2.0",
+    "@fontsource/barlow-condensed": "^5.2.0",
+    "esbuild": "^0.28.0",
+    "three": "0.187.0"
+  }
+}

@@ -1,0 +1,19 @@
+// node dev/shot.cjs out.png '{"id":"f16c","views":[{...}]}' - contact sheet of viewer angles
+const { chromium } = require('playwright'); const path = require('path'); const fs = require('fs'); const { execFileSync } = require('child_process');
+(async () => {
+  const [out, json] = process.argv.slice(2), cfg = JSON.parse(json);
+  const b = await chromium.launch({ args: ['--allow-file-access-from-files'] });
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
+  p.on('console', (m) => { const t = m.text(); if (!/GPU stall|GL Driver/.test(t)) console.log('[page]', t.slice(0, 1500)); }); p.on('pageerror', (e) => console.log('[error]', e.stack));
+  await p.goto('file://' + path.resolve(__dirname, 'out/viewer.html')); await p.evaluate(() => window.ready);
+  const files = [];
+  for (const [i, v] of cfg.views.entries()) {
+    const r = await p.evaluate(([id, o]) => window.show(id, o), [v.id ?? cfg.id, v]); if (i === 0 || v.id) console.log(JSON.stringify(r));
+    const f = `${out}.${i}.png`; await p.screenshot({ path: f }); files.push(f);
+  }
+  if (cfg.atlas) for (const w of [0, 1]) { const d = await p.evaluate(([w]) => window.atlas('', w), [w]); fs.writeFileSync(`${out}.atlas${w}.jpg`, Buffer.from(d.split(',')[1], 'base64')); }
+  await b.close();
+  const cols = cfg.cols ?? 2, w = cfg.w ?? 960;
+  if (files.length > 1) execFileSync('montage', [...files, '-tile', `${cols}x`, '-geometry', `${w}x+4+4`, out]); else fs.copyFileSync(files[0], out);
+  for (const f of files) fs.unlinkSync(f);
+})();

@@ -1,0 +1,39 @@
+// Developer page: renders one airframe from preset angles for checking shapes.
+import * as THREE from 'three';
+import { buildJet, setGear, TYPES } from '../src/aircraft/index.js';
+
+const W = 1280, H = 720;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9;
+const scene = new THREE.Scene();
+// simple outdoor light
+const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;void main(){vec3 v=normalize(d);vec3 c=mix(vec3(.75,.83,.95),vec3(.16,.32,.62),pow(max(v.y,0.),.5));c=mix(c,vec3(.24,.23,.21),smoothstep(.02,-.06,v.y));vec3 s=normalize(vec3(.55,.62,-.45));c+=vec3(1.,.85,.6)*pow(max(dot(v,s),0.),350.)*18.;gl_FragColor=vec4(c,1.);}' }));
+const es = new THREE.Scene(); es.add(sky.clone());
+const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(es, 0, 0.1, 1000).texture; scene.background = new THREE.Color('#9fb0bd');
+const sun = new THREE.DirectionalLight('#fff3e0', 3.2); sun.position.set(22, 25, -18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200, 40, 40), new THREE.MeshStandardMaterial({ color: '#7d8082', roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+let jet = null;
+window.ready = (async () => { await document.fonts.load('700 20px "Barlow Condensed"'); await document.fonts.ready; return true; })();
+window.show = (id, o = {}) => {
+  if (jet) scene.remove(jet.group);
+  const t0 = performance.now();
+  jet = buildJet(id, { scheme: o.scheme ?? 0, lod: o.lod ?? 0 }); scene.add(jet.group);
+  const t1 = performance.now();
+  const D = Math.PI / 180, gearDown = o.gear ?? true;
+  setGear(jet, gearDown ? 1 : 0);
+  for (const [k, v] of Object.entries(o.set ?? {})) for (const n of Object.values(jet.nodes)) if (n.name.startsWith(k)) n.set(v * D);
+  jet.u.uBurn.value = o.burn ?? 0; jet.u.uNoz.value = o.burn ? (jet.anchors.exhaust?.[0].open ?? 0.2) : 0;
+  for (const h of o.hits ?? []) jet.u.uHits.value[(o.hits).indexOf(h)].set(...h);
+  ground.visible = o.ground ?? true; ground.position.y = jet.box.y0 + 0.05;
+  const L = jet.box.z1 - jet.box.z0, c = new THREE.Vector3(0, (o.cy ?? 0), (o.cz ?? (jet.box.z0 + jet.box.z1) / 2));
+  let cam;
+  if (o.ortho) { const h = (o.size ?? L * 1.08) / 2; cam = new THREE.OrthographicCamera(-h, h, h * H / W, -h * H / W, 0.1, 200); } else cam = new THREE.PerspectiveCamera(o.fov ?? 28, W / H, 0.05, 1000);
+  const az = (o.az ?? 215) * D, el = (o.el ?? 14) * D, d = o.dist ?? L * 1.9;
+  cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d);
+  if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
+  cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
+  r.render(scene, cam); const t2 = performance.now(); r.render(scene, cam);
+  return { build: Math.round(t1 - t0), render: Math.round(t2 - t1), tris: jet.tris, calls: r.info.render.calls, box: jet.box, L };
+};
+window.atlas = (id, w) => { const a = jet.mat.userData.u[w ? 'uDecals' : 'uLines'].value.image; return a.toDataURL('image/jpeg', 0.8); };
