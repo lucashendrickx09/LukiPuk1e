@@ -1,0 +1,65 @@
+// Runs one sortie: world, battle, player, cameras, warnings and the frame loop.
+import * as THREE from 'three';
+import { World } from '../world/world.js';
+import { Stage } from '../view/stage.js';
+import { Battle, DT } from '../sim/battle.js';
+import { SHAPES } from '../sim/plane.js';
+import { SIZES } from '../data/shapes.js';
+import { AIRCRAFT } from '../data/aircraft.js';
+import { KINDS } from '../sim/ground.js';
+import { buildJet } from '../aircraft/index.js';
+import { SHARED } from '../aircraft/paint.js';
+import { radarSees } from '../sim/sensors.js';
+import { Player } from './player.js';
+import { Cam } from './cam.js';
+import { Hud, short } from './hud.js';
+import { Input, keyLabel } from './input.js';
+import { clamp, nextFrame } from '../lib/util.js';
+
+Object.assign(SHAPES, SIZES);
+const _a = new THREE.Vector3();
+
+export class Game {
+  constructor(canvas, hudCanvas, settings) { this.settings = settings; this.canvas = canvas; this.input = new Input(hudCanvas); this.world = new World(canvas); this.stage = new Stage(this.world); this.player = new Player(this); this.cam = new Cam(this); this.hud = new Hud(this, hudCanvas); this.warn = { list: [], missiles: [], locked: false, say: null, t: 0 }; this.battle = null; this.paused = false; this.acc = 0; this.ears = []; this.loaded = ''; this.ms = 16; this.still = matchMedia?.('(prefers-reduced-motion: reduce)').matches; }
+  on(fn) { this.ears.push(fn); } ev(t, d) { for (const f of this.ears) f(t, d); }
+  keyName(a) { return keyLabel(this.input.map[a]); }
+  resize(w, h) { this.world.gfx.resize(w, h, Math.min(devicePixelRatio || 1, 2)); this.hud.resize(w, h); }
+
+  async load(map, when, onProgress) { const k = `${map}/${when}/${this.world.gfx.name}`; if (this.loaded === k) { onProgress?.(1); return; } this.stage.clear(); this.loaded = ''; await this.world.load(map, when, onProgress); this.loaded = k; SHARED.uNight.value = this.stage.dark; }
+
+  /** Loads the place, builds every aircraft involved and puts the player in the sky. */
+  async start(o, onProgress = () => {}) {
+    this.end(); await this.load(o.map, o.when, (p) => onProgress(p * 0.6, 'Drawing the map')); const b = (this.battle = new Battle({ ...o, terrain: this.world.terrain, clouds: this.world.clouds })); const kinds = new Map(); for (const p of b.planes) kinds.set(`${p.id}/${p.scheme}`, p); let i = 0; for (const p of kinds.values()) { onProgress(0.62 + (0.3 * i++) / kinds.size, `Preparing ${AIRCRAFT[p.id].name}`); await nextFrame(); buildJet(p.id, { scheme: p.scheme, lod: p.player ? 0 : 1, hi: p.player }); }
+    onProgress(0.94, 'Warming up'); await nextFrame(); this.stage.tally = o.tally ?? 0; this.stage.show(b); b.control = (p, dt) => this.player.control(p, dt); b.on((e, d) => this.hear(e, d)); this.hud.clear(); this.cam.view = o.view ?? 0; this.cam.padlock = false; this.watching = false; this.focus = null; this.seat(b.me.plane); this.paused = false; this.acc = 0; this.world.fx.clear(); this.still2 = true; for (let j = 0; j < 3; j++) { this.frame(0.016, true); await nextFrame(); } onProgress(1); this.input.on = true; return b;
+  }
+  seat(p) { this.player.take(p); this.focus = p; this.watching = false; this.cam.fresh = true; }
+  /** Takes the player's next aircraft, chosen on the respawn screen. */
+  respawn(o) { const b = this.battle, s = b.me; Object.assign(s, o); s.ready = false; const p = b.spawn(s); this.stage.add(p); this.seat(p); return p; }
+  end() { this.battle = null; this.input.on = false; this.stage.clear(); this.warn.list = []; this.warn.missiles = []; }
+
+  hear(e, d) {
+    const me = this.player.p, H = this.hud, S = this.sound; if (e === 'award') H.score(d.why, d.pts); else if (e === 'refuse') { H.note(d.why, 1); S?.ui('deny'); } else if (e === 'empty' && d.p === me) { H.note('Empty', 1); S?.ui('deny'); } else if ((e === 'bhit' || e === 'ghit') && d.own === me) { H.hitT = 0.25; H.hitR = false; S?.ui('hit'); } else if (e === 'mhit' && d.m.own === me) { H.hitT = 0.8; H.hitR = true; H.note('Missile hit'); S?.ui('hit'); } else if (e === 'miss' && d.m.own === me && !d.m.told) { d.m.told = 1; H.note('Missile lost its target', 1); }
+    else if (e === 'kill') { if (d.p === me) { this.input.down.clear(); this.lastKill = d; } else if (d.by === me) { H.hitR = true; H.hitT = 1; } } else if (e === 'part' && d.p === me) H.note(d.part, 1); else if (e === 'burn' && d.p === me) H.note('Engine fire: dive to put it out', 1); else if (e === 'fireout' && d.p === me) H.note('Fire out'); else if (e === 'lock' && d.p === me) S?.ui('lock'); else if (e === 'unlock' && d.p === me && d.why !== 'off') H.note(d.why === 'gone' ? 'Target gone' : 'Lock lost', 1); else if (e === 'site') H.note(`${d.site.name} cleared`); else if (e === 'touch' && d.p === me && !this.player.start) H.note('Touchdown'); else if (e === 'rearm') H.note('Rearmed and refuelled'); this.ev(e, d);
+  }
+
+  /** Radar warning receiver, missile warnings and spoken cautions. */
+  warnings(dt) {
+    const W = this.warn, p = this.player.p, b = this.battle; W.t -= dt; if (W.t > 0) return; W.t = 0.1; W.list = []; W.missiles = []; W.locked = false; W.say = null; if (!p || !p.alive || p.out) return; const add = (pos, s, n) => { W.list.push({ a: Math.atan2(pos.x - p.pos.x, -(pos.z - p.pos.z)), s, n }); if (s > 1) W.locked = true; };
+    for (const e of b.planes) if (e.team !== p.team && e.alive && !e.out && e.spec.radar && e.radarOn && !e.radarOut) { const shot = b.shots.missiles.some((m) => m.own === e && m.tgt === p && m.w.k !== 'ir'); if (shot || e.lock === p) add(e.pos, shot ? 3 : 2, short(e.id)); else if (radarSees(e, p, b.terrain)) add(e.pos, 1, short(e.id)); } for (const u of b.units) if (u.team !== p.team && !u.dead && u.k.sam && u.k.radar) { const d = u.pos.distanceTo(p.pos), shot = b.shots.missiles.some((m) => m.own === u && m.tgt === p); if (shot) add(u.pos, 3, 'SAM'); else if (u.lock === p || u.tgt === p) add(u.pos, 2, 'SAM'); else if (d < u.k.sreach * 1.6 && !b.peace && !b.terrain.blocked(u.pos, p.pos)) add(u.pos, 1, 'SAM'); }
+    for (const m of b.shots.missiles) if (m.tgt === p) { const d = m.pos.distanceTo(p.pos), seen = m.w.k !== 'ir' || d < (p.spec.maws ? 9000 : 3800); if (seen) W.missiles.push(m); } W.missiles.sort((x, y) => x.pos.distanceToSquared(p.pos) - y.pos.distanceToSquared(p.pos));
+    const f = p.f; if (!f.onGround && f.gear < 0.5) { _a.copy(p.pos).addScaledVector(f.vel, 3.4); const T = b.terrain; let hit = false; for (let k = 1; k <= 4; k++) { _a.copy(p.pos).addScaledVector(f.vel, 0.9 * k); if (_a.y < T.surface(_a.x, _a.z) + 12) { hit = true; break; } } if (hit) W.say = 'Pull up'; } if (!W.say && f.stall > 0.55 && f.speed < 140 && !f.onGround && !(p.spec.vtol && f.nozzle > 30)) W.say = 'Stall'; const mid = b.mid, out = Math.max(Math.abs(p.pos.x - mid.x), Math.abs(p.pos.z - mid.z)); if (out > 58000 && b.mode !== 'free') W.say = `Turn back: ${Math.ceil(45 - (p.away ?? 0))}`;
+  }
+
+  frame(dt, warm = false) {
+    const b = this.battle, g = this.world.gfx; dt = Math.min(dt, 0.1); const P = this.player; let k = 1; this.world.fx.begin(); if (b) {
+      if (!this.paused && !warm) { P.frame(dt); this.acc += dt * (this.slow ?? 1); let n = 0; while (this.acc >= DT && n < 7) { this.stage.snap(); b.step(DT); this.acc -= DT; n++; } if (n === 7) this.acc = 0; k = this.acc / DT; this.k = k; this.warnings(dt); this.follow(dt); if (this.input.pressed('pause')) this.ev('pause'); this.ev('tick', dt); this.input.flush(); } else k = this.k ?? 1; const sdt = this.paused ? 0 : dt * (this.slow ?? 1); this.stage.update(sdt, k); this.cam.update(this.paused ? 0.0001 : dt); if (!this.paused) this.world.fx.update(sdt); const m = this.player.p, fx = g.fx, on = m && m.alive && !m.out && !this.watching && this.settings.strain !== false; fx.black = on ? clamp((m.gl - 0.25) * 1.05) : 0; fx.grey = on ? clamp(m.gl * 1.5) : 0; fx.red = on && m.f.n < -1.5 ? clamp(-m.f.n / 5) : 0; this.stage.hurtK = Math.max(0, (this.stage.hurtK ?? 0) - dt * 1.6); fx.hurt = this.stage.hurtK * 0.7; const jv = this.stage.jets.get(this.focus); if (jv) this.world.atmo.shadowAt(jv.pos, jv.d > 200 ? 30 : 13);
+    } else { this.idle?.(dt); this.world.fx.update(dt); }
+    this.world.render(dt); if (b) this.hud.draw(dt); this.sound?.update(dt, this); }
+
+  follow() { // after the player goes down: watch the wreck, then the action
+    const b = this.battle, s = b.me, me = this.player.p; if (me && !me.out) return; if (!this.watching) { this.watching = true; this.watchT = 3.4; if (me && !this.stage.jets.has(me)) this.focus = this.ghost(me); } if ((this.watchT -= 1 / 60) < 0) { this.watchT = 9; const l = b.planes.filter((p) => p.alive && p.team === 0 && !p.f.onGround); const n = l.find((p) => p.pilot?.mode === 'fight') ?? l[0] ?? b.planes.find((p) => p.alive); if (n && (this.focus?.out || !this.focus?.f || this.focus.ghost)) { this.focus = n; this.cam.orbit = 0; } } if (s.ready && !this.asked) { this.asked = true; this.ev('choose', { s }); } if (!s.ready) this.asked = false;
+  }
+  /** Stand-in for a jet that no longer exists, so the camera can linger where it fell. */
+  ghost(p) { return { ghost: true, id: p.id, spec: p.spec, team: p.team, pos: p.pos.clone(), vel: new THREE.Vector3(), shape: p.shape, alive: false, out: true, f: { quat: p.f.quat.clone(), fwd: p.f.fwd.clone(), vel: new THREE.Vector3(), speed: 0, ab: 0, acc: new THREE.Vector3() }, player: true }; }
+}
+export { KINDS };

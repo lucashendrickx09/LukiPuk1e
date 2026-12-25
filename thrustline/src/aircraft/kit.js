@@ -486,7 +486,7 @@ export class Kit {
       const h = seat === 'mb' ? [[-0.08, y + head + 0.13, z + 0.36], [-0.05, y + head + 0.18, z + 0.33], [0.05, y + head + 0.18, z + 0.33], [0.08, y + head + 0.13, z + 0.36]] : [[-0.07, y - 0.3, z - 0.3], [0, y - 0.24, z - 0.33], [0.07, y - 0.3, z - 0.3]];
       this.tube(h, 0.012, tint(MAT.black, '#e0b400', 0.5), 6);
     });
-    if (pilot) this.pilot([0, y, z], w, head, rec);
+    if (pilot) { const nm = second ? 'pilot2' : 'pilot'; this.node(nm); this.in(nm, () => this.pilot([0, y, z], w, head, rec)); }
     if (!second) this.anchors.eye = [0, y + head + 0.02, z + 0.1];
   }
 

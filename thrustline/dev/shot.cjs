@@ -7,7 +7,8 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   p.on('console', (m) => { const t = m.text(); if (!/GPU stall|GL Driver/.test(t)) console.log('[page]', t.slice(0, 1500)); }); p.on('pageerror', (e) => console.log('[error]', e.stack));
   await p.goto('file://' + path.resolve(__dirname, 'out/viewer.html')); await p.evaluate(() => window.ready);
   const files = [];
-  for (const [i, v] of cfg.views.entries()) {
+  for (const f0 of cfg.stores ?? []) { console.log(JSON.stringify(await p.evaluate((f) => window.stores(f), f0))); const f = `${out}.s${f0}.png`; await p.screenshot({ path: f }); files.push(f); }
+  for (const [i, v] of (cfg.views ?? []).entries()) {
     const r = await p.evaluate(([id, o]) => window.show(id, o), [v.id ?? cfg.id, v]); if (i === 0 || v.id) console.log(JSON.stringify(r));
     const f = `${out}.${i}.png`; await p.screenshot({ path: f }); files.push(f);
   }

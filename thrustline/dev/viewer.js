@@ -1,6 +1,7 @@
 // Developer page: renders one airframe from preset angles for checking shapes.
 import * as THREE from 'three';
 import { buildJet, setGear, TYPES } from '../src/aircraft/index.js';
+import { storeGeo, storeMaterial } from '../src/aircraft/stores.js'; import { WEAPONS } from '../src/data/weapons.js';
 
 const W = 1280, H = 720;
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
@@ -37,3 +38,8 @@ window.show = (id, o = {}) => {
   return { build: Math.round(t1 - t0), render: Math.round(t2 - t1), tris: jet.tris, calls: r.info.render.calls, box: jet.box, L };
 };
 window.atlas = (id, w) => { const a = jet.mat.userData.u[w ? 'uDecals' : 'uLines'].value.image; return a.toDataURL('image/jpeg', 0.8); };
+
+window.stores = (from = 0, n = 24) => {
+  if (jet) { scene.remove(jet.group); jet = null; } const g = new THREE.Group(), seen = new Set(); let i = 0, t = 0; const list = Object.values(WEAPONS).filter((w) => w.look && !seen.has(w.look) && seen.add(w.look)).slice(from, from + n);
+  for (const w of list) { const m = new THREE.Mesh(storeGeo(w.id), storeMaterial()); m.castShadow = true; m.position.set(Math.floor(i / 8) * 6 - 4.6, 1, (i % 8) * 0.95 - 3.3); m.rotation.y = Math.PI / 2; g.add(m); i++; t += m.geometry.index.count / 3; } scene.add(g); jet = { group: g }; ground.visible = true; ground.position.y = 0; const cam = new THREE.PerspectiveCamera(33, W / H, 0.05, 500); cam.position.set(0, 13, 14); cam.lookAt(0, 0.6, 0); r.render(scene, cam); return { list: list.map((w) => w.look), tris: Math.round(t / i) };
+};

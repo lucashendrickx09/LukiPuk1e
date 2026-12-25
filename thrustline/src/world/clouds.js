@@ -40,14 +40,21 @@ void main(){
 }`;
 
 const JOIN = `${LIB} uniform sampler2D tS,tC,tH; uniform vec2 cs; uniform float hist;
-void main(){ vec3 s=texture(tS,vUv).rgb; if(cs.x<1.){ o=vec4(s,1.); return; } float w=linW(texture(tDepth,vUv).r); vec2 g=vUv*cs-.5,f=fract(g); vec2 b=floor(g)+.5; vec4 c=vec4(0.); float n=0.,zl=1e9,zh=0.;
+// cloud in front of something at distance w, taken from the low-resolution texels that saw the same thing
+vec4 cl(float w){ vec2 g=vUv*cs-.5,f=fract(g); vec2 b=floor(g)+.5; vec4 c=vec4(0.); float n=0.,zl=1e9,zh=0.;
  for(int y=0;y<2;y++)for(int x=0;x<2;x++){ vec2 u=(b+vec2(x,y))/cs; float k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y), z=linW(texture(tDepth,u).r); zl=min(zl,z); zh=max(zh,z); k=(k+.01)/(.02+min(20.,abs(z-w)/max(w,1.)*8.)); c+=texture(tC,u)*k; n+=k; } c/=n;
  if(zh-zl<.12*zl||zl>40000.){ vec2 q=.6/cs; c=(texture(tC,vUv+vec2(q.x,q.y))+texture(tC,vUv+vec2(-q.x,q.y))+texture(tC,vUv+vec2(q.x,-q.y))+texture(tC,vUv-q))*.25; }
- o=vec4(s*c.a+c.rgb,1.); }`;
+ return c; }
+void main(){ vec3 s=texture(tS,vUv).rgb; if(cs.x<1.){ o=vec4(s,1.); return; } float w=linW(texture(tDepth,vUv).r);
+ // a pixel on an outline holds some background: work out how much, so cloud goes behind that part only
+ vec2 px=1./vec2(textureSize(tS,0)); float n1=w,f1=w; vec2 dn=vec2(0.),df=vec2(0.);
+ for(int i=0;i<4;i++){ vec2 d=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y); float z=linW(texture(tDepth,vUv+d).r); if(z<n1){ n1=z; dn=d; } if(z>f1){ f1=z; df=d; } }
+ if(n1<25000.&&f1>n1*1.35){ vec2 out_=df!=vec2(0.)?df:-dn; vec3 S=texture(tS,vUv+out_*2.).rgb, J=texture(tS,vUv-out_*1.5).rgb, e=J-S; float l=dot(e,e)/(dot(J+S,J+S)+1e-6), k=clamp(dot(s-S,e)/max(dot(e,e),1e-9),0.,1.); k=mix(w<f1*.75?.75:.25,k,smoothstep(.0004,.006,l)); vec4 c=cl(f1), c2=cl(n1); o=vec4(max(vec3(0.),mix(s*c2.a+c2.rgb,s,step(n1,600.))+(1.-k)*(c.rgb-S*(1.-c.a))*step(n1,600.)+(1.-k)*(c.rgb-c2.rgb-S*(c2.a-c.a))*(1.-step(n1,600.))),1.); return; }
+ vec4 c=cl(w); o=vec4(s*c.a+c.rgb,1.); }`;
 
 // blends this frame's march with the last one, re-projected
 const HIST = `${LIB} uniform sampler2D tC,tP; uniform mat4 prevVP; uniform vec3 prevCam; uniform vec2 cs; uniform float mixK;
-void main(){ vec4 c=texture(tC,vUv); vec4 q=invVP*vec4(vUv*2.-1.,1.,1.); vec3 rd=normalize(q.xyz/q.w); float m=(slab.x+slab.y)*.5, t=rd.y*(m-cam.y)>0.?(m-cam.y)/rd.y:2500.; t=clamp(t,600.,40000.); vec4 pp=prevVP*vec4(cam+rd*t-prevCam,1.); vec2 u=pp.xy/pp.w*.5+.5; vec4 lo=c,hi=c; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec4 s=texture(tC,vUv+vec2(x,y)/cs); lo=min(lo,s); hi=max(hi,s); }
+void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; return; } vec4 q=invVP*vec4(vUv*2.-1.,1.,1.); vec3 rd=normalize(q.xyz/q.w); float m=(slab.x+slab.y)*.5, t=rd.y*(m-cam.y)>0.?(m-cam.y)/rd.y:2500.; t=clamp(t,600.,40000.); vec4 pp=prevVP*vec4(cam+rd*t-prevCam,1.); vec2 u=pp.xy/pp.w*.5+.5; vec4 lo=c,hi=c; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 v=vUv+vec2(x,y)/cs; if(linW(texture(tDepth,v).r)<400.) continue; vec4 s=texture(tC,v); lo=min(lo,s); hi=max(hi,s); }
  if(pp.w<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.){ o=(lo+hi+c*2.)*.25; return; } vec4 h=clamp(texture(tP,u),lo,hi); o=mix(c,h,mixK); }`;
 
 export class Clouds {

@@ -64,7 +64,7 @@ const page = async (template, entry) => {
 
 if (dev) {
   await mkdir(p('dev/out'), { recursive: true });
-  for (const v of ['viewer', 'world']) await writeFile(p(`dev/out/${v}.html`), await page(`dev/${v}.template.html`, `dev/${v}.js`));
+  for (const v of ['viewer', 'world', 'play']) await writeFile(p(`dev/out/${v}.html`), await page(`dev/${v}.template.html`, `dev/${v}.js`));
 }
 if (!process.argv.includes('--viewer-only')) {
   const out = await page('src/index.template.html', 'src/main.js');

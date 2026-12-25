@@ -11,7 +11,7 @@ const geoCache = new Map(), atlasCache = new Map();
 function geometry(id, lod) {
   const key = `${id}/${lod}`;
   if (!geoCache.has(key)) {
-    const def = TYPES[id], k = new Kit({ lod });
+    const def = TYPES[id] ?? TYPES.f16c, k = new Kit({ lod });
     def.build(k);
     const m = new THREE.MeshBasicMaterial(), built = k.finish(def.cg, { material: m, glass: m, merge: lod > 0 });
     built.group.updateMatrixWorld(true);
@@ -31,7 +31,7 @@ export function setGear(jet, t) {
 }
 
 export function buildJet(id, { scheme = 0, lod = 0, hi = lod === 0, tally = 0 } = {}) {
-  const def = TYPES[id], full = geometry(id, 0), src = geometry(id, lod), sc = def.schemes[scheme % def.schemes.length];
+  const def = TYPES[id] ?? TYPES.f16c, full = geometry(id, 0), src = geometry(id, lod), sc = def.schemes[scheme % def.schemes.length];
   const mat = paintMaterial(), gl = glassMaterial(sc.glass ?? def.glass ?? '#14181c', sc.glassA ?? def.glassA ?? 0.32);
   applyScheme(mat, sc);
   const ak = `${id}/${scheme}/${hi}/${tally}`;
