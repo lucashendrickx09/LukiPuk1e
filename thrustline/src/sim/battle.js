@@ -1,0 +1,107 @@
+// A battle: two teams, their aircraft and ground forces, scoring and rules.
+// Runs at a fixed 60 steps a second with no graphics, and reports what happens
+// through events that the picture, sound and HUD listen to.
+import * as THREE from 'three';
+import { AIRCRAFT, NATIONS } from '../data/aircraft.js';
+import { WEAPONS } from '../data/weapons.js';
+import { ZONES } from '../data/zones.js';
+import { clamp, lerp, rng, smooth } from '../lib/util.js';
+import { Plane, shapeOf } from './plane.js';
+import { Pilot } from './pilot.js';
+import { Shots } from './shots.js';
+import { Unit, defendBase, placeFleet, placeSite } from './ground.js';
+import { eyeRange, irRange as irR, radarSees, tailCos } from './sensors.js';
+
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _p = new V3(); export const DT = 1 / 60;
+
+// Radio names are invented; two words so they never read as a real unit.
+const CALL = { us: ['Copper', 'Juniper', 'Maverly', 'Saddle', 'Bramble', 'Tacoma', 'Ridge', 'Cobbler'], ru: ['Volna', 'Granit', 'Sokolik', 'Beryoza', 'Iskra', 'Kedr', 'Sapsan', 'Ladoga'], eu: ['Lantern', 'Mistral', 'Harrow', 'Falun', 'Corvin', 'Tempo', 'Bastion', 'Lynx'] };
+
+export const MODES = {
+  battle: { name: 'Team battle', blurb: 'Two full squadrons and their ground forces. Drain the other side’s reserves.', time: 900 },
+  strike: { name: 'Strike', blurb: 'Destroy a defended target area while fighters come up to stop you.', time: 780 },
+  duel: { name: 'Duel', blurb: 'One against one. First to three wins.', time: 900 },
+  free: { name: 'Free flight', blurb: 'Any jet, any place, endless weapons and practice targets.', time: 0 },
+};
+
+export class Battle {
+  /** o: {mode, terrain, clouds, player:{id,load,scheme,ups}, nation, size, skill, seed, rank, foe:{id}, start} */
+  constructor(o) {
+    Object.assign(this, { o, mode: o.mode ?? 'battle', terrain: o.terrain, clouds: o.clouds, skill: o.skill ?? 0.5, time: 0, planes: [], units: [], sites: [], slots: [], over: null, track: [new Map(), new Map()], ears: [], feed: [], acc: 0, wrecks: 0 }); this.dry = o.terrain.map?.tree === 'scrub'; this.R = rng(o.seed ?? 1); this.shots = new Shots(this); this.nations = [o.nation ?? 'us', o.enemy ?? 'ru']; this.tickets = [100, 100]; this.start = [100, 100]; this.scanT = 0; this.dir = []; const bs = o.terrain.bases; this.front = [0, 1].map((t) => { const a = bs[t], b = bs[1 - t], l = Math.hypot(b.x - a.x, b.z - a.z); return { x: (b.x - a.x) / l, z: (b.z - a.z) / l, l, h: Math.atan2(b.x - a.x, -(b.z - a.z)) }; }); this.mid = { x: (bs[0].x + bs[1].x) / 2, z: (bs[0].z + bs[1].z) / 2 }; this.limit = MODES[this.mode].time; this.endless = this.mode === 'free'; this[`make_${this.mode}`]();
+  }
+  on(fn) { this.ears.push(fn); return this; }
+  ev(type, d = {}) { for (const f of this.ears) f(type, d); }
+
+  // ---- queries shared by sensors, pilots and missiles -------------------------------
+  irRange(w, t, from) { const c = tailCos(t, from); let k = 1; if (w.asp === 0) k = c > 0.35 ? 1 : c > -0.15 && t.f.ab > 0.5 ? 0.35 : 0; else if (w.asp === 1) k = c > -0.5 ? 1 : 0.4; return k ? irR(w.rng, t, from, this.clouds) * k : 0; }
+  hunters(t, me) { let n = 0; for (const p of this.planes) if (p !== me && p.alive && p.tgtOf === t) n++; return n; }
+  shotsAt(t) { let n = 0; for (const m of this.shots.missiles) if (m.tgt === t) n++; return n; }
+  tracked(team, t) { const s = this.track[team].get(t); return s && this.time - s.t < 2.5; }
+  /** Launch zone in metres for the current geometry: {min, ne (no escape), max}. */
+  zone(w, p, t) {
+    const z = ZONES[w.id] ?? { t: [w.max * 90, w.max * 260], h: [w.max * 330, w.max * 1000] }, h = clamp((p.pos.y + t.pos.y) / 2 / 10000), c = tailCos(t, p.pos), k = Math.pow(h, 0.9), tail = lerp(z.t[0], z.t[1], k), head = lerp(z.h[0], z.h[1], k), v = 0.72 + 0.28 * clamp(p.f.mach / 0.9, 0.3, 1.9), up = clamp(1 + (p.pos.y - t.pos.y) / 24000, 0.7, 1.3); let max = lerp(head, tail, smooth(-1, 1, c)) * v * up; if (w.k === 'ir') max = Math.min(max, this.irRange(w, t, p.pos) || 0); if (w.k !== 'ir' && p.spec?.radar) max = Math.min(max, p.spec.radar.rng * 1500);
+    return { min: (w.k === 'ir' ? (w.tv ? 320 : w.m > 150 ? 1100 : 420) : w.tv ? 700 : 1100) * (c < 0 ? 1.7 : 1), ne: tail * v * up * 0.62, max };
+  }
+
+  // ---- setting up ------------------------------------------------------------------------
+  slot(o) { const s = { lives: 1, kills: 0, score: 0, stats: null, wait: 0, ...o }; s.name ??= this.callsign(s); this.slots.push(s); return s; }
+  callsign(s) { const n = AIRCRAFT[s.id].nation, l = CALL[n], used = (this.used ??= {}); const i = this.slots.filter((q) => q.team === s.team && !q.player).length, g = Math.floor(i / 2); const base = (used[s.team + n] ??= Math.floor(this.R() * l.length)); return `${l[(base + g) % l.length]} ${i % 2 + 1}`; }
+  /** Puts a jet in the air (or on the runway) for a slot. */
+  spawn(s, near = false) {
+    const b = this.terrain.bases[s.team], f = this.front[s.team], sp = AIRCRAFT[s.id], ground = s.player ? (s.first ?? this.o.start) === 'runway' : false; s.first = undefined; const p = new Plane(this, s.id, s.team, { load: s.load ?? 0, name: s.name, player: !!s.player, skill: s.skill, scheme: s.scheme ?? 0, fuel: sp.nation && sp.vtol ? 0.75 : 0.6, ups: s.ups }); p.slot = s; if (s.stats) p.stats = s.stats; else s.stats = p.stats; s.plane = p;
+    if (ground) { const c = Math.cos(b.heading), si = Math.sin(b.heading), v = -1330; p.f.gear = p.f.gearT = 1; const w = Math.min(...p.shape.wheels.map((q) => q.y)); p.f.set(_p.set(b.x + v * si, b.y - w + 0.03, b.z - v * c), b.heading, 0); p.f.spool = 0.05; p.f.ctl.thr = 0; p.f.ctl.flap = 0.5; p.f.ctl.wheel = 1; p.f.sweep = 0; } else {
+      const i = s.i ?? this.slots.indexOf(s), side = ((i % 2 ? 1 : -1) * (Math.floor((i % 10) / 2) + 0.6)) * 900, back = near ? f.l * 0.5 - 2500 : this.mode === 'duel' ? f.l * 0.5 - 6500 : lerp(6000, 9500, this.R()), h = sp.ground ? 1900 : lerp(3600, 6200, this.R()) + (sp.rcs > 15 ? 900 : 0); const x = b.x + f.x * back - f.z * side, z = b.z + f.z * back + f.x * side; p.f.set(_p.set(x, Math.max(this.terrain.surface(x, z) + 900, this.mode === 'duel' ? 4500 : h), z), f.h, sp.vtol || sp.ground ? Math.min(0.85, sp.vsl * 0.75) * 320 : 265); }
+    p.f.ctl.thr = ground ? 0 : 1; if (!s.player) { p.pilot = new Pilot(p, this, s.skill); p.pilot.striker = p.groups.some((g) => g.w.kind !== 'aam'); p.f.gear = p.f.gearT = 0; } p.f.axes(); this.planes.push(p); s.wait = 0; s.out = false; this.ev('spawn', { p }); return p;
+  }
+  pickJet(team, i, rank, ground) { const n = this.nations[team], N = NATIONS[n], R = this.R, r = clamp(rank + (R() < 0.3 ? (R() < 0.5 ? -1 : 1) : 0), 0, 3); if (r === 0) return N.start; return (ground ? N.multi : R() < 0.62 ? N.air : N.multi)[r - 1]; }
+  bestLoad(id, k, ag) { const L = AIRCRAFT[id].loads, top = Math.max(1, Math.round(1 + k * 4)), ok = L.map((l, i) => [l, i]).filter(([l]) => l.lvl <= top), is = ([l]) => l.it.some(([w]) => ['bomb', 'gbu', 'agm', 'rocket'].includes(WEAPONS[w].kind)); const a = ok.filter((l) => is(l) === ag); const c = a.length ? a : ok; return c[Math.floor(this.R() * c.length)][1]; }
+
+  fill(team, n, rank, sk, ag) { for (let i = this.slots.filter((s) => s.team === team).length; i < n; i++) { const g = i < ag, id = this.pickJet(team, i, rank, g), k = clamp(sk + (this.R() - 0.5) * 0.4, 0.05, 1); this.slot({ team, id, load: this.bestLoad(id, k, g || (AIRCRAFT[id].ground && true)), skill: k, scheme: Math.floor(this.R() * 3), lives: 99, i }); } }
+
+  make_battle() {
+    const o = this.o, rank = AIRCRAFT[o.player.id].rank, n = o.size ?? 8, k = this.skill; this.slot({ team: 0, player: true, name: 'You', lives: 4, skill: 1, i: 0, first: o.start, ...o.player }); this.fill(0, n, rank, clamp(0.5 + (0.5 - k) * 0.25), 3); this.fill(1, n, rank, k, 3); this.score = [0, 0]; this.tickets = [100, 100];
+    const f = this.front[0], m = this.mid, half = f.l * 0.5; for (const team of [0, 1]) { const s = team ? 1 : -1, at = (d, w) => [m.x + f.x * s * d - f.z * w, m.z + f.z * s * d + f.x * w]; const kinds = ['column', 'camp', 'battery', 'depot', 'armor']; for (const [i, k2] of kinds.entries()) { const [x, z] = at(half * [0.16, 0.3, 0.34, 0.46, 0.22][i], [-5200, 3800, -1500, -7000, 8200][i] * s); placeSite(this, k2, team, x, z, 5200, this.R); } if (this.terrain.map.tree !== 'broad') { const [x, z] = at(half * 0.3, 14000 * s); placeFleet(this, team, x, z, 15000, this.R); } defendBase(this, team, this.R); } for (const s of this.slots) this.spawn(s); this.begin();
+  }
+  make_strike() {
+    const o = this.o, rank = AIRCRAFT[o.player.id].rank, k = this.skill, n = Math.max(3, Math.round((o.size ?? 8) * 0.5)); this.slot({ team: 0, player: true, name: 'You', lives: 3, skill: 1, i: 0, first: o.start, ...o.player }); this.fill(0, n, rank, 0.55, 2); this.fill(1, n + 1, rank, k, 0); for (const s of this.slots) if (s.team === 1) s.lives = 3; this.tickets = [30, 0];
+    const f = this.front[0], m = this.mid, half = f.l * 0.5, at = (d, w) => [m.x + f.x * d - f.z * w, m.z + f.z * d + f.x * w]; for (const [k2, d, w] of [['battery', 0.12, 2500], ['column', 0.2, -3000], ['depot', 0.38, 1500], ['camp', 0.42, -2600], ['battery', 0.4, 5200], ['armor', 0.3, 6000]]) { const [x, z] = at(half * d, w); placeSite(this, k2, 1, x, z, 4200, this.R); } if (this.terrain.map.tree === 'palm' || this.terrain.map.tree === 'conifer') { const [x, z] = at(half * 0.35, 9000); placeFleet(this, 1, x, z, 16000, this.R); } this.goal = this.units.filter((u) => ['depot', 'post', 'radar', 'sam', 'cargo', 'tanker', 'fuel'].includes(u.type)); this.need = Math.max(4, Math.round(this.goal.length * 0.7)); for (const u of this.goal) u.goal = true; this.done = 0; defendBase(this, 0, this.R); for (const s of this.slots) this.spawn(s); this.begin();
+  }
+  make_duel() { const o = this.o; this.slot({ team: 0, player: true, name: 'You', lives: 99, skill: 1, i: 0, ...o.player }); this.slot({ team: 1, id: o.foe?.id ?? NATIONS[this.nations[1]].start, load: o.foe?.load ?? 0, skill: this.skill, scheme: 0, lives: 99, i: 0 }); this.wins = [0, 0]; this.first = 3; for (const s of this.slots) this.spawn(s); this.begin(); }
+  make_free() { const o = this.o; this.slot({ team: 0, player: true, name: 'You', lives: 9999, skill: 1, i: 0, first: o.start, ...o.player }); this.peace = true; const m = this.terrain.bases[0], f = this.front[0]; const at = (d, w) => [m.x + f.x * d - f.z * w, m.z + f.z * d + f.x * w]; for (const [k, d, w] of [['column', 11000, 1500], ['depot', 13500, -3500], ['armor', 16000, 4000], ['camp', 19000, 0]]) { const [x, z] = at(d, w); placeSite(this, k, 1, x, z, 5000, this.R); } if (this.terrain.map.tree !== 'broad') { const [x, z] = at(12000, 9000); placeFleet(this, 1, x, z, 18000, this.R); } if (o.foes !== 0) for (let i = 0; i < (o.foes ?? 2); i++) this.slot({ team: 1, id: this.pickJet(1, i, AIRCRAFT[o.player.id].rank, false), skill: 0.05, lives: 9999, drone: true, i }); for (const s of this.slots) this.spawn(s); this.begin(); }
+  begin() { this.unitsDirty = true; }
+  get me() { return this.slots.find((s) => s.player); }
+
+  waypoint(p, out) { const f = this.front[p.team], m = this.mid, R = this.R; if (this.mode === 'free') { const b = this.terrain.bases[1]; return out.set(b.x * 0.5 + (R() - 0.5) * 16000, 3500 + R() * 2500, b.z * 0.4 + (R() - 0.5) * 16000); } const d = lerp(-3000, 9000, R()), w = (R() - 0.5) * 15000; return out.set(m.x + f.x * d - f.z * w, p.spec.ground ? 2000 : lerp(3500, 7500, R()), m.z + f.z * d + f.x * w); }
+
+  // ---- running --------------------------------------------------------------------------------
+  update(dt) { this.acc = Math.min(this.acc + dt, 0.12); let n = 0; while (this.acc >= DT) { this.acc -= DT; this.step(DT); n++; } return n; }
+  step(dt) {
+    this.time += dt; if ((this.scanT -= dt) <= 0) { this.scanT = 0.25; this.scan(); }
+    for (const p of this.planes) { if (p.out) continue; if (p.pilot) p.pilot.step(dt); else this.control?.(p, dt); } for (const p of this.planes) p.step(dt); for (const u of this.units) u.step(dt); this.shots.step(dt); this.bump(); this.bounds(dt);
+    for (let i = this.planes.length - 1; i >= 0; i--) if (this.planes[i].out && (this.planes[i].goneT = (this.planes[i].goneT ?? 0) + dt) > 0.1) this.planes.splice(i, 1);
+    for (const s of this.slots) if (s.out && !this.over && s.wait > 0 && (s.wait -= dt) <= 0) { if (!s.player) { if (s.lives > 0) this.spawn(s); } else s.ready = true; } if (!this.over) this.rules(dt);
+  }
+  scan() {
+    const T = this.terrain; for (const p of this.planes) { if (!p.alive || p.out) continue; const tr = this.track[p.team]; p.near = null; for (const t of this.planes) { if (t.team === p.team || !t.alive || t.out) continue; const d = p.pos.distanceTo(t.pos); let how = 0; if (d < eyeRange(t, p.pos) * (p.player ? 1.15 : 1) && !T.blocked(p.pos, t.pos) && !(this.clouds?.at && this.fogged(p.pos, t.pos))) how = 1; if (!how && radarSees(p, t, T)) how = 2; if (!how && p.spec.radar?.irst && d < irR(p.spec.radar.irst * 0.6, t, p.pos, this.clouds) && _a.subVectors(t.pos, p.pos).dot(p.f.fwd) > d * 0.5 && !T.blocked(p.pos, t.pos)) how = 3; if (how) { const s = tr.get(t); if (s) { s.t = this.time; s.how = how; s.by = p; } else { tr.set(t, { t: this.time, how, by: p, t0: this.time }); if (p.team === 0) this.ev('contact', { t, by: p }); } if (p.player) { (p.own ??= new Map()).set(t, { t: this.time, how }); } } } }
+    for (const u of this.units) if (!u.dead && u.type === 'radar' && !this.peace) for (const t of this.planes) if (t.team !== u.team && t.alive && u.pos.distanceTo(t.pos) < 38000 * Math.pow(t.spec.rcs / 5, 0.25) && !T.blocked(_b.copy(u.pos).setY(u.pos.y + 12), t.pos)) { const tr = this.track[u.team], s = tr.get(t); if (s) s.t = this.time; else tr.set(t, { t: this.time, how: 2, by: u, t0: this.time }); }
+    for (const tr of this.track) for (const [t, s] of tr) if (t.out || this.time - s.t > 14) tr.delete(t);
+  }
+  fogged(a, b) { let s = 0; for (let i = 1; i < 4; i++) { _b.lerpVectors(a, b, i / 4); s += this.clouds.at(_b.x, _b.y, _b.z); } return s > 0.6; }
+  bump() { const P = this.planes; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j]; if (a.out || b.out || a.f.onGround || b.f.onGround) continue; const r = (a.spec.len + b.spec.len) * 0.2; if (a.pos.distanceToSquared(b.pos) < r * r && !(a.pilot && b.pilot && a.team === b.team)) { a.hurt(300, 'body', b.team !== a.team ? b : null, 'ram'); b.hurt(300, 'body', a.team !== b.team ? a : null, 'ram'); } } }
+  bounds(dt) { for (const p of this.planes) { const d = Math.max(Math.abs(p.pos.x - this.mid.x), Math.abs(p.pos.z - this.mid.z)); if (d > 58000 && p.player && this.mode !== 'free') { p.away = (p.away ?? 0) + dt; if (p.away > 45) { p.away = 0; p.kill('left the area'); p.explode(); } } else p.away = 0; } }
+
+  /** Everything an explosion on the ground touches. */
+  blast(pos, wh, own, how, w) { const by = own?.kind === 'plane' ? own : null, R = 7 + Math.sqrt(wh) * 2.1; for (const u of this.units) { if (u.dead || (by && u.team === by.team)) continue; const d = Math.max(0, u.pos.distanceTo(pos) - u.size * 0.55); if (d > R) continue; const k = (1 - d / R) ** 1.3; u.hurt(wh * 7 * k * (u.armor ? (d < 3 ? 1 : 0.35) : 1) + (d < 1.5 ? 60 + (w?.kind === 'agm' ? 220 : 0) : 0), by, how); } for (const p of this.planes) if (!p.out && p.pos.y - pos.y < R * 1.4) { const d = p.pos.distanceTo(pos); if (d < R * 1.3 && p !== own) p.hurt(wh * 1.6 * (1 - d / (R * 1.3)), 'body', p.team !== own?.team ? by : null, how); } }
+
+  // ---- scoring ------------------------------------------------------------------------------------
+  award(p, pts, why, o = {}) { if (!p?.slot) return; p.slot.score += pts; p.score = p.slot.score; if (p.player) this.ev('award', { pts, why, ...o }); }
+  died(p, by, how) {
+    const s = p.slot; if (s) s.stats.dead++; const val = 300 + AIRCRAFT[p.id].rank * 40; if (by?.slot && by.team !== p.team) { by.slot.kills++; by.stats.air++; this.award(by, val, 'Aircraft destroyed', { t: p }); for (const [q, d] of p.hurtBy) if (q !== by && d > 18 && q.slot && q.team !== p.team) { q.stats.assist++; this.award(q, Math.round(val * 0.35), 'Assist', { t: p }); } }
+    const line = { t: this.time, a: by && by !== p ? by : null, d: p, how, w: p.killHow }; this.feed.push(line); this.ev('kill', { p, by, how, line }); if (this.mode === 'battle') this.tickets[p.team] = Math.max(0, this.tickets[p.team] - (5 + AIRCRAFT[p.id].rank)); if (this.mode === 'strike' && p.team === 0) this.tickets[0] = Math.max(0, this.tickets[0] - 5); if (s) { s.lives--; }
+  }
+  gone(p) { const s = p.slot; if (!s || s.out) return; s.out = true; s.wait = s.player ? 3.2 : this.mode === 'duel' ? 4 : 9 + this.R() * 8; if (this.mode === 'duel') { this.wins[1 - p.team]++; if (this.wins[1 - p.team] >= this.first) return this.finish(1 - p.team); for (const q of this.slots) if (!q.out) { q.reset = true; } } this.ev('gone', { p }); }
+  unitDied(u, by, how) { if (by) { by.stats.ground++; this.award(by, u.pts, `${u.name} destroyed`, { t: u }); } this.unitsDirty = true; this.ev('unitdead', { u, by, how }); if (this.mode === 'battle' && !u.base) this.tickets[u.team] = Math.max(0, this.tickets[u.team] - u.pts / 62); if (u.goal) { this.done++; this.ev('goal', { u, done: this.done, need: this.need }); } const st = this.sites.find((q) => q.units.includes(u)); if (st && !st.clear && st.units.every((q) => q.dead)) { st.clear = true; this.ev('site', { site: st, by }); if (by) this.award(by, 150, `${st.name} cleared`); } if (u.k.boom) this.blast(u.pos, u.k.boom * 3, by, 'boom'); }
+  rules() { if (this.mode === 'battle') { if (this.tickets[1] <= 0) return this.finish(0); if (this.tickets[0] <= 0) return this.finish(1); } if (this.mode === 'strike') { if (this.done >= this.need) return this.finish(0); if (this.tickets[0] <= 0) return this.finish(1); } const me = this.me; if (me && me.lives <= 0 && me.out && this.mode !== 'free') { if (this.mode === 'strike') return this.finish(1); if (this.mode === 'battle' && !this.spect) { this.spect = true; this.ev('spectate', {}); } } if (this.limit && this.time > this.limit) this.finish(this.mode === 'strike' ? 1 : this.mode === 'duel' ? (this.wins[0] === this.wins[1] ? -1 : this.wins[0] > this.wins[1] ? 0 : 1) : this.tickets[0] === this.tickets[1] ? -1 : this.tickets[0] > this.tickets[1] ? 0 : 1); }
+  finish(win) { if (this.over) return; this.over = { win, t: this.time }; this.ev('over', this.over); }
+}
+export { shapeOf };

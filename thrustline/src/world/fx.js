@@ -19,7 +19,7 @@ void main(){ float age=time-a0.w,life=a1.w,u=age/life; gl_Position=vec4(2.,2.,2.
  vQ=position.xy; vC=a3; vT=vec4(u,type,seed,s); vRt=rt*cos(seed*6.283+a4.y*age)+up*sin(seed*6.283+a4.y*age); vUp=up*cos(seed*6.283+a4.y*age)-rt*sin(seed*6.283+a4.y*age); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
 const PART_FS = `
 ${HEAD} varying vec2 vQ; varying vec4 vC; varying vec3 vR,vRt,vUp; varying vec4 vT; varying float vW;
-void main(){ float r=length(vQ),u=vT.x,ty=vT.y; if(r>1.&&ty!=2.) discard; float sw=sceneW(), soft=clamp((sw-vW)/(vT.w*.6+.2),0.,1.); if(soft<=0.) discard; soft*=smoothstep(.4,1.6+vT.w*.4,vW);
+void main(){ float r=length(vQ),u=vT.x,ty=floor(vT.y+.5); if(r>1.&&ty!=2.) discard; float sw=sceneW(), soft=clamp((sw-vW)/(vT.w*.6+.2),0.,1.); if(soft<=0.) discard; soft*=smoothstep(.4,1.6+vT.w*.4,vW);
  vec3 c=vec3(0.); float a=0.;
  if(ty==0.||ty==5.||ty==6.){ vec4 n=texture2D(tNz,vQ*.17+vT.z*vec2(7.3,3.1)+u*.05), m=texture2D(tNz,vQ*.52+vT.z*vec2(1.7,9.2)-u*.08); float k=n.r*.62+m.b*.38; float sh=ty==5.?1.-r*r:smoothstep(1.,.12,r+(k-.5)*1.15); a=vC.a*sh*smoothstep(0.,.05,u)*pow(1.-u,ty==0.?1.1:1.5); a=min(a,1.);
   vec3 N=normalize(vRt*(vQ.x+(k-.5)*.9)+vUp*(vQ.y+(m.g-.5)*.9)-normalize(vR)*sqrt(max(0.,1.-r*r))); float nl=dot(N,tlSun)*.5+.5; vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb; float ph=.75+1.3*pow(max(dot(normalize(vR),tlSun),0.),6.)*(1.-a*.6); vec3 col=vC.rgb*(sunC*(nl*nl*.8+.08)*ph+up*(.55+.35*N.y))/3.14159*(.72+.5*k); c=tlAir(col,vR,cameraPosition.y)*a; }
