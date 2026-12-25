@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Thrustline jets</title>
+<title>Thrustline jet combat</title>
 <meta name="claude:search" content="A browser air combat game with 21 detailed jets from 1975 to today, flown for the United States, Europe or Russia. Fly team battles, strikes, duels and free flight over four large maps against computer pilots, earn points and work your way along a progression chart. Printed flying-chart look over a live 3D airfield. Flight simulator, dogfight, jet fighter, arcade game.">
 <meta name="description" content="Fly 21 jets from 1975 to today in team battles, strikes and duels.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -533,6 +533,9 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 .extra .tb{width:44px;height:44px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+claude-share:not([hidden]){display:block}
+.setbox claude-share:not([hidden]){margin-bottom:10px}
+.setbox .note:has(+claude-share),.setbox .note:has(+.btn),.setbox .note:has(+.row){margin-bottom:12px}
 </style>
 </head>
 <body data-mode="boot" data-scene="wait">
@@ -19213,7 +19216,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
         apply(app);
         app.redraw();
       } }, "Put the keys back")),
-      flying ? null : box("Progress", h("p", { class: "note" }, app.save.ok === false ? "This browser is not letting the page store anything, so progress lasts until you close it." : app.save.kept === "account" ? "Kept with your Claude account, so it is the same on your other devices." : "Kept in this browser."), app.wipe ? h("div", { class: "row" }, h("button", { id: "wipe-yes", class: "btn warn", onclick: () => {
+      flying ? null : box("Progress", h("p", { class: "note" }, app.save.ok === false ? "This browser is not letting the page store anything, so progress lasts until you close it." : app.save.kept === "account" ? "Kept with your Claude account, so it is the same on your other devices." : "Kept in this browser."), h("claude-share", { hidden: true }, h("button", { id: "share-2", class: "btn small" }, "Share the game")), app.wipe ? h("div", { class: "row" }, h("button", { id: "wipe-yes", class: "btn warn", onclick: () => {
         app.wipe = false;
         app.save.reset();
         app.id = app.sel = app.mine;
@@ -19249,6 +19252,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
   }
 
   // src/ui/app.js
+  var shareable = (id, cls, t = "Share") => h("claude-share", { hidden: true }, h("button", { id, class: cls }, t));
   var TABS = [["hangar", "Hangar"], ["chart", "Aircraft"], ["book", "Handbook"], ["set", "Settings"]];
   var AGAINST = { us: "the United States", eu: "Europe", ru: "Russia" };
   var App = class {
@@ -19300,7 +19304,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
       show($("bar"), h("p", { class: "mark" }, "Thrustline"), h("nav", { "aria-label": "Pages" }, TABS.map(([k, n]) => h("button", { id: `tab-${k}`, class: "tab", "aria-current": t === k ? "page" : null, onclick: () => {
         this.sel = this.id;
         this.go(k);
-      } }, n))), this.purse());
+      } }, n))), this.narrow ? null : shareable("share", "tab"), this.purse());
       const L = $("left"), R2 = $("right"), F3 = $("foot"), wide = t === "book" || t === "set";
       R2.hidden = wide || t === "chart" && this.narrow && !this.sel;
       F3.hidden = wide;

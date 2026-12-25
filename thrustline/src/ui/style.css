@@ -421,3 +421,6 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 .extra .tb{width:44px;height:44px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+claude-share:not([hidden]){display:block}
+.setbox claude-share:not([hidden]){margin-bottom:10px}
+.setbox .note:has(+claude-share),.setbox .note:has(+.btn),.setbox .note:has(+.row){margin-bottom:12px}

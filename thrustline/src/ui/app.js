@@ -13,6 +13,9 @@ import { plan, plate, side } from './plate.js';
 import { settings } from './settings.js';
 import { handbook } from './handbook.js';
 
+/** A Share button that claude.ai brings to life when the page is opened there; everywhere else it stays hidden. */
+export const shareable = (id, cls, t = 'Share') => h('claude-share', { hidden: true }, h('button', { id, class: cls }, t));
+
 export const TABS = [['hangar', 'Hangar'], ['chart', 'Aircraft'], ['book', 'Handbook'], ['set', 'Settings']];
 const AGAINST = { us: 'the United States', eu: 'Europe', ru: 'Russia' };
 
@@ -28,7 +31,7 @@ export class App {
   close() { $('ui').hidden = true; this.shut(); }
 
   draw() {
-    const ui = $('ui'), t = this.tab; ui.dataset.tab = document.body.dataset.tab = t; show($('bar'), h('p', { class: 'mark' }, 'Thrustline'), h('nav', { 'aria-label': 'Pages' }, TABS.map(([k, n]) => h('button', { id: `tab-${k}`, class: 'tab', 'aria-current': t === k ? 'page' : null, onclick: () => { this.sel = this.id; this.go(k); } }, n))), this.purse());
+    const ui = $('ui'), t = this.tab; ui.dataset.tab = document.body.dataset.tab = t; show($('bar'), h('p', { class: 'mark' }, 'Thrustline'), h('nav', { 'aria-label': 'Pages' }, TABS.map(([k, n]) => h('button', { id: `tab-${k}`, class: 'tab', 'aria-current': t === k ? 'page' : null, onclick: () => { this.sel = this.id; this.go(k); } }, n))), this.narrow ? null : shareable('share', 'tab'), this.purse());
     const L = $('left'), R = $('right'), F = $('foot'), wide = t === 'book' || t === 'set'; R.hidden = wide || (t === 'chart' && this.narrow && !this.sel); F.hidden = wide;
     if (t === 'hangar') show(L, this.roster()); else if (t === 'chart') show(L, this.tree()); else if (t === 'book') show(L, handbook(this)); else show(L, settings(this));
     if (!wide) { show(R, this.card()); show(F, this.strip()); } L.className = t; this.layout(); const on = L.querySelector('.strips [aria-checked=true]'), box = on?.parentNode; if (box && box.scrollWidth > box.clientWidth + 2) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
