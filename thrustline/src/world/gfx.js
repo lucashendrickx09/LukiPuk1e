@@ -48,7 +48,7 @@ void main(){ vec3 a=s(vec2(-2,2)),b=s(vec2(0,2)),c=s(vec2(2,2)),d=s(vec2(-2,0)),
 const UP = `uniform sampler2D t; uniform vec2 px; void main(){ vec3 r=texture(t,vUv).rgb*4.; r+=(texture(t,vUv+vec2(px.x,0)).rgb+texture(t,vUv-vec2(px.x,0)).rgb+texture(t,vUv+vec2(0,px.y)).rgb+texture(t,vUv-vec2(0,px.y)).rgb)*2.; r+=texture(t,vUv+px).rgb+texture(t,vUv-px).rgb+texture(t,vUv+vec2(px.x,-px.y)).rgb+texture(t,vUv+vec2(-px.x,px.y)).rgb; o=vec4(r/16.,1.); }`;
 // The sun's brightness as the camera sees it, so a wing or a cloud in front of it kills the glare
 const GLARE_VS = `in vec3 position; out vec2 vUv; flat out vec3 vSun; uniform sampler2D tScene; uniform vec4 sun; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); vec3 c=vec3(0.); if(sun.z>0.){ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 u=sun.xy+vec2(x,y)*vec2(.0035*sun.w,.0035); if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.) c+=min(textureLod(tScene,u,0.).rgb,vec3(90.)); } c/=9.; } vSun=c*smoothstep(0.,.05,min(min(sun.x,1.-sun.x),min(sun.y,1.-sun.y))+.02); }`;
-const FINAL = `uniform sampler2D tScene,tBloom,tBend; uniform vec2 px; uniform float exposure,bloom,black,red,grey,hurt,contrast,sat,punch,bend; uniform vec3 tintLo,tintHi; uniform vec4 sun; flat in vec3 vSun;
+const FINAL = `uniform sampler2D tScene,tBloom,tBend; uniform vec2 px; uniform float exposure,bloom,black,red,grey,hurt,white,contrast,sat,punch,bend; uniform vec3 tintLo,tintHi; uniform vec4 sun; flat in vec3 vSun;
 // AgX-style curve: log encode, sigmoid, then a small amount of extra punch
 vec3 agx(vec3 v){ v=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143)*max(v,vec3(1e-7)); v=clamp((log2(v)+12.47393)/16.5,0.,1.); vec3 a=v*v,b=a*a; v=15.5*b*a-40.14*b*v+31.96*b-6.868*a*v+.4298*a+.1191*v-.00232; v=pow(max(v,0.),vec3(punch)); float l=dot(v,vec3(.2126,.7152,.0722)); v=mix(vec3(l),v,sat*1.22); v=mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980435,-.0990297,-.0989612,1.151074)*v; return clamp(v,0.,1.); }
 float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
@@ -66,7 +66,7 @@ void main(){
   vec2 q=vUv-.5; float v=dot(q,q); c*=1.-v*.26;
   float edge=length(q*vec2(1.15,1.)); c*=mix(1.,smoothstep(.78-black*.85,.32-black*.62,edge),clamp(black*1.6,0.,1.)); c*=1.-smoothstep(.82,1.,black);
   c=mix(c,vec3(.45,.02,.01)*(.35+lum(c)),clamp(red*smoothstep(.1,.75,edge)*1.3,0.,.85));
-  c=mix(c,vec3(.5,.04,.02),hurt*smoothstep(.25,.8,edge));
+  c=mix(c,vec3(.5,.04,.02),hurt*smoothstep(.25,.8,edge)); c=mix(c,vec3(1.,.985,.94),white);
   o=vec4(clamp(c,0.,1.),1.);
 }`;
 // Last step, on finished colours: smooth what is still jagged, fit the picture to the screen's pixels, then crisp it up
@@ -95,10 +95,10 @@ export class Gfx {
     r.autoClear = false; r.setClearColor(0, 0); r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false;
     this.name = 'high'; this.q = { ...PRESETS.high }; this.dyn = 1; this.size = new THREE.Vector2();
-    this.dt = 1 / 60; this.fx = { black: 0, red: 0, grey: 0, hurt: 0 };
+    this.dt = 1 / 60; this.fx = { black: 0, red: 0, grey: 0, hurt: 0, white: 0 };
     this.down = new Pass(DOWN, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
     this.up = new Pass(UP, { t: { value: null }, px: { value: new THREE.Vector2() } }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
-    this.final = new Pass(FINAL, { tScene: { value: null }, tBloom: { value: null }, tBend: { value: null }, bend: { value: 0 }, sun: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, exposure: { value: 0.3 }, bloom: { value: 0.09 }, black: { value: 0 }, red: { value: 0 }, grey: { value: 0 }, hurt: { value: 0 }, contrast: { value: 1.04 }, sat: { value: 1 }, punch: { value: 1.42 }, tintLo: { value: new THREE.Color(0.97, 1, 1.04) }, tintHi: { value: new THREE.Color(1.02, 1, 0.975) } }, { vs: GLARE_VS });
+    this.final = new Pass(FINAL, { tScene: { value: null }, tBloom: { value: null }, tBend: { value: null }, bend: { value: 0 }, sun: { value: new THREE.Vector4() }, px: { value: new THREE.Vector2() }, exposure: { value: 0.3 }, bloom: { value: 0.09 }, black: { value: 0 }, red: { value: 0 }, grey: { value: 0 }, hurt: { value: 0 }, white: { value: 0 }, contrast: { value: 1.04 }, sat: { value: 1 }, punch: { value: 1.42 }, tintLo: { value: new THREE.Color(0.97, 1, 1.04) }, tintHi: { value: new THREE.Color(1.02, 1, 0.975) } }, { vs: GLARE_VS });
     this.screen = new Pass(SCREEN, { t: { value: null }, px: { value: new THREE.Vector2() }, sharp: { value: 0.4 }, sub: { value: 0.3 }, ratio: { value: 1 }, time: { value: 0 } });
     this.res = 'auto'; this.focal = 1; const gl = r.getContext(); this.most = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192);
     this.copy = new Pass('uniform sampler2D t; void main(){ o=texture(t,vUv); }', { t: { value: null } });
@@ -147,7 +147,7 @@ export class Gfx {
   finish(time, bend, sun) {
     const u = this.final.u, z = this.screen.u, ratio = this.w / this.sw; this.bloomPass(this.comp, 1.1 / u.exposure.value);
     u.tScene.value = this.comp.texture; u.tBloom.value = this.mips[0].texture; u.tBend.value = this.bend?.texture ?? null; u.bend.value = bend && this.bend ? 1 : 0; u.px.value.set(1 / this.w, 1 / this.h); if (sun) u.sun.value.copy(sun); else u.sun.value.set(0, 0, 0, 0);
-    for (const k of ['black', 'red', 'grey', 'hurt']) u[k].value = clamp(this.fx[k]);
+    for (const k of ['black', 'red', 'grey', 'hurt', 'white']) u[k].value = clamp(this.fx[k]);
     this.final.render(this.r, this.ldr);
     z.t.value = this.ldr.texture; z.px.value.set(1 / this.w, 1 / this.h); z.ratio.value = ratio; z.sharp.value = ratio < 0.98 ? 0.75 : ratio > 1.05 ? 0.25 : 0.45; z.sub.value = this.q.samples ? 0.25 : 0.7; z.time.value = time; this.screen.render(this.r, null);
   }

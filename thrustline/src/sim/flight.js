@@ -18,6 +18,7 @@ export function air(h, o = AIRO) {
 /** Fraction of sea-level static thrust left at a Mach number and height. */
 function lapse(eng, sup, M, A, reheat) {
   const r = 1 + 0.2 * M * M, d0 = A.d * Math.pow(r, 3.5) * (M > 1 ? 1 - 0.075 * Math.pow(M - 1, 1.35) : 1), t0 = A.th * r;
+  if (eng === 'prop') return Math.pow(A.d / A.th, 0.72) / Math.pow(1 + Math.pow(M / 0.235, 2.6), 0.3846); // constant power, so thrust falls as speed rises
   if (eng === 'bypass') return d0 * Math.pow(Math.min(1, 1 / t0), 3.6) * (1 - 0.4 * Math.sqrt(M));
   if (eng === 'vector') return d0 * Math.pow(Math.min(1, 1.02 / t0), 3.8) * (1 - 0.24 * Math.sqrt(M));
   if (reheat) return d0 * Math.pow(Math.min(1, (eng === 'jet' ? 1.12 : sup ? 1.12 : 1.07) / t0), eng === 'jet' ? 2.8 : 3.2);
@@ -33,7 +34,7 @@ export function perf(id) {
   const indK = (M, base) => Math.max(base, M > 1 ? Math.sqrt(M * M - 1) * 0.262 : 0);
   const need = (M, h) => { const A = air(h, {}), q = 0.5 * A.rho * (M * A.a) ** 2, CL = W / (q * s.S); return Math.max(0.012, thrust(M, A, 2) / (q * s.S) - indK(M, sw && M > 0.9 ? sw.k : s.k) * CL * CL); };
   const c0 = sw ? lerp(s.cd0, sw.cd0, 0.6) : s.cd0, c1 = need(s.vsl, 0), sub = s.valt < 1;
-  const cd = sub ? [[0, 1], [s.mcrit ?? 0.7, 1.04], [s.vsl, c1 / c0], [s.vsl + 0.12, (c1 / c0) * 2.4], [1.4, (c1 / c0) * 3]] : (() => { const c2 = need(s.valt, 11000), pk = Math.max(c1, c2 * 1.05); return [[0, 1], [0.8, 1.02], [0.93, lerp(1, c1 / c0, 0.42)], [Math.max(1.05, s.vsl), c1 / c0], [Math.max(1.35, s.vsl + 0.15), lerp(pk, c2, 0.35) / c0], [s.valt, c2 / c0], [s.valt + 0.35, (c2 / c0) * 1.5]]; })();
+  const c2 = sub ? need(s.valt, 10000) : 0, cd = sub && s.vmo ? [[0, 1], [s.mcrit ?? 0.75, 1.03], [s.valt, c2 / c0], [s.valt + 0.07, (c2 / c0) * 2.2], [1.25, (c2 / c0) * 4]] : sub ? [[0, 1], [s.mcrit ?? 0.7, 1.04], [s.vsl, c1 / c0], [s.vsl + 0.12, (c1 / c0) * 2.4], [1.4, (c1 / c0) * 3]] : (() => { const c2 = need(s.valt, 11000), pk = Math.max(c1, c2 * 1.05); const m1 = Math.max(1.05, s.vsl), m2 = Math.max(1.35, s.vsl + 0.15); return [[0, 1], [0.8, 1.02], [0.93, lerp(1, c1 / c0, 0.42)], [m1, c1 / c0], ...(m2 < s.valt - 0.05 ? [[m2, lerp(pk, c2, 0.35) / c0]] : []), [Math.max(s.valt, m1 + 0.02), c2 / c0], [s.valt + 0.35, (c2 / c0) * 1.5]]; })();
   const o = { id, s, thrust, indK, cd, ab, acl: Math.min(s.amax, 33) * DEG, amax: s.amax * DEG }; specs.set(id, o); return o;
 }
 perf.cache = specs;
@@ -52,13 +53,13 @@ const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3
 
 export class Flight {
   /** gear: wheel positions in body coordinates [{x,y,z}] (nose wheel first). */
-  constructor(id, { fuel = 0.6, stores = [], wheels = null, len = 15 } = {}) {
-    this.id = id; this.P = perf(id); this.s = this.P.s; this.len = len;
+  constructor(id, { fuel = 0.6, stores = [], wheels = null, len = 15, hull = null } = {}) {
+    this.id = id; this.P = perf(id); this.s = this.P.s; this.len = len; const hs = this.s.span * 0.48; this.hull = hull ?? [[0, -0.75, -len * 0.42], [0, -0.75, 0], [0, -0.2, len * 0.36], [hs, 0, len * 0.12], [-hs, 0, len * 0.12]]; // where the airframe meets the ground
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.w = new THREE.Vector3(); // body rates
     this.ctl = { pitch: 0, roll: 0, yaw: 0, thr: 0.8, brake: 0, flap: 0, over: false, steer: 0, wheel: 0 };
     this.fuel = this.s.fuel * fuel; this.tankFuel = 0; this.stores = stores; this.spool = 0.8; this.ab = 0; this.gear = 0; this.gearT = 0; this.flap = 0; this.brake = 0; this.sweep = 0; this.nozzle = 0; this.nozT = 0;
     this.hurt = { eng: [0, 0], wingL: 0, wingR: 0, tail: 0, ctl: 0, fuel: 0 }; this.leak = 0;
-    this.alpha = 0; this.beta = 0; this.n = 1; this.mach = 0; this.speed = 0; this.ias = 0; this.q = 0; this.thrust = 0; this.onGround = false; this.wheels = wheels ?? [{ x: 0, y: -2, z: -4 }, { x: 1.6, y: -2, z: 1.1 }, { x: -1.6, y: -2, z: 1.1 }]; this.A = {}; this.fwd = new THREE.Vector3(0, 0, -1); this.up = new THREE.Vector3(0, 1, 0); this.right = new THREE.Vector3(1, 0, 0); this.bank = 0; this.climb = 0; this.acc = new THREE.Vector3(); this.sink = 0; this.stall = 0; this.tally();
+    this.alpha = 0; this.beta = 0; this.n = 1; this.mach = 0; this.speed = 0; this.ias = 0; this.q = 0; this.thrust = 0; this.onGround = false; this.wheels = wheels ?? [{ x: 0, y: -2, z: -4 }, { x: 1.6, y: -2, z: 1.1 }, { x: -1.6, y: -2, z: 1.1 }]; this.main = this.wheels.filter((w) => Math.abs(w.x) < this.s.span * 0.3).reduce((a, w) => (w.z > a.z ? w : a), this.wheels[0]); this.A = {}; this.fwd = new THREE.Vector3(0, 0, -1); this.up = new THREE.Vector3(0, 1, 0); this.right = new THREE.Vector3(1, 0, 0); this.bank = 0; this.climb = 0; this.acc = new THREE.Vector3(); this.sink = 0; this.stall = 0; this.tally();
   }
   tally() { let m = 0, d = 0; for (const x of this.stores) { m += x.m; d += x.cda; } this.storeM = m; this.storeCd = d / this.s.S; }
   get mass() { return this.s.m + this.fuel + this.storeM + 100; }
@@ -83,7 +84,7 @@ export class Flight {
     // ---- airflow
     _v.copy(this.vel).applyQuaternion(_q.copy(this.quat).conjugate()); const al = V > 3 ? Math.atan2(-_v.y, -_v.z) : 0, be = V > 3 ? Math.asin(clamp(_v.x / v1, -1, 1)) : 0; this.alpha = al; this.beta = be;
     const aa = Math.abs(al), sg = al < 0 ? -1 : 1, acl = P.acl, pol = polar(P, M, this.sweep, aa), cla = pol.cla, wingLoss = 1 - 0.42 * h.wingL - 0.42 * h.wingR, flapCL = this.flap * 0.5 * (1 - smooth(0.45, 0.8, M));
-    const CL = (pol.CL * sg + flapCL) * wingLoss, CD = pol.CD + this.gear * 0.022 + this.flap * 0.05 + this.brake * 0.055 + this.storeCd + be * be * 0.9 + (h.wingL + h.wingR + h.tail) * 0.03; this.stall = clamp((aa / acl - 0.8) / 0.3) * smooth(35, 70, V);
+    const CL = (pol.CL * sg + flapCL) * wingLoss, CD = pol.CD + this.gear * 0.022 + this.flap * 0.05 + this.brake * 0.055 + this.storeCd + be * be * 0.9 + (s.vmo ? Math.max(0, this.ias / (s.vmo * (s.valt > 1.1 ? lerp(1, 1.2, smooth(5000, 11000, this.pos.y)) : 1)) - 1) * 0.5 : 0) + (h.wingL + h.wingR + h.tail) * 0.03; this.stall = clamp((aa / acl - 0.8) / 0.3) * smooth(35, 70, V);
     const qS = q * s.S; this.CL = CL; this.CD = CD;
     // ---- forces
     const F = _f.set(0, -m * G0, 0); if (V > 0.5) { _v.copy(this.vel).divideScalar(v1); _L.crossVectors(this.right, _v); const l = _L.length(); if (l > 1e-3) _L.divideScalar(l); else _L.copy(this.up); _S.crossVectors(_v, _L); F.addScaledVector(_L, CL * qS); F.addScaledVector(_v, -CD * qS); F.addScaledVector(_S, -be * qS * 0.95); } else { _L.copy(this.up); _S.copy(this.right); }
@@ -128,11 +129,11 @@ export class Flight {
       }
       if (hitN > 0) { this.onGround = true; const V = this.speed, sm = Math.min(1, dt * 5); this.w.y += (-this.ctl.yaw * clamp(V / 7, 0, 1) * lerp(0.75, 0.07, smooth(12, 90, V)) - this.w.y) * sm; this.w.x *= 1 - dt * 1.6; this.w.z *= 1 - dt * 2.6; if (!this.s.vtol || this.nozzle < 30) this.w.z += -this.right.y * dt * 3;
         // on the wheels the nose stops rising just before the tail would scrape
-        const mw = this.wheels[1] ?? this.wheels[0], lim = Math.atan2(-mw.y - 0.35, this.len * 0.36 - mw.z), up = Math.asin(clamp(this.fwd.dot(flat), -1, 1)); if (up > lim * 0.55) this.w.x = Math.min(this.w.x, (lim * 0.86 - up) * 5); }
+        const mw = this.main, tl = this.hull[2], lim = Math.atan2(tl[1] - mw.y - 0.15, tl[2] - mw.z), up = Math.asin(clamp(this.fwd.dot(flat), -1, 1)); if (up > lim * 0.55) this.w.x = Math.min(this.w.x, (lim * 0.86 - up) * 5); }
       if (!terrain.water(this.pos.x, this.pos.z)) this.settle = true; else if (agl < 1.2) this.hit = { kind: 'water', v: this.speed };
     }
     // airframe against the ground
-    if (!this.hit) { const L = this.len, hs = this.s.span * 0.48; for (const [x, y, z] of [[0, -0.75, -L * 0.42], [0, -0.75, 0], [0, -0.2, L * 0.36], [hs, 0, L * 0.12], [-hs, 0, L * 0.12]]) { const tail = z > L * 0.3 && this.gear > 0.92; _p.set(x, y, z).applyQuaternion(this.quat); const g = terrain.surface(this.pos.x + _p.x, this.pos.z + _p.z); if (this.pos.y + _p.y < g) { _t.copy(this.vel); const vn = -_t.dot(flat); if (tail && vn < 9.5) { this.w.x = Math.min(this.w.x, -0.12); this.hard = Math.max(this.hard ?? 0, 6); continue; } this.hit = { kind: terrain.water(this.pos.x, this.pos.z) ? 'water' : 'ground', v: Math.max(vn, this.onGround ? 0 : this.speed * 0.2), scrape: this.onGround && vn < 6 }; break; } } }
+    if (!this.hit) { for (const [x, y, z] of this.hull) { const tail = z === this.hull[2][2] && this.gear > 0.92; _p.set(x, y, z).applyQuaternion(this.quat); const g = terrain.surface(this.pos.x + _p.x, this.pos.z + _p.z); if (this.pos.y + _p.y < g) { _t.copy(this.vel); const vn = -_t.dot(flat); if (tail && vn < 9.5) { this.w.x = Math.min(this.w.x, -0.12); this.hard = Math.max(this.hard ?? 0, 6); continue; } this.hit = { kind: terrain.water(this.pos.x, this.pos.z) ? 'water' : 'ground', v: Math.max(vn, this.onGround ? 0 : this.speed * 0.2), scrape: this.onGround && vn < 6 }; break; } } }
   }
 }
 const _e = new THREE.Euler();

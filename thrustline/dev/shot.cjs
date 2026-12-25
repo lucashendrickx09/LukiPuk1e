@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await p.goto('file://' + path.resolve(__dirname, 'out/viewer.html')); await p.evaluate(() => window.ready);
   const files = [];
   if (cfg.sheet) cfg.views = [{ az: 218, el: 16, dist: 1.28, gear: false, ground: false, load: 0 }, { az: 32, el: 22, dist: 1.28, gear: false, ground: false, burn: 0.6 }, { az: 270, el: 0, ortho: true, gear: true, ground: false }, { az: 180, el: 90, ortho: true, gear: false, ground: false }, { az: 212, el: 5, dist: 1.28, gear: true, load: 1 }, { az: 180, el: 1, ortho: true, gear: true, ground: false, load: 0 }].map((v) => ({ ...v, rel: true, ...(cfg.sheet[0] ?? {}) }));
-  for (const f0 of cfg.stores ?? []) { console.log(JSON.stringify(await p.evaluate((f) => window.stores(f), f0))); const f = `${out}.s${f0}.png`; await p.screenshot({ path: f }); files.push(f); }
+  for (const [q, f0] of (cfg.stores ?? []).entries()) { console.log(JSON.stringify(await p.evaluate((f) => window.stores(f), f0))); const f = `${out}.s${q}.png`; await p.screenshot({ path: f }); files.push(f); }
   for (const [i, v] of (cfg.views ?? []).entries()) {
     const r = await p.evaluate(([id, o]) => window.show(id, o), [v.id ?? cfg.id, v]); if (i === 0 || v.id) console.log(JSON.stringify(r));
     const f = `${out}.${i}.png`; await p.screenshot({ path: f }); files.push(f);

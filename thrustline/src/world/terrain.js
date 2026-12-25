@@ -297,6 +297,7 @@ void main(){
    alb=mix(alb,ox,over); alb=mix(alb,ts,tx); alb=mix(alb,ac,ap); alb=mix(alb,rs,rwy); pav=max(max(over,tx),ap);
    if(night>.5){ vec2 e=vec2(abs(u)-26.5,mod(y+30.,60.)-30.); float g=smoothstep(1.,.0,length(e/(1.1+a*.9)))*step(ay,1452.); vec3 lc=ay>1050.?vec3(1.,.72,.35):vec3(1.,.95,.85); vec2 t2=vec2(abs(u-170.)-12.,mod(y+15.,30.)-15.); float g2=smoothstep(1.,0.,length(t2/(.6+a*.8)))*step(ay,1430.); float th=smoothstep(1.,0.,abs(ay-1452.)/(1.+a.y))*step(abs(u),25.)*step(.5,fract(u/3.)); alb*=1.; nLight=lc*g*.6+vec3(.15,.3,1.)*g2*.22+vec3(.1,1.,.35)*th*.35; }
   }
+  float burnt=tlSc[0].z>0.?tlScorch(p,nb.r*.6+nc.r*.4):0.; if(burnt>0.){ alb=mix(alb,vec3(.028,.024,.021)*(.7+.9*nc.r)+vec3(.05,.045,.04)*smoothstep(.62,.8,nc.b),burnt*.94); }
   vec3 dn=vec3(0.); float lid=1.;
 #ifdef FINE
   if(d<9000.){ // what is underfoot, by how much of each there is

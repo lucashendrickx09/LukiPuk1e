@@ -11,6 +11,7 @@ const CW = 256, TILE = 46000;
 
 const LIB = `
 #define texture2D texture
+#define TLSOFT
 uniform sampler2D tDepth,tCov,tAmb; uniform sampler3D tVol; uniform vec4 cvA; uniform vec3 cvB; uniform vec2 slab; uniform mat4 invVP; uniform vec3 cam,fwd,sunC; uniform float time,steps,frame,dense;
 ${AIR_GLSL}
 float linW(float z){ return exp2(z*2./${LOGFC.toFixed(8)})-1.; }

@@ -17,3 +17,6 @@ import { Terrain } from '../src/world/terrain.js';
 import { paintChart } from '../src/ui/chart.js';
 /** Builds a terrain without drawing it and hands back a painter that returns a small picture. */
 window.chart = async (id) => { const T = await new Terrain(id).build(w.noise); return { T, paint: (t, px, span, x, z, o) => { const a = paintChart(t, px, span, x, z, o), c = document.createElement('canvas'); c.width = c.height = px / 2; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, px / 2, px / 2); return c.toDataURL('image/webp', 0.8); } }; };
+import { KINDS } from '../src/sim/ground.js';
+/** Stands models of ground units or ships round a point: [[type, dx, dz, turn], ...]. */
+window.show = (x, z, list, tint = '#6e7458') => { const T = w.terrain, U = list.map(([type, dx, dz, ry = 0]) => { const k = KINDS[type] ?? {}, X = x + dx, Z = z + dz, y = k.ship ? 0 : T.surface(X, Z); return { type, k, pos: new THREE.Vector3(X, y, Z), up: k.ship || k.upright ? undefined : T.normal(X, Z, new THREE.Vector3()), ry, tint: k.tint ? tint : undefined }; }); w.scenery.setUnits(U); w.atmo.shadowAt(U[0].pos, 60); return U; };

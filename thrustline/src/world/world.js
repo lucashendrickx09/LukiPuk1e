@@ -43,9 +43,9 @@ export class World {
   render(dt) {
     this.time += dt; const g = this.gfx, r = g.r, cam = this.camera; r.info.reset(); g.focal = cam.projectionMatrix.elements[5] / 2;
     cam.updateMatrixWorld(); this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this.pv);
-    this.atmo.update(cam.position.y, this.time); this.terrain?.update(cam.position, this.frustum, this.time, this.atmo); this.scenery?.update(cam, this.frustum); this.beforeRender?.(cam, this.frustum);
+    this.fx.nuclear(); this.atmo.update(cam.position.y, this.time); this.terrain?.update(cam.position, this.frustum, this.time, this.atmo); this.scenery?.update(cam, this.frustum); this.beforeRender?.(cam, this.frustum);
     r.setRenderTarget(g.scene); r.clear(true, true, false); r.render(this.scene, cam);
-    this.clouds.render(cam, this.time); this.glass(cam);
+    this.clouds.render(cam, this.time); this.glass(cam); { const C = this.clouds, on = C.on && C.a; this.fx.u.tCl.value = on ? C.s.texture : null; this.fx.u.clB.value.set(C.base, C.top, on ? 1 : 0); }
     this.fx.flush(); this.fx.u.tDepth.value = g.scene.depthTexture; this.fx.u.res.value.set(g.w, g.h);
     if (this.fxScene.children.length) { r.setRenderTarget(g.comp); r.render(this.fxScene, cam); }
     if (this.fx.shimmer && g.bend) { r.setRenderTarget(g.bend); r.clear(true, false, false); this.fx.u.res.value.set(g.bend.width, g.bend.height); r.render(this.fx.heatScene, cam); this.fx.u.res.value.set(g.w, g.h); }

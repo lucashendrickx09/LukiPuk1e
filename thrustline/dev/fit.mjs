@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { AIRCRAFT } from '../src/data/aircraft.js';
 import { G0, air, perf, polar } from '../src/sim/flight.js';
 import { table } from '../src/lib/util.js';
-const WANT = { f5e: [20, 14.5], f15a: [24, 19], f14d: [23, 18], f22a: [30, 26], a10a: [22, 14], f16c: [26, 20.5], f35a: [25, 17.5], mig23ml: [17.8, 14.2], mig29: [27.5, 22], su27: [27.5, 21.8], su57: [31, 25], su25: [18.5, 13], mig31: [12, 9.3], su35: [29, 23], miragef1: [19.5, 14], mirage2000: [30, 17.8], gripen: [29, 19.6], typhoon: [30.5, 24.5], seaharrier: [18, 13.4], tornado: [16.6, 12.8], rafale: [30, 23.4] };
+const WANT = { f5e: [20, 14.5], f15a: [24, 19], f14d: [23, 18], f22a: [30, 26], a10a: [22, 14], f16c: [26, 20.5], f35a: [25, 17.5], mig23ml: [17.8, 14.2], mig29: [27.5, 22], su27: [27.5, 21.8], su57: [31, 25], su25: [18.5, 13], mig31: [12, 9.3], su35: [29, 23], miragef1: [19.5, 14], mirage2000: [30, 17.8], gripen: [29, 19.6], typhoon: [30.5, 24.5], seaharrier: [18, 13.4], tornado: [16.6, 12.8], rafale: [30, 23.4], fa18e: [24.5, 17.8], su33: [26, 20], superetendard: [18.5, 12.6] };
 const H = 300, A = air(H, {}), D = 180 / Math.PI;
 export function rates(id) {
   const P = perf(id), s = P.s, m = s.m + s.fuel / 2 + 100, r = { inst: 0, vi: 0, sus: 0, vs: 0 };
@@ -16,7 +16,7 @@ export function rates(id) {
 }
 if (process.argv[2] === 'fit') {
   let src = readFileSync(new URL('../src/data/aircraft.js', import.meta.url), 'utf8');
-  for (const [id, [wi, ws]] of Object.entries(WANT)) {
+  const only = process.argv.slice(3); for (const [id, [wi, ws]] of Object.entries(WANT)) { if (only.length && !only.includes(id)) continue; // node dev/fit.mjs fit [id ...]
     const s = AIRCRAFT[id], c0 = s.cla, k0 = s.k, sc = s.sweep && { cla: s.sweep.cla / s.cla, k: s.sweep.k / s.k }, put = () => { if (sc) { s.sweep.cla = s.cla * sc.cla; s.sweep.k = s.k * sc.k; } perfReset(id); };
     for (let it = 0; it < 8; it++) { let lo = 1.2, hi = 7; for (let i = 0; i < 16; i++) { s.cla = (lo + hi) / 2; put(); if (rates(id).inst < wi) lo = s.cla; else hi = s.cla; } lo = 0.03; hi = 0.6; for (let i = 0; i < 16; i++) { s.k = (lo + hi) / 2; put(); if (rates(id).sus > ws) lo = s.k; else hi = s.k; } }
     const line = src.split('\n').findIndex((l) => l.startsWith(`jet('${id}'`)), L = src.split('\n'); L[line] = L[line].replace(/ k: [\d.]+, cla: [\d.]+/, ` k: ${s.k.toFixed(3)}, cla: ${s.cla.toFixed(2)}`); if (sc) { const j = L.findIndex((l, i) => i > line && l.includes('sweep:')); L[j] = L[j].replace(/k: [\d.]+, cla: [\d.]+/, `k: ${s.sweep.k.toFixed(3)}, cla: ${s.sweep.cla.toFixed(2)}`); } src = L.join('\n');

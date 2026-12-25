@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { DEG, clamp, lerp, smooth, table } from '../lib/util.js';
 import { G0, air } from './flight.js';
 import { heatFrom, radarSees, rcsFrom, tailCos } from './sensors.js';
+import { airburst } from '../data/weapons.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _f = new V3(), _p0 = new V3(), _p1 = new V3(), _air = {};
 const CD = [[0, 0.62], [0.85, 0.66], [1.15, 1.12], [2, 0.82], [3, 0.6], [4.5, 0.46]]; // body and fins, on body cross-section
@@ -33,7 +34,11 @@ export class Missile {
         acc.y += G0;
       } else { // fly to the predicted meeting point, climbing over the top on long shots
         const P = _f.copy(this.lp).addScaledVector(this.lv, Math.min(tgo, 40)); const flat = Math.hypot(P.x - this.pos.x, P.z - this.pos.z);
-        if (w.loft && flat > 9000 && this.tgt?.kind === 'plane') P.y += (flat - 9000) * 0.26 * w.loft * smooth(9000, 22000, flat); if (w.sea && d > 2600) P.y = Math.max(9, b.terrain.surface(this.pos.x + dir.x * 300, this.pos.z + dir.z * 300) + 9); if (w.kind === 'gbu') { if (w.glide) P.y += Math.max(0, flat - 1500) * 0.16; else P.y += flat * 0.05; }
+        if (w.loft && flat > 9000 && this.tgt?.kind === 'plane') P.y += (flat - 9000) * 0.26 * w.loft * smooth(9000, 22000, flat);
+        if ((w.low || w.sea) && flat > (w.sea ? 2600 : 1500)) { // hug the ground or the sea a little way ahead; land attack missiles climb once near the end, to dive on the target
+          const hx = (P.x - this.pos.x) / flat, hz = (P.z - this.pos.z) / flat, L = clamp(V * 3.2, 450, 2800); let top = 0; for (const s of LOOK) top = Math.max(top, b.terrain.surface(this.pos.x + hx * L * s, this.pos.z + hz * L * s)); let y = top + (w.low ?? 11); if (!w.sea && flat < 6200) y = Math.max(y, this.lp.y + 620); P.set(this.pos.x + hx * L, clamp(y, this.pos.y - L * 0.5, this.pos.y + L * 0.62), this.pos.z + hz * L);
+        }
+        if (w.kind === 'gbu') { if (w.glide) P.y += Math.max(0, flat - 1500) * 0.16; else P.y += flat * (w.pen ? 0.16 : 0.05); }
         P.sub(this.pos).normalize(); acc.copy(P).addScaledVector(dir, -P.dot(dir)); const s = acc.length(), k = Math.min(1, s * 3.2) * Math.min(w.g, 24) * G0; if (s > 1e-4) acc.multiplyScalar(k / s); acc.y += G0;
       }
       acc.addScaledVector(dir, -acc.dot(dir)); nLat = acc.length(); const lim = Math.max(1, Math.min(w.g * G0 * (w.kind === 'aam' ? 1.1 : 1), (q * this.S * (w.kind === 'gbu' ? 9 : 15)) / this.m)); full = Math.min(1, nLat / lim); if (nLat > lim) { acc.multiplyScalar(lim / nLat); nLat = lim; }
@@ -79,9 +84,10 @@ export class Missile {
       _p1.copy(_p0).addScaledVector(p.vel, dt); _f.copy(_p1).add(_b); const hit = p.struck(_p1, _f, 0.4), near = hit ? 0 : Math.max(0, dd - p.shape.r * 1.4), closing = _a.dot(_b) > 0 && k >= 0.999; if (!hit && (near > R || closing)) continue;
       this.pos.copy(_p0).addScaledVector(this.vel, dt * k); const dm = (46 + w.wh * 9) * (hit ? 1.25 : 1 - 0.75 * (near / R) ** 1.4); this.end(false); const by = this.own.kind === 'plane' ? this.own : this.own.owner ?? null; if (by) by.stats.mslHit++; const z = hit?.zone ?? ['engine', 'body', 'wingL', 'wingR', 'tail', 'engine'][(Math.random() * 6) | 0]; this.b.ev('mhit', { m: this, p }); const loc = p.f.quat ? _a.subVectors(this.pos, p.pos).applyQuaternion(_q.copy(p.f.quat).conjugate()).clampLength(0, p.shape.len * 0.5).clone() : null; p.hurt(dm * 0.62, z, by ?? this.own, 'missile', loc); if (p.alive) p.hurt(dm * 0.38, ['engine', 'body', 'tail', 'wingR', 'wingL', 'nose'][(Math.random() * 6) | 0], by ?? this.own, 'missile'); return;
     }
+    if (w.kt && this.tgt && this.t > 3 && this.pos.distanceTo(this.lp) < airburst(w.kt) * 1.15) return this.ground(0);
     if (w.kind !== 'aam' && this.tgt) { const d = this.pos.distanceTo(this.lp); if (d < Math.max(3, this.vel.length() * dt * 1.1) + (this.tgt.size ?? 3) * 0.5) { if (d < 24) this.pos.copy(this.lp); this.direct = true; this.ground(this.b.terrain.surface(this.pos.x, this.pos.z)); } }
   }
-  ground(g) { this.pos.y = Math.max(this.pos.y, g); this.alive = false; const w = this.w, wat = this.b.terrain.water(this.pos.x, this.pos.z) && !(this.tgt?.ship && this.pos.distanceTo(this.tgt.pos) < 60); this.b.blast(this.pos, w.wh, this.own, w.kind === 'aam' ? 'missile' : w.kind, w); this.b.ev('impact', { pos: this.pos.clone(), size: 4 + Math.sqrt(w.wh) * 1.7, water: wat }); this.b.ev('mend', { m: this }); }
+  ground(g) { this.pos.y = Math.max(this.pos.y, g); this.alive = false; const w = this.w; if (w.kt) { this.b.nuke(this.pos, w.kt, this.own, w); this.b.ev('mend', { m: this }); return; } const wat = this.b.terrain.water(this.pos.x, this.pos.z) && !(this.tgt?.ship && this.pos.distanceTo(this.tgt.pos) < 60); this.b.blast(this.pos, w.wh, this.own, w.kind === 'aam' ? 'missile' : w.kind, w); this.b.ev('impact', { pos: this.pos.clone(), size: 4 + Math.sqrt(w.wh) * 1.7, water: wat }); this.b.ev('mend', { m: this }); }
   end(self) { this.alive = false; this.b.ev('boom', { pos: this.pos.clone(), vel: this.vel.clone().multiplyScalar(0.2), size: 4 + Math.sqrt(this.w.wh) * 1.5, kind: 'missile', self }); this.b.ev('mend', { m: this }); }
 }
 const _q = new THREE.Quaternion();
@@ -95,7 +101,7 @@ export class Shots {
   /** Rounds fired by guns on the ground. */
   shell(own, p, dir, g, k) { const B = this.pool.pop() ?? { pos: new V3(), vel: new V3() }; B.pos.copy(p); B.vel.copy(dir).multiplyScalar(g.v); B.t = 0; B.own = own; B.team = own.team; B.g = g; B.k = k; B.n = own.bn = (own.bn ?? 0) + 1; B.drag = 0.0003; B.p0 ??= new V3(); B.p0.copy(p); B.ph = Math.random(); this.bullets.push(B); return B; }
   launch(own, w, p, tgt, it) {
-    if (w.kind === 'bomb') { this.bombs.push({ w, own, team: own.team, pos: p, vel: own.f.vel.clone().addScaledVector(own.f.up, -3), t: 0, alive: true, kind: 'bomb', dir: own.f.fwd.clone() }); this.b.ev('bomb', { p: own, o: this.bombs[this.bombs.length - 1], it }); return; }
+    if (w.kind === 'bomb') { const o = { w, own, team: own.team, pos: p, vel: own.f.vel.clone().addScaledVector(own.f.up, -3), t: 0, alive: true, kind: 'bomb', dir: own.f.fwd.clone(), open: 0 }; if (w.kt) { o.vt = chuteOf(w, p.y - this.b.terrain.surface(p.x, p.z)); o.eta = WAIT; this.b.ev('armed', { p: own, o }); } this.bombs.push(o); this.b.ev('bomb', { p: own, o, it }); return o; }
     if (w.kind === 'rocket') { const f = own.f, d = f.fwd.clone().addScaledVector(f.right, rnd() * 0.006).addScaledVector(f.up, rnd() * 0.006).normalize(), I = (235 * G0 * w.mp) / w.tb, o = { w, own, team: own.team, pos: p, vel: f.vel.clone().addScaledVector(d, 25), t: 0, alive: true, kind: 'rocket', dir: d, T: I, m: w.m }; this.bombs.push(o); this.b.ev('rocket', { p: own, o, it }); return; }
     const m = new Missile(this.b, w, own, p, tgt); this.missiles.push(m); this.b.ev('launch', { p: own, m, it }); return m;
   }
@@ -107,10 +113,13 @@ export class Shots {
     for (let i = this.missiles.length - 1; i >= 0; i--) { const m = this.missiles[i]; m.step(dt); if (!m.alive) this.missiles.splice(i, 1); }
     // bombs and rockets fall ballistically
     for (let i = this.bombs.length - 1; i >= 0; i--) {
-      const o = this.bombs[i], w = o.w; o.t += dt; const V = o.vel.length(), A = air(o.pos.y, _air); if (o.kind === 'rocket' && o.t < w.tb) { o.vel.addScaledVector(_a.copy(o.vel).divideScalar(V), (o.T / o.m) * dt); o.m -= (w.mp / w.tb) * dt; o.burning = true; } else o.burning = false;
-      const S = Math.PI * w.d * w.d * 0.25; o.vel.multiplyScalar(Math.max(0, 1 - (0.5 * A.rho * V * S * w.cd * (V > A.a * 0.95 ? 2.1 : 1) * dt) / (o.m ?? w.m))); o.vel.y -= G0 * dt; o.pos.addScaledVector(o.vel, dt); o.dir.copy(o.vel).normalize(); const g = T.surface(o.pos.x, o.pos.z);
+      const o = this.bombs[i], w = o.w; o.t += dt; if (o.rest) { if ((o.eta = WAIT - o.t) <= 0) { this.bombs.splice(i, 1); o.alive = false; b.nuke(o.pos, w.kt, o.own, w); b.ev('mend', { m: o }); } continue; } const V = o.vel.length(), A = air(o.pos.y, _air); if (o.kind === 'rocket' && o.t < w.tb) { o.vel.addScaledVector(_a.copy(o.vel).divideScalar(V), (o.T / o.m) * dt); o.m -= (w.mp / w.tb) * dt; o.burning = true; } else o.burning = false;
+      const S = Math.PI * w.d * w.d * 0.25; o.vel.multiplyScalar(Math.max(0, 1 - (0.5 * A.rho * V * S * w.cd * (V > A.a * 0.95 ? 2.1 : 1) * dt) / (o.m ?? w.m))); if (o.vt) { o.open = smooth(0.8, 2.3, o.t); o.vel.multiplyScalar(1 / (1 + (G0 * V * o.open * dt) / (o.vt * o.vt))); } o.vel.y -= G0 * dt; o.pos.addScaledVector(o.vel, dt); o.dir.copy(o.vel).normalize(); const g = T.surface(o.pos.x, o.pos.z);
+      if (w.kt) { // goes off well above the ground, or waits there until the aircraft has had time to leave
+        const H = airburst(w.kt), h = o.pos.y - g - H, down = Math.max(1, -o.vel.y); o.eta = Math.max(WAIT - o.t, h <= 0 ? 0 : o.vt ? h / Math.max(down, o.vt * 0.9) : (Math.sqrt(down * down + 2 * G0 * h) - down) / G0); if (h <= 0 && o.t >= WAIT) { this.bombs.splice(i, 1); o.alive = false; b.nuke(o.pos, w.kt, o.own, w); b.ev('mend', { m: o }); } else if (o.pos.y <= g + 0.2) { o.pos.y = g + 0.2; o.rest = true; o.vel.set(0, 0, 0); b.ev('landed', { o }); } continue;
+      }
       let hit = o.pos.y <= g; if (!hit && o.pos.y - g < 40) for (const u of b.units) if (!u.dead && u.team !== o.team && u.pos.distanceToSquared(o.pos) < (u.size * 0.55 + 1.5) ** 2) { hit = true; break; } if (!hit && o.kind === 'rocket') for (const p of b.planes) if (p.alive && p.team !== o.team && p.pos.distanceToSquared(o.pos) < 36) { p.hurt(60, 'body', o.own, 'rocket'); hit = true; break; }
-      if (hit) { this.bombs.splice(i, 1); o.alive = false; o.pos.y = Math.max(o.pos.y, g); b.blast(o.pos, w.wh, o.own, w.kind, w); b.ev('impact', { pos: o.pos.clone(), size: 3.5 + Math.sqrt(w.wh) * 1.9, water: T.water(o.pos.x, o.pos.z), big: w.wh > 60 }); b.ev('mend', { m: o }); } else if (o.t > 60) { this.bombs.splice(i, 1); b.ev('mend', { m: o }); }
+      if (hit) { this.bombs.splice(i, 1); o.alive = false; o.pos.y = Math.max(o.pos.y, g); b.blast(o.pos, w.wh, o.own, w.kind, w); b.ev('impact', { pos: o.pos.clone(), size: 3.5 + Math.sqrt(w.wh) * 1.9, water: T.water(o.pos.x, o.pos.z), big: w.wh > 60 }); b.ev('mend', { m: o }); } else if (o.t > 90) { this.bombs.splice(i, 1); b.ev('mend', { m: o }); }
     }
     // rounds
     for (let i = this.bullets.length - 1; i >= 0; i--) {
@@ -122,8 +131,14 @@ export class Shots {
   }
 }
 
+/** Seconds between letting go of a nuclear bomb and its burst. */
+export const WAIT = 40;
+const LOOK = [0, 0.35, 0.7, 1, 1.5];
+/** Falling speed of a nuclear bomb on its parachute: released low it needs one, so the aircraft can get away. 0 without. */
+export const chuteOf = (w, agl) => (w.kt && agl < 7200 ? Math.max(17, (agl - airburst(w.kt)) / WAIT) : 0);
+
 /** Predicts where a bomb or rocket released now would land. */
 export function fallPoint(p, w, terrain, out, it = null) {
-  const f = p.f, pos = out.copy(it ? _b.copy(it).applyQuaternion(f.quat).add(f.pos) : f.pos), v = _c.copy(f.vel); const rk = w.kind === 'rocket', S = Math.PI * w.d * w.d * 0.25, I = rk ? (235 * G0 * w.mp) / w.tb : 0; let m = w.m; if (rk) v.addScaledVector(f.fwd, 25); else v.addScaledVector(f.up, -3); let t = 0;
-  for (let i = 0; i < 500; i++) { const dt = rk ? 0.04 : 0.09, V = v.length(), A = air(pos.y, _air); if (rk && t < w.tb) { v.addScaledVector(_d.copy(v).divideScalar(V), (I / m) * dt); m -= (w.mp / w.tb) * dt; } v.multiplyScalar(Math.max(0, 1 - (0.5 * A.rho * V * S * w.cd * (V > A.a * 0.95 ? 2.1 : 1) * dt) / m)); v.y -= G0 * dt; pos.addScaledVector(v, dt); t += dt; if (pos.y < 9000) { const g = terrain.surface(pos.x, pos.z); if (pos.y <= g) { pos.y = g; return t; } } } return null;
+  const f = p.f, pos = out.copy(it ? _b.copy(it).applyQuaternion(f.quat).add(f.pos) : f.pos), v = _c.copy(f.vel); const rk = w.kind === 'rocket', S = Math.PI * w.d * w.d * 0.25, I = rk ? (235 * G0 * w.mp) / w.tb : 0; let m = w.m; if (rk) v.addScaledVector(f.fwd, 25); else v.addScaledVector(f.up, -3); let t = 0; const high = pos.y - (w.kt || pos.y > 4000 ? terrain.surface(pos.x, pos.z) : 0), vt = chuteOf(w, high), up = w.kt ? airburst(w.kt) : 0, step = rk ? 0.04 : w.kt ? 0.12 : clamp(high / 60000, 0.08, 0.15);
+  for (let i = 0; i < 620; i++) { const dt = step, V = v.length(), A = air(pos.y, _air); if (rk && t < w.tb) { v.addScaledVector(_d.copy(v).divideScalar(V), (I / m) * dt); m -= (w.mp / w.tb) * dt; } v.multiplyScalar(Math.max(0, 1 - (0.5 * A.rho * V * S * w.cd * (V > A.a * 0.95 ? 2.1 : 1) * dt) / m)); if (vt) v.multiplyScalar(1 / (1 + (G0 * V * smooth(0.8, 2.3, t) * dt) / (vt * vt))); v.y -= G0 * dt; pos.addScaledVector(v, dt); t += dt; if (pos.y < 3400) { const g = terrain.surface(pos.x, pos.z); if (pos.y <= g + (t >= WAIT ? up : 0)) { pos.y = g; return t; } } } return null;
 }

@@ -1,6 +1,7 @@
 // The head-up display: everything drawn over the picture while flying.
 import * as THREE from 'three';
 import { AIRCRAFT } from '../data/aircraft.js';
+import { reachOf } from '../data/weapons.js';
 import { DEG, TAU, clamp, lerp, smooth } from '../lib/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion();
@@ -30,7 +31,7 @@ export class Hud {
 
   draw(dt) {
     const k = this.x, g = this.g, b = g.battle; this.t += dt; this.taken = []; k.setTransform(this.d[0], 0, 0, this.d[1], 0, 0); k.clearRect(0, 0, this.w, this.h); if (!b || !this.on) return; k.textBaseline = 'middle'; k.lineJoin = 'round'; k.lineCap = 'round'; const P = g.player, p = P.p, live = p && p.alive && !p.out && !g.watching; this.u = g.settings.units ?? 'metric';
-    this.top(b); this.feed(b); if (live && g.cam.view === 3) this.threat(b, p); else if (live) { this.contacts(b, p, P); this.home(b, p); this.sight(b, p, P); this.numbers(p, P); this.scope(b, p); this.arms(p, P); this.threat(b, p); } else if (g.watching) this.contacts(b, g.focus ?? p, P); this.messages(dt, live, p);
+    this.top(b); this.feed(b); if (live && g.cam.view === 3) this.threat(b, p); else if (live) { this.contacts(b, p, P); this.home(b, p); this.sight(b, p, P); this.numbers(p, P); this.scope(b, p); this.arms(p, P); this.threat(b, p); this.atom(b, p); } else if (g.watching) this.contacts(b, g.focus ?? p, P); this.messages(dt, live, p);
   }
   spd(v) { return this.u === 'metric' ? `${Math.round(v * 3.6)}` : `${Math.round(v * 1.94384)}`; }
   alt(v) { return this.u === 'metric' ? `${Math.round(v)}` : `${Math.round(v * 3.28084)}`; }
@@ -119,6 +120,12 @@ export class Hud {
   threat(b, p) {
     const s = this.s, cx = this.w / 2, cy = this.h / 2, k = this.x, W1 = this.g.warn; for (const m of W1.missiles) { const o = this.o6 ??= {}; this.pr(m.pos, o); const a = Math.atan2(o.dy, o.dx + 1e-6), d = m.pos.distanceTo(p.pos), r = Math.min(this.w, this.h) * 0.3, n = clamp(1 - d / 9000), bl = this.t % (0.5 - n * 0.36) < (0.25 - n * 0.18); if (o.in && d < 9000) { this.line([o.x - 8 * s, o.y + 6 * s, o.x, o.y - 8 * s, o.x + 8 * s, o.y + 6 * s], R, 2.2, true); this.text(this.rng(d), o.x, o.y + 17 * s, { c: R, s: 11, a: 'center' }); } k.beginPath(); k.arc(cx, cy, r, a - 0.16 - n * 0.15, a + 0.16 + n * 0.15); k.lineWidth = (4 + n * 6) * s; k.strokeStyle = bl ? '#fff' : `rgba(255,80,50,${0.55 + n * 0.45})`; k.stroke(); if (!o.in) this.text(this.rng(d), cx + Math.cos(a) * (r - 24 * s), cy + Math.sin(a) * (r - 18 * s), { c: R, s: 13, a: 'center', w: 700 }); }
     const y = this.h * 0.2; if (W1.missiles.length) this.text('Missile', cx, y, { c: this.t % 0.3 < 0.15 ? '#fff' : R, s: 28, a: 'center', f: LAB, w: 700 }); else if (W1.locked) this.text('Locked by radar', cx, y, { c: Y, s: 17, a: 'center', f: LAB, w: 700 }); if (W1.say) this.text(W1.say, cx, this.h * 0.27, { c: this.t % 0.4 < 0.25 ? R : '#fff', s: 26, a: 'center', f: LAB, w: 700 });
+  }
+  /** Countdown to a nuclear burst, how far away is far enough, and when its wave arrives. */
+  atom(b, p) {
+    const s = this.s, cx = this.w / 2, y = this.h * 0.335; let o = null; for (const q of b.shots.bombs) if (q.w.kt && (q.own === p || q.pos.distanceTo(p.pos) < reachOf(q.w.kt) * 4) && (!o || q.eta < o.eta)) o = q;
+    if (o) { const d = o.pos.distanceTo(p.pos), safe = reachOf(o.w.kt) * 1.7; this.text(`Burst in ${Math.max(0, Math.ceil(o.eta))}`, cx, y, { c: o.eta < 6 && this.t % 0.4 < 0.2 ? W : Y, s: 23, a: 'center', f: LAB, w: 700 }); this.text(d > safe ? `${this.rng(d)} away: far enough` : `${this.rng(d)} away, safe beyond ${this.rng(safe)}`, cx, y + 21 * s, { c: d > safe ? G : R, s: 14, a: 'center', f: LAB, w: 700 }); return; }
+    for (const n of b.nukes) { if (n.done.has(p)) continue; const d = n.pos.distanceTo(p.pos), t = (d - n.front) / 343; if (d > n.R * 5 || t < 0) continue; this.text(`Shock wave in ${Math.ceil(t)}`, cx, y, { c: t < 4 ? R : Y, s: 19, a: 'center', f: LAB, w: 700 }); return; }
   }
   messages(dt, live, p) {
     const s = this.s, cx = this.w / 2, G1 = this.big; if (G1) { const a = this.t - G1.at; if (a > G1.time) this.big = null; else { this.x.globalAlpha = clamp((G1.time - a) * 2.5) * clamp(a * 8); this.text(G1.t, cx, this.h * 0.24, { c: G1.bad ? R : W, s: 40, a: 'center', f: LAB, w: 700, halo: 5 }); if (G1.sub) this.text(G1.sub, cx, this.h * 0.24 + 32 * s, { c: W, s: 17, a: 'center', f: LAB, w: 500 }); this.x.globalAlpha = 1; } } let y = this.h * 0.71; for (const n of this.notes) { const a = this.t - n.at; if (a > 2.6) continue; this.x.globalAlpha = clamp((2.6 - a) * 2); this.text(n.t, cx, y, { c: n.bad ? Y : W, s: 15, a: 'center', f: LAB, w: 500 }); y += 19 * s; } let q = this.h * 0.6; for (const n of this.points) { const a = this.t - n.at; if (a > 3.2) continue; this.x.globalAlpha = clamp((3.2 - a) * 2) * clamp(a * 12 + 0.2); this.text(n.why, cx, q, { c: W, s: 18, a: 'center', f: LAB, w: 700 }); this.text(`+${n.pts}`, cx, q + 18 * s, { c: Y, s: 14, a: 'center' }); q += 40 * s; } this.x.globalAlpha = 1; if (live && p.f.onGround && p.f.speed < 40 && this.g.player.start) this.text(this.g.input.touch?.on ? 'Throttle up, then pull back at 260 km/h' : `Hold ${this.g.keyName('thrUp')} for take-off power, aim above the horizon at 260 km/h`, cx, this.h * 0.3, { c: W, s: 16, a: 'center', f: LAB, w: 500 }); if (live && this.g.player.ejectT > 0) { this.text('Ejecting', cx, this.h * 0.36, { c: R, s: 20, a: 'center', f: LAB, w: 700 }); this.ring(cx, this.h * 0.42, 13 * s, R, 4, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(this.g.player.ejectT / 0.9)); }

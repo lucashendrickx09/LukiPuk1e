@@ -88,6 +88,8 @@ export class Kit {
 
   in(name, fn) { const keep = this.cur; this.cur = this.nodes[name]; fn(); this.cur = keep; }
   detail(fn) { if (!this.lod) fn(); }
+  /** Runs fn with everything it makes moved dx to the right. */
+  aside(dx, fn) { const was = this.dx ?? 0; this.dx = was + dx; fn(); this.dx = was; }
 
   anchor(kind, a) { (this.anchors[kind] ||= []).push({ ...a, p: [a.p[0] * this.side, a.p[1], a.p[2]], side: this.side }); }
 
@@ -149,7 +151,7 @@ export class Kit {
         const ys = Math.min(sill(zz)[0], top - 0.001);
         // angle at which the skin reaches the sill
         const find = (y) => { let lo = 0, hi = Math.PI; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (at(mid)[1] > y) lo = mid; else hi = mid; } return (lo + hi) / 2; };
-        const ts = find(ys), xs = at(ts)[0], wl = cut.wall ?? 0.05, xi = xs - wl, wide = (y) => Math.max(xi, Math.min(at(find(y))[0] - wl, 0.47)); // the walls bulge out inside the skin
+        const ts = find(ys), xs = at(ts)[0], wl = cut.wall ?? 0.05, xi = xs - wl, wide = (y) => Math.max(xi, Math.min(at(find(y))[0] - wl, cut.half ?? 0.47)); // the walls bulge out inside the skin
         const J = Math.max(4, Math.round(N * 0.4));
         for (let j = 0; j < J; j++) {
           const t = j / (J - 1);
@@ -185,7 +187,43 @@ export class Kit {
       cuts.push(z1); const FS = [0, ...(o.longS ?? [0.28, 0.62]), 1], FT = [-1, ...(o.longT ?? [-0.55, 0.55]), 1];
       for (let i = 0; i < cuts.length - 1; i++) { const a = f(cuts[i]), b = f(cuts[i + 1]), za = cuts[i], zb = cuts[i + 1], q = (g, u, w) => [[za, g(a, u)], [zb, g(b, u)], [zb, g(b, w)], [za, g(a, w)]], sh = (k) => { const h = Math.sin(za * 12.9898 + k * 78.233 + zb * 3.1) * 43758.5453; return h - Math.floor(h); }, S = (p, k) => lerp(p[2], p[1], k), T = (p, k) => p[6] + p[0] * k; for (let k = 0; k < FS.length - 1; k++) this.tintPanel('S', q(S, FS[k], FS[k + 1]), sh(k)); for (let k = 0; k < FT.length - 1; k++) { this.tintPanel('T', q(T, FT[k], FT[k + 1]), sh(k + 9)); this.tintPanel('B', q(T, FT[k], FT[k + 1]), sh(k + 17)); } }
     }
-    return { f, rings, z };
+    /** Point on the skin at z, th radians round from the top (right positive), `out` metres proud of it. */
+    const half = (zz, th) => { const [hw, top, bot, ym, nt, nb, xc] = f(zz), g = Math.sign(th) || 1, a = Math.min(Math.abs(th), Math.PI), s = Math.sin(a), c = Math.cos(a), e = 2 / (c >= 0 ? nt : nb); return [xc + g * hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)]; };
+    const skin = (zz, th, out = 0) => { const q = half(zz, th); if (!out) return [q[0], q[1], zz]; const a = half(zz, th - 0.02), b = half(zz, th + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - ((b[1] - a[1]) / l) * out, q[1] + ((b[0] - a[0]) / l) * out, zz]; };
+    const seek = (zz, lo, hi, ok) => { for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (ok(half(zz, m))) lo = m; else hi = m; } return (lo + hi) / 2; };
+    return { f, rings, z, skin, atY: (zz, y) => seek(zz, 0, Math.PI, (q) => q[1] > y), under: (zz, x) => Math.sign(x || 1) * seek(zz, Math.PI / 2, Math.PI, (q) => q[0] > Math.abs(x)), over: (zz, x) => Math.sign(x || 1) * seek(zz, 0, Math.PI / 2, (q) => q[0] < Math.abs(x)) };
+  }
+
+  /** A piece of a hull's skin as a thin plate. L: what loft() gave back; range(z): the two angles from the top it runs between. */
+  patch(L, z0, z1, range, { m = MAT.paint, th = 0.045, out = 0.003, n = 12, dz = 0.3, crease = 40, rake = 0 } = {}) {
+    const K = Math.max(1, Math.ceil(((z1 - z0) / dz) * this.q)), N = Math.max(2, Math.round(n * this.q)), rs = [];
+    for (let i = 0; i <= K; i++) { const z = lerp(z0, z1, i / K), [a, b] = range(z), o = [], q = []; for (let j = 0; j <= N; j++) { const t = lerp(a, b, j / N), zz = z + rake * (L.skin(z, t)[1] - L.skin(z, 0)[1]); o.push(L.skin(zz, t, out)); q.push(L.skin(zz, t, out - th)); } rs.push([...o, ...q.reverse()]); }
+    this.rings(rs, { m, crease, capF: true, capB: true });
+  }
+
+  /**
+   * Flight-deck windows. The hull above its `cut` becomes glass, except where solid patches cover it:
+   * solid: [z0, z1, t0, t1], posts: [z, width, rake, t0, t1]; t runs from -1 at the left sill over the top to 1.
+   */
+  glazing(L, { z0, z1, sill, solid = [], posts = [], m = MAT.paint, n = 30, dz = 0.2, th = 0.05 }) {
+    const y = pchip(sill.length > 1 ? sill : [sill[0], [sill[0][0] + 1, sill[0][1]]]), lim = (z) => L.atY(z, y(z)[0]), N = Math.max(8, Math.round(n * this.q)), K = Math.max(3, Math.ceil(((z1 - z0) / dz) * this.q)), rs = [];
+    for (let i = 0; i <= K; i++) { const z = lerp(z0, z1, i / K), a = lim(z), r = []; for (let j = 0; j <= N; j++) r.push(L.skin(z, lerp(-a, a, j / N), -0.02)); rs.push(r); }
+    this.rings(rs, { m: MAT.lens, crease: 80, open: true, glass: true });
+    for (const [a, b, t0, t1, mm] of solid) this.patch(L, a, b, (z) => [lim(z) * t0, lim(z) * t1], { m: mm ?? m, th, n: Math.max(2, Math.round((t1 - t0) * 14)), dz: 0.25 });
+    for (const [z, w, rake = 0, t0 = -1, t1 = 1] of posts) this.patch(L, z - w / 2, z + w / 2, (q) => [lim(q) * t0, lim(q) * t1], { m, th, n: Math.max(3, Math.round((t1 - t0) * 14)), dz: 1, rake });
+  }
+
+  /**
+   * Bomb bay: a box inside the hull. The paint shader cuts the skin away under it while the doors are open.
+   * x0 = -x1 for one on the middle line, else it is mirrored. Doors follow the hull L and swing out by `open`.
+   */
+  bay(name, L, { z0, z1, x0, x1, roof, y, open = 88, th = 0.05, m = tint(MAT.gear, '#aab5a6', 0.62) }) {
+    const mid = x0 < 0, lo = y ?? L.f((z0 + z1) / 2)[2]; if (this.side > 0) (this.anchors.bombs ||= []).push([z0, z1, x0, x1]); if (this.lod) return;
+    const e = 0.02, A = [x0 - e, z0 - e], B = [x1 + e, z1 + e], q = (a, b, c, d, mm = m) => this.add([...a, ...b, ...c, ...d], this.side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2, 0, 2, 3], mm, { crease: 10 }), Y = lo - 0.05;
+    q([A[0], roof, A[1]], [B[0], roof, A[1]], [B[0], roof, B[1]], [A[0], roof, B[1]]); q([A[0], Y, A[1]], [A[0], roof, A[1]], [A[0], roof, B[1]], [A[0], Y, B[1]]); q([B[0], Y, B[1]], [B[0], roof, B[1]], [B[0], roof, A[1]], [B[0], Y, A[1]]); q([B[0], Y, A[1]], [B[0], roof, A[1]], [A[0], roof, A[1]], [A[0], Y, A[1]]); q([A[0], Y, B[1]], [A[0], roof, B[1]], [B[0], roof, B[1]], [B[0], Y, B[1]]);
+    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) this.box([x, (roof + lo) / 2, z], [0.07, roof - lo, 0.06], tint(m, '#8d988a')); } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
+    const c = (x0 + x1) / 2, leaf = (nm, a, b, s) => { const h = L.skin((z0 + z1) / 2, L.under((z0 + z1) / 2, a), 0.01), g = L.skin(z0 + 0.02, L.under(z0 + 0.02, a), 0.01), k = L.skin(z1 - 0.02, L.under(z1 - 0.02, a), 0.01); void h; this.node(nm, { pivot: g, axis: [k[0] - g[0], k[1] - g[1], k[2] - g[2]], ao: false }); this.nodes[nm].bay = true; this.in(nm, () => this.patch(L, z0 + 0.015, z1 - 0.015, (z) => { const p = L.under(z, a), r = L.under(z, b); return s > 0 ? [Math.min(p, r), Math.max(p, r)] : [Math.min(p, r), Math.max(p, r)]; }, { m: { ...MAT.paint, e: 8 }, th, out: 0.012, n: 7, dz: 1.2 })); };
+    if (mid) { leaf(`${name}R`, x1, 0.004, 1); leaf(`${name}L`, x0, -0.004, -1); } else { leaf(`${name}A${this.side > 0 ? 'R' : 'L'}`, x1, c, 1); leaf(`${name}B${this.side > 0 ? 'R' : 'L'}`, x0, c, 1); } void open;
   }
 
   /** Skins a list of closed rings (front to back). */

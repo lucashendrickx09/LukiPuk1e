@@ -5,6 +5,9 @@
 // life seconds, cd drag factor.
 // Seekers: k ir|sarh|arh, fov and gimbal in degrees, rng seeker range km,
 // asp 0 tail only, 1 wide, 2 any aspect, cc resistance to decoys 0..1.
+// Heavy weapons: pen metres of concrete it goes through, kt nuclear yield in
+// kilotons. Nuclear weapons are here only as names, published yields and an
+// effect in the game.
 
 const G = {}; // guns
 const gun = (id, name, o) => { G[id] = { id, name, kind: 'gun', ...o }; };
@@ -22,6 +25,7 @@ gun('defa4', '30 mm DEFA 554', { rpm: 1800, v: 820, w: 244, dmg: 23, sp: 2.3, ca
 gun('aden', '30 mm ADEN', { rpm: 1300, v: 790, w: 244, dmg: 22, sp: 2.5, cal: 30 });
 gun('bk27', '27 mm BK-27', { rpm: 1700, v: 1025, w: 260, dmg: 25, sp: 1.9, cal: 27 });
 gun('m791', '30 mm GIAT 30M', { rpm: 2500, v: 1025, w: 275, dmg: 26, sp: 2, cal: 30 });
+gun('none', 'No cannon', { rpm: 60, v: 900, w: 100, dmg: 0, sp: 3, cal: 20 }); // most bombers have none facing forward
 export const GUNS = G;
 
 const W = {};
@@ -76,11 +80,22 @@ bomb('fab250', 'FAB-250', { m: 250, wh: 100, d: 0.3, L: 2.3, look: 'fab' });
 bomb('fab500', 'FAB-500', { m: 500, wh: 213, d: 0.4, L: 2.47, look: 'fab' });
 bomb('sc250', 'SAMP 250', { m: 254, wh: 98, d: 0.28, L: 2.2 });
 bomb('sc1000', '1000 lb MC', { m: 445, wh: 200, d: 0.42, L: 2.3 });
+bomb('m117', 'M117', { m: 340, wh: 183, d: 0.41, L: 2.16 });
+bomb('fab1500', 'FAB-1500', { m: 1550, wh: 675, d: 0.63, L: 2.7, look: 'fab' });
+bomb('fab3000', 'FAB-3000', { m: 3067, wh: 1387, d: 0.82, L: 3.3, look: 'fab' });
+bomb('betab', 'BetAB-500', { m: 477, wh: 90, d: 0.35, L: 2.2, look: 'betab', pen: 1.3 });
 const gb = (id, name, o) => add(id, name, 'gbu', { cd: 0.16, g: 6, fov: 40, look: 'lgb', max: 14, ...o });
 gb('gbu12', 'GBU-12 Paveway', { m: 277, wh: 89, d: 0.273, L: 3.27 });
 gb('gbu16', 'GBU-16 Paveway', { m: 495, wh: 202, d: 0.36, L: 3.7 });
 gb('gbu32', 'GBU-32 JDAM', { m: 460, wh: 202, d: 0.36, L: 3.04, look: 'jdam', max: 24, fire: 1 });
 gb('gbu39', 'GBU-39 SDB', { m: 129, wh: 45, d: 0.19, L: 1.8, look: 'sdb', max: 60, fire: 1, glide: 1 });
+gb('gbu49', 'GBU-49 Paveway', { m: 277, wh: 89, d: 0.273, L: 3.27, fire: 1, max: 15 });
+gb('gbu31', 'GBU-31 JDAM', { m: 925, wh: 429, d: 0.457, L: 3.88, look: 'jdam', max: 24, fire: 1 });
+gb('blu109', 'GBU-31 with BLU-109', { m: 961, wh: 240, d: 0.37, L: 3.87, look: 'jdam', max: 24, fire: 1, pen: 1.9 });
+gb('gbu24', 'GBU-24 with BLU-109', { m: 1066, wh: 240, d: 0.37, L: 4.39, look: 'lgb', max: 19, pen: 1.9 });
+gb('gbu28', 'GBU-28 bunker buster', { m: 2130, wh: 286, d: 0.37, L: 5.84, look: 'gbu28', max: 17, pen: 6, fire: 1 });
+gb('gbu57', 'GBU-57 MOP', { m: 13600, wh: 2400, d: 0.8, L: 6.2, look: 'mop', max: 16, pen: 18, fire: 1, g: 4 });
+gb('kab1500', 'KAB-1500L-Pr', { m: 1500, wh: 210, d: 0.58, L: 4.6, look: 'kab', max: 16, pen: 3 });
 gb('kab500', 'KAB-500Kr', { m: 520, wh: 195, d: 0.35, L: 3.05, look: 'kab', max: 15, fire: 1 });
 gb('aasm', 'AASM Hammer', { m: 340, wh: 89, d: 0.273, L: 3.1, look: 'aasm', max: 40, fire: 1, mp: 22, tb: 3 });
 const agm = (id, name, o) => add(id, name, 'agm', { cd: 0.9, g: 14, fov: 45, life: 70, look: 'maverick', fire: 1, ...o });
@@ -91,6 +106,33 @@ agm('kh38', 'Kh-38M', { m: 520, mp: 130, tb: 9, d: 0.31, L: 4.2, wh: 250, max: 3
 agm('brim', 'Brimstone', { m: 49, mp: 14, tb: 2.6, d: 0.18, L: 1.8, wh: 14, max: 14, look: 'brim', heat: 1 });
 agm('am39', 'AM39 Exocet', { m: 670, mp: 200, tb: [2, 90, 0.35], d: 0.35, L: 4.69, wh: 165, max: 50, look: 'exocet', sea: 1, life: 170, isp: 300 });
 agm('seaeagle', 'Sea Eagle', { m: 580, mp: 90, tb: [2, 200, 0.2], d: 0.4, L: 4.14, wh: 230, max: 60, look: 'seaeagle', sea: 1, life: 240, isp: 1500 });
+agm('agm84', 'AGM-84 Harpoon', { m: 526, mp: 45, tb: 220, isp: 1900, d: 0.343, L: 3.84, wh: 221, max: 55, look: 'harpoon', sea: 1, jet: 1, life: 230, cd: 0.75 });
+agm('kh31', 'Kh-31A', { m: 610, mp: 190, tb: [3, 60, 0.45], isp: 480, d: 0.36, L: 4.7, wh: 94, max: 50, look: 'kh31', sea: 1, low: 130, life: 100, cd: 0.95 });
+agm('kh35', 'Kh-35', { m: 520, mp: 45, tb: 220, isp: 2100, d: 0.42, L: 3.85, wh: 145, max: 60, look: 'kh35', sea: 1, jet: 1, life: 240, cd: 0.6 });
+agm('lrasm', 'AGM-158C', { m: 1250, mp: 60, tb: 280, isp: 2600, d: 0.55, L: 4.27, wh: 450, max: 70, look: 'jassm', sea: 1, jet: 1, life: 300, cd: 0.6, clean: 1 });
+// Cruise missiles: a small jet engine and a warhead, following the ground to a fixed target.
+const cruise = (id, name, o) => agm(id, name, { g: 7, mp: 60, tb: 300, isp: 2600, d: 0.55, cd: 0.62, fov: 75, life: 310, max: 75, low: 90, jet: 1, wh: 450, ...o });
+cruise('jassm', 'AGM-158 JASSM', { m: 1021, L: 4.27, wh: 450, look: 'jassm', pen: 2.2, clean: 1 });
+cruise('scalp', 'Storm Shadow / SCALP', { m: 1300, d: 0.63, L: 5.1, wh: 450, look: 'scalp', pen: 4, cd: 0.52 });
+cruise('kh59', 'Kh-59MK2', { m: 770, d: 0.48, L: 4.2, wh: 310, look: 'kh59', pen: 1.5, cd: 0.72, clean: 1 });
+cruise('kh101', 'Kh-101', { m: 2400, d: 0.74, L: 7.45, wh: 450, look: 'kh101', pen: 1.5, cd: 0.42, clean: 1, tb: 280 });
+cruise('agm86c', 'AGM-86C', { m: 1430, d: 0.62, L: 6.32, wh: 900, look: 'agm86', pen: 1.2, cd: 0.5 });
+
+// ---- nuclear ----
+const nuc = (id, name, o) => add(id, name, 'bomb', { cd: 0.13, look: 'b61', wh: 1000, ...o });
+nuc('b61t', 'B61-12', { m: 374, d: 0.34, L: 3.6, kt: 50 });
+nuc('b61', 'B61-7', { m: 346, d: 0.34, L: 3.58, kt: 340 });
+nuc('b83', 'B83', { m: 1100, d: 0.46, L: 3.66, kt: 1200, look: 'b83' });
+nuc('we177', 'WE.177B', { m: 457, d: 0.42, L: 3.38, kt: 450, look: 'we177' });
+nuc('an52', 'AN-52', { m: 455, d: 0.6, L: 4.2, kt: 25, look: 'an52' });
+nuc('an22', 'AN-22', { m: 700, d: 0.75, L: 4.5, kt: 60, look: 'an22' });
+nuc('rn40', 'RN-40', { m: 430, d: 0.45, L: 3.4, kt: 30, look: 'rn' });
+nuc('rnh', 'Heavy nuclear bomb', { m: 1500, d: 0.65, L: 3.6, kt: 1000, look: 'rn' }); // the yield is an assumption
+cruise('agm86b', 'AGM-86B', { m: 1430, d: 0.62, L: 6.32, wh: 1000, kt: 150, look: 'agm86', cd: 0.5 });
+cruise('agm129', 'AGM-129 stealth missile', { m: 1250, d: 0.6, L: 6.35, wh: 1000, kt: 150, look: 'agm129', cd: 0.5, clean: 1 });
+cruise('kh55', 'Kh-55SM', { m: 1650, d: 0.51, L: 7.1, wh: 1000, kt: 200, look: 'kh55', cd: 0.72 });
+cruise('kh102', 'Kh-102', { m: 2400, d: 0.74, L: 7.45, wh: 1000, kt: 250, look: 'kh101', cd: 0.42, clean: 1, tb: 280 });
+agm('asmp', 'ASMP', { m: 860, mp: 260, tb: [5, 75, 0.4], isp: 620, d: 0.42, L: 5.38, wh: 1000, kt: 300, g: 10, fov: 75, life: 110, max: 75, look: 'asmp', cd: 0.95, low: 600 });
 const rkt = (id, name, o) => add(id, name, 'rocket', { cd: 0.55, look: 'pod', ...o });
 rkt('hydra', 'Hydra 70', { m: 10.4, mp: 3.2, tb: 1.1, d: 0.07, L: 1.4, wh: 4.4, pod: 19, podm: 240, max: 5 });
 rkt('s8', 'S-8KOM', { m: 11.3, mp: 3.2, tb: 0.8, d: 0.08, L: 1.57, wh: 4.2, pod: 20, podm: 360, max: 4 });
@@ -112,4 +154,14 @@ add('ltp', 'Targeting pod', 'pod', { m: 200, d: 0.36, L: 2.2, look: 'ltp' });
 export const WEAPONS = W;
 
 /** Short label for the weapon type shown in menus and on the HUD. */
-export const kindName = (w) => (w.kind === 'aam' ? { ir: 'Heat seeking', sarh: 'Radar guided', arh: 'Active radar' }[w.k] : { bomb: 'Bomb', gbu: 'Guided bomb', agm: w.sea ? 'Anti-ship missile' : 'Guided missile', rocket: 'Rockets', tank: 'Fuel tank', pod: 'Pod', gun: 'Cannon' }[w.kind]);
+export const kindName = (w) => (w.kind === 'aam' ? { ir: 'Heat seeking', sarh: 'Radar guided', arh: 'Active radar' }[w.k] : { bomb: w.kt ? 'Nuclear bomb' : w.pen ? 'Bunker buster' : 'Bomb', gbu: w.pen ? 'Bunker buster' : 'Guided bomb', agm: w.kt ? 'Nuclear missile' : w.sea ? 'Anti-ship missile' : w.jet ? 'Cruise missile' : 'Guided missile', rocket: 'Rockets', tank: 'Fuel tank', pod: 'Pod', gun: 'Cannon' }[w.kind]);
+
+// ---- what a nuclear burst does, in metres -------------------------------------------------
+/** Radius of the ball of fire. */
+export const fireball = (kt) => 50 * kt ** 0.4;
+/** Everything soft inside this radius is destroyed; aircraft are damaged out to 1.6 times it. */
+export const reachOf = (kt) => 590 * Math.cbrt(kt);
+/** How far above the ground a falling bomb goes off. */
+export const airburst = (kt) => 58 * Math.cbrt(kt);
+/** Yield in words. */
+export const yieldName = (kt) => (kt >= 1000 ? `${+(kt / 1000).toFixed(1)} megaton${kt === 1000 ? '' : 's'}` : `${kt} kilotons`);

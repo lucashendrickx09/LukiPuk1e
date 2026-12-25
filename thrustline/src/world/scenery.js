@@ -7,7 +7,9 @@ import { TAU, clamp, rng } from '../lib/util.js';
 
 const DROP = 'vR.y-=dot(vR.xz,vR.xz)/12742000.;'; // same curvature the ground uses
 
+const SCORCH = 'uniform vec4 tlSc[3]; float tlScorch(vec2 p,float n){ float k=0.; for(int i=0;i<3;i++) if(tlSc[i].z>0.){ float d=distance(p,tlSc[i].xy); k=max(k,smoothstep(1.,.45,d/tlSc[i].z+(n-.5)*.4)*step(d,tlSc[i].w)); } return k; }';
 const VS = `
+${SCORCH}
 attribute vec3 aU; attribute vec3 color; varying vec3 vN,vC,vR,vU; varying float vSeed,vDead;
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -20,7 +22,7 @@ void main(){
 #ifdef USE_INSTANCING_COLOR
  vDead=step(instanceColor.r+instanceColor.g+instanceColor.b,.1); vec3 ti=instanceColor/max(.02,(instanceColor.r+instanceColor.g+instanceColor.b)/3.); vC=mix(color*mix(vec3(1.),mix(vec3(1.),ti,.5)*1.2,TINTALL),instanceColor,white*(1.-vDead));
 #endif
- vec4 w=m*vec4(position,1.); vN=normalize(mat3(m)*normal); vR=w.xyz-cameraPosition; ${DROP} vU=aU; vSeed=fract(sin(dot(m[3].xz,vec2(12.9898,78.233)))*43758.5453);
+ vec4 w=m*vec4(position,1.); if(tlSc[0].z>0.){ float bk=tlScorch(m[3].xz,.5); vDead=max(vDead,step(.05,bk)); w.y=mix(w.y,m[3].y+(w.y-m[3].y)*(.22+.4*fract(sin(dot(m[3].xz,vec2(41.3,17.7)))*4375.5)),step(.05,bk)*FALLS); } vN=normalize(mat3(m)*normal); vR=w.xyz-cameraPosition; ${DROP} vU=aU; vSeed=fract(sin(dot(m[3].xz,vec2(12.9898,78.233)))*43758.5453);
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);
  #include <logdepthbuf_vertex>
 }`;
@@ -48,6 +50,7 @@ void main(){
 // ---- trees -------------------------------------------------------------------
 const TREE_VS = `
 ${GROUND_GLSL}
+${SCORCH}
 attribute vec2 cell; attribute vec3 color; uniform sampler2D tN; uniform float sp,rad,snow; uniform vec2 hgt; uniform vec4 shape; uniform vec3 leafA,leafB,bark; uniform float farT;
 varying vec3 vN,vC,vR; varying float vY,vL;
 #include <common>
@@ -58,8 +61,9 @@ void main(){ vec2 g=modelMatrix[3].xz/sp+cell; g=mod(g,8192.); float a=hh(g),b=h
  vec3 rel0=vec3(p.x,0.,p.y)-cameraPosition; float dd=length(rel0.xz); float k=step(c,den)*(1.-smoothstep(rad*.86,rad,dd)); 
  gl_Position=vec4(2.,2.,2.,1.); vR=vec3(0.); vN=vec3(0.,1.,0.); vC=vec3(0.); vY=0.; vL=0.; if(k<.02) return;
  float h=hCR(p)+hDet(p); if(h<2.5) return;
+ float bk=tlSc[0].z>0.?tlScorch(p,nb.r):0.; k*=1.-bk*(.45+.5*fract(c*37.)); if(k<.06) return;
  float s=mix(hgt.x,hgt.y,fract(b*7.3+c*3.1))*k, w=mix(.85,1.2,a), r=a*6.283; mat2 R=mat2(cos(r),-sin(r),sin(r),cos(r)); vec3 q=position; q.xz=R*(q.xz*w); vN=normal; vN.xz=R*vN.xz; vec3 wpos=vec3(p.x,h-.3,p.y)+q*s; vR=wpos-cameraPosition; ${DROP} vY=position.y;
- float leaf=color.g; vL=leaf; vec3 L=mix(leafA,leafB,fract(c*11.3))*(.62+.62*hh(g+3.))*(.5+.62*position.y); L=mix(L,vec3(.8,.84,.88),smoothstep(snow-260.,snow+60.,h)*.75*step(.5,leaf)*max(0.,normal.y+.3)); vC=mix(bark,L,step(.5,leaf));
+ float leaf=color.g; vL=leaf; vec3 L=mix(leafA,leafB,fract(c*11.3))*(.62+.62*hh(g+3.))*(.5+.62*position.y); L=mix(L,vec3(.8,.84,.88),smoothstep(snow-260.,snow+60.,h)*.75*step(.5,leaf)*max(0.,normal.y+.3)); vC=mix(mix(bark,L,step(.5,leaf)),vec3(.012,.011,.010),smoothstep(0.,.35,bk));
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);
  #include <logdepthbuf_vertex>
 }`;
@@ -123,7 +127,7 @@ export class Scenery {
   constructor(world) {
     this.w = world; const { terrain: t, atmo, clouds, gfx } = world, q = gfx.q; this.group = new THREE.Group(); this.t = t; this.q = q; this.towns = []; this.insts = [];
     this.u = { ...AIR, sunG: { value: atmo.sunGround }, tAmb: { value: atmo.tA.texture }, tNz: { value: world.noise }, night: { value: atmo.moon ? 1 : 0 }, ...clouds.shadowU };
-    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, defines: { TINTALL: '0.' } }); this.unitMat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, defines: { TINTALL: '1.' } });
+    this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, defines: { TINTALL: '0.', FALLS: '1.' } }); this.unitMat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, defines: { TINTALL: '1.', FALLS: '0.' } });
     this.shade = []; this.fields(); this.makeTowns(); this.flatShadows();
     this.forest = new Forest(t, q, this.u); this.group.add(this.forest.group); this.units = new Map(); this.group.updateMatrixWorld(true);
   }

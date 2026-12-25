@@ -16,13 +16,25 @@ export function shapeOf(id) {
 
 const cdaOf = (w) => (w.kind === 'aam' ? 0.008 + 0.012 * (w.d / 0.127) ** 2 * (w.clean ? 0.75 : 1) : w.kind === 'tank' ? 0.05 + w.d * w.d * 0.16 : w.kind === 'rocket' ? 0.07 : 0.03 + w.d * w.d * 0.34);
 
+/** Where each store of a rack hangs, relative to its station: [right, up, back]. */
+export function rack(w, n, inside) {
+  const d = w.d, L = w.L ?? 3, row = (k, m, gap) => (k - (m - 1) / 2) * gap; if (n === 1) return [[0, 0, 0]];
+  if (!inside) {
+    const g = Math.max(1, d / 0.32); if (n === 2) return [-1, 1].map((s) => [s * Math.max(0.17, d * 0.6), -0.18, 0]); if (n === 4) return [[0, -0.3, 0], [-0.2, -0.12, 0], [0.2, -0.12, 0], [0, 0, 0]].map(([x, y]) => [x * g, y * g, 0]);
+    const rows = Math.ceil(n / 3), o = []; for (let r = 0; r < rows; r++) for (const [x, y] of [[0, -0.3], [-0.2, -0.12], [0.2, -0.12]]) if (o.length < n) o.push([x * g, y * g, row(r, rows, L + 0.3)]); return o;
+  }
+  if (n === 2) return [-1, 1].map((s) => [s * (d / 2 + 0.05), 0, 0]);
+  if (n <= 8) { const R = Math.max(d * 0.5 + 0.12, (d * 0.5 + 0.03) / Math.sin(Math.PI / n)); return Array.from({ length: n }, (_, i) => { const a = ((i + (n % 2 ? 0 : 0.5)) / n) * Math.PI * 2; return [Math.sin(a) * R, -Math.cos(a) * R, 0]; }); } // a drum that turns, lowest one first
+  const cols = d > 0.38 ? 3 : 4, rows = Math.ceil(n / (cols * 3)), o = []; for (let y = 0; y < 3; y++) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (o.length < n) o.push([row(c, cols, d + 0.09), (y - 1) * (d + 0.06), row(r, rows, L + 0.12)]); return o;
+}
+
 /** Turns a loadout into weapon groups with one item per store. */
 export function rig(id, li, shape = shapeOf(id)) {
   const spec = AIRCRAFT[id], L = spec.loads[Math.min(li, spec.loads.length - 1)], groups = [], fixed = [];
   for (const [wid, sts, per = 1, side] of L.it) {
     const w = WEAPONS[wid], items = [];
     for (const s of sts) for (const p of shape.st[s] ?? [[0, -1, 0]]) { const both = Math.abs(p[0]) > 0.05, sg = !both ? [1] : side === 'one' ? [-1] : side === 'other' ? [1] : [1, -1];
-      for (let k = 0; k < per; k++) for (const q of sg) { const off = per === 1 ? [0, 0] : per === 2 ? [k ? 0.17 : -0.17, 0] : [[0, -0.12], [-0.2, 0.06], [0.2, 0.06], [0, 0.18]][k]; items.push({ w, st: s, k, per, pos: new THREE.Vector3(p[0] * q + off[0], p[1] + off[1] - (per > 1 && s[0] !== 'b' ? 0.18 : 0), p[2]), side: q, inside: s[0] === 'b', rounds: w.kind === 'rocket' ? w.pod : 1, m: w.kind === 'rocket' ? w.podm : w.m, cda: s[0] === 'b' ? 0 : cdaOf(w) }); } }
+      const inside = s[0] === 'b', R = rack(w, per, inside); for (let k = 0; k < per; k++) for (const q of sg) { const off = R[k]; items.push({ w, st: s, k, per, pos: new THREE.Vector3(p[0] * q + off[0], p[1] + off[1], p[2] + off[2]), side: q, inside, rounds: w.kind === 'rocket' ? w.pod : 1, m: w.kind === 'rocket' ? w.podm : w.m, cda: inside ? 0 : cdaOf(w) }); } }
     if (w.kind === 'tank' || w.kind === 'pod') fixed.push(...items); else groups.push({ w, items, n: items.reduce((a, i) => a + i.rounds, 0), max: items.reduce((a, i) => a + i.rounds, 0) });
   }
   return { groups, fixed, name: L.n };
@@ -42,7 +54,7 @@ export class Plane {
   /** Fits a loadout, fills the tanks and repairs everything. */
   arm(load = this.loadIndex, fuel = 0.65) {
     const old = this.f, R = rig(this.id, load, this.shape); this.loadIndex = load; this.groups = R.groups; this.fixed = R.fixed; const stores = [...R.groups.flatMap((g) => g.items), ...R.fixed];
-    const f = (this.f = new Flight(this.id, { fuel, stores, wheels: this.shape.wheels, len: this.shape.len })); if (old) { f.pos.copy(old.pos); f.quat.copy(old.quat); f.vel.copy(old.vel); f.gear = old.gear; f.gearT = old.gearT; f.spool = old.spool; f.ctl = old.ctl; }
+    const f = (this.f = new Flight(this.id, { fuel, stores, wheels: this.shape.wheels, len: this.shape.len, hull: this.shape.hull })); if (old) { f.pos.copy(old.pos); f.quat.copy(old.quat); f.vel.copy(old.vel); f.gear = old.gear; f.gearT = old.gearT; f.spool = old.spool; f.ctl = old.ctl; }
     f.tankFuel = R.fixed.reduce((a, i) => a + (i.w.fuel ?? 0), 0); const g = this.spec.gun; this.gun = { g: GUNS[g.id], n: g.n, ammo: g.ammo, max: g.ammo, t: 0, spin: 0, side: 0, heat: 0 }; this.cm = { flare: this.spec.cm[0], chaff: this.spec.cm[1], t: 0 };
     this.maxHp = 100 * (this.spec.tough ?? 1) * (this.ups.hp ?? 1); this.hp = this.maxHp; this.alive = true; this.down = false; this.out = false; this.fire = 0; this.gunOut = false; this.belly = false; this.lostWing = null; this.zones = {}; this.radarOut = false; this.radarOn = !!this.spec.radar; this.pilotHurt = 0; this.burnMarks = []; this.lastHit = null; this.hurtBy = new Map(); this.sel = 0; this.lock = null; this.lockT = 0; this.seek = { on: false, t: 0, tgt: null, dir: new THREE.Vector3(0, 0, -1) }; this.trig = { gun: false, fire: false, flare: false, chaff: false }; this.fireT = 0; this.bayOpen = 0; this.bayT = 0; this.gl = 0; this.warn = []; this.lastSpot = 0; this.extRcs = 0; this.weigh(); this.dir = f.fwd;
   }
@@ -83,10 +95,10 @@ export class Plane {
   /** Keeps a radar lock honest: it breaks on terrain, notching, gimbal limits. */
   radar(dt) {
     if (!this.lock) return; const t = this.lock; if (!t.alive || t.out) { this.unlock('gone'); return; } this.radT = (this.radT ?? 0) - dt; if (this.radT > 0) return; this.radT = 0.1;
-    if (t.kind !== 'plane') return; const ok = radarSees(this, t, this.b.terrain); if (ok) this.lockT = 0; else if ((this.lockT += 0.1) > (this.spec.radar?.aesa ? 1.8 : 1.1)) this.unlock('lost');
+    if (t.kind !== 'plane') return; const ok = !this.b.blind && radarSees(this, t, this.b.terrain); if (ok) this.lockT = 0; else if ((this.lockT += 0.1) > (this.spec.radar?.aesa ? 1.8 : 1.1)) this.unlock('lost');
   }
   unlock(why) { if (!this.lock) return; const t = this.lock; this.lock = null; this.lockT = 0; this.b.ev('unlock', { p: this, t, why }); }
-  lockOn(t) { if (!t || this.lock === t) return !!t; if (!radarSees(this, t, this.b.terrain)) return false; this.lock = t; this.lockT = 0; this.b.ev('lock', { p: this, t }); return true; }
+  lockOn(t) { if (!t || this.lock === t) return !!t; if (this.b.blind || !radarSees(this, t, this.b.terrain)) return false; this.lock = t; this.lockT = 0; this.b.ev('lock', { p: this, t }); return true; }
 
   /** Heat seeker on the rail: looks along the nose, at the radar target, or where the pilot looks. */
   seeker(dt) {

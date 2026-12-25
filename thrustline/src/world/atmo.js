@@ -35,9 +35,18 @@ void main(){ vec3 L=vec3(0.); float w=0.; bool side=vUv.x>.5; for(int i=0;i<12;i
 /** GLSL used by every surface shader: sky lookup and aerial perspective. */
 export const AIR_GLSL = `
 uniform sampler2D tlSky; uniform vec3 tlSun,tlSunE; uniform vec2 tlHz; // haze amount, night glow
+uniform vec4 tlNk; uniform vec3 tlNkC; uniform vec4 tlSc[3]; // a nuclear burst's light: place, strength at 1 km, colour; burnt ground: x, z, radius, how far the wave has come
+float tlScorch(vec2 p,float n){ float k=0.; for(int i=0;i<3;i++) if(tlSc[i].z>0.){ float d=distance(p,tlSc[i].xy); k=max(k,smoothstep(1.,.45,d/tlSc[i].z+(n-.5)*.4)*step(d,tlSc[i].w)); } return k; }
+vec3 tlFlash(vec3 rel){ vec3 q=tlNk.xyz-rel; float d2=dot(q,q)*1e-6; 
+#ifdef TLSOFT
+ float n=.45;
+#else
+ vec3 g=cross(dFdx(rel),dFdy(rel)); g/=max(length(g),1e-9); if(dot(g,rel)>0.) g=-g; float n=.16+.84*max(dot(g,q)/max(length(q),1.),0.);
+#endif
+ return tlNkC*tlNk.w*n/(d2+.12); }
 vec3 tlSkyAt(vec3 d){ float l=asin(clamp(d.y,-1.,1.)),v=.5+.5*sign(l)*sqrt(abs(l)/1.5707963); vec2 a=normalize(d.xz+vec2(1e-6,0.)),b=normalize(tlSun.xz+vec2(1e-6,0.)); return texture2D(tlSky,vec2(sqrt(acos(clamp(dot(a,b),-1.,1.))/3.14159265),v)).rgb*tlSunE+vec3(.35,.5,1.)*tlHz.y*(.6+.4*(1.-abs(d.y))); }
 vec3 tlTau(float h0,float h1,float d){ float k=h1-h0; float r=abs(k)<2.?exp(-h0/8000.):(exp(-h0/8000.)-exp(-h1/8000.))*8000./k, m=abs(k)<2.?exp(-h0/1400.):(exp(-h0/1400.)-exp(-h1/1400.))*1400./k; return (vec3(5.802,13.558,33.1)*1e-6*r+4.796e-6*tlHz.x*m)*d; }
-vec3 tlAir(vec3 c,vec3 rel,float cy){ float d=length(rel); vec3 v=rel/max(d,1e-3); float h0=max(cy,0.),h1=max(cy+rel.y,0.); vec3 T=exp(-tlTau(h0,h1,d)); vec3 tD; if(v.y<-.0004) tD=tlTau(h0,0.,h0/-v.y+1.); else tD=(vec3(5.802,13.558,33.1)*8e-3*exp(-h0/8000.)+4.796e-6*1400.*tlHz.x*exp(-h0/1400.))/(v.y+.03); return c*T+tlSkyAt(v)*min((1.-T)/max(1.-exp(-tD),vec3(1e-4)),vec3(1.)); }
+vec3 tlAir(vec3 c,vec3 rel,float cy){ if(tlNk.w>0.) c+=(c+dot(c,vec3(.25,.6,.15))*.35)*tlFlash(rel); float d=length(rel); vec3 v=rel/max(d,1e-3); float h0=max(cy,0.),h1=max(cy+rel.y,0.); vec3 T=exp(-tlTau(h0,h1,d)); vec3 tD; if(v.y<-.0004) tD=tlTau(h0,0.,h0/-v.y+1.); else tD=(vec3(5.802,13.558,33.1)*8e-3*exp(-h0/8000.)+4.796e-6*1400.*tlHz.x*exp(-h0/1400.))/(v.y+.03); return c*T+tlSkyAt(v)*min((1.-T)/max(1.-exp(-tD),vec3(1e-4)),vec3(1.)); }
 `;
 
 // route three.js fog through the same function
@@ -47,7 +56,7 @@ C.fog_vertex = '#ifdef USE_FOG\nvTlR=(vec4(mvPosition.xyz,0.)*viewMatrix).xyz;\n
 C.fog_pars_fragment = `#ifdef USE_FOG\nvarying vec3 vTlR;\n${AIR_GLSL}\n#endif`;
 C.fog_fragment = '#ifdef USE_FOG\ngl_FragColor.rgb=tlAir(gl_FragColor.rgb,vTlR,cameraPosition.y);\n#endif';
 // glass adds its reflections over the scene, so only its own light is attenuated
-export const AIR = { tlSky: { value: null }, tlSun: { value: new THREE.Vector3(0, 1, 0) }, tlSunE: { value: new THREE.Color(1, 1, 1) }, tlHz: { value: new THREE.Vector2(2, 0) } };
+export const AIR = { tlNk: { value: new THREE.Vector4() }, tlNkC: { value: new THREE.Color(1, 0.9, 0.75) }, tlSc: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, tlSky: { value: null }, tlSun: { value: new THREE.Vector3(0, 1, 0) }, tlSunE: { value: new THREE.Color(1, 1, 1) }, tlHz: { value: new THREE.Vector2(2, 0) } };
 SHARED.hook = (s) => Object.assign(s.uniforms, AIR);
 
 const SKY_FS = `

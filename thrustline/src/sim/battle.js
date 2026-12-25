@@ -3,7 +3,7 @@
 // through events that the picture, sound and HUD listen to.
 import * as THREE from 'three';
 import { AIRCRAFT, NATIONS } from '../data/aircraft.js';
-import { WEAPONS } from '../data/weapons.js';
+import { WEAPONS, fireball, reachOf } from '../data/weapons.js';
 import { ZONES } from '../data/zones.js';
 import { clamp, lerp, rng, smooth } from '../lib/util.js';
 import { Plane, shapeOf } from './plane.js';
@@ -27,7 +27,7 @@ export const MODES = {
 export class Battle {
   /** o: {mode, terrain, clouds, player:{id,load,scheme,ups}, nation, size, skill, seed, rank, foe:{id}, start} */
   constructor(o) {
-    Object.assign(this, { o, mode: o.mode ?? 'battle', terrain: o.terrain, clouds: o.clouds, skill: o.skill ?? 0.5, time: 0, planes: [], units: [], sites: [], slots: [], over: null, track: [new Map(), new Map()], ears: [], feed: [], acc: 0, wrecks: 0 }); o.terrain.uncut?.(); this.dry = o.terrain.map?.tree === 'scrub'; this.R = rng(o.seed ?? 1); this.shots = new Shots(this); this.nations = [o.nation ?? 'us', o.enemy ?? 'ru']; this.tickets = [100, 100]; this.start = [100, 100]; this.scanT = 0; this.dir = []; const bs = o.terrain.bases; this.front = [0, 1].map((t) => { const a = bs[t], b = bs[1 - t], l = Math.hypot(b.x - a.x, b.z - a.z); return { x: (b.x - a.x) / l, z: (b.z - a.z) / l, l, h: Math.atan2(b.x - a.x, -(b.z - a.z)) }; }); this.mid = { x: (bs[0].x + bs[1].x) / 2, z: (bs[0].z + bs[1].z) / 2 }; this.limit = MODES[this.mode].time; this.endless = this.mode === 'free'; this.rank = AIRCRAFT[o.player.id].rank; this[`make_${this.mode}`]();
+    Object.assign(this, { o, mode: o.mode ?? 'battle', terrain: o.terrain, clouds: o.clouds, skill: o.skill ?? 0.5, time: 0, planes: [], units: [], sites: [], slots: [], over: null, track: [new Map(), new Map()], ears: [], feed: [], acc: 0, wrecks: 0, nukes: [], dark: 0 }); o.terrain.uncut?.(); this.dry = o.terrain.map?.tree === 'scrub'; this.R = rng(o.seed ?? 1); this.shots = new Shots(this); this.nations = [o.nation ?? 'us', o.enemy ?? 'ru']; this.tickets = [100, 100]; this.start = [100, 100]; this.scanT = 0; this.dir = []; const bs = o.terrain.bases; this.front = [0, 1].map((t) => { const a = bs[t], b = bs[1 - t], l = Math.hypot(b.x - a.x, b.z - a.z); return { x: (b.x - a.x) / l, z: (b.z - a.z) / l, l, h: Math.atan2(b.x - a.x, -(b.z - a.z)) }; }); this.mid = { x: (bs[0].x + bs[1].x) / 2, z: (bs[0].z + bs[1].z) / 2 }; this.limit = MODES[this.mode].time; this.endless = this.mode === 'free'; this.rank = AIRCRAFT[o.player.id].rank; this[`make_${this.mode}`]();
   }
   on(fn) { this.ears.push(fn); return this; }
   ev(type, d = {}) { for (const f of this.ears) f(type, d); }
@@ -86,13 +86,13 @@ export class Battle {
   update(dt) { this.acc = Math.min(this.acc + dt, 0.12); let n = 0; while (this.acc >= DT) { this.acc -= DT; this.step(DT); n++; } return n; }
   step(dt) {
     this.time += dt; if ((this.scanT -= dt) <= 0) { this.scanT = 0.25; this.scan(); }
-    for (const p of this.planes) { if (p.out) continue; if (p.pilot) p.pilot.step(dt); else this.control?.(p, dt); } for (const p of this.planes) p.step(dt); for (const u of this.units) u.step(dt); this.shots.step(dt); this.bump(); this.bounds(dt); this.service(dt);
+    for (const p of this.planes) { if (p.out) continue; if (p.pilot) p.pilot.step(dt); else this.control?.(p, dt); } for (const p of this.planes) p.step(dt); for (const u of this.units) u.step(dt); this.shots.step(dt); if (this.nukes.length) this.fronts(dt); this.bump(); this.bounds(dt); this.service(dt);
     for (let i = this.planes.length - 1; i >= 0; i--) if (this.planes[i].out && (this.planes[i].goneT = (this.planes[i].goneT ?? 0) + dt) > 0.1) this.planes.splice(i, 1);
     for (const s of this.slots) if (s.out && !this.over && s.wait > 0 && (s.wait -= dt) <= 0) { if (!s.player) { if (s.lives > 0) this.spawn(s); } else s.ready = true; } if (!this.over) this.rules(dt);
   }
   scan() {
-    const T = this.terrain; for (const p of this.planes) { if (!p.alive || p.out) continue; const tr = this.track[p.team]; p.near = null; for (const t of this.planes) { if (t.team === p.team || !t.alive || t.out) continue; const d = p.pos.distanceTo(t.pos); let how = 0; if (d < eyeRange(t, p.pos) * (p.player ? 1.15 : 1) && !T.blocked(p.pos, t.pos) && !(this.clouds?.at && this.fogged(p.pos, t.pos))) how = 1; if (!how && radarSees(p, t, T)) how = 2; if (!how && p.spec.radar?.irst && d < irR(p.spec.radar.irst * 0.6, t, p.pos, this.clouds) && _a.subVectors(t.pos, p.pos).dot(p.f.fwd) > d * 0.5 && !T.blocked(p.pos, t.pos)) how = 3; if (how) { const s = tr.get(t); if (s) { s.t = this.time; s.how = how; s.by = p; } else { tr.set(t, { t: this.time, how, by: p, t0: this.time }); if (p.team === 0) this.ev('contact', { t, by: p }); } if (p.player) { (p.own ??= new Map()).set(t, { t: this.time, how }); } } } }
-    for (const u of this.units) if (!u.dead && u.type === 'radar' && !this.peace) for (const t of this.planes) if (t.team !== u.team && t.alive && u.pos.distanceTo(t.pos) < 38000 * Math.pow(t.spec.rcs / 5, 0.25) && !T.blocked(_b.copy(u.pos).setY(u.pos.y + 12), t.pos)) { const tr = this.track[u.team], s = tr.get(t); if (s) s.t = this.time; else tr.set(t, { t: this.time, how: 2, by: u, t0: this.time }); }
+    const T = this.terrain; for (const p of this.planes) { if (!p.alive || p.out) continue; const tr = this.track[p.team]; p.near = null; for (const t of this.planes) { if (t.team === p.team || !t.alive || t.out) continue; const d = p.pos.distanceTo(t.pos); let how = 0; if (d < eyeRange(t, p.pos) * (p.player ? 1.15 : 1) && !T.blocked(p.pos, t.pos) && !(this.clouds?.at && this.fogged(p.pos, t.pos))) how = 1; if (!how && !this.blind && radarSees(p, t, T)) how = 2; if (!how && p.spec.radar?.irst && d < irR(p.spec.radar.irst * 0.6, t, p.pos, this.clouds) && _a.subVectors(t.pos, p.pos).dot(p.f.fwd) > d * 0.5 && !T.blocked(p.pos, t.pos)) how = 3; if (how) { const s = tr.get(t); if (s) { s.t = this.time; s.how = how; s.by = p; } else { tr.set(t, { t: this.time, how, by: p, t0: this.time }); if (p.team === 0) this.ev('contact', { t, by: p }); } if (p.player) { (p.own ??= new Map()).set(t, { t: this.time, how }); } } } }
+    for (const u of this.units) if (!u.dead && u.type === 'radar' && !this.peace && !this.blind) for (const t of this.planes) if (t.team !== u.team && t.alive && u.pos.distanceTo(t.pos) < 38000 * Math.pow(t.spec.rcs / 5, 0.25) && !T.blocked(_b.copy(u.pos).setY(u.pos.y + 12), t.pos)) { const tr = this.track[u.team], s = tr.get(t); if (s) s.t = this.time; else tr.set(t, { t: this.time, how: 2, by: u, t0: this.time }); }
     for (const tr of this.track) for (const [t, s] of tr) if (t.out || this.time - s.t > 14) tr.delete(t);
   }
   fogged(a, b) { let s = 0; for (let i = 1; i < 4; i++) { _b.lerpVectors(a, b, i / 4); s += this.clouds.at(_b.x, _b.y, _b.z); } return s > 0.6; }
@@ -106,7 +106,26 @@ export class Battle {
   }
 
   /** Everything an explosion on the ground touches. */
-  blast(pos, wh, own, how, w) { const by = own?.kind === 'plane' ? own : null, R = 7 + Math.sqrt(wh) * 2.1; for (const u of this.units) { if (u.dead || (by && u.team === by.team)) continue; const d = Math.max(0, u.pos.distanceTo(pos) - u.size * 0.55); if (d > R) continue; const k = (1 - d / R) ** 1.3; u.hurt(wh * 7 * k * (u.armor ? (d < 3 ? 1 : 0.35) : 1) + (d < 1.5 ? 60 + (w?.kind === 'agm' ? 220 : 0) : 0), by, how); } for (const p of this.planes) if (!p.out && p.pos.y - pos.y < R * 1.4) { const d = p.pos.distanceTo(pos); if (d < R * 1.3 && p !== own) p.hurt(wh * 1.6 * (1 - d / (R * 1.3)), 'body', p.team !== own?.team ? by : null, how); } }
+  blast(pos, wh, own, how, w) { const by = own?.kind === 'plane' ? own : null, R = 7 + Math.sqrt(wh) * 2.1; for (const u of this.units) { if (u.dead || (by && u.team === by.team)) continue; const d = Math.max(0, u.pos.distanceTo(pos) - u.size * 0.55); if (d > R) continue; const k = (1 - d / R) ** 1.3;
+      if (u.k.hard) { // concrete and rock: only a hit that goes through counts, and several on the same spot dig deeper
+        const pen = w?.pen ?? 0, q = pen / u.k.hard; if (d > 3 || !pen) { if (by && d < 6) this.ev('held', { u, by, w }); continue; } u.hurt(u.k.hp * (q >= 1 ? 1.01 : Math.max(0.04, 0.5 * q * q)), by, how); if (!u.dead) this.ev('held', { u, by, w, q }); continue; } u.hurt(wh * 7 * k * (u.armor ? (d < 3 ? 1 : 0.35) : 1) + (d < 1.5 ? 60 + (w?.kind === 'agm' ? 220 : 0) : 0), by, how); } for (const p of this.planes) if (!p.out && p.pos.y - pos.y < R * 1.4) { const d = p.pos.distanceTo(pos); if (d < R * 1.3 && p !== own) p.hurt(wh * 1.6 * (1 - d / (R * 1.3)), 'body', p.team !== own?.team ? by : null, how); } }
+
+  /** A nuclear burst: the flash at once, the pressure wave as fast as sound, and radar blinded for a while. */
+  nuke(pos, kt, own, w) {
+    const R = reachOf(kt), n = { pos: pos.clone(), kt, R, r0: fireball(kt), own, by: own?.kind === 'plane' ? own : null, w, t: 0, front: 0, tau: 0.25 * Math.cbrt(kt), done: new Set(), dead: 0, ground: this.terrain.surface(pos.x, pos.z) }; this.nukes.push(n); this.dark = Math.max(this.dark, this.time + 5 + Math.log10(kt) * 2.4); this.ev('nuke', n);
+    for (const p of this.planes) { if (!p.alive || p.out) continue; const d = p.pos.distanceTo(pos); if (d < R * 0.45) { p.lastHit = n.by !== p ? n.by : p.lastHit; p.lastHitT = this.time; p.lastHow = 'nuke'; p.kill('nuke'); p.explode(); } else if (d < R * 1.2 && !this.terrain.blocked(pos, p.pos)) p.hurt(34 * (1 - (d / R - 0.45) / 0.75), 'body', p.team !== own?.team ? n.by : null, 'nuke'); }
+    for (const m of this.shots.missiles) if (m.pos.distanceTo(pos) < R * 0.5) m.t = 1e4; return n;
+  }
+  /** Moves every pressure wave outwards and hits what it reaches. */
+  fronts(dt) {
+    for (let i = this.nukes.length - 1; i >= 0; i--) {
+      const n = this.nukes[i], R = n.R; n.t += dt; n.front = 343 * n.t + R * 0.3 * (1 - Math.exp(-n.t / n.tau)); if (n.front > R * 6 + 3000) { this.nukes.splice(i, 1); continue; }
+      if (n.front < R * 1.2) for (const u of this.units) { if (u.dead || n.done.has(u) || (n.by && u.team === n.by.team)) continue; const d = u.pos.distanceTo(n.pos); if (d > n.front) continue; n.done.add(u); const k = u.k, reach = R * (k.hard ? clamp(1 - k.hard / 18, 0.18, 0.95) : k.armor ? 0.75 : k.ship ? 0.82 : 1); if (d < reach) { u.hurt(k.hp * 5, n.by, 'nuke'); n.dead++; } else if (d < reach * 1.25) u.hurt(k.hp * 0.45, n.by, 'nuke'); }
+      for (const p of this.planes) { if (p.out || n.done.has(p)) continue; const d = p.pos.distanceTo(n.pos); if (d > n.front) continue; n.done.add(p); const k = clamp((R * 1.65 - d) / (R * 0.85)), far = clamp(R / d) ** 1.4; this.ev('shock', { p, n, k: Math.max(k, far * 0.6), d }); if (!p.alive) continue; if (!p.f.onGround) { _a.subVectors(p.pos, n.pos).normalize(); p.f.vel.addScaledVector(_a, 34 * far * Math.min(1, 20000 / (p.f.m ?? 14000))); p.f.w.x += (Math.random() - 0.5) * 1.6 * far; p.f.w.z += (Math.random() - 0.5) * 3 * far; } if (k > 0) p.hurt(150 * k ** 1.3, ['body', 'tail', 'wingL', 'wingR'][(Math.random() * 4) | 0], n.by !== p && n.by?.team !== p.team ? n.by : null, 'nuke'); }
+    }
+  }
+  /** Radar shows nothing for a few seconds after a nuclear burst. */
+  get blind() { return this.time < this.dark; }
 
   // ---- scoring ------------------------------------------------------------------------------------
   award(p, pts, why, o = {}) { if (p?.kind !== 'plane' || !p.slot) return; p.slot.score += pts; p.score = p.slot.score; if (p.player) this.ev('award', { pts, why, ...o }); }
