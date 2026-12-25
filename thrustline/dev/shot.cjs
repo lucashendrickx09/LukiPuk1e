@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
     const r = await p.evaluate(([id, o]) => window.show(id, o), [v.id ?? cfg.id, v]); if (i === 0 || v.id) console.log(JSON.stringify(r));
     const f = `${out}.${i}.png`; await p.screenshot({ path: f }); files.push(f);
   }
-  if (cfg.atlas) for (const w of [0, 1]) { const d = await p.evaluate(([w]) => window.atlas('', w), [w]); fs.writeFileSync(`${out}.atlas${w}.jpg`, Buffer.from(d.split(',')[1], 'base64')); }
+  for (const [i, a] of (cfg.atlas ?? []).entries()) { console.log(JSON.stringify(await p.evaluate((a) => window.atlas(a), a))); const f = `${out}.a${i}.png`; await p.screenshot({ path: f }); files.push(f); }
   await b.close();
   const cols = cfg.cols ?? 2, w = cfg.w ?? 960;
   if (files.length > 1) execFileSync('montage', [...files, '-tile', `${cols}x`, '-geometry', `${w}x+4+4`, out]); else fs.copyFileSync(files[0], out);

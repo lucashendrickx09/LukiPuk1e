@@ -67,7 +67,7 @@ export class JetView {
   effects(dt, d) {
     const p = this.p, f = p.f, fx = this.v.fx, ex = this.jet.anchors.exhaust ?? [], M = this.root.matrix, hot = p.alive; this.fxT += dt;
     // reheat flame, one per engine
-    if (d < 16000) ex.forEach((x, i) => { const dead = f.hurt.eng[p.spec.n > 1 ? (x.p[0] > 0 ? 1 : 0) : 0] > 0.75, g = dead || !hot ? 0 : f.ab; if (g < 0.02 && !(f.spool > 0.92 && hot && !p.spec.vtol && p.spec.T[1] > p.spec.T[0] * 1.1)) return; const r = x.r * (1 + (x.open ?? 0.2) * 0.9 * g) * 0.93; _m.makeTranslation(x.p[0], x.p[1], x.p[2] - 0.12); if (p.spec.tvc && this.nodes?.noz) { _m.multiply(_n.makeRotationX((this.s.p * -14 * DEG) * -1)); } _m.premultiply(M); const L = lerp(1.2, 6.2, g) * (r / 0.5) * lerp(1, 1.35, smooth(2000, 11000, p.pos.y)); if (g > 0.02) fx.plume(_m, r, L, g, p.spec.nation === 'ru' ? 0.45 : 0.85, this.seed + i * 3, this.v.flame); });
+    if (d < 16000) ex.forEach((x, i) => { const dead = f.hurt.eng[p.spec.n > 1 ? (x.p[0] > 0 ? 1 : 0) : 0] > 0.75, g = dead || !hot ? 0 : f.ab; if (g < 0.02 && (dead || !hot || d > 420)) return; const r = x.r * (1 + (x.open ?? 0.2) * 0.9 * g) * 0.93; _m.makeTranslation(x.p[0], x.p[1], x.p[2] - 0.12); if (p.spec.tvc && this.nodes?.noz) { _m.multiply(_n.makeRotationX((this.s.p * -14 * DEG) * -1)); } _m.premultiply(M); const L = lerp(1.6, 7.4, g) * (r / 0.5) * lerp(1, 1.35, smooth(2000, 11000, p.pos.y)); if (g > 0.02) fx.plume(_m, r, L, g, p.spec.nation === 'ru' ? 0.35 : 0.85, this.seed + i * 3); if (d < 420 && f.spool > 0.3) fx.heat(_m, r * 1.05, L * 1.1 + 5, 0.35 * f.spool + 0.65 * g, this.seed + i); });
     if (d > 2500 && f.ab > 0.4 && hot) fx.glow(_a.set(ex[0]?.p[0] * 0 || 0, 0, p.shape.z1 + 0.6).applyMatrix4(M), 1.4, 1, 0.5, 0.25, 0.5 * this.v.flame, 0.8);
     // exhaust haze for older engines, contrails up high
     const hi = smooth(8200, 9600, p.pos.y) * (hot ? 1 : 0), sm = (this.def.smoke ?? 0) * (hot ? 1 : 0) * (1 - f.ab) * smooth(0.5, 1, f.spool); this.con ??= []; if (hi > 0.05 && d < 40000) for (let i = 0; i < Math.min(2, ex.length); i++) { const t = (this.con[i] ??= fx.trail({ color: [0.95, 0.96, 1], alpha: 0.6, w0: 0.5, grow: 1.7, life: 26, gap: 0.32, delay: 0.24 })); if (t.on) t.push(_a.set(ex[i].p[0], ex[i].p[1], ex[i].p[2] + 3).applyMatrix4(M), hi); else this.con[i] = null; } else if (this.con.length) { for (const t of this.con) t?.stop(); this.con.length = 0; }
@@ -86,6 +86,6 @@ export class JetView {
     if (d > 1300) fx.glow(this.pos, 1, 0.012, 0.013, 0.016, clamp((d - 1300) / 1500) * (1 - smooth(9000, 16000, d)) * 0.9, 1.15, 1);
   }
   stopTrails() { for (const t of [...(this.con ?? []), this.smk, ...(this.vor ?? []), this.fuelT, this.dmg]) t?.stop(); this.con = []; this.smk = this.vor = this.fuelT = this.dmg = null; }
-  dispose() { this.stopTrails(); this.panel?.dispose(); this.v.scene.remove(this.root); for (const m of this.models) if (m) { m.mat.dispose(); m.glass.dispose(); } }
+  dispose() { this.stopTrails(); this.panel?.dispose(); this.v.scene.remove(this.root); for (const m of this.models) m?.free(); }
 }
 const _one = new V3(1, 1, 1);

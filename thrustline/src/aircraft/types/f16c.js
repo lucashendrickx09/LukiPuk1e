@@ -81,5 +81,7 @@ export default {
   ],
   schemes: [
     { name: 'Three-tone grey', type: 2, a: '#5d6469', b: '#858c90', u: '#a1a8ac', radome: '#6d7478', accent: '#5d6469', die: '#6d7478', z0: -2.6, z1: 5.6, under: -0.05, fade: 0.9, soft: 0.05, gloss: 0.55, low: true, ink: '#3d4347' },
+    { name: 'Blue aggressor', type: 1, a: '#6f93ab', b: '#42617d', c: '#a9c1cd', u: '#a9c1cd', radome: '#6f93ab', accent: '#42617d', die: '#6f93ab', scale: 0.42, seed: 7.4, soft: 0.12, under: -0.1, fade: 0.8, gloss: 0.5, wear: 1, ink: '#1f2c38' },
+    { name: 'Dark radar grey', type: 0, a: '#50585d', u: '#596166', radome: '#4a5156', accent: '#50585d', die: '#5d656a', under: -0.1, fade: 0.9, soft: 0.2, gloss: 0.44, wear: 0.9, low: true, ink: '#2b3034' },
   ],
 };

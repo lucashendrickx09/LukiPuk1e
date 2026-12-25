@@ -66,7 +66,7 @@ void main(){ vec3 d=normalize(vD); vec3 c=tlSkyAt(d);
 const _lum = new THREE.Color();
 export class Atmosphere {
   constructor(gfx, scene) {
-    this.gfx = gfx; this.scene = scene; this.lastH = -99;
+    this.gfx = gfx; this.scene = scene; this.lastH = -99; SHARED.r = gfx.r;
     const o = { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping };
     this.tT = rt(256, 64, o); this.tM = rt(32, 32, o); this.tV = rt(192, 160, o); this.tA = rt(2, 1, { ...o, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const hz = { value: 2 }; this.hz = hz;

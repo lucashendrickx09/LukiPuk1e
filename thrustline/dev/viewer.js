@@ -1,12 +1,12 @@
 // Developer page: renders one airframe from preset angles for checking shapes.
 import * as THREE from 'three';
 import { buildJet, setGear, TYPES } from '../src/aircraft/index.js';
-import { storeGeo, storeMaterial } from '../src/aircraft/stores.js'; import { WEAPONS } from '../src/data/weapons.js';
+import { storeGeo, storeMaterial } from '../src/aircraft/stores.js'; import { WEAPONS } from '../src/data/weapons.js'; import { SHARED, setPaintSize } from '../src/aircraft/paint.js';
 
 const W = 1280, H = 720;
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
 r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9;
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); SHARED.r = r; setPaintSize(4096);
 // simple outdoor light
 const sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 d;void main(){vec3 v=normalize(d);vec3 c=mix(vec3(.75,.83,.95),vec3(.16,.32,.62),pow(max(v.y,0.),.5));c=mix(c,vec3(.24,.23,.21),smoothstep(.02,-.06,v.y));vec3 s=normalize(vec3(.55,.62,-.45));c+=vec3(1.,.85,.6)*pow(max(dot(v,s),0.),350.)*18.;gl_FragColor=vec4(c,1.);}' }));
 const es = new THREE.Scene(); es.add(sky.clone());
@@ -18,7 +18,7 @@ import { rig } from '../src/sim/plane.js';
 const hung = []; let jet = null;
 window.ready = (async () => { await document.fonts.load('700 20px "Barlow Condensed"'); await document.fonts.ready; return true; })();
 window.show = (id, o = {}) => {
-  if (jet) scene.remove(jet.group);
+  if (jet) { scene.remove(jet.group); jet.free?.(); } SHARED.uWearK.value = o.wear ?? 1; if (o.px) setPaintSize(o.px);
   const t0 = performance.now();
   jet = buildJet(id, { scheme: o.scheme ?? 0, lod: o.lod ?? 0 }); scene.add(jet.group);
   const t1 = performance.now();
@@ -38,7 +38,8 @@ window.show = (id, o = {}) => {
   r.render(scene, cam); const t2 = performance.now(); r.render(scene, cam);
   return { build: Math.round(t1 - t0), render: Math.round(t2 - t1), tris: jet.tris, calls: r.info.render.calls, box: jet.box, L };
 };
-window.atlas = (id, w) => { const a = jet.mat.userData.u[w ? 'uDecals' : 'uLines'].value.image; return a.toDataURL('image/jpeg', 0.8); };
+/** Shows part of a map on its own. which: uLines, uZones, uDecals or uGrain; ch: 0..3 for one channel, 4 for colour. */
+window.atlas = ({ which = 'uLines', x = 0.5, y = 0.5, w = 1, ch = 4 } = {}) => { const t = jet.mat.userData.u[which].value, im = t.image, k = (w * (im.width / im.height) * H) / W; const m = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: t }, c: { value: new THREE.Vector4(x - w / 2, y - k / 2, w, k) }, ch: { value: ch } }, vertexShader: 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec4 c; uniform int ch; void main(){ vec2 p=c.xy+vec2(u.x,1.-u.y)*c.zw; vec4 v=texture2D(t,p); gl_FragColor=vec4(ch>3?v.rgb:vec3(v[ch]),1.); }' }), s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); s.children[0].frustumCulled = false; const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.render(s, new THREE.Camera()); r.toneMapping = tm; return { size: [im.width, im.height] }; };
 
 window.stores = (from = 0, n = 24) => {
   if (jet) { scene.remove(jet.group); jet = null; } const g = new THREE.Group(), seen = new Set(); let i = 0, t = 0; const list = Object.values(WEAPONS).filter((w) => w.look && !seen.has(w.look) && seen.add(w.look)).slice(from, from + n);

@@ -13,7 +13,7 @@ export {
   RGBAFormat, RedFormat, RGFormat, DepthFormat, DepthStencilFormat, UnsignedByteType, UnsignedIntType, UnsignedInt248Type, FloatType, HalfFloatType,
   NearestFilter, LinearFilter, LinearMipmapLinearFilter, NearestMipmapNearestFilter, RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping,
   SRGBColorSpace, LinearSRGBColorSpace, NoColorSpace, NoToneMapping, ACESFilmicToneMapping,
-  FrontSide, BackSide, DoubleSide, NoBlending, NormalBlending, AdditiveBlending, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor,
+  FrontSide, BackSide, DoubleSide, NoBlending, NormalBlending, AdditiveBlending, CustomBlending, AddEquation, MaxEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, DstColorFactor, SrcColorFactor,
   LessEqualDepth, AlwaysDepth, GLSL3, PCFShadowMap, PCFSoftShadowMap, BasicShadowMap, VSMShadowMap, EquirectangularReflectionMapping,
   StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage, MathUtils, REVISION,
 } from 'three';

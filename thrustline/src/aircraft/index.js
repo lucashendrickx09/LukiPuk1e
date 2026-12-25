@@ -1,7 +1,8 @@
 // Turns an aircraft definition into something that can be put in a scene.
 import * as THREE from 'three';
 import { Kit } from './kit.js';
-import { applyScheme, bindAtlas, buildAtlas, glassMaterial, paintMaterial } from './paint.js';
+import { SKIN } from './skin.js';
+import { applyScheme, bindMaps, buildMarks, buildSkin, givePaint, glassMaterial, paintMaterial, paintSize } from './paint.js';
 import f5e from './types/f5e.js';
 import f15a from './types/f15a.js';
 import f14d from './types/f14d.js';
@@ -26,7 +27,21 @@ import rafale from './types/rafale.js';
 
 export const TYPES = { f5e, f15a, f14d, f22a, a10a, f16c, f35a, mig23ml, mig29, su27, su57, su25, mig31, su35, miragef1, mirage2000, gripen, typhoon, seaharrier, tornado, rafale };
 
-const geoCache = new Map(), atlasCache = new Map();
+// Every type can also be flown the way it leaves the workshop: polished metal, or primer and composite where it is built that way.
+for (const t of Object.values(TYPES)) if (!t.schemes.some((s) => s.type === 5)) {
+  const k = SKIN[t.id], east = ['mig23ml', 'mig29', 'su27', 'su57', 'su25', 'mig31', 'su35'].includes(t.id), first = t.schemes[0], base = { type: 5, b: east ? '#23282b' : '#30372f', radome: east ? '#d5d8d2' : '#25282b', die: '#c9cdc8', gloss: 0.46, wear: 0.9, ink: '#1b1e21', glass: first.glass, glassA: first.glassA };
+  t.schemes.push((k.alu ?? 1) === 1 ? { ...base, name: 'Bare metal', a: '#c6cbcd', c: '#9fa6a9', u: '#dde1e2' } : { ...base, name: 'Factory primer', a: k.primer, c: '#b0a881', u: '#5b625f' });
+}
+
+const geoCache = new Map();
+
+/** Keeps maps while something wears them, and a few after that; the large ones would soon fill the graphics memory. */
+class Maps {
+  constructor(spare) { this.spare = spare; this.m = new Map(); }
+  take(key, make) { let e = this.m.get(key); if (!e) this.m.set(key, (e = { v: make(), n: 0 })); else { this.m.delete(key); this.m.set(key, e); } e.n++; return e.v; }
+  give(key) { const e = this.m.get(key); if (!e) return; e.n--; let idle = 0; for (const x of this.m.values()) if (x.n <= 0) idle++; for (const [k, x] of this.m) { if (idle <= this.spare) break; if (x.n <= 0) { x.v.dispose(); this.m.delete(k); idle--; } } }
+}
+const big = new Maps(2), small = new Maps(24), marks = new Maps(3), markS = new Maps(24);
 
 function geometry(id, lod) {
   const key = `${id}/${lod}`;
@@ -42,7 +57,6 @@ function geometry(id, lod) {
   return geoCache.get(key);
 }
 
-/** Builds a jet. lod 0 has every moving part; lod 1 is a single light mesh. */
 /** Gear position 0 (stowed) to 1 (down): legs, doors and bays together. */
 export function setGear(jet, t) {
   const door = Math.min(1, t * 2.5), leg = Math.max(0, Math.min(1, (t - 0.3) / 0.7)), e = leg * leg * (3 - 2 * leg);
@@ -50,13 +64,13 @@ export function setGear(jet, t) {
   jet.u.uBayOpen.value = door;
 }
 
+/** Builds a jet. lod 0 has every moving part; lod 1 is a single light mesh. */
 export function buildJet(id, { scheme = 0, lod = 0, hi = lod === 0, tally = 0 } = {}) {
   const def = TYPES[id] ?? TYPES.f16c, full = geometry(id, 0), src = geometry(id, lod), sc = def.schemes[scheme % def.schemes.length];
   const mat = paintMaterial(), gl = glassMaterial(sc.glass ?? def.glass ?? '#14181c', sc.glassA ?? def.glassA ?? 0.32);
-  applyScheme(mat, sc);
-  const ak = `${id}/${scheme}/${hi}/${tally}`;
-  if (!atlasCache.has(ak)) atlasCache.set(ak, buildAtlas(def, full.art, full.box, sc, { hi, tally }));
-  bindAtlas(mat, atlasCache.get(ak));
+  applyScheme(mat, sc, def.id, full.anchors.eye); { const e = full.anchors.exhaust?.[0]; if (e) mat.userData.u.uTail.value.set(Math.max(0, Math.abs(e.p[0]) - (e.r0 ?? e.r) * 1.12) || -1, Math.abs(e.p[0]) + (e.r0 ?? e.r) * 1.12, e.petals ?? 0); }
+  const S = hi ? big : small, M = hi ? marks : markS, sk = `${id}/${paintSize()}`, mk = `${sk}/${scheme}/${tally}`; let worn = true;
+  bindMaps(mat, S.take(sk, () => buildSkin(def, full.art, full.box, full.anchors, hi)), M.take(mk, () => buildMarks(def, full.box, sc, { hi, tally })));
   (full.anchors.bays ?? []).slice(0, 4).forEach((b, i) => mat.userData.u.uBay.value[i].set(...b));
   // fresh copy of the node tree sharing geometry
   const def2 = def, k = src;
@@ -71,7 +85,9 @@ export function buildJet(id, { scheme = 0, lod = 0, hi = lod === 0, tally = 0 } 
   };
   for (const ch of k.group.children) { if (ch.isMesh) { const g = ch.renderOrder === 5; const me = new THREE.Mesh(ch.geometry, g ? gl : mat); me.renderOrder = ch.renderOrder; me.castShadow = !g; me.receiveShadow = !g; group.add(me); } else clone(ch, group); }
   const gearNodes = Object.values(nodes).filter((n) => n.gear || n.door || n.fold);
-  return { gearNodes, def: def2, group, nodes, mat, glass: gl, u: mat.userData.u, anchors: k.anchors, box: full.box, tris: src.tris };
+  /** Call when the jet leaves the scene, so its maps can be reused or let go. */
+  const free = () => { if (!worn) return; worn = false; S.give(sk); M.give(mk); givePaint(mat); gl.dispose(); };
+  return { gearNodes, def: def2, group, nodes, mat, glass: gl, u: mat.userData.u, anchors: k.anchors, box: full.box, tris: src.tris, free };
 }
 
 const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), ax = new THREE.Vector3();

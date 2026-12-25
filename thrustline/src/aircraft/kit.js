@@ -108,9 +108,12 @@ export class Kit {
   line(v, pts, w = 0.018, a = 1) {
     if (this.side > 0 && !this.lod) this.art.push({ v, k: 'line', pts, w, a });
   }
+  /** Gives one panel its own tone, 0..1 with 0.5 in the middle. */
   tintPanel(v, pts, a) {
     if (this.side > 0 && !this.lod) this.art.push({ v, k: 'panel', pts, a });
   }
+  /** An edge that meets the air first and loses its paint, `w` metres deep. */
+  edge(v, pts, w = 0.15, a = 1) { if (this.side > 0 && !this.lod) this.art.push({ v, k: 'edge', pts, w, a }); }
   mark(v, k, o) { this.art.push({ v, k, ...o }); }
 
   // ---- lofted bodies ---------------------------------------------------------
@@ -168,16 +171,19 @@ export class Kit {
     if (mouth) this.mouth(rings[0], mouth);
 
     if (lines && !this.lod && !glass) {
-      const step = o.lineStep ?? 0.95, off = o.lineOff ?? 0.5;
+      const step = o.lineStep ?? 0.95, off = o.lineOff ?? 0.5, cuts = [z0];
       for (let zz = z0 + off; zz < z1 - 0.15; zz += step * (0.75 + 0.5 * (((zz * 7.31) % 1 + 1) % 1))) {
         const [hw, top, bot, , , , xc] = f(zz);
-        if (hw < 0.12) continue;
+        if (hw < 0.12) continue; cuts.push(zz);
         this.line('T', [[zz, xc - hw], [zz, xc + hw]]); this.line('B', [[zz, xc - hw], [zz, xc + hw]]);
         this.line('S', [[zz, bot], [zz, top]]);
       }
       const run = (g, v) => { const pts = []; for (const zz of z) { if (zz < z0 + off * 0.8) continue; const h = g(f(zz)); if (h != null) pts.push([zz, h]); } if (pts.length > 1) this.line(v, pts, 0.014, 0.8); };
       for (const k of o.longS ?? [0.28, 0.62]) run((p) => lerp(p[2], p[1], k), 'S');
       for (const k of o.longT ?? [-0.55, 0.55]) { run((p) => p[6] + p[0] * k, 'T'); run((p) => p[6] + p[0] * k, 'B'); }
+      // every panel between those lines is a slightly different shade
+      cuts.push(z1); const FS = [0, ...(o.longS ?? [0.28, 0.62]), 1], FT = [-1, ...(o.longT ?? [-0.55, 0.55]), 1];
+      for (let i = 0; i < cuts.length - 1; i++) { const a = f(cuts[i]), b = f(cuts[i + 1]), za = cuts[i], zb = cuts[i + 1], q = (g, u, w) => [[za, g(a, u)], [zb, g(b, u)], [zb, g(b, w)], [za, g(a, w)]], sh = (k) => { const h = Math.sin(za * 12.9898 + k * 78.233 + zb * 3.1) * 43758.5453; return h - Math.floor(h); }, S = (p, k) => lerp(p[2], p[1], k), T = (p, k) => p[6] + p[0] * k; for (let k = 0; k < FS.length - 1; k++) this.tintPanel('S', q(S, FS[k], FS[k + 1]), sh(k)); for (let k = 0; k < FT.length - 1; k++) { this.tintPanel('T', q(T, FT[k], FT[k + 1]), sh(k + 9)); this.tintPanel('B', q(T, FT[k], FT[k + 1]), sh(k + 17)); } }
     }
     return { f, rings, z };
   }
@@ -210,7 +216,7 @@ export class Kit {
       return [cx + x * k, cy + y * k, p[2] + dz];
     });
     const lip = [ring, inset(th * 0.15, -round * 0.8), inset(th * 0.5, -round), inset(th, -round * 0.4), inset(th * 1.15, 0.05)];
-    this.rings(lip, { m: MAT.paint, crease: 80 });
+    this.rings(lip, { m: MAT.paint, crease: 80, inside: true });
     const tc = to ?? [cx, cy], K = this.lod ? 3 : 8, duct = [];
     let zEnd = 0; for (const p of ring) zEnd = Math.max(zEnd, p[2]);
     zEnd += depth;
@@ -223,8 +229,9 @@ export class Kit {
         return [lerp(p[0], q[0], e), lerp(p[1], q[1], e), lerp(p[2], zEnd, t) + lead * 0];
       }));
     }
+    duct.push(duct[K].map((p) => [p[0], p[1], p[2] + 0.12])); // casing round the fan
     const base = m.c;
-    this.rings(duct, { m, inside: true, crease: 60, col: (p, i) => { const t = i / K, k = Math.pow(1 - t, 2.2) * 0.75 + 0.012; return [base[0] * k, base[1] * k, base[2] * k]; } });
+    this.rings(duct, { m, inside: true, crease: 60, col: (p, i) => { const t = Math.min(1, i / K), k = Math.pow(1 - t, 2.2) * 0.75 + 0.012; return [base[0] * k, base[1] * k, base[2] * k]; } });
     if (fan) this.fan([tc[0], tc[1], zEnd - 0.02], r);
   }
 
@@ -324,6 +331,7 @@ export class Kit {
       }
     }
     if (ribs && !this.lod) this.ribs(key(st[0]), key(st[st.length - 1]), at, P, axis, lineV);
+    if (!this.lod) for (const v of lineV ?? (axis === 'x' ? ['T', 'B'] : ['S'])) for (const [c, w, a] of [[0, 0.17, 1], [1, 0.07, 0.6]]) { const e = []; for (let i = 0; i <= 12; i++) { const p = P(at(lerp(key(st[0]), key(st[st.length - 1]), i / 12)), c, 1); e.push([p[2], axis === 'x' ? p[0] : p[1]]); } this.edge(v, e, w, a); }
     return { at, P };
   }
 
@@ -352,7 +360,7 @@ export class Kit {
         const S0 = at(all[i]), S1 = at(all[i + 1]);
         const q = [P(S0, fr[k], 1), P(S0, fr[k + 1], 1), P(S1, fr[k + 1], 1), P(S1, fr[k], 1)].map((p) => [p[2], hh(p)]);
         const h = Math.sin((i * 12.9898 + k * 78.233 + a * 3.1 + (v === 'B' ? 5 : 0)) * 1.37) * 43758.5453, r = h - Math.floor(h);
-        if (r > 0.45) this.tintPanel(v, q, (r - 0.72) * 0.22);
+        this.tintPanel(v, q, r);
       }
     }
   }
@@ -389,11 +397,11 @@ export class Kit {
 
   tube(path, r, m = MAT.steel, seg = 6) { for (let i = 0; i < path.length - 1; i++) this.rod(path[i], path[i + 1], r, r, m, seg, i === 0 || i === path.length - 2); }
 
-  disc([x, y, z], r, m = MAT.dark, seg = 20, back = false) {
+  disc([x, y, z], r, m = MAT.dark, seg = 20, back = false, noz = false) {
     const pos = [x, y, z], idx = [];
     for (let j = 0; j < seg; j++) { const a = (j / seg) * TAU; pos.push(x + Math.sin(a) * r, y + Math.cos(a) * r, z); }
     for (let j = 0; j < seg; j++) { const a = 1 + j, b = 1 + ((j + 1) % seg); back ? idx.push(0, b, a) : idx.push(0, a, b); }
-    this.add(pos, idx, m);
+    this.add(pos, idx, m, noz ? { noz: { c: [x, y], w: [0.0006, ...Array(seg).fill(1)] } } : {});
   }
 
   ball(c, r, m = MAT.paint, seg = 14, s = [1, 1, 1]) {
@@ -526,13 +534,13 @@ export class Kit {
       const w = (i) => [0, 0.05, 0.42, 0.78, 1][i];
       this.rings(prof.map(([d, r, k]) => ring(d, r, k)), {
         m, crease: 24, noz: { c, w },
-        col: (p, i) => { const j = Math.round((Math.atan2(p[0] - x, p[1] - y) / TAU) * petals); const v = 0.86 + 0.14 * Math.sin(j * 2.7) - (i === 4 ? 0.28 : 0) + (i === 2 ? 0.06 : 0); return [m.c[0] * v, m.c[1] * v * 0.985, m.c[2] * v * 0.965]; },
+        col: (p, i) => { void p; const v = i === 4 ? 0.8 : 1; return [m.c[0] * v, m.c[1] * v * 0.985, m.c[2] * v * 0.965]; },
       });
       const th = 0.02, inr = [[len, r1, 1], [len - 0.01, r1 - th, 1], [len * 0.55, lerp(r0, r1, 0.75) - th * 2, 0.6], [len * 0.18, r1 * 0.8, 0.18], [-len * 0.25, r0 * 0.84, 0], [-inner, r0 * 0.8, 0]];
-      this.rings(inr.map(([d, r]) => ring(d, r, d > len * 0.4 ? ridge * 0.5 : 0)), { m: { ...MAT.hot, e: 7 }, inside: false, crease: 30, noz: { c, w: (i) => inr[i][2] }, col: (p, i) => { const k = [1.6, 1.3, 1, 0.8, 0.5, 0.25][i]; return MAT.hot.c.map((v) => v * k); } });
+      this.rings(inr.map(([d, r]) => ring(d, r, d > len * 0.4 ? ridge * 0.5 : 0)), { m: { ...MAT.hot, e: 7 }, inside: false, crease: 30, noz: { c, w: (i) => inr[i][2] }, col: (p, i) => { void p; const k = [0.09, 0.32, 0.27, 0.16, 0.06, 0.02][i]; return [k, k * 0.93, k * 0.84]; } });
       // flame holder and turbine face
       const fz = z - inner + 0.02, R = r0 * 0.8;
-      this.disc([x, y, fz], R, MAT.hot, 24, true);
+      this.disc([x, y, fz], R, MAT.hot, 24, true, true);
       this.detail(() => {
         for (const k of [0.38, 0.66]) this.rev([[0, R * k], [0.05, R * k + 0.02], [0.05, R * k - 0.02], [0, R * k]], { at: [x, y, fz + 0.22], m: tint(MAT.hot, '#3a302a'), seg: 24 });
         for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; this.rod([x + Math.sin(a) * R * 0.2, y + Math.cos(a) * R * 0.2, fz + 0.2], [x + Math.sin(a) * R * 0.98, y + Math.cos(a) * R * 0.98, fz + 0.2], 0.012, 0.012, tint(MAT.hot, '#3a302a'), 4, false); }
@@ -541,7 +549,7 @@ export class Kit {
     };
     const s = this.side;
     if (node) { this.node(node, { pivot: [x, y, z], axis: tvc ?? [1, 0, 0] }); this.in(node, go); } else go();
-    (this.anchors.exhaust ||= []).push({ p: [x * s, y, z + len], r: r1, r0, open, node: node ?? 'hull' });
+    (this.anchors.exhaust ||= []).push({ p: [x * s, y, z + len], r: r1, r0, len, petals, open, node: node ?? 'hull' });
   }
 
   // ---- landing gear --------------------------------------------------------------

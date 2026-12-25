@@ -2,7 +2,8 @@
 // jets, one shared mesh per type, centred on the middle of the body.
 import * as THREE from 'three';
 import { Kit, MAT, tint } from './kit.js';
-import { SHARED } from './paint.js';
+import { SHARED, WEAR_GLSL } from './paint.js';
+import { grain } from './skin.js';
 import { WEAPONS } from '../data/weapons.js';
 
 const W = tint(MAT.gear, '#d9dbd9', 0.5), LG = tint(MAT.gear, '#a9b0b3', 0.55), GR = tint(MAT.gear, '#7f878b', 0.6), OL = tint(MAT.gear, '#4b5138', 0.75), GREEN = tint(MAT.gear, '#5d6a4a', 0.75), DK = tint(MAT.black, '#26292c', 0.6), BLUE = tint(MAT.gear, '#5f7f9e', 0.6), CER = tint(MAT.gear, '#c9c6bb', 0.4), SEEK = tint(MAT.lens, '#1b1512', 0.06, 0.4), GOLDY = tint(MAT.gold, '#4a3517', 0.12, 0.6), YEL = tint(MAT.gear, '#c2a22a', 0.6), BRN = tint(MAT.gear, '#7a4a2b', 0.6), RED = tint(MAT.gear, '#a23a2c', 0.6), BARE = tint(MAT.steel, '#9ea1a3', 0.35);
@@ -69,10 +70,21 @@ function grid(k, w, m = false) { // lattice tail fins
 function rocketPod(k, w, n) { const r = (w.podd ?? (n > 10 ? 0.4 : 0.34)) / 2, L = w.podL ?? 1.7; k.rev([[-L / 2, r * 0.9], [-L / 2 + 0.06, r], [L / 2 - 0.35, r], [L / 2, r * 0.72]], { m: LG, seg: 16 }); k.disc([0, 0, -L / 2 + 0.01], r * 0.9, DK, 16); k.disc([0, 0, L / 2], r * 0.72, DK, 16, true); const spots = n > 10 ? [[0, 0], ...Array.from({ length: 6 }, (_, i) => [0.42, i * 60]), ...Array.from({ length: 12 }, (_, i) => [0.76, i * 30])] : Array.from({ length: 5 }, (_, i) => [0.56, i * 72 + 90]); const q = n > 10 ? 0.036 : 0.06; for (const [d, a] of spots) { const g = (a * Math.PI) / 180, x = Math.cos(g) * d * r, y = Math.sin(g) * d * r; k.rev([[-L / 2 - 0.004, q * 1.15], [-L / 2 + 0.004, q * 1.15]], { at: [x, y, 0], m: BARE, seg: 8 }); k.disc([x, y, -L / 2 - 0.006], q, DK, 8); } }
 
 const cache = new Map(); let mat;
-/** Plain painted metal: colours, gloss and contact shading come from the kit. */
+/** Painted metal that has been handled: scuffs, brushed bare parts and grime come from the same grain as the jets. */
 export function storeMaterial() {
-  if (mat) return mat; mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
-  mat.onBeforeCompile = (s) => { SHARED.hook?.(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec2 vRM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=aMat.xy/255.;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(.05,vRM.x);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y;'); };
+  if (mat) return mat; if (SHARED.r) SHARED.uGrain.value ??= grain(SHARED.r, 512); mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
+  mat.onBeforeCompile = (s) => {
+    SHARED.hook?.(s); s.uniforms.uGrain = SHARED.uGrain; s.uniforms.uWearK = SHARED.uWearK;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec2 vRM; varying vec3 vP,vN0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=aMat.xy/255.; vP=position; vN0=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vRM; varying vec3 vP,vN0; uniform mat3 normalMatrix; ${WEAR_GLSL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
+{ vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)); bool sd=abs(sN.y)<.7; vec2 g=(sd?vP.zy:vP.zx)*1.3, gx=(sd?px.zy:px.zx)*1.3, gy=(sd?py.zy:py.zx)*1.3; vec4 d=textureGrad(uGrain,g,gx,gy);
+  if(sMet>.35){ diffuseColor.rgb*=1.+(d.b-.5)*.5+(d.a-.5)*.3; sRgh=clamp(sRgh+(d.b-.5)*.25,.1,1.); sN=normalize(sN+vec3(0.,1.,0.)*(d.b-.5)*.12); }
+  else { float lit=step(.03,dot(diffuseColor.rgb,vec3(.33))), worn=max(d.a-.4,0.)*1.7, k=tlPick(d.r,.07*uWearK*worn*lit,fp), sc=smoothstep(.5,.9,d.g)*.35*uWearK*lit*worn*(1.-smoothstep(.003,.015,fp)); diffuseColor.rgb*=1.+(d.a-.5)*.2+(d.b-.5)*.07; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.45,.4),smoothstep(.55,1.,d.a)*.4*min(uWearK,1.5)*lit); k=max(k,sc); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.55,.54),k); sMet=mix(sMet,1.,k); sRgh=mix(sRgh+(d.a-.5)*.2,.4,k); } }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=sRgh;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=sMet;')
+      .replace('#include <normal_fragment_maps>', 'normal=normalize(normalMatrix*sN)*faceDirection;');
+  };
   mat.customProgramCacheKey = () => 'store'; return mat;
 }
 /** Shared geometry for a weapon, by its id. */

@@ -40,6 +40,7 @@ export default {
   schemes: [
     { name: 'Blue-grey', type: 0, a: '#5f7f96', u: '#c4c9ca', radome: '#23272a', accent: '#5f7f96', die: '#d9dbd8', under: -0.18, fade: 0.9, soft: 0.04, gloss: 0.42, wear: 1, ink: '#1b2126' },
     { name: 'Desert two-tone', type: 1, a: '#c0a678', b: '#8a6a45', c: '#c0a678', u: '#a8bcc3', radome: '#23272a', accent: '#c0a678', die: '#d9dbd8', scale: 0.4, seed: 7.2, soft: 0.06, under: -0.18, fade: 0.9, gloss: 0.6, wear: 1.3, ink: '#2b2218' },
-    { name: 'Bare metal line', type: 0, a: '#b4babc', u: '#b4babc', radome: '#23272a', accent: '#a32530', gloss: 0.3, wear: 0.7, ink: '#1b2126', marks: [{ k: 'band', v: 'S', z: 9, h: 0.22, l: 11, s: 0.09, ink: '#22407e' }] },
+    { name: 'Bare metal', type: 5, a: '#c6cbcd', c: '#9fa6a9', u: '#dde1e2', b: '#1f2428', radome: '#23272a', accent: '#a32530', gloss: 0.42, wear: 0.9, ink: '#1b2126', marks: [{ k: 'band', v: 'S', z: 9, h: 0.22, l: 11, s: 0.09, ink: '#22407e' }] },
+    { name: 'Savanna', type: 1, a: '#6a7350', b: '#a8946c', c: '#5a6245', u: '#aebcc1', radome: '#23272a', accent: '#6a7350', die: '#d9dbd8', scale: 0.42, seed: 3.4, soft: 0.06, under: -0.18, fade: 0.9, gloss: 0.6, wear: 1.3, ink: '#1d1f1a' },
   ],
 };

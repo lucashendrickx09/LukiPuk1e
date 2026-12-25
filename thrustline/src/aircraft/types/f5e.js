@@ -40,6 +40,7 @@ export default {
   schemes: [
     { name: 'Aggressor blue', type: 1, a: '#5d8199', b: '#8fb0c0', c: '#46657c', u: '#a4bfcb', radome: '#5d8199', scale: 0.5, seed: 8.3, soft: 0.25, under: -0.1, fade: 0.6, gloss: 0.5, ink: '#1f2c38', marks: [{ k: 'text', v: 'S', z: 2.35, h: -0.09, t: '68', s: 0.36, ink: '#d9dee0' }] },
     { name: 'Aggressor desert', type: 1, a: '#b89d73', b: '#7c6242', c: '#d2bb90', u: '#cdc2a8', radome: '#a88c62', scale: 0.46, seed: 2.1, soft: 0.2, under: -0.1, fade: 0.6, ink: '#2b2218', marks: [{ k: 'text', v: 'S', z: 2.35, h: -0.09, t: '41', s: 0.36, ink: '#a3232c' }] },
-    { name: 'Silver', type: 0, a: '#b9bec0', u: '#b9bec0', radome: '#2a2d30', accent: '#2a2d30', gloss: 0.3, wear: 0.7, ink: '#202326', marks: [{ k: 'band', v: 'S', z: 12.7, h: 2.2, l: 1.4, s: 0.22, ink: '#a3232c' }] },
+    { name: 'Bare metal', type: 5, a: '#c6cbcd', c: '#9fa6a9', u: '#dde1e2', b: '#2f3a2c', radome: '#2a2d30', accent: '#8d2a2e', gloss: 0.42, wear: 0.9, ink: '#202326', marks: [{ k: 'band', v: 'S', z: 12.7, h: 2.2, l: 1.4, s: 0.22, ink: '#a3232c' }] },
+    { name: 'Ghost greys', type: 1, a: '#87929a', b: '#66727a', c: '#a6b0b5', u: '#a6b0b5', radome: '#66727a', scale: 0.44, seed: 5.6, soft: 0.3, under: -0.1, fade: 0.6, gloss: 0.5, wear: 1.2, ink: '#30383e', marks: [{ k: 'text', v: 'S', z: 2.35, h: -0.09, t: '25', s: 0.36, ink: '#3a5f86' }] },
   ],
 };
