@@ -29,7 +29,8 @@ air force.
   flares and chaff, radar and warning receiver, damage by zone, blackouts,
   ejection, take-off, landing and rearming.
 - Points that unlock the next aircraft, and levels that bring better loadouts,
-  new paint and small improvements. Progress is kept in the browser.
+  new paint and small improvements. Progress is kept in
+  the browser, or with the player's account when the page is opened on claude.ai.
 
 Opponents and wingmen are flown by the computer. There are no online matches.
 

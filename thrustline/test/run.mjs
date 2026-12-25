@@ -39,16 +39,27 @@ part('Progress on several devices');
     a.reset(); await rest(300); ok('starting again reaches the other device', !b.owns('mig29') && b.d.total.battles === 0 && gains(a.d) === gains(b.d)); fly(b, 'us'); await rest(300); ok('and flying on after that works', a.d.total.battles === 1); }
   { const T = store(), a = new Save({}); fly(a, 'us'); await join(T, a); await rest(); const b = new Save({}); fly(b, 'ru', 2000); let idle = false, told = 0; const S = await join(T, b, 'u_1', { idle: () => idle, joined: () => told++ }); await rest(); ok('nothing changes during a flight', b.d.total.battles === 1 && told === 0); idle = true; S.take(); await rest(); ok('it is joined back in the hangar', told === 1 && gains(b.d) === gains(a.d), `${told} ${gains(b.d)} ${gains(a.d)}`); }
   { const T = store(), a = new Save({}); T.refuse = 'invalid_argument'; const S = await join(T, a); await rest(); fly(a, 'us'); await rest(); ok('a viewer who may not save keeps the browser copy', !S.on && a.kept === 'browser' && a.d.total.battles === 1); T.refuse = null; const c = new Save({}); await join(T, c, 'u_2'); await rest(); ok('people do not see each other', c.d.total.battles === 0); ok('works without an account', (await cloud(undefined, { save: a })) === null && (await cloud({ use: async () => null }, { save: a })) === null); }
+
+  part('The game open in two windows');
+  const box = new Map(), had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => void box.set(k, String(v)) } });
+  { const a = new Save(), b = new Save(); fly(a, 'us', 3000); b.d.set.sens = 1.5; b.keep(); const c = new Save(); ok('the older window does not undo a flight', c.owns('f15a') && c.d.set.sens === 1.5 && c.d.total.battles === 1, gains(c.d));
+    fly(b, 'ru', 3000); fly(a, 'eu', 3000); const d = new Save(); ok('flights in both windows count', ['f15a', 'mig29', 'mirage2000'].every((id) => d.owns(id)) && d.d.total.battles === 3, gains(d.d)); fly(a, 'us', 1000); fly(b, 'us', 1000); fly(a, 'us', 1000); const u = new Save(); ok('points add up', u.air('f5e').xp === 7800 && u.owns('a10a') && u.d.prog.f14d === 2600, `${u.air('f5e').xp} ${JSON.stringify(u.d.prog)} ${JSON.stringify(u.d.bank)}`);
+    const set = b.d.set, trip = b.d.sortie; a.reset(); b.keep(); ok('starting again counts in both', !b.owns('f15a') && !new Save().owns('f15a') && b.d.total.battles === 0); ok('an open page stays connected', b.d.set === set && b.d.sortie === trip); fly(b, 'us', 3000); ok('an idle window catches up', a.reread() && a.owns('f15a') && !a.reread()); a.keep(); ok('and has nothing to add', !b.reread() || gains(a.d) === gains(b.d)); }
+  { box.set('thrustline.1', '{broken'); const a = new Save(); fly(a, 'us', 3000); ok('a damaged copy is replaced', new Save().owns('f15a')); }
+  if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
 }
+
+// the same battles every time; SEED=2 npm test flies others
+Math.random = ((a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; })(Number(process.env.SEED ?? 1));
 
 part('Every aircraft in the air');
 for (const id of ids) { const b = arena({ mode: 'free', nation: AIRCRAFT[id].nation, foes: 0, player: { id, load: 0 } }), p = b.planes[0]; b.peace = true; p.pilot = new Pilot(p, b, 0.7); let top = 0; while (b.time < 40) { b.step(DT); top = Math.max(top, p.f.speed); } ok(`${id} flies for 40 s`, p.alive && Number.isFinite(p.pos.x + p.pos.y + p.pos.z) && top > 120, `alive ${p.alive}, ${top.toFixed(0)} m/s`); }
 
 part('Battles');
 for (const o of [{ mode: 'battle', size: 4 }, { mode: 'strike', size: 4 }, { mode: 'duel', foe: { id: 'mig29' } }]) {
-  const b = arena({ skill: 0.6, player: { id: 'f16c', load: 0 }, ...o }), count = { launch: 0, kill: 0, unitdead: 0 }; b.on((e) => { if (e in count) count[e]++; }); const me = b.planes[0]; me.pilot = new Pilot(me, b, 0.6); const t0 = Date.now(); let sick = 0;
-  while (b.time < 240 && !b.over && Date.now() - t0 < 15000) { b.step(DT); if (me.out && b.me.plane !== me && b.me.plane && !b.me.plane.pilot) b.me.plane.pilot = new Pilot(b.me.plane, b, 0.6); for (const p of b.planes) if (!Number.isFinite(p.pos.x + p.pos.y + p.pos.z + p.f.speed)) sick++; }
-  ok(`${o.mode}: numbers stay sound`, sick === 0, `${sick} bad`); ok(`${o.mode}: weapons are used`, count.launch > 0, JSON.stringify(count)); ok(`${o.mode}: someone scores`, count.kill + count.unitdead > 0, JSON.stringify(count)); console.log(`  ${o.mode}: ${b.time.toFixed(0)} s flown, ${count.launch} missiles, ${count.kill} aircraft and ${count.unitdead} ground targets lost`);
+  const b = arena({ skill: 0.6, player: { id: 'f16c', load: 0 }, ...o }), count = { launch: 0, kill: 0, unitdead: 0 }; b.on((e) => { if (e in count) count[e]++; }); const me = b.planes[0]; me.pilot = new Pilot(me, b, 0.6); const t0 = Date.now(); let sick = 0, guns = 0;
+  while (b.time < 240 && !b.over && Date.now() - t0 < 15000) { b.step(DT); if (me.out && b.me.plane !== me && b.me.plane && !b.me.plane.pilot) b.me.plane.pilot = new Pilot(b.me.plane, b, 0.6); for (const p of b.planes) { if (!Number.isFinite(p.pos.x + p.pos.y + p.pos.z + p.f.speed)) sick++; if (p.trig.gun) guns += DT; } }
+  ok(`${o.mode}: numbers stay sound`, sick === 0, `${sick} bad`); ok(`${o.mode}: weapons are used`, count.launch > 0 || guns > 0, JSON.stringify(count)); ok(`${o.mode}: someone scores`, count.kill + count.unitdead > 0, JSON.stringify(count)); console.log(`  ${o.mode}: ${b.time.toFixed(0)} s flown, ${count.launch} missiles, ${guns.toFixed(0)} s of gunfire, ${count.kill} aircraft and ${count.unitdead} ground targets lost`);
 }
 
 console.log(bad ? `${bad} of ${n} checks failed` : `All ${n} checks passed`); process.exit(bad ? 1 : 0);

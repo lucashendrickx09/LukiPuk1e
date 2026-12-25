@@ -25,16 +25,27 @@ export function clean(d) {
 export function gains(d) { const o = clean(d), row = (x, ks) => ks.map((k) => x[k]), sorted = (x) => Object.keys(x).filter((k) => x[k]).sort().map((k) => [k, x[k]]); return JSON.stringify([o.era, [...o.own].sort(), sorted(o.prog), sorted(o.bank), sorted(o.total), Object.keys(o.air).sort().map((id) => [id, ...row(o.air[id], ['xp', 'kills', 'ground', 'deaths', 'sorties'])]).filter((a) => a.slice(1).some(Boolean))]); }
 const most = (a, b) => { const r = { ...a }; for (const k in b) r[k] = Math.max(r[k] ?? 0, b[k]); return r; };
 
+/** Two records of one player as one: every aircraft either of them has, and the further of the two for each score. If one of them started again from 1975, that one counts. */
+function both(m, o) {
+  if (o.era !== m.era) return o.era > m.era ? o : m; const air = { ...m.air }; for (const id in o.air) { const a = m.air[id], b = o.air[id]; air[id] = a ? { ...most(a, b), load: a.load, scheme: a.scheme } : b; }
+  return { ...m, own: [...new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air };
+}
+
 export class Save {
-  constructor(start) { let d = start; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch { d = null; } this.d = clean(d); this.ears = []; this.kept = 'browser'; for (const n in NATIONS) this.course(n); }
+  constructor(start) { this.raw = null; this.d = clean(start ?? this.stored()); this.ears = []; this.kept = 'browser'; for (const n in NATIONS) this.course(n); }
   on(fn) { this.ears.push(fn); }
   /** Stores the current state; the page keeps working if the browser refuses. */
-  keep() { this.d.at = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(this.d)); this.ok = true; } catch { this.ok = false; } for (const f of this.ears) f(this.d); }
-  /** Joins in what was flown on another device: every aircraft either one has, and the further of the two for each score. If one of them started again from 1975, that one counts. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
+  keep() { this.sync(); this.d.at = Date.now(); try { const t = JSON.stringify(this.d); localStorage.setItem(KEY, t); this.raw = t; this.ok = true; } catch { this.ok = false; } for (const f of this.ears) f(this.d); }
+  /** The browser's copy, unless it is the one this window read or wrote last. */
+  stored() { try { const t = localStorage.getItem(KEY); if (!t || t === this.raw) return null; this.raw = t; return JSON.parse(t); } catch { return null; } }
+  /** If another window of the game has saved since, what was flown there counts as well. Changes the record in place, because open pages hold on to its parts. */
+  sync() { const o = this.stored(); if (!o) return; const m = this.d, n = clean(both(m, clean(o))); if (gains(n) === gains(m)) return; for (const k of ['era', 'own', 'prog', 'bank', 'next', 'total', 'seen', 'air']) m[k] = n[k]; Object.assign(m.jet, n.jet); for (const q in NATIONS) this.course(q); }
+  /** Takes over everything another window has just saved; true if there was something. */
+  reread() { const o = this.stored(), d = o && clean(o); if (!d || d.era < this.d.era) return false; this.d = d; for (const q in NATIONS) this.course(q); return true; }
+  /** Joins in what was flown on another device. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
   merge(d) {
-    const o = clean(JSON.parse(JSON.stringify(d))), m = this.d, was = gains(m); if (o.era < m.era) return 0; const mine = { set: m.set, ...(m.auto ? { auto: m.auto } : {}) }; let n;
-    if (o.era > m.era || !m.at) n = { ...o, ...mine }; // this copy has nothing to add
-    else { n = { ...m, own: [...new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air: { ...m.air } }; for (const id in o.air) { const a = m.air[id], b = o.air[id]; n.air[id] = a ? { ...most(a, b), load: a.load, scheme: a.scheme } : b; } }
+    const o = clean(JSON.parse(JSON.stringify(d))), m = this.d, was = gains(m); if (o.era < m.era) return 0; const mine = { set: m.set, ...(m.auto ? { auto: m.auto } : {}) };
+    let n = { ...(m.at ? both(m, o) : o), ...mine }; // a copy that was never saved has nothing to add
     n = clean(n); const more = gains(n) !== was; if (!more && (m.at || !o.at)) return 0; this.d = n; for (const q in NATIONS) this.course(q); this.keep(); return more ? 2 : 1;
   }
   reset() { const { set, auto, era } = this.d; this.d = { ...fresh(), set, era: era + 1 }; if (auto) this.d.auto = auto; this.keep(); }
@@ -57,7 +68,7 @@ export class Save {
 
   /** Books a finished flight and reports what changed, for the log page. */
   book({ nation, jets, score, win, mode, skill, time, stats }) {
-    const d = this.d, k = SKILLS[skill].pay * (win === 0 ? 1.3 : 1) * (mode === 'free' ? 0.25 : 1), pts = Math.round(score * k), r = { pts, k, jets: [], before: null, got: [] }; r.before = d.next[nation] ? { id: d.next[nation], p: d.prog[d.next[nation]] ?? 0 } : null;
+    this.sync(); const d = this.d, k = SKILLS[skill].pay * (win === 0 ? 1.3 : 1) * (mode === 'free' ? 0.25 : 1), pts = Math.round(score * k), r = { pts, k, jets: [], before: null, got: [] }; r.before = d.next[nation] ? { id: d.next[nation], p: d.prog[d.next[nation]] ?? 0 } : null;
     for (const [id, j] of Object.entries(jets)) { const a = this.air(id), l0 = this.level(id), x = Math.round(j.score * k); a.xp += x; a.kills += j.kills; a.ground += j.ground; a.deaths += j.deaths; a.sorties += j.sorties; const l1 = this.level(id); r.jets.push({ id, x, l0, l1, news: l1 > l0 ? this.news(id, l0, l1) : [] }); } d.bank[nation] += pts; r.got = this.course(nation); const t = d.total; if (mode !== 'free') { t.battles++; if (win === 0) t.wins++; } t.kills += stats.air; t.ground += stats.ground; t.deaths += stats.dead; t.time += time; this.keep(); return r;
   }
   /** What a jet gains between two levels. */

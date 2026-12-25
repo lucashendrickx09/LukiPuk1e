@@ -249,14 +249,15 @@ p.jet{margin-top:4px}
 .jet .up{color:var(--mag);font-weight:700}
 
 /* settings and handbook */
-.settings,.book{height:100%;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-content:start;overscroll-behavior:contain;padding:2px 2px 14px;scrollbar-width:thin}
+.settings,.book{height:100%;overflow:auto;display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-content:start;overscroll-behavior:contain;padding:2px 2px 14px;scrollbar-width:thin}
 .setbox,.leaf{padding:16px 18px 18px}
 .setbox h2,.leaf h2{margin-bottom:8px;font-size:26px}
-.set{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+div.set{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
 .set>label,.set>span:first-child{font-size:16px;flex:1 1 150px}
 .set small{display:block;font-size:14px;color:var(--soft)}
 .set .seg{flex:0 1 auto}
-.slide{display:flex;align-items:center;gap:12px}
+.slide{display:flex;align-items:center;gap:12px;flex:1 1 190px}
+.slide input{flex:1;min-width:0}
 .slide output{font:400 14px var(--fig);width:46px;text-align:right}
 input[type=range]{width:150px;height:44px;accent-color:var(--blue);background:none;margin:0}
 .switch{appearance:none;width:54px;height:30px;margin:7px 0;border:1.5px solid var(--ink);border-radius:15px;background:var(--shade);position:relative;cursor:pointer;flex:none}

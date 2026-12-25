@@ -361,14 +361,15 @@ p.jet{margin-top:4px}
 .jet .up{color:var(--mag);font-weight:700}
 
 /* settings and handbook */
-.settings,.book{height:100%;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-content:start;overscroll-behavior:contain;padding:2px 2px 14px;scrollbar-width:thin}
+.settings,.book{height:100%;overflow:auto;display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-content:start;overscroll-behavior:contain;padding:2px 2px 14px;scrollbar-width:thin}
 .setbox,.leaf{padding:16px 18px 18px}
 .setbox h2,.leaf h2{margin-bottom:8px;font-size:26px}
-.set{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
+div.set{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
 .set>label,.set>span:first-child{font-size:16px;flex:1 1 150px}
 .set small{display:block;font-size:14px;color:var(--soft)}
 .set .seg{flex:0 1 auto}
-.slide{display:flex;align-items:center;gap:12px}
+.slide{display:flex;align-items:center;gap:12px;flex:1 1 190px}
+.slide input{flex:1;min-width:0}
 .slide output{font:400 14px var(--fig);width:46px;text-align:right}
 input[type=range]{width:150px;height:44px;accent-color:var(--blue);background:none;margin:0}
 .switch{appearance:none;width:54px;height:30px;margin:7px 0;border:1.5px solid var(--ink);border-radius:15px;background:var(--shade);position:relative;cursor:pointer;flex:none}
@@ -13794,7 +13795,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     for (const [wid, sts, per = 1, side2] of L.it) {
       const w = WEAPONS[wid], items = [];
       for (const s2 of sts) for (const p of shape2.st[s2] ?? [[0, -1, 0]]) {
-        const both = Math.abs(p[0]) > 0.05, sg = !both ? [1] : side2 === "one" ? [-1] : side2 === "other" ? [1] : [1, -1];
+        const both2 = Math.abs(p[0]) > 0.05, sg = !both2 ? [1] : side2 === "one" ? [-1] : side2 === "other" ? [1] : [1, -1];
         for (let k = 0; k < per; k++) for (const q of sg) {
           const off = per === 1 ? [0, 0] : per === 2 ? [k ? 0.17 : -0.17, 0] : [[0, -0.12], [-0.2, 0.06], [0.2, 0.06], [0, 0.18]][k];
           items.push({ w, st: s2, k, per, pos: new THREE18.Vector3(p[0] * q + off[0], p[1] + off[1] - (per > 1 && s2[0] !== "b" ? 0.18 : 0), p[2]), side: q, inside: s2[0] === "b", rounds: w.kind === "rocket" ? w.pod : 1, m: w.kind === "rocket" ? w.podm : w.m, cda: s2[0] === "b" ? 0 : cdaOf(w) });
@@ -18878,15 +18879,19 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     for (const k in b) r[k] = Math.max(r[k] ?? 0, b[k]);
     return r;
   };
+  function both(m, o) {
+    if (o.era !== m.era) return o.era > m.era ? o : m;
+    const air2 = { ...m.air };
+    for (const id in o.air) {
+      const a = m.air[id], b = o.air[id];
+      air2[id] = a ? { ...most(a, b), load: a.load, scheme: a.scheme } : b;
+    }
+    return { ...m, own: [.../* @__PURE__ */ new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air: air2 };
+  }
   var Save = class {
     constructor(start2) {
-      let d = start2;
-      if (!d) try {
-        d = JSON.parse(localStorage.getItem(KEY));
-      } catch {
-        d = null;
-      }
-      this.d = clean(d);
+      this.raw = null;
+      this.d = clean(start2 ?? this.stored());
       this.ears = [];
       this.kept = "browser";
       for (const n in NATIONS) this.course(n);
@@ -18896,29 +18901,53 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     }
     /** Stores the current state; the page keeps working if the browser refuses. */
     keep() {
+      this.sync();
       this.d.at = Date.now();
       try {
-        localStorage.setItem(KEY, JSON.stringify(this.d));
+        const t = JSON.stringify(this.d);
+        localStorage.setItem(KEY, t);
+        this.raw = t;
         this.ok = true;
       } catch {
         this.ok = false;
       }
       for (const f of this.ears) f(this.d);
     }
-    /** Joins in what was flown on another device: every aircraft either one has, and the further of the two for each score. If one of them started again from 1975, that one counts. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
+    /** The browser's copy, unless it is the one this window read or wrote last. */
+    stored() {
+      try {
+        const t = localStorage.getItem(KEY);
+        if (!t || t === this.raw) return null;
+        this.raw = t;
+        return JSON.parse(t);
+      } catch {
+        return null;
+      }
+    }
+    /** If another window of the game has saved since, what was flown there counts as well. Changes the record in place, because open pages hold on to its parts. */
+    sync() {
+      const o = this.stored();
+      if (!o) return;
+      const m = this.d, n = clean(both(m, clean(o)));
+      if (gains(n) === gains(m)) return;
+      for (const k of ["era", "own", "prog", "bank", "next", "total", "seen", "air"]) m[k] = n[k];
+      Object.assign(m.jet, n.jet);
+      for (const q in NATIONS) this.course(q);
+    }
+    /** Takes over everything another window has just saved; true if there was something. */
+    reread() {
+      const o = this.stored(), d = o && clean(o);
+      if (!d || d.era < this.d.era) return false;
+      this.d = d;
+      for (const q in NATIONS) this.course(q);
+      return true;
+    }
+    /** Joins in what was flown on another device. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
     merge(d) {
       const o = clean(JSON.parse(JSON.stringify(d))), m = this.d, was = gains(m);
       if (o.era < m.era) return 0;
       const mine = { set: m.set, ...m.auto ? { auto: m.auto } : {} };
-      let n;
-      if (o.era > m.era || !m.at) n = { ...o, ...mine };
-      else {
-        n = { ...m, own: [.../* @__PURE__ */ new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air: { ...m.air } };
-        for (const id in o.air) {
-          const a = m.air[id], b = o.air[id];
-          n.air[id] = a ? { ...most(a, b), load: a.load, scheme: a.scheme } : b;
-        }
-      }
+      let n = { ...m.at ? both(m, o) : o, ...mine };
       n = clean(n);
       const more = gains(n) !== was;
       if (!more && (m.at || !o.at)) return 0;
@@ -18987,6 +19016,7 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     }
     /** Books a finished flight and reports what changed, for the log page. */
     book({ nation, jets, score, win, mode, skill, time: time2, stats }) {
+      this.sync();
       const d = this.d, k = SKILLS[skill].pay * (win === 0 ? 1.3 : 1) * (mode === "free" ? 0.25 : 1), pts = Math.round(score * k), r = { pts, k, jets: [], before: null, got: [] };
       r.before = d.next[nation] ? { id: d.next[nation], p: d.prog[d.next[nation]] ?? 0 } : null;
       for (const [id, j] of Object.entries(jets)) {
@@ -22044,12 +22074,21 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
     setTimeout(() => $("boot").remove(), 700);
     window.game = game;
     window.app = app;
-    cloud(window.claude, { save, idle: () => app.flight.state === "off" || app.flight.state === "log", joined: (n) => {
+    const idle = () => app.flight.state === "off" || app.flight.state === "log", renew = () => {
       app.id = app.sel = app.mine;
-      if (!app.up) return;
+      if (!app.up) return false;
       app.dress();
       app.redraw();
-      if (n > 1) app.toast("Your progress from your account is here");
+      return true;
+    };
+    addEventListener("storage", () => {
+      if (!idle() || !save.reread()) return;
+      apply(app);
+      app.quality();
+      renew();
+    });
+    cloud(window.claude, { save, idle, joined: (n) => {
+      if (renew() && n > 1) app.toast("Your progress from your account is here");
     } }).then((c) => {
       app.cloud = c;
       if (c) addEventListener("visibilitychange", () => {
