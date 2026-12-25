@@ -12,6 +12,8 @@ export class Hud {
   resize(w, h) { const d = Math.min(1.6, devicePixelRatio || 1); this.w = w; this.h = h; this.d = d; this.cv.width = Math.round(w * d); this.cv.height = Math.round(h * d); this.s = clamp(Math.min(w / 1180, h / 680), 0.72, 1.35); this.small = Math.min(w, h) < 520; this.tall = w < h * 0.8; }
   note(t, bad = 0) { this.notes = this.notes.filter((n) => n.t !== t).slice(-2); this.notes.push({ t, bad, at: this.t }); }
   score(why, pts) { const l = this.points[this.points.length - 1]; if (l && l.why === why && this.t - l.at < 1.2) { l.pts += pts; l.at = this.t; } else this.points.push({ why, pts, at: this.t }); if (this.points.length > 4) this.points.shift(); }
+  /** Takes everything off the screen, for when a flight is over. */
+  wipe() { this.clear(); this.x.setTransform(1, 0, 0, 1, 0, 0); this.x.clearRect(0, 0, this.x.canvas.width, this.x.canvas.height); }
   clear() { this.notes = []; this.marks = []; this.points = []; this.kills = []; this.big = null; this.hitT = 0; }
 
   /** Screen position of a world point; z < 0 means behind the camera. */

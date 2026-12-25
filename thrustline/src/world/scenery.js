@@ -68,7 +68,7 @@ varying vec3 vN,vC,vR; varying float vY,vL; uniform vec3 sunG; uniform sampler2D
 ${AIR_GLSL}
 void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=.5;
  // up close the crowns break up into leaves: ragged edges, gaps and dappled light
- if(vL>.5&&d<420.){ vec2 q=vec2(wp.x+wp.y*.62,wp.z-wp.y*.78); vec4 a=texture2D(tNz,q/7.5), b=texture2D(tNz,q.yx/2.6); lf=a.a*.45+b.g*.55; float e=abs(dot(n,vR))/d, fd=smoothstep(420.,160.,d); if(LEAFY>.5&&lf<mix(.6,.31,smoothstep(.05,.62,e))*fd) discard; n=normalize(n+vec3(a.r-.5,b.r-.5,a.b-.5)*1.1*fd); lf=mix(.5,lf,fd); }
+ if(vL>.5&&d<420.){ vec3 an=abs(n); vec2 q=an.y>.62?wp.xz:an.x>an.z?wp.zy:wp.xy; vec4 a=texture2D(tNz,q/7.5), b=texture2D(tNz,q.yx/2.6); lf=a.a*.45+b.g*.55; float e=abs(dot(n,vR))/d, fd=smoothstep(420.,160.,d); if(LEAFY>.5&&lf<mix(.6,.31,smoothstep(.05,.62,e))*fd) discard; n=normalize(n+vec3(a.r-.5,b.r-.5,a.b-.5)*1.1*fd); lf=mix(.5,lf,fd); }
  vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float cs=1.-smoothstep(cvB.y,cvB.y+.2,texture2D(tCov,sp*cvA.x+cvA.zw).r)*cvB.z; float nl=dot(n,tlSun); nl=max(0.,nl*.62+.38)*max(0.,nl*.62+.38); vec3 amb=mix(texture2D(tAmb,vec2(.75,.5)).rgb,texture2D(tAmb,vec2(.25,.5)).rgb,n.y*.5+.5)*mix(.45,1.,vY);
  vec3 v=vR/d; float bl=pow(max(dot(v,tlSun),0.),3.)*.35; vec3 col=vC*(.45+1.1*lf)*(sunG*(nl+bl)*cs+amb)/3.14159; gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.); }`;
 
@@ -168,11 +168,11 @@ export class Scenery {
   /** Draws all living and wrecked ground units; list items are {type,pos,ry,dead,tint}. */
   setUnits(list) {
     const by = new Map(); for (const u of list) { let a = by.get(u.type); if (!a) by.set(u.type, (a = [])); a.push(u); }
-    for (const [k, a] of by) { let m = this.units.get(k); if (!m || m.instanceMatrix.count < a.length) { if (m) { this.group.remove(m); m.dispose(); } m = new THREE.InstancedMesh(this.unitGeo(k), this.unitMat, a.length + 4); m.setColorAt(0, _c.set('#fff')); m.frustumCulled = false; this.units.set(k, m); this.group.add(m); } m.userData.list = a; a.forEach((u, i) => { u.slot = i; u.mesh = m; this.placeUnit(u); }); m.count = a.length; }
+    for (const [k, a] of by) { let m = this.units.get(k); if (!m || m.instanceMatrix.count < a.length) { if (m) { this.group.remove(m); m.dispose(); } m = new THREE.InstancedMesh(this.unitGeo(k), this.unitMat, a.length + 4); m.setColorAt(0, _c.set('#fff')); m.frustumCulled = false; this.units.set(k, m); this.group.add(m); } m.userData.list = a; a.forEach((u, i) => { u.inst = i; u.mesh = m; this.placeUnit(u); }); m.count = a.length; }
     for (const [k, m] of this.units) if (!by.has(k)) m.count = 0;
   }
   unitGeo(k) { const c = (geoCache[k] ??= makeGeo(UNITS[k])); return c; }
-  placeUnit(u) { if (!u.mesh) return; if (u.up) _q.setFromUnitVectors(_y, u.up).multiply(_q2.setFromAxisAngle(_y, u.ry)); else _q.setFromAxisAngle(_y, u.ry); if (u.list) _q.multiply(_q2.setFromAxisAngle(_z, u.list)); u.mesh.setMatrixAt(u.slot, _m.compose(u.pos, _q, _k.set(1, 1, 1))); u.mesh.setColorAt(u.slot, u.dead ? _c.setRGB(0.01, 0.01, 0.01) : _c.set(u.tint ?? '#808080')); u.mesh.instanceMatrix.needsUpdate = true; u.mesh.instanceColor.needsUpdate = true; }
+  placeUnit(u) { if (!u.mesh) return; if (u.up) _q.setFromUnitVectors(_y, u.up).multiply(_q2.setFromAxisAngle(_y, u.ry)); else _q.setFromAxisAngle(_y, u.ry); if (u.list) _q.multiply(_q2.setFromAxisAngle(_z, u.list)); u.mesh.setMatrixAt(u.inst, _m.compose(u.pos, _q, _k.set(1, 1, 1))); u.mesh.setColorAt(u.inst, u.dead ? _c.setRGB(0.01, 0.01, 0.01) : _c.set(u.tint ?? '#808080')); u.mesh.instanceMatrix.needsUpdate = true; u.mesh.instanceColor.needsUpdate = true; }
 
   update(cam, frustum) {
     this.forest.update(cam.position, frustum); const p = cam.position;

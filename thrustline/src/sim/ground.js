@@ -32,10 +32,24 @@ export class Unit {
 }
 const _z = new V3();
 
-/** A dry, level place near (x,z), or null. */
+/** How steep the ground gets anywhere a site of vehicles would stand. */
+const rough = (T, x, z) => { let m = 0; for (const [a, b] of RING) { const px = x + a, pz = z + b; m = Math.max(m, Math.hypot(T.base(px + 14, pz) - T.base(px - 14, pz), T.base(px, pz + 14) - T.base(px, pz - 14)) / 28 + (T.base(px, pz) < 4 ? 2 : 0)); } return m; };
+const RING = [[0, 0], [45, 0], [-45, 0], [0, 45], [0, -45], [70, 70], [-70, 70], [70, -70], [-70, -70], [105, 0], [-105, 0], [0, 105], [0, -105]];
+
+/** A dry, level place near (x,z): the first good one, or else the best of many. */
 export function flatSpot(T, x, z, r, R, max = 0.09, wet = false) {
-  for (let i = 0; i < 260; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * r * (0.4 + i / 160), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (wet) { if (T.base(px, pz) < -14 && T.base(px + 500, pz) < -8 && T.base(px - 500, pz) < -8 && T.base(px, pz + 500) < -8 && T.base(px, pz - 500) < -8) return [px, pz]; continue; } const h = T.base(px, pz); if (h < 5) continue; const s = Math.max(Math.abs(T.base(px + 70, pz) - T.base(px - 70, pz)), Math.abs(T.base(px, pz + 70) - T.base(px, pz - 70))) / 140; if (s > max * (1 + i / 90)) continue; if (T.towns?.some((t) => Math.hypot(t.x - px, t.z - pz) < t.r * 0.8)) continue; if (T.bases.some((b) => Math.hypot(b.x - px, b.z - pz) < 2600)) continue; return [px, pz]; } return null;
+  let best = null, low = 9;
+  for (let i = 0; i < 320; i++) {
+    const a = R() * 6.283, d = Math.sqrt(R()) * r * (0.4 + i / 150), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
+    if (wet) { if (T.base(px, pz) < -14 && T.base(px + 500, pz) < -8 && T.base(px - 500, pz) < -8 && T.base(px, pz + 500) < -8 && T.base(px, pz - 500) < -8) return [px, pz]; continue; }
+    if (T.base(px, pz) < 5 || T.towns?.some((t) => Math.hypot(t.x - px, t.z - pz) < t.r * 0.8) || T.bases.some((b) => Math.hypot(b.x - px, b.z - pz) < 2600)) continue;
+    const s = rough(T, px, pz); if (s < max * 1.3) return [px, pz]; if (s < low) { low = s; best = [px, pz]; }
+  }
+  return best;
 }
+
+/** How steep and how low the ground is where one vehicle would stand. */
+const poor = (T, x, z) => { const h = T.base(x, z); return Math.max(Math.abs(T.base(x + 14, z) - T.base(x - 14, z)), Math.abs(T.base(x, z + 14) - T.base(x, z - 14))) / 28 + (h < 4 ? 5 : 0); };
 
 const SITES = {
   column: (add, R) => { const l = ['tank', 'tank', 'apc', 'tank', 'apc', 'truck', 'flak'], a = R() * 6.28; l.forEach((t, i) => add(t, Math.sin(a) * (i - 3) * 34 + R.range(-5, 5), Math.cos(a) * (i - 3) * 34 + R.range(-5, 5), -a + Math.PI + R.range(-0.15, 0.15))); },
@@ -44,7 +58,7 @@ const SITES = {
   camp: (add, R) => { add('post', 0, 0, R() * 6); add('apc', 40, 20, 1); add('apc', 46, 5, 1.1); add('truck', -36, 22, 2); add('truck', -40, 6, 2.1); add('fuel', -20, -44, 0); add('flak', 70, -50, 1); },
   armor: (add, R) => { for (let i = 0; i < 6; i++) add('tank', ((i % 3) - 1) * 42 + R.range(-6, 6), (i > 2 ? 40 : 0) + R.range(-6, 6), R.range(-0.4, 0.4)); add('flak', 0, 90, 0); add('truck', 60, 95, 0.3); },
 };
-export function placeSite(b, kind, team, x, z, r, R) { const s = flatSpot(b.terrain, x, z, r, R); if (!s) return null; b.terrain.cut?.(s[0], s[1], 210); const list = []; SITES[kind]((t, dx, dz, ry) => { const u = new Unit(b, t, team, s[0] + dx, s[1] + dz, ry); if (u.pos.y > 2) list.push(u); }, R, b); b.units.push(...list); const site = { kind, team, x: s[0], z: s[1], units: list, name: { column: 'Armoured column', depot: 'Supply depot', battery: 'Missile battery', camp: 'Command post', armor: 'Tank company' }[kind] }; b.sites.push(site); return site; }
+export function placeSite(b, kind, team, x, z, r, R) { const s = flatSpot(b.terrain, x, z, r, R); if (!s) return null; b.terrain.cut?.(s[0], s[1], 210); const list = []; SITES[kind]((t, dx, dz, ry) => { let k = 1; while (k > 0.45 && poor(b.terrain, s[0] + dx * k, s[1] + dz * k) > 0.16) k -= 0.09; const u = new Unit(b, t, team, s[0] + dx * k, s[1] + dz * k, ry); if (u.pos.y > 2) list.push(u); }, R, b); b.units.push(...list); const site = { kind, team, x: s[0], z: s[1], units: list, name: { column: 'Armoured column', depot: 'Supply depot', battery: 'Missile battery', camp: 'Command post', armor: 'Tank company' }[kind] }; b.sites.push(site); return site; }
 export function placeFleet(b, team, x, z, r, R) { const s = flatSpot(b.terrain, x, z, r, R, 0, true); if (!s) return null; const a = R() * 6.28, list = []; for (const [t, dx, dz] of [['cargo', 0, 0], ['tanker', 380, 160], ['frigate', -260, 420]]) { const u = new Unit(b, t, team, s[0] + dx, s[1] + dz, a, { speed: 6 }); list.push(u); } b.units.push(...list); const site = { kind: 'fleet', team, x: s[0], z: s[1], units: list, name: 'Convoy' }; b.sites.push(site); return site; }
 export function defendBase(b, team, R) { const h = b.terrain.bases[team], c = Math.cos(h.heading), s = Math.sin(h.heading); for (const [t, u, v] of [['tubes', -420, 600], ['tubes', -420, -500], ['radar', -520, 40], ['flak', 330, 1500], ['flak', 330, -1520], ['flak', -260, 0], ['gun', -330, 1300], ['gun', -330, -1250]]) { const un = new Unit(b, t, team, h.x + u * c + v * s, h.z + u * s - v * c, R() * 6.28, { base: true }); b.units.push(un); } }
 export { clamp, smooth };

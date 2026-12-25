@@ -28,7 +28,7 @@ let top; const tops = () => (top ??= { v: best((a) => a.valt), t: best((a) => tu
 
 export function figures(id) { const a = AIRCRAFT[id], T = tops(), t = turnRate(id), p = push(a); return [
   { n: 'Top speed', v: `Mach ${a.valt.toFixed(1)}`, k: a.valt / T.v }, { n: 'Best turn', v: `${t.toFixed(0)}°/s`, k: t / T.t }, { n: 'Roll', v: `${a.roll}°/s`, k: a.roll / T.roll },
-  { n: 'Thrust to weight', v: p.toFixed(2), k: p / T.p }, { n: 'Radar', v: a.radar ? `${a.radar.rng} km` : 'None', k: (a.radar?.rng ?? 0) / T.r }, { n: 'Hard to detect', v: a.rcs < 0.1 ? 'Very' : a.rcs < 1 ? 'Yes' : a.rcs < 5 ? 'Somewhat' : 'No', k: clamp(1 - (Math.log10(a.rcs) + 2.4) / 3.8, 0.04, 1) },
+  { n: 'Thrust/weight', v: p.toFixed(2), k: p / T.p }, { n: 'Radar', v: a.radar ? `${a.radar.rng} km` : 'None', k: (a.radar?.rng ?? 0) / T.r }, { n: 'Hard to detect', v: a.rcs < 0.1 ? 'Very' : a.rcs < 1 ? 'Yes' : a.rcs < 5 ? 'Somewhat' : 'No', k: clamp(1 - (Math.log10(a.rcs) + 2.4) / 3.8, 0.04, 1) },
 ]; }
 
 export function swatch(sc) { return h('span', { class: 'swatch', 'aria-hidden': 'true' }, [sc.a, sc.b ?? sc.a, sc.c ?? sc.b ?? sc.a, sc.u].map((c) => h('i', { style: `background:${c}` }))); }

@@ -48,7 +48,7 @@ export class Save {
     for (const [id, j] of Object.entries(jets)) { const a = this.air(id), l0 = this.level(id), x = Math.round(j.score * k); a.xp += x; a.kills += j.kills; a.ground += j.ground; a.deaths += j.deaths; a.sorties += j.sorties; const l1 = this.level(id); r.jets.push({ id, x, l0, l1, news: l1 > l0 ? this.news(id, l0, l1) : [] }); } d.bank[nation] += pts; r.got = this.course(nation); const t = d.total; if (mode !== 'free') { t.battles++; if (win === 0) t.wins++; } t.kills += stats.air; t.ground += stats.ground; t.deaths += stats.dead; t.time += time; this.keep(); return r;
   }
   /** What a jet gains between two levels. */
-  news(id, a, b) { const o = []; for (let l = a + 1; l <= b; l++) { o.push(PERKS[l].t); for (const L of AIRCRAFT[id].loads) if (L.lvl === l) o.push(`Loadout: ${L.n}`); for (let i = 1; i < 3; i++) if (this.paintLevel(i) === l) o.push('New paint'); } return o; }
+  news(id, a, b) { const o = []; for (let l = a + 1; l <= b; l++) { o.push(PERKS[l].t); for (const L of AIRCRAFT[id].loads) if (L.lvl === l) o.push(`Loadout: ${L.n}`); for (let i = 1; i < 3; i++) if (this.paintLevel(i) === l) o.push('New paint'); } return [...new Set(o)]; }
 }
 
 /** "4 × AIM-7F, 2 × AIM-9L" from a loadout. */

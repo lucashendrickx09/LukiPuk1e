@@ -30,7 +30,7 @@ void main(){ float az=vUv.x*vUv.x*PI,q=(vUv.y-.5)*2.,el=sign(q)*q*q*PI*.5; vec3 
  o=vec4(L,1.); }`;
 
 const AMB = `uniform sampler2D tV; uniform vec3 E; uniform float glow; const float PI=3.14159265;
-void main(){ vec3 L=vec3(0.); float w=0.; bool side=vUv.x>.5; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ float el=(float(j)+.5)/8.*PI*.5, az=(float(i)+.5)/12.; vec3 c=texture(tV,vec2(sqrt(az),.5+.5*sqrt(el/(PI*.5)))).rgb; float k=cos(el)*(side?cos(el)*.64:sin(el)*2.); L+=c*k; w+=cos(el)*(PI*.5/8.); } L=L/(12.)*(PI*.5/8.)*PI; o=vec4(L*E+vec3(.35,.5,1.)*glow*PI*.8,1.); }`;
+void main(){ vec3 L=vec3(0.); float w=0.; bool side=vUv.x>.5; for(int i=0;i<12;i++)for(int j=0;j<8;j++){ float el=(float(j)+.5)/8.*PI*.5, az=(float(i)+.5)/12.; vec3 c=texture(tV,vec2(sqrt(az),.5+.5*sqrt(el/(PI*.5)))).rgb; float k=cos(el)*(side?cos(el)*.64:sin(el)*2.); L+=c*k; w+=cos(el)*(PI*.5/8.); } L=L/(12.)*(PI*.5/8.)*PI; vec3 A=L*E; A=mix(A,dot(A,vec3(.25,.62,.13))*vec3(1.04,1.,.93),.42*step(glow,1e-5))*(1.+.28*step(glow,1e-5)); o=vec4(A+vec3(.35,.5,1.)*glow*PI*.8,1.); }`;
 
 /** GLSL used by every surface shader: sky lookup and aerial perspective. */
 export const AIR_GLSL = `
@@ -63,6 +63,7 @@ void main(){ vec3 d=normalize(vD); vec3 c=tlSkyAt(d);
  if(envMode>.5) c=min(c,vec3(14.));
  gl_FragColor=vec4(c,1.); }`;
 
+const _lum = new THREE.Color();
 export class Atmosphere {
   constructor(gfx, scene) {
     this.gfx = gfx; this.scene = scene; this.lastH = -99;
@@ -107,7 +108,7 @@ export class Atmosphere {
 
   env() {
     const pm = (this.pm ||= new THREE.PMREMGenerator(this.gfx.r)); this.sunAt(0, this.sunGround);
-    const k = Math.max(0.05, this.dir.y), g = this.su.groundCol.value; g.setRGB(...this.gc.map((v, i) => (v * ([this.sunGround.r, this.sunGround.g, this.sunGround.b][i] * k + this.I * 0.09)) / Math.PI));
+    const k = Math.max(0.05, this.dir.y), g = this.su.groundCol.value; g.setRGB(...this.gc.map((v, i) => (v * ([this.sunGround.r, this.sunGround.g, this.sunGround.b][i] * k + this.I * 0.09)) / Math.PI)); { const l = g.r * 0.25 + g.g * 0.62 + g.b * 0.13; g.lerp(_lum.setRGB(l * 1.03, l, l * 0.96), 0.55); } // haze and patchwork fields grey out what the belly reflects
     this.envRT?.dispose(); this.envRT = pm.fromScene(this.envScene, 0, 0.1, 100); this.scene.environment = this.envRT.texture; this.scene.environmentIntensity = 1;
   }
 
@@ -124,7 +125,7 @@ export class Atmosphere {
   }
 }
 export const TIMES = {
-  dawn: { label: 'Dawn', elevation: 5.5, azimuth: 100, haze: 5, intensity: 24, cirrus: 0.55, exposure: 0.74 },
+  dawn: { label: 'Dawn', elevation: 5.5, azimuth: 100, haze: 5, intensity: 24, cirrus: 0.55, exposure: 0.86 },
   day: { label: 'Midday', elevation: 48, azimuth: 150, haze: 2.4, intensity: 20, cirrus: 0.35, exposure: 0.42 },
   evening: { label: 'Afternoon', elevation: 16, azimuth: 245, haze: 3.6, intensity: 21, cirrus: 0.6, exposure: 0.55 },
   night: { label: 'Night', elevation: 34, azimuth: 200, haze: 2.4, intensity: 0.16, cirrus: 0.25, exposure: 13, moon: true },

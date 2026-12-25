@@ -11,8 +11,8 @@ export function tools(seed) {
   const t = {
     n: (x, z, P, o = 0) => n(u(x) * P + o * 3.17, u(z) * P + o * 7.31, P),
     fbm(x, z, P, oct, o = 0, gain = 0.5) { let s = 0, a = 1, w = 0; const X = u(x), Z = u(z); for (let i = 0; i < oct; i++) { s += n(X * P + o + i * 5.3, Z * P + o * 2 + i * 9.7, P) * a; w += a; a *= gain; P *= 2; } return s / w; },
-    /** Eroded-looking mountains: octaves are damped where the slope is already steep. */
-    alps(x, z, P, oct, o = 0) { let s = 0, a = 1, w = 0, dx = 0, dz = 0; const X = u(x), Z = u(z); for (let i = 0; i < oct; i++) { const v = n(X * P + o + i * 5.3, Z * P + o * 2 + i * 9.7, P), r = 1 - Math.abs(v), g = v < 0 ? 1 : -1; dx += n.d[0] * g * a * 0.55; dz += n.d[1] * g * a * 0.55; s += (r * r * a) / (1 + dx * dx + dz * dz); w += a; a *= 0.52; P *= 2; } return s / w; },
+    /** Eroded-looking mountains: octaves are damped where the slope is already steep. The slope fades through zero on a crest, where a sudden change of sign would tear a cliff along every ridge. */
+    alps(x, z, P, oct, o = 0) { let s = 0, a = 1, w = 0, dx = 0, dz = 0; const X = u(x), Z = u(z); for (let i = 0; i < oct; i++) { const v = n(X * P + o + i * 5.3, Z * P + o * 2 + i * 9.7, P), r = 1 - Math.abs(v), g = -v / Math.sqrt(v * v + 0.012); dx += n.d[0] * g * a * 0.55; dz += n.d[1] * g * a * 0.55; s += (r * r * a) / (1 + dx * dx + dz * dz); w += a; a *= 0.52; P *= 2; } return s / w; },
   };
   return t;
 }

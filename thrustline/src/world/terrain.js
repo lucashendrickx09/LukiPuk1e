@@ -37,13 +37,18 @@ async function generate(id, onProgress) {
 
 const cache = new Map();
 
+/** Lets rock slide where neighbouring heights, 64 m apart, differ by more than a cliff can. */
+function talus(h, max = 105) {
+  const M = N - 1; for (let n = 0; n < 4; n++) for (let j = 0; j < N; j++) { const r = j * N, u = ((j - 1) & M) * N, d = ((j + 1) & M) * N; for (let i = 0; i < N; i++) { const c = h[r + i], a = h[r + ((i - 1) & M)], b = h[r + ((i + 1) & M)], e = h[u + i], f = h[d + i]; if (c - a > max || a - c > max || c - b > max || b - c > max || c - e > max || e - c > max || c - f > max || f - c > max) h[r + i] = c + ((a + b + e + f) / 4 - c) * 0.6; } }
+}
+
 export class Terrain {
   constructor(id) { this.id = id; this.map = MAPS[id]; this.group = new THREE.Group(); }
 
   async build(noise, onProgress) {
     this.noise = noise;
     let g = cache.get(id0(this.id)); if (!g) { g = await generate(this.id, onProgress); cache.clear(); cache.set(id0(this.id), g); }
-    this.h = g.h.slice(); this.f = g.f; await nextFrame();
+    this.h = g.h.slice(); this.f = g.f; talus(this.h); await nextFrame();
     this.dist(); this.shape(); await nextFrame();
     this.land(); await nextFrame();
     return this;
@@ -236,7 +241,13 @@ void main(){
   if(sea){ float sh=sin(dep*3.4+time*.8+nc.r*7.)*.5+.5; float fo=smoothstep(1.5,.05,dep)*(.3+.7*sh)*smoothstep(.42,.66,ne.b+nc.b*.3)*smoothstep(5200.,1200.,d); fo+=smoothstep(.77,.84,w1.b+.5+w2.g*.55)*smoothstep(.45,.62,na.r)*.5*near; col=mix(col,vec3(.86)*(sunG*max(tlSun.y,0.)*vis+amb)/3.14159,clamp(fo,0.,.85)); }
  } else {
   vec3 g=mix(gA,gB,smoothstep(.3,.7,na.r*.55+nb.r*.45)); g=mix(g,dry,smoothstep(.5,.82,nb.g*.6+na.b*.45)*.75); g=mix(vec3(dot(g,vec3(.3,.59,.11))),g,.88); g*=.62+.76*mix(.5,nc.r*.6+nc.b*.4,near); g*=mix(1.,.72+.56*ne.b,fine); { float bush=smoothstep(.84,.95,nc.a+(nb.g-.5)*.5+(na.a-.62)*.35)*near*smoothstep(180.,900.,d); g=mix(g,wood*(.7+.5*nc.g),bush*.75); }
-  vec3 alb=g; vec3 rk=mix(rA,rB,smoothstep(.3,.7,nb.b*.5+nc.g*.5)); { float st=sin((h+nb.r*46.)*.11)*.5+.5; rk*=.8+.32*st; } rk*=.7+.6*mix(.5,nc.a*.6+ne.g*.4,near);
+  vec3 alb=g; vec3 rk=mix(rA,rB,smoothstep(.3,.7,mix(nb.b,nb.b*.5+nc.g*.5,near)));
+  if(slope>.05){ // steep faces are textured along the face, in uneven layers, so nothing stretches or repeats like brick
+   vec2 fw=n.xz*n.xz+.0005; fw/=fw.x+fw.y; float ll=log2(max(1.,fp*4.)), hy=h+(nb.r-.5)*90.; vec2 a1=vec2(p.y,hy*1.3), a2=vec2(p.x,hy*1.3); float sd=smoothstep(.05,.2,slope);
+   vec4 s1=textureLod(tNz,a1/127.,ll+1.)*fw.x+textureLod(tNz,a2/127.+.37,ll+1.)*fw.y, s2=textureLod(tNz,a1*vec2(.3,.8)/383.+.11,max(0.,ll-1.))*fw.x+textureLod(tNz,a2*vec2(.3,.8)/383.+.63,max(0.,ll-1.))*fw.y, s3=textureLod(tNz,a1/23.,ll+3.3)*fw.x+textureLod(tNz,a2/23.+.21,ll+3.3)*fw.y;
+   rk=mix(rk,mix(rA,rB,smoothstep(.34,.66,s2.b*.6+nb.b*.4)),sd*.7); rk*=mix(1.,(.66+.5*smoothstep(.34,.64,s2.g*.62+s1.r*.38))*(.6+.8*mix(s2.a,s1.a,.4+.6*near))*mix(1.,.62+.76*s3.a,near),sd);
+  }
+  rk*=.7+.6*mix(.5,nc.a*.6+ne.g*.4,near*(1.-.8*smoothstep(.05,.2,slope)));
   float rf=smoothstep(.13,.27,slope+(nc.r-.5)*.1*near+(nb.g-.5)*.08);
   float fd=ld.r; if(fd>.02){ vec2 wp=p+(na.rg-.5)*900.+(nb.rg-.5)*170.; vec2 rg=floor(wp/1900.); float ra=floor(h12(rg)*7.)*.449, sz=mix(.75,1.5,h12(rg+5.)); vec2 cell=vec2(118.,290.)*sz; vec2 f=mat2(cos(ra),-sin(ra),sin(ra),cos(ra))*(p+(nb.rg-.5)*46.)/cell; f.y+=h12(vec2(floor(f.x),rg.x))*.9; vec2 id=floor(f), fr=fract(f); float hh=h12(id+rg*17.), h2=h12(id.yx+31.); vec3 cc=crop(hh,c1,c2,c3,soil); cc=mix(cc,g*1.05,.34+.3*h2)*(.84+.32*h2); float fur=sin(fr.x*(hh>.5?150.:96.))*.5+.5; cc*=mix(1.,.86+.24*fur,smoothstep(420.,60.,d)); vec2 e=min(fr,1.-fr)*cell; float hd=1.-smoothstep(1.2,3.+fp,min(e.x,e.y)); cc=mix(cc,wood*1.15,hd*.6*step(.35,h12(rg+id.xx))); vec2 rf2=fract(wp/1900.); vec2 re=min(rf2,1.-rf2)*1900.; cc=mix(cc,wood*(.8+.5*nc.a),1.-smoothstep(5.,13.+fp,min(re.x,re.y))); float far=smoothstep(40.,190.,fp); cc=mix(cc,mix((c1+c2+c3+soil)*.25,g,.45),far*.8); alb=mix(alb,cc*(.82+.36*nb.r),smoothstep(.1,.45,fd)); }
   float fr=nm.a, fk=smoothstep(.4,.62,fr+(nb.b-.5)*.45+(nc.b-.5)*.25)*(.86+.14*nc.a); vec3 wd=mix(wood,wood*vec3(1.35,1.22,.95),na.g)*(.72+.95*mix(.5,nc.a,smoothstep(9000.,500.,d)))*(.8+.45*nb.r); wd*=mix(1.,.62+.8*ne.a,smoothstep(1400.,200.,d)*(1.-.6*nearTrees*smoothstep(900.,200.,d))); alb=mix(alb,wd,fk);

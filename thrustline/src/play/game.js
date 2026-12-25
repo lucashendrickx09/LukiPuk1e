@@ -37,7 +37,7 @@ export class Game {
   seat(p) { this.player.take(p); this.focus = p; this.watching = false; this.cam.fresh = true; }
   /** Takes the player's next aircraft, chosen on the respawn screen. */
   respawn(o) { const b = this.battle, s = b.me; Object.assign(s, o); s.ready = false; const p = b.spawn(s); this.stage.add(p); this.seat(p); return p; }
-  end() { this.battle = null; this.input.on = false; this.stage.clear(); this.warn.list = []; this.warn.missiles = []; }
+  end() { this.battle = null; this.input.on = false; this.hud.wipe(); this.stage.clear(); this.warn.list = []; this.warn.missiles = []; }
 
   hear(e, d) {
     const me = this.player.p, H = this.hud, S = this.sound; if (e === 'award') H.score(d.why, d.pts); else if (e === 'refuse') { H.note(d.why, 1); S?.ui('deny'); } else if (e === 'empty' && d.p === me) { H.note('Empty', 1); S?.ui('deny'); } else if ((e === 'bhit' || e === 'ghit') && d.own === me) { H.hitT = 0.25; H.hitR = false; S?.ui('hit'); } else if (e === 'mhit' && d.m.own === me) { H.hitT = 0.8; H.hitR = true; H.note('Missile hit'); S?.ui('hit'); } else if (e === 'miss' && d.m.own === me && !d.m.told) { d.m.told = 1; H.note('Missile lost its target', 1); }
