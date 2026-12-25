@@ -18147,11 +18147,16 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
       el.addEventListener("mousedown", (e) => {
         if (!this.on || this.fromTouch(e)) return;
         e.preventDefault();
+        if (!document.hasFocus() || document.activeElement !== el) {
+          window.focus();
+          el.focus({ preventScroll: true });
+        }
         this.last = "mouse";
         this.seenMouse = true;
-        if (!this.locked && this.wantLock && !this.refused) {
+        if (!this.locked && this.wantLock) {
+          const f = this.refused;
           this.grab();
-          return;
+          if (!f) return;
         }
         this.down.add("Mouse" + e.button);
         this.hit.add("Mouse" + e.button);
@@ -18178,40 +18183,51 @@ void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clam
       document.addEventListener("pointerlockchange", () => {
         const was = this.locked;
         this.locked = document.pointerLockElement === el;
-        if (this.locked) this.ever = true;
+        if (this.locked) {
+          this.ever = true;
+          this.refused = false;
+        }
         if (was && !this.locked) {
           this.down.clear();
           if (this.on && this.wantLock) this.onUnlock?.();
         }
       });
       document.addEventListener("pointerlockerror", () => {
-        if (!this.ever) this.refused = true;
+        if (!this.vows) this.no();
       });
     }
     fromTouch(e) {
       return e.sourceCapabilities?.firesTouchEvents || this.touch && performance.now() - (this.touch.t ?? -1e9) < 800;
     }
-    /** Asks for the mouse; some viewers refuse, then the cursor position steers instead. */
+    no() {
+      if (this.ever) return;
+      this.refused = true;
+      this.noes = (this.noes ?? 0) + 1;
+    }
+    /** Asks for the mouse. If the viewer refuses, the cursor position steers instead, and the next two clicks may ask again. */
     grab() {
-      if (this.locked || this.refused) return;
+      if (this.locked || this.noes > 2) return;
+      this.wantLock = true;
       if (!this.el.requestPointerLock) {
         this.refused = true;
+        this.noes = 3;
         return;
       }
-      this.wantLock = true;
-      const no = () => {
-        if (!this.ever) this.refused = true;
-      };
+      const no = () => this.no();
+      this.vows = false;
       try {
         const r = this.el.requestPointerLock({ unadjustedMovement: true });
-        r?.catch?.((e) => {
-          if (e.name !== "NotSupportedError") return no();
-          try {
-            this.el.requestPointerLock()?.catch?.(no);
-          } catch {
-            no();
-          }
-        });
+        if (r?.catch) {
+          this.vows = true;
+          r.catch((e) => {
+            if (e.name !== "NotSupportedError") return no();
+            try {
+              this.el.requestPointerLock()?.catch?.(no);
+            } catch {
+              no();
+            }
+          });
+        }
       } catch {
         no();
       }
