@@ -5213,7 +5213,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
     dark: mat("#0b0c0d", 0.9),
     black: mat("#141516", 0.6),
     rubber: mat("#17181a", 0.92),
-    duct: mat("#c9ccce", 0.6),
+    duct: mat("#c9ccce", 0.6, 0, 0, 9),
     gear: mat("#d5d8d9", 0.42),
     gearGrey: mat("#9aa1a5", 0.45),
     chrome: mat("#dfe2e4", 0.14, 1),
@@ -5473,7 +5473,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null });
     }
     /** Intake: rolls the front ring inwards into a duct that ends in a fan face. */
-    mouth(ring, { th = 0.035, depth = 2.6, r = 0.42, to = null, m = MAT.duct, fan = true, lead: lead2 = 0, round = 0.02 } = {}) {
+    mouth(ring, { th = 0.035, depth = 2.6, r = 0.42, to = null, m = MAT.duct, fan = true, lead: lead2 = 0, round = 0.02, cut = 0.3 } = {}) {
       const n = ring.length;
       let cx = 0, cy = 0;
       for (const p of ring) {
@@ -5491,6 +5491,21 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       for (const p of ring) zEnd = Math.max(zEnd, p[2]);
       zEnd += depth;
       const start2 = inset(th * 1.15, 0.05);
+      if (this.side > 0 && !this.lod) {
+        const X3 = ring.map((p) => p[0]), Y4 = ring.map((p) => p[1]), x0 = Math.min(...X3), x1 = Math.max(...X3), y0 = Math.min(...Y4), y1 = Math.max(...Y4), hi = ring[Y4.indexOf(y1)], lo = ring[Y4.indexOf(y0)];
+        const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2, k = (hi[2] - lo[2]) / (y1 - y0);
+        let u = 0, v = 0;
+        for (const p of ring) {
+          const a = Math.abs(p[0] - mx) / hw, b = Math.abs(p[1] - my) / hh;
+          if (Math.min(a, b) > Math.min(u, v)) {
+            u = a;
+            v = b;
+          }
+        }
+        let n2 = 2;
+        while (n2 < 12 && u ** n2 + v ** n2 > 1) n2 += 0.1;
+        (this.anchors.ducts ||= []).push({ p: [mx, my, lo[2] + (my - y0) * k], k, h: [hw - th * 1.65, hh - th * 1.65], n: n2, to: [tc[0], tc[1], zEnd], r: r * 0.96, cut });
+      }
       for (let i = 0; i <= K; i++) {
         const t = i / K, e = t * t * (3 - 2 * t);
         duct.push(start2.map((p) => {
@@ -5506,9 +5521,10 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
         return [base[0] * k, base[1] * k, base[2] * k];
       } });
       if (fan) this.fan([tc[0], tc[1], zEnd - 0.02], r);
+      else this.disc([tc[0], tc[1], zEnd + 0.09], r * 1.05, { ...MAT.dark, e: 9 });
     }
     fan([x, y, z], r, blades = 26) {
-      this.disc([x, y, z + 0.1], r, MAT.dark);
+      this.disc([x, y, z + 0.1], r * 1.05, { ...MAT.dark, e: 9 });
       if (this.lod) return;
       const pos = [], idx = [];
       for (let i = 0; i < blades; i++) {
@@ -5516,8 +5532,8 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
         for (const [rr4, dd, zz] of [[0.28, -w, 0], [0.28, w, 0.06], [1, -w * 0.62, 0.01], [1, w * 0.62, 0.05]]) pos.push(x + Math.sin(a + dd) * r * rr4, y + Math.cos(a + dd) * r * rr4, z + zz);
         idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
       }
-      this.add(pos, idx, tint(MAT.steel, "#3c4043", 0.45, 0.7));
-      this.rev([[-0.22, 1e-3], [-0.17, 0.09], [-0.08, 0.2], [0.02, 0.29]].map(([a, b]) => [a * r * 1.6, b * r]), { at: [x, y, z], m: tint(MAT.steel, "#2b2e30", 0.5, 0.5), seg: 18 });
+      this.add(pos, idx, { ...tint(MAT.steel, "#3c4043", 0.45, 0.7), e: 9 });
+      this.rev([[-0.22, 1e-3], [-0.17, 0.09], [-0.08, 0.2], [0.02, 0.29]].map(([a, b]) => [a * r * 1.6, b * r]), { at: [x, y, z], m: { ...tint(MAT.steel, "#2b2e30", 0.5, 0.5), e: 9 }, seg: 18 });
     }
     // ---- wings and fins --------------------------------------------------------
     /**
@@ -6176,6 +6192,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
     shift(cg) {
       const s2 = (p) => p.map((v, i) => v - cg[i]), o = {};
       for (const [k, v] of Object.entries(this.anchors)) if (k === "bays") o[k] = v.map((r) => [r[0] - cg[2], r[1] - cg[2], r[2], r[3]]);
+      else if (k === "ducts") o[k] = v.map((d) => ({ ...d, p: s2(d.p), to: s2(d.to) }));
       else o[k] = typeof v[0] === "number" ? s2(v) : v.map((a) => ({ ...a, p: s2(a.p) }));
       return o;
     }
@@ -6601,6 +6618,7 @@ uniform vec4 uZone;                  // saddle start/end, underside height, side
 uniform float uNight, uTime, uBurn, uGloss, uWear;
 uniform vec3 uTail;                  // unpainted skin: nearest and furthest from the middle; petals per nozzle
 uniform vec4 uHits[8]; uniform vec4 uBay[4]; uniform float uBayOpen;
+uniform vec4 uDuct[6];               // two intakes: mouth, front plane + end + corner, fan + how far in things may show
 uniform mat3 normalMatrix;
 ${COMMON}
 ${WEAR_GLSL}
@@ -6625,6 +6643,8 @@ float tlDepth(vec4 l){ return smoothstep(.75,.97,l.r)-smoothstep(.3,.62,l.a)*.45
 float tlMet=vM.x/255., tlRgh=vM.y/255.; int tlId=int(vM.z+.5), tlE=int(vM.w+.5);
 vec3 tlN1=normalize(vN0); vec3 tlEm=vec3(0.); float tlAoK=vAO.x, seamK=0.;
 diffuseColor.rgb=vColor.rgb;
+float dk=1.; if(tlE!=9) for(int i=0;i<2;i++){ vec4 a=uDuct[i*3], b=uDuct[i*3+1], c=uDuct[i*3+2]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y), t=(vP.z-zf)/(b.z-zf);
+  if(vP.z>zf+.06&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=abs(vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e))/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(q.x,mix(b.w,2.,e))+pow(q.y,mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(1.-t,2.6); } } }
 vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)), W=uWear*uWearK;
 { vec3 N=tlN1; bool sd=abs(N.y)<.55, fr=abs(N.z)>.82;
   // two copies of the grain: about a metre across for flakes and scratches, seven metres for weathering
@@ -6660,7 +6680,7 @@ if(tlId>0){
   float alu=max(max(uBare.w,smoothstep(.2,.5,max(front,zn.r))),step(4.5,uCamo.x)*bare), tone=.76+.26*pid+(ln.g-.5)*.22; vec3 skin=mix(vec3(.05,.052,.055),uBare.rgb*mix(.9,tone,bare),alu);
   float sr=mix(.6,.27+(pid-.5)*.2+(d1.b-.5)*.18+(d2.a-.5)*.2,alu); if(tlTail>.01){ skin=mix(skin,vec3(.50,.49,.47)*tone,uCamo.x<4.5?1.:.4); sr+=.06; }
   base=mix(base,skin,bare); rough=mix(rough,sr,bare); metal=bare*alu;
-  vec4 dc=textureGrad(uDecals,ud,dx,dy); float da=mix(dc.a,smoothstep(.22,.78,dc.a),clamp(1.6-fp*170.,0.,1.)); vec3 dcol=dc.rgb/max(dc.a,.004); base=mix(base,dcol*(1.+(d2.b-.5)*.2*W),da*.97); rough=mix(rough,uGloss+.04,da); metal*=1.-da;
+  vec4 dc=textureGrad(uDecals,ud,dx,dy); float da=mix(dc.a,smoothstep(.22,.78,dc.a),clamp(1.6-fp*170.,0.,1.)); vec3 dcol=dc.rgb/max(dc.a,.004); da*=step(1.,dk); base=mix(base,dcol*(1.+(d2.b-.5)*.2*W),da*.97); rough=mix(rough,uGloss+.04,da); metal*=1.-da;
   // dirt: blown aft from joints and hatches, gathered in corners, burnt on round the engines
   float gr=clamp((ln.b*(.5+.95*d2.a)+near*near*.26*d2.a+(1.-vAO.x)*.42)*min(W+.15,1.5),0.,.92), soot=smoothstep(.55,.95,ln.b+(d1.a-.5)*.2);
   chip*=max(1.-bare,da); prim*=(1.-chip)*(1.-bare); base=mix(base,uPrim*(.8+.4*d1.a),prim); rough=mix(rough,.66,prim); base=mix(base,skin,chip); rough=mix(rough,sr,chip); metal=mix(metal,alu,chip);
@@ -6672,8 +6692,8 @@ if(tlId>0){
   g+=(sd?vec3(0.,dent.y,dent.x):vec3(dent.y,0.,dent.x))+(sd?vec3(0.,1.,0.):vec3(1.,0.,0.))*(d1.b-.5)*.13*metal;
   tlN1=normalize(N+g*.62); if(fp<.02){ vec3 R1=cross(py,N), R2=cross(N,px); float dt=dot(px,R1), e=(chip+prim*.5)*(1.-bare); vec3 ge=(dFdx(e)*R1+dFdy(e)*R2)*sign(dt); tlN1=normalize(tlN1+clamp(ge/max(abs(dt),1e-9)*.0007,-.5,.5)); }
   if(uBayOpen>.01&&tlE!=8&&N.y<-.55&&vP.y<0.) for(int i=0;i<4;i++){ vec4 b=uBay[i]; if(b.y<=b.x) break; float ax=b.z<0.?vP.x:abs(vP.x); vec2 q=vec2(ax,vP.z), e=min(q-vec2(b.z,b.x),vec2(b.w,b.y)-q); float in1=min(e.x,e.y); if(in1>0.){ float rib=smoothstep(.02,.035,abs(fract(vP.z*3.2)-.5)*.31), dq=smoothstep(0.,.16,in1); vec3 c=vec3(.42,.44,.43)*mix(1.,.16,dq)*(.55+.45*rib); base=mix(base,c*(.35+.65*step(.012,in1)),uBayOpen); rough=.7; metal=0.; } }
-  diffuseColor.rgb=base; tlRgh=rough; tlMet=metal;
-} else if(tlE==0||tlE==7||tlE==2){
+  diffuseColor.rgb=base*dk; tlRgh=rough; tlMet=metal*dk;
+} else if(tlE==0||tlE==7||tlE==2||tlE==9){
   // bare structure: nozzles, undercarriage, fittings
   float hot=step(.7,tlMet)*step(tlMet,.892), br=d1.b-.5;
   vec2 pq=vP.xy-vAO.zw; float inNoz=step(.0005,vAO.y)*step(1.,uTail.z), pa=atan(pq.x,pq.y)*.1591549*uTail.z, pf=abs(fract(pa)-.5), pr=length(pq)*6.28318/max(uTail.z,1.); // across a petal: .5 at its edge
@@ -6706,7 +6726,7 @@ else if(tlE==6){ vec2 g=vP.xy*vec2(38.,30.); float l=step(.86,fract(g.y))*step(.
     const u = m.userData.u;
     u.uLines.value = u.uZones.value = u.uDecals.value = null;
     for (const h2 of u.uHits.value) h2.set(0, 0, 0, 0);
-    for (const b of u.uBay.value) b.set(0, 0, 0, 0);
+    for (const b of [...u.uBay.value, ...u.uDuct.value]) b.set(0, 0, 0, 0);
     u.uBurn.value = u.uNoz.value = u.uBayOpen.value = 0;
     pool.push(m);
   }
@@ -6739,6 +6759,7 @@ else if(tlE==6){ vec2 g=vP.xy*vec2(38.,30.); float l=step(.86,fract(g.y))*step(.
       uNoz: v(),
       uHits: { value: Array.from({ length: 8 }, () => new THREE4.Vector4(0, 0, 0, 0)) },
       uBay: { value: Array.from({ length: 4 }, () => new THREE4.Vector4(0, 0, 0, 0)) },
+      uDuct: { value: Array.from({ length: 6 }, () => new THREE4.Vector4(0, 0, 0, 0)) },
       uBayOpen: v(),
       uNight: SHARED.uNight,
       uTime: SHARED.uTime,
@@ -10138,7 +10159,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.loft([[5.75, 0.12, 0.68, 0.45, 0.55], [6.5, 0.2, 0.78, 0.45, 0.6], [8.2, 0.19, 0.8, 0.4, 0.6], [9.8, 0.13, 0.74, 0.35, 0.55], [11.4, 0.08, 0.6, 0.3, 0.45]], { n: 10, lines: false });
       k.cockpit({ z: 4.4, y: 0.42, w: 0.27, floor: -0.74, panelZ: -0.7, screens: 1, head: 0.35, coaming: 0.08 });
       k.both((s2, S) => {
-        k.loft([[6.05, 0.19, 0.34, -0.25, 0.05, 2.6, 2.6, 0.69], [6.7, 0.24, 0.38, -0.3, 0.04, 2.5, 2.6, 0.68], [8, 0.28, 0.37, -0.33, 0.02, 2.3, 2.6, 0.62], [9.6, 0.24, 0.3, -0.34, 0, 2.2, 2.6, 0.58], [11.2, 0.13, 0.18, -0.3, -0.04, 2, 2.4, 0.57]], { n: 14, dz: 0.3, mouth: { th: 0.022, depth: 1.7, r: 0.2, to: [0.45, 0] }, longS: [0.4] });
+        k.loft([[6.05, 0.19, 0.34, -0.25, 0.05, 2.6, 2.6, 0.69], [6.7, 0.24, 0.38, -0.3, 0.04, 2.5, 2.6, 0.68], [8, 0.28, 0.37, -0.33, 0.02, 2.3, 2.6, 0.62], [9.6, 0.24, 0.3, -0.34, 0, 2.2, 2.6, 0.58], [11.2, 0.13, 0.18, -0.3, -0.04, 2, 2.4, 0.57]], { n: 14, dz: 0.3, mouth: { cut: 0, th: 0.022, depth: 1.7, r: 0.2, to: [0.45, 0] }, longS: [0.4] });
         k.plate([[0.5, 0.33, 5.82], [0.5, -0.24, 5.82], [0.53, -0.27, 6.4], [0.53, 0.36, 6.4]], 0.018);
         k.wing([{ x: 0.5, y: -0.3, z: 5.75, c: 4.3, t: 0.02 }, { x: 0.78, y: -0.3, z: 6.35, c: 3.7, t: 0.026 }, { x: 1.35, y: -0.3, z: 7.42, c: 2.55, t: 0.036 }], { ribs: false, foilA: 0.8, foilB: 0.6 });
         k.wing([{ x: 0.55, y: -0.3, z: 6.89, c: 3.18, t: 0.05 }, { x: 4.02, y: -0.3, z: 9.05, c: 0.71, t: 0.048 }], { dev: [{ n: `slat${S}`, a: 1.4, b: 3.92, h: 0.115, h2: 0.21, le: true }, { n: `flap${S}`, a: 0.78, b: 2.28, h: 0.745 }, { n: `ail${S}`, a: 2.32, b: 3.42, h: 0.745, h2: 0.72 }] });
@@ -10148,7 +10169,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         k.in(`stab${S}`, () => k.wing([{ x: 0.7, y: -0.27, z: 11.95, c: 1.72, t: 0.042 }, { x: 2.15, y: -0.38, z: 13.05, c: 0.56, t: 0.04 }]));
         k.node(`brake${S}`, { pivot: [0.3, -0.62, 6.75] });
         k.in(`brake${S}`, () => k.plate([[0.1, -0.632, 6.75], [0.44, -0.6, 6.75], [0.44, -0.6, 7.45], [0.1, -0.632, 7.45]], 0.03));
-        k.leg(`gear${S}`, { top: [1.72, -0.34, 8.75], foot: [1.9, -1.33, 8.75], r: 0.3, w: 0.18, strut: 0.055, axis: [0, 0, 1], up: -86, brace: [1.25, -0.4, 8.75], offset: 0.1, well: [8.35, 9.2, 0.2, 1.75], doors: [{ pts: [[1.95, -0.36, 8.45], [1.95, -0.36, 9.05], [1.15, -0.36, 9.05], [1.15, -0.36, 8.45]], open: -88 }, { pts: [[0.12, -0.62, 8.4], [0.12, -0.62, 9.15], [0.55, -0.6, 9.15], [0.55, -0.6, 8.4]], open: 82 }] });
+        k.leg(`gear${S}`, { top: [1.72, -0.34, 8.75], foot: [1.9, -1.33, 8.75], r: 0.3, w: 0.18, strut: 0.055, axis: [0, 0, 1], up: -86, brace: [1.25, -0.4, 8.75], offset: 0.1, well: [8.35, 9.2, 0.2, 1.75], doors: [{ pts: [[1.95, -0.36, 8.45], [1.95, -0.36, 9.05], [1.15, -0.36, 9.05], [1.15, -0.36, 8.45]], open: 88 }, { pts: [[0.12, -0.62, 8.4], [0.12, -0.62, 9.15], [0.55, -0.6, 9.15], [0.55, -0.6, 8.4]], open: -82 }] });
         for (const [x, z] of [[2.05, 7.72], [2.95, 8.28]]) pylon(k, x, -0.33, z, 1.75, 0.24, 0.045);
         k.nozzle({ x: 0.31, y: -0.05, z: 13.7, r0: 0.262, r1: 0.215, len: 0.52, petals: 12, open: 0.22, inner: 1, node: `noz1${S}`, ridge: 8e-3 });
         k.gunPort([0.19, 0.285, 2.62], 0.034, 0.9);
@@ -10163,7 +10184,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.loft([[12.7, 0.03, 0.5, 0.32, 0.42], [13.2, 0.1, 0.56, 0.24, 0.4], [13.9, 0.09, 0.52, 0.26, 0.39]], { n: 10, capB: true, lines: false });
       lamp(k, [0, 1.72, 13.32], 0, 0.025);
       k.ball([0, 2.42, 12.75], 0.03, MAT.dielectric, 8, [1, 1, 6]);
-      k.leg("gearN", { top: [0, -0.48, 4.15], foot: [0, -1.4, 3.98], r: 0.23, w: 0.15, strut: 0.045, up: 88, fork: true, light: true, brace: [0, -0.5, 3.5], well: [2.95, 4.2, -0.19, 0.19], doors: [{ pts: [[0.19, -0.5, 3], [0.19, -0.55, 4.1], [-0.19, -0.55, 4.1], [-0.19, -0.5, 3]], open: -95 }] });
+      k.leg("gearN", { top: [0, -0.48, 4.15], foot: [0, -1.4, 3.98], r: 0.23, w: 0.15, strut: 0.045, up: 88, fork: true, light: true, brace: [0, -0.5, 3.5], well: [2.95, 4.2, -0.19, 0.19], doors: [{ pts: [[0.19, -0.5, 3], [0.19, -0.55, 4.1], [-0.19, -0.55, 4.1], [-0.19, -0.5, 3]], open: 95 }] });
       pylon(k, 0, -0.6, 7.5, 1.7, 0.24, 0.05);
       k.detail(() => {
         k.blade([0, 0.8, 7], 0.18, 0.2, { sweep: 0.5 });
@@ -10208,7 +10229,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.node("brake", { pivot: [0, 0.965, 8.35] });
       k.in("brake", () => k.loft([[8.35, 0.5, 0.985, 0.94, 0.95, 4, 4], [9.6, 0.62, 0.97, 0.91, 0.92, 4, 4], [10.95, 0.55, 0.9, 0.86, 0.87, 4, 4]], { n: 10, capF: true, capB: true, lines: false }));
       k.both((s2, S) => {
-        k.loft([[6.85, 0.5, 0.62, -0.78, -0.08, 7, 6, 1.46], [8, 0.55, 0.72, -0.85, -0.06, 7, 5, 1.45], [9.6, 0.62, 0.74, -0.87, -0.05, 6, 4.5, 1.42], [11.4, 0.7, 0.7, -0.84, -0.05, 4.5, 4, 1.3], [13.2, 0.76, 0.66, -0.76, -0.03, 3.2, 3.2, 1.08], [15, 0.75, 0.62, -0.68, -0.02, 2.5, 2.5, 0.88], [16.5, 0.68, 0.6, -0.63, -0.01, 2.1, 2.1, 0.79], [17.05, 0.64, 0.62, -0.64, -0.01, 2, 2, 0.775]], { n: 20, dz: 0.3, shearF: { y: -0.08, k: -0.62, len: 1.6 }, mouth: { th: 0.03, depth: 3, r: 0.44, to: [1.1, -0.08], m: MAT.duct }, longS: [0.3, 0.7] });
+        k.loft([[6.85, 0.5, 0.62, -0.78, -0.08, 7, 6, 1.46], [8, 0.55, 0.72, -0.85, -0.06, 7, 5, 1.45], [9.6, 0.62, 0.74, -0.87, -0.05, 6, 4.5, 1.42], [11.4, 0.7, 0.7, -0.84, -0.05, 4.5, 4, 1.3], [13.2, 0.76, 0.66, -0.76, -0.03, 3.2, 3.2, 1.08], [15, 0.75, 0.62, -0.68, -0.02, 2.5, 2.5, 0.88], [16.5, 0.68, 0.6, -0.63, -0.01, 2.1, 2.1, 0.79], [17.05, 0.64, 0.62, -0.64, -0.01, 2, 2, 0.775]], { n: 20, dz: 0.3, shearF: { y: -0.08, k: -0.62, len: 1.6 }, mouth: { cut: 0, th: 0.03, depth: 3, r: 0.44, to: [1.1, -0.08], m: MAT.duct }, longS: [0.3, 0.7] });
         k.plate([[0.93, 0.6, 6.5], [0.93, -0.74, 7.3], [0.95, -0.76, 8.4], [0.95, 0.66, 8.4]], 0.03);
         k.nozzle({ x: 0.775, y: -0.01, z: 17.02, r0: 0.6, r1: 0.44, len: 1.12, petals: 15, open: 0.28, inner: 2, node: `noz1${S}` });
         k.loft([[12.6, 0.1, 0.52, 0.2, 0.36, 3, 3, 1.82], [13.8, 0.2, 0.46, -0.22, 0.1, 3, 3, 1.82], [16.2, 0.2, 0.38, -0.3, 0.04, 3, 3, 1.82], [18.4, 0.15, 0.28, -0.22, 0.03, 3, 3, 1.82], [19.42, 0.04, 0.1, -0.06, 0.02, 2, 2, 1.82]], { n: 12, dz: 0.5 });
@@ -10234,7 +10255,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         });
         if (s2 > 0) k.gunPort([1.82, 0.62, 7.75], 0.075, 1.8, { side: "R" });
       });
-      k.leg("gearN", { top: [0, -0.8, 6.35], foot: [0, -1.8, 6.2], r: 0.28, w: 0.17, strut: 0.06, up: 86, fork: true, light: true, brace: [0, -0.85, 5.6], well: [4.9, 6.5, -0.24, 0.24], doors: [{ pts: [[0.24, -0.9, 4.95], [0.24, -0.94, 6.1], [-0.24, -0.94, 6.1], [-0.24, -0.9, 4.95]], open: -95 }] });
+      k.leg("gearN", { top: [0, -0.8, 6.35], foot: [0, -1.8, 6.2], r: 0.28, w: 0.17, strut: 0.06, up: 86, fork: true, light: true, brace: [0, -0.85, 5.6], well: [4.9, 6.5, -0.24, 0.24], doors: [{ pts: [[0.24, -0.9, 4.95], [0.24, -0.94, 6.1], [-0.24, -0.94, 6.1], [-0.24, -0.9, 4.95]], open: 95 }] });
       pylon(k, 0, -0.9, 9.1, 2.6, 0.24, 0.07);
       k.detail(() => {
         k.blade([0, 0.97, 7.6], 0.2, 0.22, { sweep: 0.5 });
@@ -10294,7 +10315,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.cockpit({ z: 6.4, y: 0.7, w: 0.35, floor: -0.96, panelZ: -0.7, screens: 2, seat: "mb", head: 0.4, coaming: 0.12, hud: false, second: true });
       deck(k, [[7, 0.38, 1, 0.7, 0.8, 2.4, 3], [7.8, 0.27, 1, 0.7, 0.8, 2, 3]]);
       k.both((s2, S) => {
-        k.loft([[7.2, 0.5, 0.42, -0.76, -0.16, 7, 6, 1.52], [8.4, 0.54, 0.46, -0.86, -0.18, 7, 5, 1.53], [10, 0.6, 0.46, -0.92, -0.2, 5, 4, 1.54], [12, 0.66, 0.44, -0.92, -0.2, 3.6, 3, 1.5], [14, 0.7, 0.46, -0.84, -0.16, 2.8, 2.4, 1.44], [15.6, 0.66, 0.5, -0.75, -0.12, 2.2, 2.1, 1.4], [16.25, 0.63, 0.51, -0.75, -0.12, 2, 2, 1.39]], { n: 20, dz: 0.3, shearF: { y: -0.16, k: -0.72, len: 1.8 }, mouth: { th: 0.03, depth: 3, r: 0.45, to: [1.5, -0.2] }, longS: [0.35, 0.7] });
+        k.loft([[7.2, 0.5, 0.42, -0.76, -0.16, 7, 6, 1.52], [8.4, 0.54, 0.46, -0.86, -0.18, 7, 5, 1.53], [10, 0.6, 0.46, -0.92, -0.2, 5, 4, 1.54], [12, 0.66, 0.44, -0.92, -0.2, 3.6, 3, 1.5], [14, 0.7, 0.46, -0.84, -0.16, 2.8, 2.4, 1.44], [15.6, 0.66, 0.5, -0.75, -0.12, 2.2, 2.1, 1.4], [16.25, 0.63, 0.51, -0.75, -0.12, 2, 2, 1.39]], { n: 20, dz: 0.3, shearF: { y: -0.16, k: -0.72, len: 1.8 }, mouth: { cut: 0, th: 0.03, depth: 3, r: 0.45, to: [1.5, -0.2] }, longS: [0.35, 0.7] });
         k.nozzle({ x: 1.39, y: -0.12, z: 16.2, r0: 0.6, r1: 0.45, len: 1.2, petals: 14, open: 0.26, inner: 2, node: `noz1${S}`, m: tint(MAT.petal, "#6b6761") });
         k.wing([{ x: 0.7, y: 0.36, z: 6.95, c: 7.6, t: 0.05 }, { x: 1.95, y: 0.36, z: 7.2, c: 6.9, t: 0.05 }, { x: 3.12, y: 0.34, z: 9.75, c: 3.35, t: 0.095 }, { x: 3.22, y: 0.34, z: 10.2, c: 2.6, t: 0.08 }], { ribs: true });
         k.node(`swing${S}`, { pivot: [2.72, 0.33, 11.1], axis: [0, 1, 0] });
@@ -10545,7 +10566,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         [10, 0.8, 0, -0.96, -0.48, 2.4, 2.6],
         [11.5, 0.7, 0.1, -0.82, -0.32, 2.2, 2.3],
         [12.7, 0.6, 0.2, -0.67, -0.2, 2, 2.1]
-      ], { n: 20, dz: 0.28, shearF: { y: -0.55, k: -0.55, len: 1.3 }, mouth: { th: 0.03, depth: 2.4, r: 0.4, to: [0, -0.62], m: MAT.duct }, longS: [0.35, 0.7] });
+      ], { n: 20, dz: 0.28, shearF: { y: -0.55, k: -0.55, len: 1.3 }, mouth: { cut: 0, th: 0.03, depth: 2.4, r: 0.4, to: [0, -0.62], m: MAT.duct }, longS: [0.35, 0.7] });
       k.loft([[4.3, 0.1, -0.46, -0.58, -0.52, 3, 3], [4.7, 0.42, -0.42, -0.6, -0.5, 4, 4], [5.6, 0.5, -0.4, -0.62, -0.5, 4, 4]], { n: 10, m: MAT.black, lines: false });
       k.canopy([[2.42, 0.03, 0.55, 0.5, 2], [2.55, 0.17, 0.63, 0.505, 2], [2.85, 0.33, 0.83, 0.53, 2], [3.35, 0.455, 1.1, 0.565, 2.05], [3.85, 0.515, 1.26, 0.6, 2.1], [4.4, 0.525, 1.3, 0.635, 2.1], [4.95, 0.5, 1.245, 0.665, 2.1], [5.5, 0.44, 1.12, 0.69, 2.1], [6.02, 0.34, 0.97, 0.71, 2]], { frames: [{ z: 5.12, w: 0.09, rake: 0.12 }], m: tint(MAT.lens, "#2a261c"), rail: 0.045 });
       k.loft([[4.76, 0.36, 0.86, 0.5, 0.6, 2.6, 3], [5.4, 0.36, 0.95, 0.5, 0.6, 2.4, 3], [6.1, 0.33, 0.95, 0.5, 0.6, 2, 3]], { n: 12, m: MAT.black, lines: false, capF: true });
@@ -10582,7 +10603,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.loft([[12.7, 0.012, 3.1, 3.02, 3.06], [13.2, 0.03, 3.11, 3.02, 3.06], [14.25, 0.03, 3.1, 3.02, 3.06]], { n: 6, lines: false, capB: true, m: MAT.dielectric });
       k.ball([0, 0.9, 13.93], 0.035, MAT.navWhite, 8);
       k.nozzle({ y: 0.03, z: 13.18, r0: 0.625, r1: 0.47, len: 1.12, petals: 15, open: 0.24, inner: 2.2, node: "noz1" });
-      k.leg("gearN", { top: [0, -0.92, 5.35], foot: [0, -1.75, 5.05], r: 0.23, w: 0.145, strut: 0.05, up: -88, fork: true, light: true, brace: [0, -0.95, 5.9], well: [5.15, 6.4, -0.2, 0.2], doors: [{ pts: [[0.21, -1.135, 5.15], [0.21, -1.135, 6.35], [-0.2, -1.135, 6.35], [-0.2, -1.135, 5.15]], open: -95 }] });
+      k.leg("gearN", { top: [0, -0.92, 5.35], foot: [0, -1.75, 5.05], r: 0.23, w: 0.145, strut: 0.05, up: -88, fork: true, light: true, brace: [0, -0.95, 5.9], well: [5.15, 6.4, -0.2, 0.2], doors: [{ pts: [[0.21, -1.135, 5.15], [0.21, -1.135, 6.35], [-0.2, -1.135, 6.35], [-0.2, -1.135, 5.15]], open: 95 }] });
       k.detail(() => {
         k.blade([0, 0.955, 6.7], 0.17, 0.2, { sweep: 0.5 });
         k.blade([0, -1.12, 6.6], 0.16, 0.18, { sweep: 0.5, down: true });
@@ -10698,7 +10719,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       deck(k, [[5.35, 0.33, 0.94, 0.5, 0.6, 2.4, 3], [6.2, 0.3, 0.93, 0.5, 0.62, 2, 3], [7.8, 0.22, 0.95, 0.6, 0.72, 2, 3], [9.4, 0.12, 0.95, 0.6, 0.75, 2, 3]], { m: MAT.paint, dz: 0.4 });
       k.cockpit({ z: 4.72, y: 0.5, w: 0.29, floor: -0.88, panelZ: -0.68, screens: 1, seat: "k36", teal: true, head: 0.33, coaming: 0.08 });
       k.both((s2, S) => {
-        k.loft([[5.75, 0.27, 0.5, -0.52, 0, 8, 8, 0.96], [6.6, 0.3, 0.56, -0.58, 0, 7, 6, 0.96], [7.8, 0.32, 0.58, -0.62, 0, 5, 5, 0.95], [9.4, 0.28, 0.56, -0.62, 0, 4, 4, 0.88], [11, 0.2, 0.48, -0.54, 0, 3, 3, 0.78], [12.4, 0.1, 0.3, -0.36, 0, 2.4, 2.4, 0.68]], { n: 16, dz: 0.3, mouth: { th: 0.022, depth: 1.8, r: 0.26, to: [0.72, 0] }, longS: [0.35, 0.7] });
+        k.loft([[5.75, 0.27, 0.5, -0.52, 0, 8, 8, 0.96], [6.6, 0.3, 0.56, -0.58, 0, 7, 6, 0.96], [7.8, 0.32, 0.58, -0.62, 0, 5, 5, 0.95], [9.4, 0.28, 0.56, -0.62, 0, 4, 4, 0.88], [11, 0.2, 0.48, -0.54, 0, 3, 3, 0.78], [12.4, 0.1, 0.3, -0.36, 0, 2.4, 2.4, 0.68]], { n: 16, dz: 0.3, mouth: { cut: 0, th: 0.022, depth: 1.8, r: 0.26, to: [0.72, 0] }, longS: [0.35, 0.7] });
         k.plate([[0.66, 0.47, 4.95], [0.66, -0.47, 4.95], [0.69, -0.53, 6.1], [0.69, 0.52, 6.1]], 0.022);
         k.wing([{ x: 0.75, y: 0.52, z: 6.35, c: 5.2, t: 0.045 }, { x: 1.2, y: 0.5, z: 6.95, c: 4.5, t: 0.055 }, { x: 2.12, y: 0.47, z: 8.75, c: 2.3, t: 0.1 }, { x: 2.2, y: 0.47, z: 9.1, c: 1.7, t: 0.09 }], { ribs: false });
         k.node(`swing${S}`, { pivot: [1.5, 0.45, 9.35], axis: [0, 1, 0] });
@@ -10717,14 +10738,13 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           k.node(`brake${u}${S}`, { pivot: [0.66, 0.3 * d, 12.9] });
           k.in(`brake${u}${S}`, () => k.plate([[0.5, 0.5 * d, 12.9], [0.73, 0.2 * d, 12.9], [0.69, 0.18 * d, 13.6], [0.47, 0.46 * d, 13.6]], 0.03));
         }
-        k.leg(`gear${S}`, { top: [0.72, -0.62, 9.95], foot: [1.33, -1.4, 10], r: 0.42, w: 0.24, strut: 0.075, axis: [0.35, 0, 1], up: -62, brace: [0.5, -0.45, 10.2], offset: 0.17, well: [9.2, 10.7, 0.12, 0.74], doors: [{ pts: [[0.8, -0.5, 9.25], [0.8, -0.5, 10.6], [0.2, -0.72, 10.6], [0.2, -0.72, 9.25]], open: -75 }] });
+        k.leg(`gear${S}`, { top: [0.72, -0.62, 9.95], foot: [1.33, -1.4, 10], r: 0.42, w: 0.24, strut: 0.075, axis: [0.35, 0, 1], up: -62, brace: [0.5, -0.45, 10.2], offset: 0.17, well: [9.2, 10.7, 0.12, 0.74], doors: [{ pts: [[0.8, -0.5, 9.25], [0.8, -0.5, 10.6], [0.2, -0.72, 10.6], [0.2, -0.72, 9.25]], open: 75 }] });
         pylon(k, 1.98, 0.36, 7.9, 1.9, 0.42, 0.06);
         pylon(k, 0.78, -0.62, 7.9, 1.4, 0.24, 0.05);
         k.detail(() => {
           wicks(k, [3, 0.42, 11.1], [6.4, 0.33, 10.95], 5);
           wicks(k, [1.2, 0, 15.1], [2.6, -0.02, 15.85], 4);
           k.rod([0.4, 0.05, 2.3], [0.5, 0.05, 2.25], 0.018, 6e-3, MAT.steel, 6);
-          k.ball([0.5, 0.76, 13.2], 0.05, MAT.dielectric, 8, [1, 1, 2]);
         });
       });
       k.wing([{ x: 0, y: 0.6, z: 8.7, c: 6.3, t: 0.022 }, { x: 0, y: 1, z: 10.35, c: 4.55, t: 0.04 }, { x: 0, y: 2.85, z: 13.55, c: 1.72, t: 0.045 }, { x: 0, y: 3, z: 13.95, c: 1.2, t: 0.035 }], { span: "y", dev: [{ n: "rudder", a: 1.05, b: 2.55, h: 0.8, h2: 0.74 }] });
@@ -10783,7 +10803,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.cockpit({ z: 5.2, y: 0.57, w: 0.33, floor: -0.92, panelZ: -0.74, screens: 1, seat: "k36", teal: true, head: 0.38, coaming: 0.1 });
       k.both((s2, S) => {
         k.wing([{ x: 0.52, y: 0.3, z: 4.7, c: 8.2, t: 0.02 }, { x: 0.72, y: 0.3, z: 5.15, c: 7.8, t: 0.022 }, { x: 0.98, y: 0.29, z: 5.85, c: 7.1, t: 0.026 }, { x: 1.3, y: 0.28, z: 6.75, c: 6.2, t: 0.032 }, { x: 1.62, y: 0.27, z: 7.6, c: 5.35, t: 0.038 }, { x: 1.95, y: 0.26, z: 8.35, c: 4.55, t: 0.045 }], { ribs: false, foilA: 0.75, foilB: 0.7 });
-        k.loft([[6.95, 0.42, 0.16, -0.86, -0.32, 6, 5, 1.12], [8, 0.46, 0.26, -0.96, -0.33, 5, 4.5, 1.1], [9.6, 0.5, 0.36, -0.96, -0.3, 4, 4, 1.06], [11.5, 0.56, 0.44, -0.86, -0.2, 3, 3, 1], [13.5, 0.59, 0.48, -0.72, -0.12, 2.4, 2.3, 0.95], [15.1, 0.55, 0.47, -0.64, -0.08, 2, 2, 0.93]], { n: 20, dz: 0.3, shearF: { y: -0.32, k: -0.62, len: 1.5 }, mouth: { th: 0.026, depth: 2.4, r: 0.4, to: [1.05, -0.28] }, longS: [0.35, 0.7] });
+        k.loft([[6.95, 0.42, 0.16, -0.86, -0.32, 6, 5, 1.12], [8, 0.46, 0.26, -0.96, -0.33, 5, 4.5, 1.1], [9.6, 0.5, 0.36, -0.96, -0.3, 4, 4, 1.06], [11.5, 0.56, 0.44, -0.86, -0.2, 3, 3, 1], [13.5, 0.59, 0.48, -0.72, -0.12, 2.4, 2.3, 0.95], [15.1, 0.55, 0.47, -0.64, -0.08, 2, 2, 0.93]], { n: 20, dz: 0.3, shearF: { y: -0.32, k: -0.62, len: 1.5 }, mouth: { cut: 0, th: 0.026, depth: 2.4, r: 0.4, to: [1.05, -0.28] }, longS: [0.35, 0.7] });
         louvre(k, [0.98, 0.345, 6.35], [0.34, -0.012, 0], [0, 0.02, 1], 9, MAT.dark, 0.02);
         k.nozzle({ x: 0.93, y: -0.08, z: 15.05, r0: 0.53, r1: 0.41, len: 1, petals: 16, open: 0.28, inner: 1.8, node: `noz1${S}` });
         k.wing([{ x: 1.5, y: 0.24, z: 7.9, c: 5, t: 0.05 }, { x: 1.95, y: 0.24, z: 8.35, c: 4.52, t: 0.05 }, { x: 5.5, y: 0.14, z: 11.55, c: 1.45, t: 0.045 }, { x: 5.68, y: 0.135, z: 11.95, c: 0.9, t: 0.035 }], { dev: [{ n: `slat${S}`, a: 2.1, b: 5.4, h: 0.1, h2: 0.2, le: true }, { n: `flap${S}`, a: 2, b: 3.55, h: 0.76 }, { n: `ail${S}`, a: 3.6, b: 5.25, h: 0.76, h2: 0.72 }] });
@@ -10809,7 +10829,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.in("brakeT", () => k.plate([[-0.42, 0.335, 15.05], [0.42, 0.335, 15.05], [0.38, 0.19, 16.05], [-0.38, 0.19, 16.05]].reverse(), 0.03));
       k.node("brakeB", { pivot: [0, -0.23, 15.05] });
       k.in("brakeB", () => k.plate([[-0.42, -0.235, 15.05], [0.42, -0.235, 15.05], [0.38, -0.18, 16.05], [-0.38, -0.18, 16.05]], 0.03));
-      k.leg("gearN", { top: [0, -0.62, 6.75], foot: [0, -1.46, 6.6], r: 0.285, w: 0.13, twin: 0.24, strut: 0.055, up: -88, light: true, brace: [0, -0.5, 7.4], well: [6.6, 8, -0.22, 0.22], doors: [{ pts: [[0.23, -0.6, 6.7], [0.23, -0.44, 7.9], [-0.23, -0.44, 7.9], [-0.23, -0.6, 6.7]], open: -92 }] });
+      k.leg("gearN", { top: [0, -0.62, 6.75], foot: [0, -1.46, 6.6], r: 0.285, w: 0.13, twin: 0.24, strut: 0.055, up: -88, light: true, brace: [0, -0.5, 7.4], well: [6.6, 8, -0.22, 0.22], doors: [{ pts: [[0.23, -0.6, 6.7], [0.23, -0.44, 7.9], [-0.23, -0.44, 7.9], [-0.23, -0.6, 6.7]], open: 92 }] });
       k.in("gearN", () => guard(k, 0, -1.46, 6.6, 0.285, 0.42));
       k.detail(() => {
         k.blade([0, 0.98, 7.9], 0.18, 0.24, { sweep: 0.5 });
@@ -11042,7 +11062,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.gunPort([-0.3, -0.66, 1.75], 0.04, 1.2, { side: "L" });
       k.rod([-0.24, -0.7, 1.5], [-0.24, -0.7, 2.2], 0.022, 0.022, MAT.burnt, 6);
       k.rod([-0.33, -0.7, 1.5], [-0.33, -0.7, 2.2], 0.022, 0.022, MAT.burnt, 6);
-      k.leg("gearN", { top: [-0.2, -0.72, 3.4], foot: [-0.2, -1.48, 3.2], r: 0.34, w: 0.2, strut: 0.06, up: -88, fork: true, light: true, brace: [-0.2, -0.75, 4], well: [3.2, 4.6, -0.42, 0.05], doors: [{ pts: [[0.05, -0.87, 3.25], [0.05, -0.87, 4.5], [-0.44, -0.84, 4.5], [-0.44, -0.84, 3.25]], open: -95 }] });
+      k.leg("gearN", { top: [-0.2, -0.72, 3.4], foot: [-0.2, -1.48, 3.2], r: 0.34, w: 0.2, strut: 0.06, up: -88, fork: true, light: true, brace: [-0.2, -0.75, 4], well: [3.2, 4.6, -0.42, 0.05], doors: [{ pts: [[0.05, -0.87, 3.25], [0.05, -0.87, 4.5], [-0.44, -0.84, 4.5], [-0.44, -0.84, 3.25]], open: 95 }] });
       k.in("gearN", () => guard(k, -0.2, -1.48, 3.2, 0.34, 0.3));
       k.detail(() => {
         k.blade([0, 0.98, 6.6], 0.18, 0.24, { sweep: 0.5 });
@@ -11087,7 +11107,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.cockpit({ z: 6.15, y: 0.7, w: 0.36, floor: -1.05, panelZ: -0.76, screens: 1, seat: "k36", teal: true, head: 0.34, coaming: 0.08 });
       k.cockpit({ z: 7.6, y: 0.78, w: 0.36, floor: -1.05, panelZ: -0.62, screens: 2, seat: "k36", teal: true, head: 0.3, coaming: 0.05, hud: false, second: true });
       k.both((s2, S) => {
-        k.loft([[8, 0.52, 0.86, -0.92, -0.02, 9, 8, 1.42], [9.4, 0.56, 0.92, -0.99, -0.02, 8, 7, 1.42], [11.4, 0.6, 0.9, -1, -0.03, 6, 5, 1.36], [14, 0.66, 0.84, -0.96, -0.03, 4, 4, 1.18], [16.4, 0.74, 0.76, -0.86, -0.02, 2.8, 2.8, 0.95], [18.6, 0.74, 0.72, -0.76, -0.02, 2.2, 2.2, 0.8], [19.6, 0.7, 0.68, -0.72, -0.02, 2, 2, 0.76]], { n: 22, dz: 0.34, shearF: { y: -0.02, k: -0.78, len: 2.2 }, mouth: { th: 0.03, depth: 3.4, r: 0.56, to: [1.25, -0.05] }, longS: [0.3, 0.7] });
+        k.loft([[8, 0.52, 0.86, -0.92, -0.02, 9, 8, 1.42], [9.4, 0.56, 0.92, -0.99, -0.02, 8, 7, 1.42], [11.4, 0.6, 0.9, -1, -0.03, 6, 5, 1.36], [14, 0.66, 0.84, -0.96, -0.03, 4, 4, 1.18], [16.4, 0.74, 0.76, -0.86, -0.02, 2.8, 2.8, 0.95], [18.6, 0.74, 0.72, -0.76, -0.02, 2.2, 2.2, 0.8], [19.6, 0.7, 0.68, -0.72, -0.02, 2, 2, 0.76]], { n: 22, dz: 0.34, shearF: { y: -0.02, k: -0.78, len: 2.2 }, mouth: { cut: 0, th: 0.03, depth: 3.4, r: 0.56, to: [1.25, -0.05] }, longS: [0.3, 0.7] });
         k.plate([[0.88, 0.8, 7], [0.88, -0.86, 8.6], [0.91, -0.95, 10], [0.91, 0.88, 10]], 0.03);
         k.nozzle({ x: 0.76, y: -0.02, z: 19.5, r0: 0.7, r1: 0.55, len: 1.75, petals: 18, open: 0.26, inner: 2.6, node: `noz1${S}` });
         k.wing([{ x: 1.75, y: 0.74, z: 8.9, c: 4.5, t: 0.03 }, { x: 2.35, y: 0.72, z: 10.75, c: 2.6, t: 0.04 }], { ribs: false });
@@ -11173,7 +11193,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       deck(k, [[4.88, 0.3, 0.9, 0.5, 0.58, 2.4, 3], [5.5, 0.27, 0.9, 0.5, 0.58, 2, 3], [7, 0.2, 0.88, 0.5, 0.65, 2, 3], [9.5, 0.12, 0.82, 0.5, 0.65, 2, 3]], { m: MAT.paint, dz: 0.4 });
       k.cockpit({ z: 4.25, y: 0.45, w: 0.28, floor: -0.86, panelZ: -0.68, screens: 1, seat: "mb", head: 0.35, coaming: 0.08 });
       k.both((s2, S) => {
-        k.loft([[5.3, 0.31, 0.38, -0.42, -0.02, 2, 2, 0.66], [6, 0.34, 0.44, -0.47, -0.02, 2, 2, 0.68], [7.4, 0.34, 0.46, -0.5, -0.02, 2, 2, 0.68], [9.2, 0.26, 0.42, -0.46, 0, 2, 2, 0.62], [11.2, 0.12, 0.3, -0.32, 0, 2, 2, 0.58]], { n: 18, dz: 0.28, mouth: { th: 0.02, depth: 1.7, r: 0.27, to: [0.62, -0.02] }, longS: [0.5] });
+        k.loft([[5.3, 0.31, 0.38, -0.42, -0.02, 2, 2, 0.66], [6, 0.34, 0.44, -0.47, -0.02, 2, 2, 0.68], [7.4, 0.34, 0.46, -0.5, -0.02, 2, 2, 0.68], [9.2, 0.26, 0.42, -0.46, 0, 2, 2, 0.62], [11.2, 0.12, 0.3, -0.32, 0, 2, 2, 0.58]], { n: 18, dz: 0.28, mouth: { cut: 0, th: 0.02, depth: 1.7, r: 0.27, to: [0.62, -0.02] }, longS: [0.5] });
         k.rev([[0, 2e-3], [0.35, 0.1], [0.75, 0.19], [1.2, 0.16], [1.7, 0.06]], { at: [0.56, -0.02, 4.82], m: tint(MAT.steel, "#8d9296", 0.4, 0.6), seg: 18 });
         k.plate([[0.52, 0.4, 5], [0.52, -0.44, 5], [0.55, -0.46, 5.6], [0.55, 0.42, 5.6]], 0.016);
         k.wing([{ x: 0.6, y: 0.5, z: 6.38, c: 4.15, t: 0.05 }, { x: 2.75, y: 0.31, z: 8.73, c: 2.5, t: 0.045 }, { x: 2.76, y: 0.31, z: 8.53, c: 2.7, t: 0.042 }, { x: 4.18, y: 0.18, z: 10.1, c: 1.56, t: 0.04 }], { dev: [{ n: `slatA${S}`, a: 1.1, b: 2.72, h: 0.1, h2: 0.12, le: true }, { n: `slatB${S}`, a: 2.79, b: 4.1, h: 0.12, h2: 0.15, le: true }, { n: `flap${S}`, a: 0.95, b: 2.95, h: 0.76, h2: 0.75 }, { n: `ail${S}`, a: 3, b: 4.05, h: 0.75, h2: 0.73 }] });
@@ -11203,7 +11223,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.ball([0, 2.58, 14.18], 0.05, MAT.dielectric, 8, [1, 1, 2]);
       k.nozzle({ y: 0.03, z: 14, r0: 0.5, r1: 0.41, len: 0.95, petals: 18, open: 0.2, inner: 1.8, node: "noz1", ridge: 8e-3 });
       pylon(k, 0, -0.65, 7.6, 1.9, 0.22, 0.05);
-      k.leg("gearN", { top: [0, -0.55, 4.55], foot: [0, -1.33, 4.4], r: 0.215, w: 0.13, twin: 0.22, strut: 0.05, up: -88, light: true, brace: [0, -0.55, 5.1], well: [4.4, 5.5, -0.2, 0.2], doors: [{ pts: [[0.2, -0.57, 4.45], [0.2, -0.6, 5.4], [-0.2, -0.6, 5.4], [-0.2, -0.57, 4.45]], open: -92 }] });
+      k.leg("gearN", { top: [0, -0.55, 4.55], foot: [0, -1.33, 4.4], r: 0.215, w: 0.13, twin: 0.22, strut: 0.05, up: -88, light: true, brace: [0, -0.55, 5.1], well: [4.4, 5.5, -0.2, 0.2], doors: [{ pts: [[0.2, -0.57, 4.45], [0.2, -0.6, 5.4], [-0.2, -0.6, 5.4], [-0.2, -0.57, 4.45]], open: 92 }] });
       k.detail(() => {
         k.blade([0, 0.9, 6.5], 0.18, 0.22, { sweep: 0.5 });
         k.blade([0, -0.62, 3.8], 0.13, 0.16, { sweep: 0.5, down: true });
@@ -11250,7 +11270,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.tube([[0.16, 0.42, 3], [0.17, 0.62, 2.7], [0.17, 0.64, 2.2], [0.17, 0.62, 1.95]], 0.034, MAT.paint, 8);
       k.rod([0.17, 0.62, 1.95], [0.17, 0.61, 1.78], 0.045, 0.02, MAT.steel, 8);
       k.both((s2, S) => {
-        k.loft([[4.95, 0.33, 0.4, -0.46, -0.03, 2, 2, 0.7], [5.7, 0.37, 0.48, -0.52, -0.03, 2, 2, 0.73], [7.2, 0.36, 0.5, -0.56, -0.03, 2, 2, 0.72], [9.2, 0.26, 0.44, -0.52, -0.02, 2, 2, 0.64], [11, 0.12, 0.3, -0.36, 0, 2, 2, 0.58]], { n: 18, dz: 0.28, mouth: { th: 0.02, depth: 1.8, r: 0.3, to: [0.64, -0.03] }, longS: [0.5] });
+        k.loft([[4.95, 0.33, 0.4, -0.46, -0.03, 2, 2, 0.7], [5.7, 0.37, 0.48, -0.52, -0.03, 2, 2, 0.73], [7.2, 0.36, 0.5, -0.56, -0.03, 2, 2, 0.72], [9.2, 0.26, 0.44, -0.52, -0.02, 2, 2, 0.64], [11, 0.12, 0.3, -0.36, 0, 2, 2, 0.58]], { n: 18, dz: 0.28, mouth: { cut: 0, th: 0.02, depth: 1.8, r: 0.3, to: [0.64, -0.03] }, longS: [0.5] });
         k.rev([[0, 2e-3], [0.35, 0.1], [0.8, 0.2], [1.3, 0.17], [1.8, 0.06]], { at: [0.59, -0.03, 4.45], m: tint(MAT.steel, "#8d9296", 0.4, 0.6), seg: 18 });
         k.plate([[0.55, 0.42, 4.65], [0.55, -0.46, 4.65], [0.58, -0.48, 5.3], [0.58, 0.44, 5.3]], 0.016);
         k.wing([{ x: 0.98, y: 0.36, z: 5.05, c: 0.95, t: 0.03 }, { x: 1.36, y: 0.45, z: 5.6, c: 0.42, t: 0.03 }], { ribs: false });
@@ -11259,7 +11279,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           k.node(`brake${u}${S}`, { pivot: [1.4, -0.34 + 0.1 * d, 9] });
           k.in(`brake${u}${S}`, () => k.plate([[1.12, -0.34 + 0.122 * d, 9], [1.72, -0.36 + 0.105 * d, 9], [1.72, -0.36 + 0.09 * d, 9.55], [1.12, -0.34 + 0.112 * d, 9.55]], 0.02));
         }
-        k.leg(`gear${S}`, { top: [1.75, -0.42, 9.45], foot: [1.72, -1.62, 9.55], r: 0.37, w: 0.2, strut: 0.07, axis: [0, 0, 1], up: -84, brace: [1.1, -0.45, 9.45], offset: 0.13, well: [9, 10, 0.25, 1.75], doors: [{ pts: [[1.95, -0.42, 9.1], [1.95, -0.42, 9.9], [1.1, -0.42, 9.9], [1.1, -0.42, 9.1]], open: 88 }, { pts: [[0.12, -0.75, 9], [0.12, -0.75, 10], [0.6, -0.68, 10], [0.6, -0.68, 9]], open: 85 }] });
+        k.leg(`gear${S}`, { top: [1.75, -0.42, 9.45], foot: [1.72, -1.62, 9.55], r: 0.37, w: 0.2, strut: 0.07, axis: [0, 0, 1], up: -84, brace: [1.1, -0.45, 9.45], offset: 0.13, well: [9, 10, 0.25, 1.75], doors: [{ pts: [[1.95, -0.42, 9.1], [1.95, -0.42, 9.9], [1.1, -0.42, 9.9], [1.1, -0.42, 9.1]], open: 88 }, { pts: [[0.12, -0.75, 9], [0.12, -0.75, 10], [0.6, -0.68, 10], [0.6, -0.68, 9]], open: -85 }] });
         for (const [x, y, z, l, h2] of [[3.5, -0.4, 10.35, 1.5, 0.16], [2.4, -0.38, 9.1, 2.1, 0.24]]) pylon(k, x, y, z, l, h2, 0.045);
         for (const z of [7.2, 10.4]) pylon(k, 0.98, -0.44, z, 1.3, 0.16, 0.05);
         lamp(k, [4.55, -0.42, 12.4], s2, 0.026);
@@ -11275,7 +11295,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.loft([[11.55, 0.02, 2.75, 2.65, 2.7], [11.8, 0.06, 2.78, 2.6, 2.69], [13.45, 0.055, 2.77, 2.61, 2.69]], { n: 8, lines: false, capB: true, m: MAT.dielectric });
       k.nozzle({ y: 0, z: 12.95, r0: 0.555, r1: 0.45, len: 1.1, petals: 18, open: 0.22, inner: 1.9, node: "noz1" });
       pylon(k, 0, -0.72, 7.8, 2.1, 0.22, 0.05);
-      k.leg("gearN", { top: [0, -0.62, 4.45], foot: [0, -1.79, 4.25], r: 0.2, w: 0.12, twin: 0.22, strut: 0.055, up: -88, light: true, brace: [0, -0.62, 5.2], well: [4.3, 5.8, -0.2, 0.2], doors: [{ pts: [[0.2, -0.64, 4.35], [0.2, -0.68, 5.7], [-0.2, -0.68, 5.7], [-0.2, -0.64, 4.35]], open: -92 }] });
+      k.leg("gearN", { top: [0, -0.62, 4.45], foot: [0, -1.79, 4.25], r: 0.2, w: 0.12, twin: 0.22, strut: 0.055, up: -88, light: true, brace: [0, -0.62, 5.2], well: [4.3, 5.8, -0.2, 0.2], doors: [{ pts: [[0.2, -0.64, 4.35], [0.2, -0.68, 5.7], [-0.2, -0.68, 5.7], [-0.2, -0.64, 4.35]], open: 92 }] });
       k.detail(() => {
         k.blade([0, 0.98, 6.6], 0.18, 0.22, { sweep: 0.5 });
         k.blade([0, -0.68, 3.6], 0.13, 0.16, { sweep: 0.5, down: true });
@@ -11317,7 +11337,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       deck(k, [[4.74, 0.36, 1.03, 0.5, 0.64, 2.4, 3], [5.5, 0.31, 1.03, 0.5, 0.64, 2, 3], [6.8, 0.25, 1, 0.6, 0.72, 2, 3], [9, 0.15, 0.93, 0.6, 0.7, 2, 3]], { m: MAT.paint, dz: 0.4 });
       k.cockpit({ z: 4.05, y: 0.49, w: 0.32, floor: -0.9, panelZ: -0.74, screens: 3, seat: "mb", head: 0.4, coaming: 0.08 });
       k.both((s2, S) => {
-        k.loft([[4.75, 0.25, 0.44, -0.44, 0, 7, 7, 0.87], [5.6, 0.29, 0.5, -0.52, 0, 6, 6, 0.88], [7, 0.3, 0.52, -0.58, -0.02, 5, 5, 0.86], [8.8, 0.24, 0.46, -0.54, -0.03, 4, 4, 0.78], [10.4, 0.12, 0.3, -0.36, -0.02, 3, 3, 0.68]], { n: 16, dz: 0.28, shearF: { y: 0, k: 0.18, len: 1 }, mouth: { th: 0.02, depth: 1.8, r: 0.3, to: [0.68, 0] }, longS: [0.4, 0.7] });
+        k.loft([[4.75, 0.25, 0.44, -0.44, 0, 7, 7, 0.87], [5.6, 0.29, 0.5, -0.52, 0, 6, 6, 0.88], [7, 0.3, 0.52, -0.58, -0.02, 5, 5, 0.86], [8.8, 0.24, 0.46, -0.54, -0.03, 4, 4, 0.78], [10.4, 0.12, 0.3, -0.36, -0.02, 3, 3, 0.68]], { n: 16, dz: 0.28, shearF: { y: 0, k: 0.18, len: 1 }, mouth: { cut: 0, th: 0.02, depth: 1.8, r: 0.3, to: [0.68, 0] }, longS: [0.4, 0.7] });
         k.plate([[0.58, 0.44, 4.35], [0.58, -0.44, 4.45], [0.61, -0.5, 5.4], [0.61, 0.46, 5.4]], 0.018);
         k.node(`can${S}`, { pivot: [1.1, 0.46, 5.85] });
         k.in(`can${S}`, () => k.wing([{ x: 1.02, y: 0.44, z: 4.95, c: 1.85, t: 0.045 }, { x: 2.5, y: 0.57, z: 6.55, c: 0.7, t: 0.04 }, { x: 2.68, y: 0.585, z: 6.85, c: 0.35, t: 0.03 }]));
@@ -11390,7 +11410,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.node("brake", { pivot: [0, 1.06, 6.75] });
       k.in("brake", () => k.loft([[6.75, 0.3, 1.13, 1.03, 1.06, 4, 4], [7.7, 0.36, 1.08, 0.97, 1, 4, 4], [8.5, 0.3, 1, 0.9, 0.93, 4, 4]], { n: 10, capF: true, capB: true, lines: false }));
       k.both((s2, S) => {
-        k.loft([[4.85, 0.43, -0.7, -1.2, -0.95, 5, 2.5, 0.455], [5.7, 0.47, -0.62, -1.3, -0.94, 5, 2.7, 0.485], [7.4, 0.55, -0.5, -1.33, -0.88, 4, 3, 0.54], [9.4, 0.57, -0.38, -1.25, -0.8, 4, 3, 0.55], [11.4, 0.55, -0.15, -1.05, -0.56, 3, 2.6, 0.53], [13.2, 0.51, 0.2, -0.72, -0.24, 2.3, 2.2, 0.5], [14.3, 0.49, 0.46, -0.5, -0.02, 2, 2, 0.49]], { n: 20, dz: 0.28, shearF: { y: -0.7, k: -0.36, len: 1.2 }, mouth: { th: 0.028, depth: 2.6, r: 0.36, to: [0.5, -0.78] }, longS: [0.35, 0.7] });
+        k.loft([[4.85, 0.43, -0.7, -1.2, -0.95, 5, 2.5, 0.455], [5.7, 0.47, -0.62, -1.3, -0.94, 5, 2.7, 0.485], [7.4, 0.55, -0.5, -1.33, -0.88, 4, 3, 0.54], [9.4, 0.57, -0.38, -1.25, -0.8, 4, 3, 0.55], [11.4, 0.55, -0.15, -1.05, -0.56, 3, 2.6, 0.53], [13.2, 0.51, 0.2, -0.72, -0.24, 2.3, 2.2, 0.5], [14.3, 0.49, 0.46, -0.5, -0.02, 2, 2, 0.49]], { n: 20, dz: 0.28, shearF: { y: -0.7, k: -0.36, len: 1.2 }, mouth: { cut: 0, th: 0.028, depth: 2.6, r: 0.36, to: [0.5, -0.78] }, longS: [0.35, 0.7] });
         k.node(`can${S}`, { pivot: [0.66, 0.04, 3.55] });
         k.in(`can${S}`, () => k.wing([{ x: 0.6, y: 0.06, z: 2.62, c: 1.75, t: 0.045 }, { x: 1.98, y: -0.2, z: 4.25, c: 0.72, t: 0.04 }, { x: 2.14, y: -0.23, z: 4.55, c: 0.36, t: 0.03 }]));
         k.wing([{ x: 0.68, y: 0.26, z: 4.7, c: 1.1, t: 0.03 }, { x: 0.96, y: 0.3, z: 5.3, c: 0.45, t: 0.03 }], { ribs: false });
@@ -11522,7 +11542,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       { k: "raf", v: "T", z: 8.1, h: -2.75, s: 0.34 },
       { k: "raf", v: "B", z: 8.1, h: 2.75, s: 0.34 },
       { k: "raf", v: "S", z: 5.25, h: -0.05, s: 0.26 },
-      { k: "text", v: "S", z: 2.7, h: -0.18, t: "007", s: 0.34, ink: "#d8dcde" },
+      { k: "text", v: "S", z: 2.7, h: -0.18, t: "004", s: 0.34, ink: "#d8dcde" },
       { k: "text", v: "S", z: 10.4, h: 0.12, t: "ROYAL NAVY", s: 0.17, ink: "#d8dcde" },
       { k: "text", v: "S", z: 11.9, h: 1.35, t: "N", s: 0.42, ink: "#d8dcde" },
       { k: "tri", v: "S", z: 3.2, h: 0.24, s: 0.09 },
@@ -11773,6 +11793,12 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
     let worn = true;
     bindMaps(mat3, S.take(sk, () => buildSkin(def, full.art, full.box, full.anchors, hi)), M.take(mk, () => buildMarks(def, full.box, sc, { hi, tally })));
     (full.anchors.bays ?? []).slice(0, 4).forEach((b, i) => mat3.userData.u.uBay.value[i].set(...b));
+    (full.anchors.ducts ?? []).slice(0, 2).forEach((d, i) => {
+      const v = mat3.userData.u.uDuct.value;
+      v[i * 3].set(d.p[0], d.p[1], ...d.h);
+      v[i * 3 + 1].set(d.p[2], d.k, d.to[2], d.n);
+      v[i * 3 + 2].set(d.to[0], d.to[1], d.r, d.cut);
+    });
     const def2 = def, k = src;
     const group = new THREE14.Group(), nodes = {};
     const clone = (o, parent) => {

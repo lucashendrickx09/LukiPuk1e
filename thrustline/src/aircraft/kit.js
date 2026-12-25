@@ -27,7 +27,7 @@ export const MAT = {
   dark: mat('#0b0c0d', 0.9),
   black: mat('#141516', 0.6),
   rubber: mat('#17181a', 0.92),
-  duct: mat('#c9ccce', 0.6),
+  duct: mat('#c9ccce', 0.6, 0, 0, 9),
   gear: mat('#d5d8d9', 0.42),
   gearGrey: mat('#9aa1a5', 0.45),
   chrome: mat('#dfe2e4', 0.14, 1),
@@ -208,7 +208,7 @@ export class Kit {
   }
 
   /** Intake: rolls the front ring inwards into a duct that ends in a fan face. */
-  mouth(ring, { th = 0.035, depth = 2.6, r = 0.42, to = null, m = MAT.duct, fan = true, lead = 0.0, round = 0.02 } = {}) {
+  mouth(ring, { th = 0.035, depth = 2.6, r = 0.42, to = null, m = MAT.duct, fan = true, lead = 0.0, round = 0.02, cut = 0.3 } = {}) {
     const n = ring.length; let cx = 0, cy = 0;
     for (const p of ring) { cx += p[0] / n; cy += p[1] / n; }
     const inset = (d, dz) => ring.map((p) => {
@@ -221,6 +221,13 @@ export class Kit {
     let zEnd = 0; for (const p of ring) zEnd = Math.max(zEnd, p[2]);
     zEnd += depth;
     const start = inset(th * 1.15, 0.05);
+    if (this.side > 0 && !this.lod) { // the space inside, so that nothing else of the airframe shows in it
+      const X = ring.map((p) => p[0]), Y = ring.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), hi = ring[Y.indexOf(y1)], lo = ring[Y.indexOf(y0)];
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2, k = (hi[2] - lo[2]) / (y1 - y0);
+      let u = 0, v = 0; for (const p of ring) { const a = Math.abs(p[0] - mx) / hw, b = Math.abs(p[1] - my) / hh; if (Math.min(a, b) > Math.min(u, v)) { u = a; v = b; } }
+      let n = 2; while (n < 12 && u ** n + v ** n > 1) n += 0.1;
+      (this.anchors.ducts ||= []).push({ p: [mx, my, lo[2] + (my - y0) * k], k, h: [hw - th * 1.65, hh - th * 1.65], n, to: [tc[0], tc[1], zEnd], r: r * 0.96, cut });
+    }
     for (let i = 0; i <= K; i++) {
       const t = i / K, e = t * t * (3 - 2 * t);
       duct.push(start.map((p) => {
@@ -232,11 +239,11 @@ export class Kit {
     duct.push(duct[K].map((p) => [p[0], p[1], p[2] + 0.12])); // casing round the fan
     const base = m.c;
     this.rings(duct, { m, inside: true, crease: 60, col: (p, i) => { const t = Math.min(1, i / K), k = Math.pow(1 - t, 2.2) * 0.75 + 0.012; return [base[0] * k, base[1] * k, base[2] * k]; } });
-    if (fan) this.fan([tc[0], tc[1], zEnd - 0.02], r);
+    if (fan) this.fan([tc[0], tc[1], zEnd - 0.02], r); else this.disc([tc[0], tc[1], zEnd + 0.09], r * 1.05, { ...MAT.dark, e: 9 });
   }
 
   fan([x, y, z], r, blades = 26) {
-    this.disc([x, y, z + 0.1], r, MAT.dark);
+    this.disc([x, y, z + 0.1], r * 1.05, { ...MAT.dark, e: 9 });
     if (this.lod) return;
     const pos = [], idx = [];
     for (let i = 0; i < blades; i++) {
@@ -244,8 +251,8 @@ export class Kit {
       for (const [rr, dd, zz] of [[0.28, -w, 0], [0.28, w, 0.06], [1, -w * 0.62, 0.01], [1, w * 0.62, 0.05]]) pos.push(x + Math.sin(a + dd) * r * rr, y + Math.cos(a + dd) * r * rr, z + zz);
       idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
     }
-    this.add(pos, idx, tint(MAT.steel, '#3c4043', 0.45, 0.7));
-    this.rev([[-0.22, 0.001], [-0.17, 0.09], [-0.08, 0.2], [0.02, 0.29]].map(([a, b]) => [a * r * 1.6, b * r]), { at: [x, y, z], m: tint(MAT.steel, '#2b2e30', 0.5, 0.5), seg: 18 });
+    this.add(pos, idx, { ...tint(MAT.steel, '#3c4043', 0.45, 0.7), e: 9 });
+    this.rev([[-0.22, 0.001], [-0.17, 0.09], [-0.08, 0.2], [0.02, 0.29]].map(([a, b]) => [a * r * 1.6, b * r]), { at: [x, y, z], m: { ...tint(MAT.steel, '#2b2e30', 0.5, 0.5), e: 9 }, seg: 18 });
   }
 
   // ---- wings and fins --------------------------------------------------------
@@ -662,7 +669,7 @@ export class Kit {
 
   shift(cg) {
     const s = (p) => p.map((v, i) => v - cg[i]), o = {};
-    for (const [k, v] of Object.entries(this.anchors)) if (k === 'bays') o[k] = v.map((r) => [r[0] - cg[2], r[1] - cg[2], r[2], r[3]]); else o[k] = typeof v[0] === 'number' ? s(v) : v.map((a) => ({ ...a, p: s(a.p) }));
+    for (const [k, v] of Object.entries(this.anchors)) if (k === 'bays') o[k] = v.map((r) => [r[0] - cg[2], r[1] - cg[2], r[2], r[3]]); else if (k === 'ducts') o[k] = v.map((d) => ({ ...d, p: s(d.p), to: s(d.to) })); else o[k] = typeof v[0] === 'number' ? s(v) : v.map((a) => ({ ...a, p: s(a.p) }));
     return o;
   }
 }

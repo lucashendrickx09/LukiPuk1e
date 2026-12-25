@@ -46,7 +46,7 @@ export default {
     k.detail(() => { k.blade([0, 1.08, 5.4], 0.16, 0.2, { sweep: 0.5 }); k.blade([0, -0.74, 2.5], 0.1, 0.14, { sweep: 0.5, down: true }); k.rod([0, 0.36, 2.05], [0, 0.52, 2.0], 0.006, 0.005, MAT.steel, 5); k.plate([[0, 0.52, 1.92], [0, 0.55, 2.08], [0, 0.5, 2.08]], 0.006, MAT.steel); void TAU; });
   },
   marks: [
-    { k: 'raf', v: 'T', z: 8.1, h: -2.75, s: 0.34 }, { k: 'raf', v: 'B', z: 8.1, h: 2.75, s: 0.34 }, { k: 'raf', v: 'S', z: 5.25, h: -0.05, s: 0.26 }, { k: 'text', v: 'S', z: 2.7, h: -0.18, t: '007', s: 0.34, ink: '#d8dcde' }, { k: 'text', v: 'S', z: 10.4, h: 0.12, t: 'ROYAL NAVY', s: 0.17, ink: '#d8dcde' }, { k: 'text', v: 'S', z: 11.9, h: 1.35, t: 'N', s: 0.42, ink: '#d8dcde' }, { k: 'tri', v: 'S', z: 3.2, h: 0.24, s: 0.09 },
+    { k: 'raf', v: 'T', z: 8.1, h: -2.75, s: 0.34 }, { k: 'raf', v: 'B', z: 8.1, h: 2.75, s: 0.34 }, { k: 'raf', v: 'S', z: 5.25, h: -0.05, s: 0.26 }, { k: 'text', v: 'S', z: 2.7, h: -0.18, t: '004', s: 0.34, ink: '#d8dcde' }, { k: 'text', v: 'S', z: 10.4, h: 0.12, t: 'ROYAL NAVY', s: 0.17, ink: '#d8dcde' }, { k: 'text', v: 'S', z: 11.9, h: 1.35, t: 'N', s: 0.42, ink: '#d8dcde' }, { k: 'tri', v: 'S', z: 3.2, h: 0.24, s: 0.09 },
     { k: 'stencils', v: 'S', z: 7, h: 0, l: 9, n: 22, s: 0.04 }, { k: 'stencils', v: 'T', z: 7.6, h: 1.8, l: 2, n: 10, s: 0.045, both: true }, { k: 'stencils', v: 'B', z: 7.6, h: 1.8, l: 2, n: 10, s: 0.045, both: true },
   ],
   schemes: [

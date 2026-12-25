@@ -37,6 +37,7 @@ uniform vec4 uZone;                  // saddle start/end, underside height, side
 uniform float uNight, uTime, uBurn, uGloss, uWear;
 uniform vec3 uTail;                  // unpainted skin: nearest and furthest from the middle; petals per nozzle
 uniform vec4 uHits[8]; uniform vec4 uBay[4]; uniform float uBayOpen;
+uniform vec4 uDuct[6];               // two intakes: mouth, front plane + end + corner, fan + how far in things may show
 uniform mat3 normalMatrix;
 ${COMMON}
 ${WEAR_GLSL}
@@ -59,6 +60,8 @@ const FRAG_COLOR = /* glsl */`
 float tlMet=vM.x/255., tlRgh=vM.y/255.; int tlId=int(vM.z+.5), tlE=int(vM.w+.5);
 vec3 tlN1=normalize(vN0); vec3 tlEm=vec3(0.); float tlAoK=vAO.x, seamK=0.;
 diffuseColor.rgb=vColor.rgb;
+float dk=1.; if(tlE!=9) for(int i=0;i<2;i++){ vec4 a=uDuct[i*3], b=uDuct[i*3+1], c=uDuct[i*3+2]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y), t=(vP.z-zf)/(b.z-zf);
+  if(vP.z>zf+.06&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=abs(vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e))/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(q.x,mix(b.w,2.,e))+pow(q.y,mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(1.-t,2.6); } } }
 vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)), W=uWear*uWearK;
 { vec3 N=tlN1; bool sd=abs(N.y)<.55, fr=abs(N.z)>.82;
   // two copies of the grain: about a metre across for flakes and scratches, seven metres for weathering
@@ -94,7 +97,7 @@ if(tlId>0){
   float alu=max(max(uBare.w,smoothstep(.2,.5,max(front,zn.r))),step(4.5,uCamo.x)*bare), tone=.76+.26*pid+(ln.g-.5)*.22; vec3 skin=mix(vec3(.05,.052,.055),uBare.rgb*mix(.9,tone,bare),alu);
   float sr=mix(.6,.27+(pid-.5)*.2+(d1.b-.5)*.18+(d2.a-.5)*.2,alu); if(tlTail>.01){ skin=mix(skin,vec3(.50,.49,.47)*tone,uCamo.x<4.5?1.:.4); sr+=.06; }
   base=mix(base,skin,bare); rough=mix(rough,sr,bare); metal=bare*alu;
-  vec4 dc=textureGrad(uDecals,ud,dx,dy); float da=mix(dc.a,smoothstep(.22,.78,dc.a),clamp(1.6-fp*170.,0.,1.)); vec3 dcol=dc.rgb/max(dc.a,.004); base=mix(base,dcol*(1.+(d2.b-.5)*.2*W),da*.97); rough=mix(rough,uGloss+.04,da); metal*=1.-da;
+  vec4 dc=textureGrad(uDecals,ud,dx,dy); float da=mix(dc.a,smoothstep(.22,.78,dc.a),clamp(1.6-fp*170.,0.,1.)); vec3 dcol=dc.rgb/max(dc.a,.004); da*=step(1.,dk); base=mix(base,dcol*(1.+(d2.b-.5)*.2*W),da*.97); rough=mix(rough,uGloss+.04,da); metal*=1.-da;
   // dirt: blown aft from joints and hatches, gathered in corners, burnt on round the engines
   float gr=clamp((ln.b*(.5+.95*d2.a)+near*near*.26*d2.a+(1.-vAO.x)*.42)*min(W+.15,1.5),0.,.92), soot=smoothstep(.55,.95,ln.b+(d1.a-.5)*.2);
   chip*=max(1.-bare,da); prim*=(1.-chip)*(1.-bare); base=mix(base,uPrim*(.8+.4*d1.a),prim); rough=mix(rough,.66,prim); base=mix(base,skin,chip); rough=mix(rough,sr,chip); metal=mix(metal,alu,chip);
@@ -106,8 +109,8 @@ if(tlId>0){
   g+=(sd?vec3(0.,dent.y,dent.x):vec3(dent.y,0.,dent.x))+(sd?vec3(0.,1.,0.):vec3(1.,0.,0.))*(d1.b-.5)*.13*metal;
   tlN1=normalize(N+g*.62); if(fp<.02){ vec3 R1=cross(py,N), R2=cross(N,px); float dt=dot(px,R1), e=(chip+prim*.5)*(1.-bare); vec3 ge=(dFdx(e)*R1+dFdy(e)*R2)*sign(dt); tlN1=normalize(tlN1+clamp(ge/max(abs(dt),1e-9)*.0007,-.5,.5)); }
   if(uBayOpen>.01&&tlE!=8&&N.y<-.55&&vP.y<0.) for(int i=0;i<4;i++){ vec4 b=uBay[i]; if(b.y<=b.x) break; float ax=b.z<0.?vP.x:abs(vP.x); vec2 q=vec2(ax,vP.z), e=min(q-vec2(b.z,b.x),vec2(b.w,b.y)-q); float in1=min(e.x,e.y); if(in1>0.){ float rib=smoothstep(.02,.035,abs(fract(vP.z*3.2)-.5)*.31), dq=smoothstep(0.,.16,in1); vec3 c=vec3(.42,.44,.43)*mix(1.,.16,dq)*(.55+.45*rib); base=mix(base,c*(.35+.65*step(.012,in1)),uBayOpen); rough=.7; metal=0.; } }
-  diffuseColor.rgb=base; tlRgh=rough; tlMet=metal;
-} else if(tlE==0||tlE==7||tlE==2){
+  diffuseColor.rgb=base*dk; tlRgh=rough; tlMet=metal*dk;
+} else if(tlE==0||tlE==7||tlE==2||tlE==9){
   // bare structure: nozzles, undercarriage, fittings
   float hot=step(.7,tlMet)*step(tlMet,.892), br=d1.b-.5;
   vec2 pq=vP.xy-vAO.zw; float inNoz=step(.0005,vAO.y)*step(1.,uTail.z), pa=atan(pq.x,pq.y)*.1591549*uTail.z, pf=abs(fract(pa)-.5), pr=length(pq)*6.28318/max(uTail.z,1.); // across a petal: .5 at its edge
@@ -136,7 +139,7 @@ export const setPaintSize = (w) => { size = w; }, paintSize = () => size;
 
 const pool = [];
 /** A compiled material is worth keeping, so jets that leave hand theirs to the next. */
-export function givePaint(m) { const u = m.userData.u; u.uLines.value = u.uZones.value = u.uDecals.value = null; for (const h of u.uHits.value) h.set(0, 0, 0, 0); for (const b of u.uBay.value) b.set(0, 0, 0, 0); u.uBurn.value = u.uNoz.value = u.uBayOpen.value = 0; pool.push(m); }
+export function givePaint(m) { const u = m.userData.u; u.uLines.value = u.uZones.value = u.uDecals.value = null; for (const h of u.uHits.value) h.set(0, 0, 0, 0); for (const b of [...u.uBay.value, ...u.uDuct.value]) b.set(0, 0, 0, 0); u.uBurn.value = u.uNoz.value = u.uBayOpen.value = 0; pool.push(m); }
 export function paintMaterial() {
   if (pool.length) return pool.pop();
   const c = () => ({ value: new THREE.Color() }), v = (n = 0) => ({ value: n }), v4 = () => ({ value: new THREE.Vector4() });
@@ -144,7 +147,7 @@ export function paintMaterial() {
   const u = {
     uLines: v(null), uZones: v(null), uDecals: v(null), uAt: v4(), uRow: v4(), uRowD: v4(), uA: c(), uB: c(), uC: c(), uU: c(), uRad: c(), uAcc: c(), uDie: c(), uPrim: c(), uBare: v4(),
     uCamo: v4(), uZone: v4(), uTail: { value: new THREE.Vector3(0, 99, 0) }, uBurn: v(), uGloss: v(0.5), uWear: v(1), uNoz: v(),
-    uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBay: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBayOpen: v(), uNight: SHARED.uNight, uTime: SHARED.uTime, uWearK: SHARED.uWearK, uGrain: SHARED.uGrain,
+    uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBay: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uDuct: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBayOpen: v(), uNight: SHARED.uNight, uTime: SHARED.uTime, uWearK: SHARED.uWearK, uGrain: SHARED.uGrain,
   };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true });
   m.userData.u = u;

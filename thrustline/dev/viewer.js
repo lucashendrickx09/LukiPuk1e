@@ -33,6 +33,7 @@ window.show = (id, o = {}) => {
   if (o.ortho) { const h = (o.size ?? Math.max(L, Math.abs(o.el ?? 0) > 80 ? jet.box.x * 3.4 : 0) * 1.06) / 2; cam = new THREE.OrthographicCamera(-h, h, h * H / W, -h * H / W, 0.1, 200); } else cam = new THREE.PerspectiveCamera(o.fov ?? 28, W / H, 0.05, 1000);
   const az = (o.az ?? 215) * D, el = (o.el ?? 14) * D, d = o.rel && o.dist ? o.dist * Math.max(L, jet.box.x * 2 * 0.95) : o.dist ?? L * 1.9;
   cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d);
+  if (o.duct != null) { const q = jet.anchors.ducts?.[o.duct]; if (!q) return { none: true }; c.set(...q.p); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); }
   if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
   cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
   cam.layers.enableAll(); r.render(scene, cam); const t2 = performance.now(); r.render(scene, cam);

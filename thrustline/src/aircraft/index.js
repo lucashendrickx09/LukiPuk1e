@@ -72,6 +72,7 @@ export function buildJet(id, { scheme = 0, lod = 0, hi = lod === 0, tally = 0 } 
   const S = hi ? big : small, M = hi ? marks : markS, sk = `${id}/${paintSize()}`, mk = `${sk}/${scheme}/${tally}`; let worn = true;
   bindMaps(mat, S.take(sk, () => buildSkin(def, full.art, full.box, full.anchors, hi)), M.take(mk, () => buildMarks(def, full.box, sc, { hi, tally })));
   (full.anchors.bays ?? []).slice(0, 4).forEach((b, i) => mat.userData.u.uBay.value[i].set(...b));
+  (full.anchors.ducts ?? []).slice(0, 2).forEach((d, i) => { const v = mat.userData.u.uDuct.value; v[i * 3].set(d.p[0], d.p[1], ...d.h); v[i * 3 + 1].set(d.p[2], d.k, d.to[2], d.n); v[i * 3 + 2].set(d.to[0], d.to[1], d.r, d.cut); });
   // fresh copy of the node tree sharing geometry
   const def2 = def, k = src;
   const group = new THREE.Group(), nodes = {};
