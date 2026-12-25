@@ -25,12 +25,14 @@ export class Game {
   keyName(a) { return keyLabel(this.input.map[a]); }
   resize(w, h) { this.world.gfx.resize(w, h, Math.min(devicePixelRatio || 1, 2)); this.hud.resize(w, h); }
 
-  async load(map, when, onProgress) { const k = `${map}/${when}/${this.world.gfx.name}`; if (this.loaded === k) { onProgress?.(1); return; } this.stage.clear(); this.loaded = ''; await this.world.load(map, when, onProgress); this.loaded = k; SHARED.uNight.value = this.stage.dark; }
+  /** Loads one place at a time; a second request waits for the first. */
+  load(map, when, onProgress) { const p = (this.queue ?? Promise.resolve()).catch(() => {}).then(() => this.fetch(map, when, onProgress)); this.queue = p; return p; }
+  async fetch(map, when, onProgress) { const k = `${map}/${when}/${this.world.gfx.name}`; if (this.loaded === k) { onProgress?.(1); return; } this.stage.clear(); this.loaded = ''; await this.world.load(map, when, onProgress); this.loaded = k; SHARED.uNight.value = this.stage.dark; }
 
   /** Loads the place, builds every aircraft involved and puts the player in the sky. */
   async start(o, onProgress = () => {}) {
     this.end(); await this.load(o.map, o.when, (p) => onProgress(p * 0.6, 'Drawing the map')); const b = (this.battle = new Battle({ ...o, terrain: this.world.terrain, clouds: this.world.clouds })); const kinds = new Map(); for (const p of b.planes) kinds.set(`${p.id}/${p.scheme}`, p); let i = 0; for (const p of kinds.values()) { onProgress(0.62 + (0.3 * i++) / kinds.size, `Preparing ${AIRCRAFT[p.id].name}`); await nextFrame(); buildJet(p.id, { scheme: p.scheme, lod: p.player ? 0 : 1, hi: p.player }); }
-    onProgress(0.94, 'Warming up'); await nextFrame(); this.stage.tally = o.tally ?? 0; this.stage.show(b); b.control = (p, dt) => this.player.control(p, dt); b.on((e, d) => this.hear(e, d)); this.hud.clear(); this.cam.view = o.view ?? 0; this.cam.padlock = false; this.watching = false; this.focus = null; this.seat(b.me.plane); this.paused = false; this.acc = 0; this.world.fx.clear(); this.still2 = true; for (let j = 0; j < 3; j++) { this.frame(0.016, true); await nextFrame(); } onProgress(1); this.input.on = true; return b;
+    onProgress(0.94, 'Warming up'); await nextFrame(); this.stage.tally = o.tally ?? 0; this.stage.show(b); b.control = (p, dt) => this.player.control(p, dt); b.on((e, d) => this.hear(e, d)); this.hud.clear(); this.cam.view = o.view ?? 0; this.cam.padlock = false; this.watching = false; this.focus = null; this.seat(b.me.plane); this.lastKill = null; this.asked = false; if (o.mode === 'duel') this.say('Round 1', AIRCRAFT[b.slots[1].id].name, 3); this.paused = false; this.acc = 0; this.world.fx.clear(); this.still2 = true; for (let j = 0; j < 3; j++) { this.frame(0.016, true); await nextFrame(); } onProgress(1); this.input.on = true; return b;
   }
   seat(p) { this.player.take(p); this.focus = p; this.watching = false; this.cam.fresh = true; }
   /** Takes the player's next aircraft, chosen on the respawn screen. */
@@ -39,8 +41,13 @@ export class Game {
 
   hear(e, d) {
     const me = this.player.p, H = this.hud, S = this.sound; if (e === 'award') H.score(d.why, d.pts); else if (e === 'refuse') { H.note(d.why, 1); S?.ui('deny'); } else if (e === 'empty' && d.p === me) { H.note('Empty', 1); S?.ui('deny'); } else if ((e === 'bhit' || e === 'ghit') && d.own === me) { H.hitT = 0.25; H.hitR = false; S?.ui('hit'); } else if (e === 'mhit' && d.m.own === me) { H.hitT = 0.8; H.hitR = true; H.note('Missile hit'); S?.ui('hit'); } else if (e === 'miss' && d.m.own === me && !d.m.told) { d.m.told = 1; H.note('Missile lost its target', 1); }
-    else if (e === 'kill') { if (d.p === me) { this.input.down.clear(); this.lastKill = d; } else if (d.by === me) { H.hitR = true; H.hitT = 1; } } else if (e === 'part' && d.p === me) H.note(d.part, 1); else if (e === 'burn' && d.p === me) H.note('Engine fire: dive to put it out', 1); else if (e === 'fireout' && d.p === me) H.note('Fire out'); else if (e === 'lock' && d.p === me) S?.ui('lock'); else if (e === 'unlock' && d.p === me && d.why !== 'off') H.note(d.why === 'gone' ? 'Target gone' : 'Lock lost', 1); else if (e === 'site') H.note(`${d.site.name} cleared`); else if (e === 'touch' && d.p === me && !this.player.start) H.note('Touchdown'); else if (e === 'rearm') H.note('Rearmed and refuelled'); this.ev(e, d);
+    else if (e === 'kill') { if (d.p === me) { this.input.down.clear(); this.lastKill = d; } else if (d.by === me) { H.hitR = true; H.hitT = 1; } } else if (e === 'part' && d.p === me) H.note(d.part, 1); else if (e === 'burn' && d.p === me) H.note('Engine fire: dive to put it out', 1); else if (e === 'fireout' && d.p === me) H.note('Fire out'); else if (e === 'lock' && d.p === me) S?.ui('lock'); else if (e === 'unlock' && d.p === me && d.why !== 'off') H.note(d.why === 'gone' ? 'Target gone' : 'Lock lost', 1); else if (e === 'site') H.note(`${d.site.name} cleared`); else if (e === 'touch' && d.p === me && !this.player.start) H.note('Touchdown'); else if (e === 'rearm' && d.p === me) { H.note(d.park ? 'Repaired, rearmed and refuelled' : 'Rearmed and refuelled'); S?.ui('lock'); }
+    else if (e === 'round' && d.n > 1) { this.world.fx.clear(); this.lastKill = null; this.seat(d.p); this.say(`Round ${d.n}`, `You ${d.wins[0]}, them ${d.wins[1]}`); } else if (e === 'fight') { this.say('Weapons free', '', 1.6); S?.ui('lock'); } else if (e === 'score') this.say(['Round won', 'Round lost'][d.win] ?? (d.late ? 'Time: no winner' : 'Both down: no point'), '', 2.4, d.win === 1); else if (e === 'over') { this.input.down.clear(); if (this.battle) this.say(d.win === 0 ? 'Victory' : d.win === 1 ? 'Defeat' : 'Draw', '', 5, d.win === 1); }
+    this.ev(e, d);
   }
+
+  /** Large words in the upper middle of the screen for a moment. */
+  say(t, sub = '', time = 2.2, bad = false) { this.hud.big = { t, sub, time, bad, at: this.hud.t }; }
 
   /** Radar warning receiver, missile warnings and spoken cautions. */
   warnings(dt) {

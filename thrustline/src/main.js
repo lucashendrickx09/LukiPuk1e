@@ -1,0 +1,31 @@
+// Starts the game and keeps it running.
+import { Game } from './play/game.js';
+import { PRESETS } from './world/gfx.js';
+import { App } from './ui/app.js';
+import { Flight } from './ui/flight.js';
+import { Save } from './ui/save.js';
+import { Touch } from './ui/touch.js';
+import { apply } from './ui/settings.js';
+import { $ } from './ui/dom.js';
+import { nextFrame } from './lib/util.js';
+
+const boot = (f, t) => { $('boot').style.setProperty('--k', f); $('boot-t').textContent = t; };
+
+/** A first guess at how much this device can draw; the frame rate corrects it later. */
+function guess() {
+  const small = matchMedia?.('(pointer: coarse)').matches; let name = ''; try { const g = document.createElement('canvas').getContext('webgl2'), e = g?.getExtension('WEBGL_debug_renderer_info'); name = g ? String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'none'; g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { name = ''; }
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'low'; if (small) return (navigator.hardwareConcurrency ?? 4) >= 6 ? 'medium' : 'low'; if (/intel/i.test(name) && !/arc/i.test(name)) return 'medium'; if (/mali|adreno|powervr/i.test(name)) return 'medium'; return 'high';
+}
+
+async function start(data) {
+  const save = new Save(data?.save); boot(0.35, 'Setting the type…'); await Promise.all(['500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"', '400 13px "B612 Mono"', '700 13px "B612 Mono"', '400 16px "B612"', '700 16px "B612"'].map((f) => document.fonts.load(f).catch(() => {}))); boot(0.6, 'Starting the engines…'); await nextFrame();
+  let game; try { game = new Game($('view'), $('hud'), {}); } catch (e) { console.error(e); boot(1, 'This page needs WebGL 2, which this browser or device does not offer. Try a current version of Chrome, Edge, Firefox or Safari.'); $('boot').classList.add('stuck'); return; }
+  const gfx = game.world.gfx, touch = new Touch(game), app = new App(game, save); new Flight(app, touch); game.touchUI = touch; app.redraw = () => app.draw(); const auto = () => save.d.auto ?? guess();
+  app.quality = (flying) => { const q = save.d.set.quality === 'auto' ? auto() : save.d.set.quality; if (flying) return; if (gfx.name !== q || !gfx.set) { gfx.set = true; gfx.setQuality(q); if (app.up) app.scene(); } }; app.quality(true); gfx.setQuality(save.d.set.quality === 'auto' ? auto() : save.d.set.quality); gfx.set = true;
+  app.fullscreen = () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (!p) app.toast('This browser has no full screen here'); p?.catch?.(() => app.toast('Full screen is not allowed here')); } catch { app.toast('Full screen is not allowed here'); } }; document.addEventListener('fullscreenchange', () => { if (app.up || app.flight.state === 'pause') app.redraw(); });
+  const size = () => { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); if (w === size.w && h === size.h) return; size.w = w; size.h = h; game.resize(w, h); const st = getComputedStyle(document.documentElement); game.safeTop = parseFloat(st.getPropertyValue('--safe-top')) || 0; }; addEventListener('resize', size); size(); apply(app); window.claude?.hot?.snapshot?.(() => ({ save: save.d }));
+  // the frame loop: full speed in flight, half speed in the hangar when nothing is moving
+  let last = performance.now(), slow = 0, bad = 0; const loop = (t) => { requestAnimationFrame(loop); const ms = Math.min(200, t - last); if (!game.battle && !app.hangar.busy && ms < 28) return; last = t; if (document.hidden || app.flight.state === 'load' || (!game.battle && !app.hangar.on)) return; const n = performance.now(); game.frame(ms / 1000); touch.tick(); if (game.battle && !game.paused) { gfx.adapt(Math.min(ms, 60)); slow = slow * 0.985 + Math.min(ms, 60) * 0.015; if (save.d.set.quality === 'auto' && gfx.dyn < 0.62 && slow > 30) { if ((bad += ms) > 6000) { bad = -1e9; const L = Object.keys(PRESETS), i = L.indexOf(gfx.name); if (i > 0) { save.d.auto = L[i - 1]; save.keep(); gfx.later = L[i - 1]; } } } } void n; }; requestAnimationFrame(loop);
+  boot(1, 'Ready'); app.open('hangar'); if (gfx.later) gfx.later = null; $('boot').classList.add('gone'); setTimeout(() => $('boot').remove(), 700); window.game = game; window.app = app;
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});

@@ -12,10 +12,10 @@ export function level(q, rate) { _a.copy(X).applyQuaternion(q); _b.copy(Y).apply
 
 export class Player {
   constructor(game) { this.g = game; this.in = game.input; this.aimQ = new Q(); this.baseQ = new Q(); this.aim = new V3(0, 0, -1); this.flap = 0; this.zoom = 0; this.lookQ = new Q(); this.look = { x: 0, y: 0 }; this.free = false; this.ejectT = 0; this.sol = { gun: new V3(), t: 0, bomb: null }; this.hints = {}; this.sens = 1; this.invert = false; }
-  get mode() { const i = this.in; return i.last === 'pad' && i.pad ? 'pad' : i.touch?.on ? 'touch' : i.locked ? 'mouse' : 'cursor'; }
+  get mode() { const i = this.in; return i.last === 'pad' && i.pad ? 'pad' : i.touch?.on ? 'touch' : i.locked ? 'mouse' : i.wantLock && !i.refused ? 'hold' : 'cursor'; }
 
   /** Called when the player gets a new aircraft. */
-  take(p) { this.p = p; this.thr = p.f.ctl.thr; this.flap = p.f.ctl.flap; this.gearDown = p.f.gearT > 0.5; this.brake = 0; this.aimQ.copy(p.f.quat); level(this.aimQ, 1); this.baseQ.copy(this.aimQ); this.aim.copy(FWD).applyQuaternion(this.aimQ); this.wheel = p.f.onGround ? 1 : 0; this.target = null; this.keyPitch = 0; this.start = p.f.gearT > 0.5; }
+  take(p) { this.p = p; this.thr = p.f.ctl.thr; this.flap = p.f.ctl.flap; this.gearDown = p.f.gearT > 0.5; this.brake = 0; this.aimQ.copy(p.f.quat); level(this.aimQ, 1); this.baseQ.copy(this.aimQ); this.aim.copy(FWD).applyQuaternion(this.aimQ); this.wheel = p.f.onGround ? 1 : 0; this.target = null; this.keyPitch = 0; this.ease = 0; this.start = p.f.gearT > 0.5; }
 
   /** Once per drawn frame: view, aim point and one-press actions. */
   frame(dt) {
@@ -26,7 +26,7 @@ export class Player {
     _a.copy(FWD).applyQuaternion(this.baseQ); this.baseQ.premultiply(_q.setFromUnitVectors(_a, f.fwd)); level(this.baseQ, dt * 2.6);
     if (m === 'mouse') { this.aimQ.multiply(_q.setFromAxisAngle(Y, -dx)).multiply(_q.setFromAxisAngle(X, -dy)); level(this.aimQ, dt * 2.2); this.aim.copy(FWD).applyQuaternion(this.aimQ); // the aim point may not run away behind the tail
       const a = this.aim.angleTo(f.fwd), top = 1.75; if (a > top) { this.aimQ.slerp(this.baseQ, clamp((a - top) / a)); this.aim.copy(FWD).applyQuaternion(this.aimQ); } } else {
-      let x = 0, y = 0; if (m === 'cursor') { x = I.cx; y = I.cy; if (this.free) x = y = 0; } else if (m === 'touch') { x = I.touch.x; y = I.touch.y; } y *= inv; const r = Math.hypot(x, y), dead = m === 'touch' ? 0.08 : 0.05, k = r < dead ? 0 : ((r - dead) / (1 - dead)) / r, ang = 0.62 * (0.55 + 0.45 * r) * z; this.aimQ.copy(this.baseQ).multiply(_q.setFromAxisAngle(Y, -x * k * ang * 1.15)).multiply(_q.setFromAxisAngle(X, -y * k * ang)); this.aim.copy(FWD).applyQuaternion(this.aimQ); }
+      let x = 0, y = 0; if (m === 'cursor') { this.ease = I.seenMouse ? Math.min(1, (this.ease ?? 0) + dt * 0.7) : 0; x = I.cx * this.ease; y = I.cy * this.ease; if (this.free) x = y = 0; } else if (m === 'touch') { x = I.touch.x; y = I.touch.y; } y *= inv; const r = Math.hypot(x, y), dead = m === 'touch' ? 0.08 : 0.05, k = r < dead ? 0 : ((r - dead) / (1 - dead)) / r, ang = 0.62 * (0.55 + 0.45 * r) * z; this.aimQ.copy(this.baseQ).multiply(_q.setFromAxisAngle(Y, -x * k * ang * 1.15)).multiply(_q.setFromAxisAngle(X, -y * k * ang)); this.aim.copy(FWD).applyQuaternion(this.aimQ); }
     this.actions(dt);
   }
 

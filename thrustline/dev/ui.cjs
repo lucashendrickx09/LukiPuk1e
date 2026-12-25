@@ -1,0 +1,11 @@
+// Opens the finished page and walks through it.
+// node dev/ui.cjs out '{"W":1366,"H":768,"touch":0,"dpr":1,"save":{...},"steps":[{"click":"#id","js":"...","wait":300,"until":"js","shot":"name"}]}'
+const { chromium } = require('playwright'); const path = require('path');
+(async () => {
+  const [out, json] = process.argv.slice(2), c = JSON.parse(json), W = c.W ?? 1366, H = c.H ?? 768, b = await chromium.launch(), x = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: c.dpr ?? 1, hasTouch: !!c.touch, isMobile: !!c.touch }), p = await x.newPage(); p.setDefaultTimeout(180000); let bad = 0;
+  p.on('console', (m) => { const t = m.text(); if (!/GPU stall|GL Driver Message|Automatic fallback/.test(t)) console.log('[page]', t.slice(0, 1200)); }); p.on('pageerror', (e) => { bad++; console.log('[error]', (e.stack || String(e)).slice(0, 1200)); });
+  if (c.save) await x.addInitScript((s) => { if (!localStorage.getItem('thrustline.1')) localStorage.setItem('thrustline.1', JSON.stringify(s)); }, { v: 1, ...c.save }); const t0 = Date.now(); await p.goto('file://' + path.resolve(__dirname, '..', c.page ?? 'thrustline.html')); await p.waitForFunction(() => window.app); console.log('menu ms', Date.now() - t0);
+  for (const s of c.steps) { if (s.click) await p.click(s.click); if (s.tap) await p.tap(s.tap); if (s.key) await p.keyboard.press(s.key); if (s.js) { const r = await p.evaluate(s.js); if (r !== undefined && r !== null) console.log(s.shot ?? '-', JSON.stringify(r).slice(0, 1500)); } if (s.until) { const t = Date.now(); await p.waitForFunction(s.until, null, { polling: 100 }); console.log('waited', Date.now() - t); } if (s.wait) await p.waitForTimeout(s.wait); if (s.shot) await p.screenshot({ path: `${out}-${s.shot}.png` });
+    const o = await p.evaluate(() => { const e = [document.documentElement, ...document.querySelectorAll('#ui,#sheet,.sheet,.plate,.settings,.book,.body')].filter((q) => q.offsetParent !== null || q === document.documentElement).filter((q) => q.scrollWidth > q.clientWidth + 1); return e.map((q) => `${q.id || q.className} ${q.scrollWidth}>${q.clientWidth}`); }); if (o.length) console.log('sideways overflow:', o.join('; ')); }
+  await b.close(); if (bad) process.exitCode = 1;
+})();

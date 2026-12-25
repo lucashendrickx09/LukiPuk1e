@@ -15,15 +15,19 @@ export class Input {
     this.el = el; this.down = new Set(); this.hit = new Set(); this.mx = 0; this.my = 0; this.cx = 0; this.cy = 0; this.wheel = 0; this.map = {}; for (const k in KEYS) this.map[k] = KEYS[k][0]; this.on = false; this.locked = false; this.touch = null; this.pad = null; this.padWas = []; this.seenMouse = false; this.last = 'mouse';
     const kd = (e) => { if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f(e.code); return; } if (!this.on || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName)) return; if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || e.code === 'Quote' || e.code === 'Slash') e.preventDefault(); if (!e.repeat) { this.down.add(e.code); this.hit.add(e.code); this.last = 'mouse'; } };
     addEventListener('keydown', kd); addEventListener('keyup', (e) => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear());
-    el.addEventListener('contextmenu', (e) => e.preventDefault()); el.addEventListener('mousedown', (e) => { if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f('Mouse' + e.button); return; } if (!this.on || this.fromTouch(e)) return; e.preventDefault(); this.last = 'mouse'; this.seenMouse = true; if (!this.locked && this.wantLock) { this.grab(); if (!this.refused) return; } this.down.add('Mouse' + e.button); this.hit.add('Mouse' + e.button); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault()); el.addEventListener('mousedown', (e) => { if (this.capture) { e.preventDefault(); const f = this.capture; this.capture = null; f('Mouse' + e.button); return; } if (!this.on || this.fromTouch(e)) return; e.preventDefault(); this.last = 'mouse'; this.seenMouse = true; if (!this.locked && this.wantLock && !this.refused) { this.grab(); return; } this.down.add('Mouse' + e.button); this.hit.add('Mouse' + e.button); });
     addEventListener('mouseup', (e) => this.down.delete('Mouse' + e.button)); addEventListener('mousemove', (e) => { if (this.fromTouch(e)) return; if (this.locked) { this.mx += clamp(e.movementX, -300, 300); this.my += clamp(e.movementY, -300, 300); } const r = el.getBoundingClientRect(); this.cx = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); this.cy = clamp(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1); this.seenMouse = true; if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) this.last = 'mouse'; });
     el.addEventListener('wheel', (e) => { if (this.on) { e.preventDefault(); this.wheel += Math.sign(e.deltaY); } }, { passive: false });
-    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === el; this.lockT = performance.now(); if (was && !this.locked) { this.down.clear(); if (this.on && this.wantLock) this.onUnlock?.(); } });
-    document.addEventListener('pointerlockerror', () => { this.refused = true; });
+    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (this.locked) this.ever = true; if (was && !this.locked) { this.down.clear(); if (this.on && this.wantLock) this.onUnlock?.(); } });
+    document.addEventListener('pointerlockerror', () => { if (!this.ever) this.refused = true; });
   }
   fromTouch(e) { return e.sourceCapabilities?.firesTouchEvents || (this.touch && performance.now() - (this.touch.t ?? -1e9) < 800); }
   /** Asks for the mouse; some viewers refuse, then the cursor position steers instead. */
-  grab() { if (this.locked || this.refused || !this.el.requestPointerLock) { if (!this.el.requestPointerLock) this.refused = true; return; } try { const r = this.el.requestPointerLock({ unadjustedMovement: true }); r?.catch?.((e) => { if (e.name === 'NotSupportedError') { try { this.el.requestPointerLock()?.catch?.(() => { this.refused = true; }); } catch { this.refused = true; } } else this.refused = true; }); } catch { this.refused = true; } }
+  grab() {
+    if (this.locked || this.refused) return; if (!this.el.requestPointerLock) { this.refused = true; return; } this.wantLock = true;
+    // a refusal right after Esc is only the browser's short pause, so a click may try again
+    const no = () => { if (!this.ever) this.refused = true; }; try { const r = this.el.requestPointerLock({ unadjustedMovement: true }); r?.catch?.((e) => { if (e.name !== 'NotSupportedError') return no(); try { this.el.requestPointerLock()?.catch?.(no); } catch { no(); } }); } catch { no(); }
+  }
   release() { if (document.pointerLockElement) { this.wantLock = false; document.exitPointerLock(); } }
 
   held(a) { return this.down.has(this.map[a]) || !!this.touch?.held?.[a] || !!this.padHeld?.[a]; }
