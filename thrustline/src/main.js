@@ -5,6 +5,7 @@ import { App } from './ui/app.js';
 import { Flight } from './ui/flight.js';
 import { Save } from './ui/save.js';
 import { Touch } from './ui/touch.js';
+import { Sound } from './audio/sound.js';
 import { apply } from './ui/settings.js';
 import { $ } from './ui/dom.js';
 import { nextFrame } from './lib/util.js';
@@ -20,7 +21,7 @@ function guess() {
 async function start(data) {
   const save = new Save(data?.save); boot(0.35, 'Setting the type…'); await Promise.all(['500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"', '400 13px "B612 Mono"', '700 13px "B612 Mono"', '400 16px "B612"', '700 16px "B612"'].map((f) => document.fonts.load(f).catch(() => {}))); boot(0.6, 'Starting the engines…'); await nextFrame();
   let game; try { game = new Game($('view'), $('hud'), {}); } catch (e) { console.error(e); boot(1, 'This page needs WebGL 2, which this browser or device does not offer. Try a current version of Chrome, Edge, Firefox or Safari.'); $('boot').classList.add('stuck'); return; }
-  const gfx = game.world.gfx, touch = new Touch(game), app = new App(game, save); new Flight(app, touch); game.touchUI = touch; app.redraw = () => app.draw(); const auto = () => save.d.auto ?? guess();
+  const gfx = game.world.gfx, touch = new Touch(game), app = new App(game, save); new Flight(app, touch); game.touchUI = touch; const sound = (game.sound = game.stage.sound = new Sound(game)); for (const n of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(n, () => sound.wake(), { capture: true, passive: true }); document.addEventListener('click', (e) => { if (e.target.closest?.('button,[role=radio],a')) sound.ui(e.target.closest('.main') ? 'select' : 'switch'); }, true); app.redraw = () => app.draw(); const auto = () => save.d.auto ?? guess();
   app.quality = (flying) => { const q = save.d.set.quality === 'auto' ? auto() : save.d.set.quality; if (flying) return; if (gfx.name !== q || !gfx.set) { gfx.set = true; gfx.setQuality(q); if (app.up) app.scene(); } }; app.quality(true); gfx.setQuality(save.d.set.quality === 'auto' ? auto() : save.d.set.quality); gfx.set = true;
   app.fullscreen = () => { try { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); if (!p) app.toast('This browser has no full screen here'); p?.catch?.(() => app.toast('Full screen is not allowed here')); } catch { app.toast('Full screen is not allowed here'); } }; document.addEventListener('fullscreenchange', () => { if (app.up || app.flight.state === 'pause') app.redraw(); });
   const size = () => { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); if (w === size.w && h === size.h) return; size.w = w; size.h = h; game.resize(w, h); const st = getComputedStyle(document.documentElement); game.safeTop = parseFloat(st.getPropertyValue('--safe-top')) || 0; }; addEventListener('resize', size); size(); apply(app); window.claude?.hot?.snapshot?.(() => ({ save: save.d }));

@@ -1,7 +1,7 @@
 // Computer pilots. They see only what their own sensors and wingmen see, fly
 // through the same control laws as the player, and differ in skill.
 import * as THREE from 'three';
-import { DEG, clamp, lerp, smooth } from '../lib/util.js';
+import { DEG, clamp, lerp, smooth, wrapPi } from '../lib/util.js';
 import { G0, polar } from './flight.js';
 import { fallPoint, lead } from './shots.js';
 import { heatFrom, tailCos } from './sensors.js';
@@ -40,7 +40,7 @@ export class Pilot {
   lapse() { const now = this.b.time; if (this.lapT === undefined) this.lapT = now + 5 + Math.random() * 9; if (now > this.lapT) { this.lapEnd = now + lerp(4.2, 0.7, this.k) * (0.6 + Math.random() * 0.8); this.lapT = this.lapEnd + lerp(5, 17, this.k) * (0.6 + Math.random() * 0.8); this.lapDir = this.dir.clone().lerp(this.p.f.fwd, 0.75).normalize(); } return now < (this.lapEnd ?? 0); }
 
   think() {
-    const p = this.p, b = this.b, f = p.f, T = p.trig; this.brk = 0; this.g = null; this.over = false; T.fire = false; const agl = f.pos.y - b.terrain.surface(f.pos.x, f.pos.z); this.agl = agl;
+    const p = this.p, b = this.b, f = p.f, T = p.trig; this.brk = 0; this.g = null; this.over = false; T.fire = false; const agl = f.pos.y - b.terrain.surface(f.pos.x, f.pos.z); this.agl = agl; if (p.drone) { this.tgt = p.tgtOf = null; return this.drift(); }
     const m = this.threat(); if (m && this.inT < (m.w.k === 'ir' ? 7 : 16)) return this.defend(m);
     const old = this.tgt; this.tgt = this.pickTarget(); p.tgtOf = this.tgt; if (this.tgt !== old && p.lock && p.lock !== this.tgt && !this.support?.alive) p.unlock('new'); const t = this.tgt, d = t ? t.pos.distanceTo(p.pos) : 1e9;
     if (b.hold) return this.pass(b.planes.find((q) => q.team !== p.team && q.alive));
@@ -140,5 +140,7 @@ export class Pilot {
 
   // ---- between fights --------------------------------------------------------------------------
   patrol() { const p = this.p, f = p.f, b = this.b; this.mode = 'patrol'; p.tgtOf = null; if (!this.way || Math.hypot(this.way.x - f.pos.x, this.way.z - f.pos.z) < 2500 || b.time > this.wayT) { this.way = b.waypoint(p, new V3()); this.wayT = b.time + 90; } _a.subVectors(this.way, f.pos); const flat = Math.hypot(_a.x, _a.z); this.dir.set(_a.x, clamp((this.way.y - f.pos.y) / 6000, -0.22, 0.22) * flat, _a.z).normalize(); this.thr = f.mach > 0.92 ? 0.8 : f.mach < 0.75 ? 1.05 : 0.96; }
+  /** Practice jets wander about in gentle, level turns. */
+  drift() { this.patrol(); const f = this.p.f, h = Math.atan2(f.fwd.x, -f.fwd.z), d = clamp(wrapPi(Math.atan2(this.dir.x, -this.dir.z) - h), -0.6, 0.6); this.dir.set(Math.sin(h + d), clamp((this.way.y - f.pos.y) / 3000, -0.2, 0.2), -Math.cos(h + d)).normalize(); this.g = 3.5; this.thr = f.speed < 205 ? 1 : f.speed > 240 ? 0.5 : 0.75; }
   home() { const p = this.p, f = p.f, b = this.b, h = b.terrain.bases[p.team]; this.mode = 'home'; p.tgtOf = null; _a.set(h.x - f.pos.x, 0, h.z - f.pos.z); const d = _a.length(); this.dir.set(_a.x / d, clamp((h.y + 1500 - f.pos.y) / 6000, -0.25, 0.25), _a.z / d).normalize(); this.thr = 1.0; if (d < 6000) { const n = f.fuel / p.spec.fuel; void n; const hp = p.hp, mk = p.burnMarks; p.arm(p.loadIndex, 0.65); p.hp = Math.max(hp, p.maxHp * 0.6); p.burnMarks = mk; b.ev('rearm', { p }); } }
 }

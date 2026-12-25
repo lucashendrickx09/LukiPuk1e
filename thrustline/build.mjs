@@ -65,6 +65,7 @@ const page = async (template, entry) => {
 if (dev) {
   await mkdir(p('dev/out'), { recursive: true });
   for (const v of ['viewer', 'world', 'play']) await writeFile(p(`dev/out/${v}.html`), await page(`dev/${v}.template.html`, `dev/${v}.js`));
+  await writeFile(p('dev/out/three.js'), `${three}\nglobalThis.THREE = THREE;`); await writeFile(p('dev/out/listen.js'), await bundle('dev/listen.js', { plugins: [globalThree, workers] }));
 }
 if (!process.argv.includes('--viewer-only')) {
   const out = await page('src/index.template.html', 'src/main.js');

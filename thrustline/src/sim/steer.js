@@ -17,7 +17,7 @@ export function steer(f, dir, c = f.ctl, o = {}) {
   // small corrections: bank a little, push or pull, add rudder
   const bank = clamp(eY * Math.max(4, V * 0.08), -1.15, 1.15), small = { p: (eP * K) / qMax + Math.abs(Math.sin(roll0)) * 0.05, r: ((bank - roll0) * 2.6) / Math.max(1, f.rollMax ?? 3), y: eY * 12 };
   // large ones: put the target on the lift line and pull, leaning a little upright so gravity does not drag the nose down
-  const nw = Math.min(1, (off * K) / qMax) * nM, h = Math.hypot(x, y) || 1; let be = Math.atan2((x / h) * nw + f.right.y, (y / h) * nw + f.up.y); if (o.floor != null && f.pos.y < o.floor && Math.abs(roll0 + be) > 1.75) be = clamp(be, -1.4 - roll0, 1.4 - roll0); const al = Math.max(0, Math.cos(be)), large = { p: Math.min(1, (off * K) / qMax) * (Math.abs(be) < 1.2 ? Math.pow(al, 0.7) : 0.04), r: (be * 3) / Math.max(1, f.rollMax ?? 3), y: 0 };
+  const nw = Math.min(o.g ?? nM, Math.min(1, (off * K) / qMax) * nM), h = Math.hypot(x, y) || 1; let be = Math.atan2((x / h) * nw + f.right.y, (y / h) * nw + f.up.y); if (o.floor != null && f.pos.y < o.floor && Math.abs(roll0 + be) > 1.75) be = clamp(be, -1.4 - roll0, 1.4 - roll0); const al = Math.max(0, Math.cos(be)), large = { p: Math.min(1, (off * K) / qMax) * (Math.abs(be) < 1.2 ? Math.pow(al, 0.7) : 0.04), r: (be * 3) / Math.max(1, f.rollMax ?? 3), y: 0 };
   let p = lerp(small.p, large.p, big), r = lerp(small.r, large.r, big); if (off > 2.9) r = 0.4;
   p -= (f.w.x / qMax) * 0.16 * (1 - big); r += (f.w.z / Math.max(1, f.rollMax ?? 3)) * 0.12;
   const cap = o.g ? clamp((o.g - 1) / Math.max(0.5, nM - 1)) : 1, s = o.soft ?? 1; c.pitch = clamp(p * s, -0.75, cap); c.roll = clamp(r * s, -1, 1); c.yaw = clamp(lerp(small.y, 0, big), -1, 1); return off;

@@ -1,0 +1,10 @@
+// node dev/listen.cjs outdir name '{"json":"options"}' [name options ...]
+// Renders scenes to WAV files and prints their loudness second by second.
+const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
+(async () => {
+  const [dir, ...rest] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); const b = await chromium.launch(), pg = await b.newPage(); pg.on('pageerror', (e) => console.log('PAGE ERROR', e.message)); pg.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text()); });
+  const js = fs.readFileSync(path.join(__dirname, 'out/listen.js'), 'utf8'), three = fs.readFileSync(path.join(__dirname, 'out/three.js'), 'utf8'); await pg.setContent('<!DOCTYPE html><title>listen</title>'); await pg.addScriptTag({ content: three }); await pg.addScriptTag({ content: js });
+  for (let i = 0; i < rest.length; i += 2) { const o = JSON.parse(rest[i + 1] ?? '{}'), tag = [rest[i], ...Object.values(o)].join('-'), t0 = Date.now(); const r = await pg.evaluate(([n, q]) => window.render(n, q), [rest[i], o]); const pcm = Buffer.from(r.b64, 'base64'), h = Buffer.alloc(44); h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40); fs.writeFileSync(path.join(dir, tag + '.wav'), Buffer.concat([h, pcm]));
+    const s = new Int16Array(pcm.buffer, pcm.byteOffset, pcm.length / 2), sec = []; for (let k = 0; k < r.sec; k++) { let q = 0, n = 0; for (let j = k * 88200; j < Math.min(s.length, (k + 1) * 88200); j++) { q += (s[j] / 32767) ** 2; n++; } sec.push((10 * Math.log10(q / n + 1e-9)).toFixed(0)); } console.log(`${tag}: peak ${r.peak.toFixed(2)}, rms ${(20 * Math.log10(r.rms + 1e-9)).toFixed(1)} dB, clipped ${r.clip}, ${Date.now() - t0} ms\n   dB each second: ${sec.join(' ')}`); }
+  await b.close();
+})();

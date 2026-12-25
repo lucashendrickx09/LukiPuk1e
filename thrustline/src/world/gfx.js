@@ -102,8 +102,10 @@ export class Gfx {
   adapt(ms) {
     this.avg = this.avg ? this.avg * 0.96 + ms * 0.04 : ms;
     this.hold = (this.hold ?? 0) + 1; if (this.hold < 90) return;
-    let d = this.dyn; if (this.avg > 21) d = Math.max(0.55, d - 0.1); else if (this.avg < 13.5 && d < 1) d = Math.min(1, d + 0.05);
-    if (d !== this.dyn) { this.dyn = d; this.targets(); } this.hold = 0;
+    let d = this.dyn; this.good = this.avg < 17.8 ? (this.good ?? 0) + 1 : 0;
+    // a 60 Hz screen never shows more than 16.7 ms, so after a steady spell try one step up, and wait longer each time it fails
+    if (this.avg > 21) { if (this.tried > 0) this.wait = Math.min(40, (this.wait ?? 4) * 2); this.tried = 0; d = Math.max(0.55, d - 0.1); } else if (d < 1 && (this.avg < 13.5 || this.good >= (this.wait ?? 4))) { d = Math.min(1, d + 0.05); this.good = 0; this.tried = 4; } else if (this.tried > 0) this.tried--;
+    if (d !== this.dyn) { this.dyn = d; this.targets(); this.avg = 0; } this.hold = 0;
   }
 
   bloomPass(src, threshold) {
