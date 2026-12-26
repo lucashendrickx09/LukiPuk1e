@@ -26,11 +26,11 @@ export class World {
   /** Loads a map at a time of day. */
   async load(id, when, onProgress) {
     this.unload(); const m = MAPS[id], t = TIMES[when];
-    this.map = m; this.atmo.set({ ...t, haze: t.haze * (m.haze ?? 1), ground: m.ground });
+    this.map = m; this.atmo.set({ ...t, haze: t.haze * (m.haze ?? 1), ground: m.ground, aurora: t.moon && m.aurora ? 1 : 0 });
     this.clouds.set({ ...m.clouds, ...(t.moon ? { dense: 1 } : {}) });
     this.terrain = await new Terrain(id).build(this.noise, (p) => onProgress?.(p * 0.8)); this.terrain.shade(this.atmo.dir); onProgress?.(0.86);
     this.scene.add(this.terrain.createMesh(this.gfx.q, this.atmo, this.clouds, this.gfx.q.fine ? groundMaps(this.gfx.r, ...(this.gfx.q.fine > 1 ? [1024, 8] : [512, 4])).texture : null));
-    await nextFrame(); this.scenery = new Scenery(this); this.scene.add(this.scenery.group); this.fx.setTime(); this.fx.clear(); { const P = m.pal, k = m.dryRiver ? 1 : 0.55; this.fx.dirt = P.soil.map((v, i) => v * (1 - k) + P.sand[i] * k); } onProgress?.(1);
+    await nextFrame(); this.scenery = new Scenery(this); this.scene.add(this.scenery.group); this.fx.setTime(); this.fx.vents = (m.fires ?? []).filter((f) => f[5]).map(([x, z, , , c]) => ({ x, z, y: this.terrain.base(x, z) + 8, r: c, acc: 0, next: 3 + Math.random() * 6 })); this.fx.clear(); { const P = m.pal, k = m.dryRiver ? 1 : 0.55; this.fx.dirt = P.soil.map((v, i) => v * (1 - k) + P.sand[i] * k); } onProgress?.(1);
     return this.terrain;
   }
   unload() { this.fleet.clear(); if (this.scenery) { this.scene.remove(this.scenery.group); this.scenery.dispose(); this.scenery = null; } if (this.terrain) { this.scene.remove(this.terrain.group); this.terrain.dispose(); this.terrain = null; } }

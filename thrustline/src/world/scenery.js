@@ -145,7 +145,7 @@ export class Scenery {
   }
 
   makeTowns() {
-    const t = this.t, S = STYLES[t.map.tree], set = townSet(t.map.tree), C = 0.88 / 0.99769, D = 0.47 / 0.99769, dens = this.q.town; const homes = set.filter((s) => s.kind === 'home' || s.kind === 'row');
+    const t = this.t, S = STYLES[t.map.style ?? t.map.tree], set = townSet(t.map.style ?? t.map.tree), C = 0.88 / 0.99769, D = 0.47 / 0.99769, dens = this.q.town; const homes = set.filter((s) => s.kind === 'home' || s.kind === 'row');
     for (const T of t.towns) {
       const r = rng(T.seed), lists = set.map(() => []), at = (s, X, Y, turn, col) => { const x = X * C - Y * D, z = X * D + Y * C, d = Math.hypot(x - T.x, z - T.z); if (d > T.r * 1.02 || t.sampleL(x, z, 1) < 0.5) return false; const rd = Math.min(Math.abs(t.sampleD(x, z, 1)), Math.abs(t.sampleD(x, z, 2))); if (rd < s.r * 0.7 + 5 || Math.abs(t.sampleD(x, z, 0)) < 120 + s.r) return false; const y = t.height(x, z); if (y < 3) return false; lists[set.indexOf(s)].push([x, y - 0.35, z, -Math.atan2(D, C) + turn, r.range(0.92, 1.1), col]); return true; };
       // block coordinates match the streets drawn by the ground shader

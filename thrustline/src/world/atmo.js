@@ -61,12 +61,17 @@ SHARED.hook = (s) => Object.assign(s.uniforms, AIR);
 
 const SKY_FS = `
 ${AIR_GLSL}
-varying vec3 vD; uniform vec3 sunCol; uniform float night,cirrus,time; uniform sampler2D tNoise; uniform float envMode; uniform vec3 groundCol;
+varying vec3 vD; uniform vec3 sunCol; uniform float night,cirrus,time,aur; uniform sampler2D tNoise; uniform float envMode; uniform vec3 groundCol;
 float h31(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 void main(){ vec3 d=normalize(vD); vec3 c=tlSkyAt(d);
  float cs=dot(d,tlSun);
  if(envMode<.5){ float disc=smoothstep(.99996,.99999,cs); c+=sunCol*(disc*(night>.5?60.:900.)+pow(max(cs,0.),2200.)*(night>.5?1.5:14.));
   if(night>.02&&d.y>0.){ vec3 q=d*170.; vec3 g=floor(q); float s=h31(g); vec3 f=fract(q)-.5; float st=smoothstep(.994,1.,s)*smoothstep(.36,.0,length(f)); c+=st*vec3(.8,.9,1.)*(.4+h31(g+7.)*2.2)*night*smoothstep(0.,.2,d.y)*.012*(.7+.3*sin(time*3.+s*900.)); } }
+ if(envMode<.5&&aur>.01&&d.y>.012){ // northern lights: thin folded curtains, green at the hem and violet above
+  vec3 a=vec3(0.); float j=h31(vec3(gl_FragCoord.xy,3.)); vec2 u=d.xz/(d.y+.10); for(int i=0;i<16;i++){ float h=(float(i)+j)/16.; vec2 p=u*(1.+h*.95)+vec2(3.1,-1.4);
+   vec2 w=texture2D(tNoise,p*.021+vec2(time*.0007,0.)).rg-.5; vec2 q=p*vec2(.030,.058)+w*.36; float n=texture2D(tNoise,q+vec2(time*.0009,-time*.0004)).r+.22*(texture2D(tNoise,q*3.7-vec2(time*.0016,0.)).g-.5); float r=abs(n-.5);
+   float m=smoothstep(.44,.58,texture2D(tNoise,p*.017-vec2(time*.0005,.23)).b), ray=.30+1.25*smoothstep(.30,.72,texture2D(tNoise,vec2(dot(p,vec2(.93,.36)),dot(p,vec2(-.36,.93))*.25)*.31+w*.7+vec2(time*.004,0.)).b);
+   a+=(exp(-r*r*mix(9000.,2600.,h))+.10*exp(-r*26.))*ray*m*mix(mix(vec3(.10,1.,.38),vec3(.16,.62,.62),smoothstep(.12,.45,h)),vec3(.58,.16,.92),smoothstep(.38,.95,h))*exp(-h*2.1)*smoothstep(0.,.05,h); } c+=a*aur*.0165*smoothstep(.012,.15,d.y); }
  if(cirrus>.01&&d.y>.015){ vec2 p=d.xz/(d.y+.06); float a=texture2D(tNoise,p*.045+time*.00012).r,b=texture2D(tNoise,p*vec2(.16,.05)+a*.12+.3).g,e=texture2D(tNoise,p*.5).b; float k=smoothstep(.62-cirrus*.32,.95,a*.62+b*.5)*(.55+.45*e)*smoothstep(.015,.16,d.y); vec3 li=sunCol*(.05+.22*pow(max(cs,0.),6.))+tlSkyAt(vec3(d.x,.35,d.z))*.9; c=mix(c,li,k*.72); }
  if(envMode>.5&&d.y<0.){ c=mix(groundCol,tlSkyAt(normalize(vec3(d.x,-.02,d.z))),exp(d.y*9.)); c=min(c,vec3(30.)); }
  if(envMode>.5) c=min(c,vec3(14.));
@@ -84,7 +89,7 @@ export class Atmosphere {
     this.pA = new Pass(AMB, { tV: { value: this.tV.texture }, E: AIR.tlSunE, glow: { value: 0 } });
     AIR.tlSky.value = this.tV.texture;
     this.sunCol = new THREE.Color(1, 1, 1); this.sunGround = new THREE.Color(1, 1, 1);
-    const su = { ...AIR, sunCol: { value: this.sunCol }, night: { value: 0 }, cirrus: { value: 0.4 }, time: { value: 0 }, tNoise: { value: null }, envMode: { value: 0 }, groundCol: { value: new THREE.Color(0.1, 0.1, 0.08) } };
+    const su = { ...AIR, sunCol: { value: this.sunCol }, night: { value: 0 }, cirrus: { value: 0.4 }, time: { value: 0 }, tNoise: { value: null }, envMode: { value: 0 }, aur: { value: 0 }, groundCol: { value: new THREE.Color(0.1, 0.1, 0.08) } };
     this.su = su;
     const vs = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }';
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: SKY_FS, uniforms: su, side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth }));
@@ -97,7 +102,8 @@ export class Atmosphere {
   }
 
   /** time: hours-like preset. elevation and azimuth in degrees. */
-  set({ elevation = 40, azimuth = 135, haze = 2, intensity = 20, moon = false, cirrus = 0.4, ground = [0.12, 0.12, 0.09], exposure = 0.3 }) {
+  set({ elevation = 40, azimuth = 135, haze = 2, intensity = 20, moon = false, cirrus = 0.4, ground = [0.12, 0.12, 0.09], exposure = 0.3, aurora = 0 }) {
+    this.su.aur.value = aurora;
     const e = (elevation * Math.PI) / 180, a = (azimuth * Math.PI) / 180;
     this.dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     AIR.tlSun.value.copy(this.dir); this.moon = moon; this.I = intensity;

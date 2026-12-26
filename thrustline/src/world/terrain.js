@@ -48,7 +48,7 @@ export class Terrain {
   async build(noise, onProgress) {
     this.noise = noise;
     let g = cache.get(id0(this.id)); if (!g) { g = await generate(this.id, onProgress); cache.clear(); cache.set(id0(this.id), g); }
-    this.h = g.h.slice(); this.f = g.f; talus(this.h); await nextFrame();
+    this.h = g.h.slice(); this.f = g.f; talus(this.h, this.map.cliff); await nextFrame();
     this.dist(); this.shape(); await nextFrame();
     this.land(); await nextFrame();
     return this;
@@ -98,7 +98,7 @@ export class Terrain {
       if (d < 620) this.h[k] = h0 - (1 - smooth(60, 620, d)) * low * Math.min(h0 * 0.55, m.dryRiver ? 9 : 26);
     }
     // airfields
-    this.bases = m.bases.map((b, i) => { let y = 0, c = 0; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { y += Math.max(6, this.base(b.x + p * 700, b.z + q * 700)); c++; } y = clamp(y / c, 9, 420); this.flatten(b.x, b.z, 2300, 5200, y); return { x: b.x, z: b.z, y, heading: b.h, side: i }; });
+    this.bases = m.bases.map((b, i) => { let y = 0, c = 0; for (let q = -2; q <= 2; q++) for (let p = -2; p <= 2; p++) { y += Math.max(6, this.base(b.x + p * 700, b.z + q * 700)); c++; } y = clamp(y / c, 9, m.baseMax ?? 420); this.flatten(b.x, b.z, 2300, 5200, y); return { x: b.x, z: b.z, y, heading: b.h, side: i }; });
     this.pickTowns();
     this.mips = [this.h]; for (let l = 1, w = N; l < 7; l++) { const p = this.mips[l - 1], q = w >> 1, o = new Float32Array(q * q); for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) o[j * q + i] = p[j * 2 * w + i * 2]; this.mips.push(o); w = q; }
   }
@@ -107,7 +107,7 @@ export class Terrain {
     const r = rng(this.map.seed * 7 + 1), out = (this.towns = []), m = this.map;
     for (let t = 0; t < 2600 && out.length < 16; t++) {
       const x = r.range(-36000, 36000), z = r.range(-36000, 36000), y = this.base(x, z);
-      if (y < 7 || y > Math.min(m.snow * 0.5, 420)) continue;
+      if (y < 7 || y > (m.townMax ?? Math.min(m.snow * 0.5, 420))) continue;
       const sl = Math.max(Math.abs(this.base(x + 420, z) - y), Math.abs(this.base(x - 420, z) - y), Math.abs(this.base(x, z + 420) - y), Math.abs(this.base(x, z - 420) - y)); if (sl > 46) continue;
       if (Math.min(Math.abs(this.sampleD(x, z, 1)), Math.abs(this.sampleD(x, z, 2))) > 260) continue;
       if (this.bases.some((b) => Math.hypot(b.x - x, b.z - z) < 6200) || out.some((b) => Math.hypot(b.x - x, b.z - z) < 5200)) continue;
@@ -123,7 +123,7 @@ export class Terrain {
       let town = 0; for (const t of this.towns) { const d = Math.hypot(x - t.x, z - t.z); if (d < t.r * 1.3) town = Math.max(town, 1 - smooth(t.r * 0.72, t.r * 1.15, d + f[o * 5 + 3] * 260)); }
       let air = 0; for (const b of this.bases) { const dx = x - b.x, dz = z - b.z; if (Math.abs(dx) + Math.abs(dz) > 5200) continue; const c = Math.cos(b.heading), s = Math.sin(b.heading), u = dx * c + dz * s, v = -dx * s + dz * c, w = f[o * 5 + 3] * 420, d = Math.max(Math.abs(u - 260) - 760, (Math.abs(v) - 2050) * 0.8) + w; air = Math.max(air, 1 - smooth(-60, 240, d)); }
       const flat = 1 - smooth(0.05, 0.17, sl);
-      L[k] = 255 * clamp(flat * m.farm * smooth(-0.12, 0.1, f[o * 5 + 4]) * smooth(5, 14, y) * (1 - smooth(300, 560, y)) * (1 - air) * (1 - town));
+      L[k] = 255 * (m.fires ? this.green(x, z) : 1) * clamp(flat * m.farm * smooth(-0.12, 0.1, f[o * 5 + 4]) * smooth(5, 14, y) * (m.baseMax ? 1 : 1 - smooth(300, 560, y)) * (1 - air) * (1 - town));
       L[k + 1] = 255 * town; L[k + 2] = 255 * clamp((0.05 + smooth(0.1, 0.55, sl) * 0.95) * (1 - air) * (1 - town)); L[k + 3] = 255 * air;
     }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -132,6 +132,7 @@ export class Terrain {
       const y = h[j * N + i], o = (((j >> 1) * H + (i >> 1)) * 5), lo = (o / 5) * 4, w = f[o + 3], sl = Math.hypot(gx, gz);
       const tl = m.snow * 0.92 + w * 160;
       nor[k + 3] = 255 * clamp(smooth(0.18 - m.wood * 0.55, 0.32 - m.wood * 0.5, w) * (1 - smooth(tl - 120, tl, y)) * smooth(3, 9, y) * (1 - smooth(0.62, 0.95, sl)) * (1 - L[lo] / 255 * 0.93) * (1 - L[lo + 1] / 255) * (1 - smooth(0.05, 0.4, L[lo + 3] / 255)));
+      if (m.fires && nor[k + 3]) nor[k + 3] *= this.green(i * TX - SIZE / 2, j * TX - SIZE / 2, w);
     }
   }
 
@@ -143,6 +144,8 @@ export class Terrain {
     if (this.tN) this.tN.needsUpdate = true;
   }
 
+  /** What still grows this near to a volcano: 0 on bare ash, 1 further down. */
+  green(x, z, w = 0) { let g = 1; for (const F of this.map.fires) { const d = Math.hypot(x - F[0], z - F[1]) / F[4]; if (d < 15) g = Math.min(g, smooth(8, 11.5, d + w * 5)); } return g; }
   /** Fells the trees around a ground site so it can be seen; uncut() brings every wood back for the next battle. */
   cut(x, z, r) { const c = [(x / SIZE + 0.5) * N, (z / SIZE + 0.5) * N], R = Math.ceil((r * 1.5) / TX); this.felled ??= new Map(); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const a = Math.round(c[0]) + i, b = Math.round(c[1]) + j, d = Math.hypot(a - c[0], b - c[1]) * TX, k = ((b & (N - 1)) * N + (a & (N - 1))) * 4 + 3; if (d > r * 1.5) continue; if (!this.felled.has(k)) this.felled.set(k, this.nrm[k]); this.nrm[k] = Math.min(this.nrm[k], 255 * smooth(r, r * 1.5, d)); } if (this.tN) this.tN.needsUpdate = true; }
   uncut() { if (!this.felled?.size) return; for (const [k, v] of this.felled) this.nrm[k] = v; this.felled.clear(); if (this.tN) this.tN.needsUpdate = true; }
@@ -155,12 +158,13 @@ export class Terrain {
     const hd = new Uint16Array(H * H * 4); for (let i = 0; i < hd.length; i++) hd[i] = THREE.MathUtils ? toHalf(this.D[i]) : 0; this.tD = tex(hd, H, THREE.RGBAFormat, THREE.HalfFloatType, true);
     const P = this.map.pal, col = (k) => ({ value: new THREE.Color(...P[k]) });
     this.u = { ...AIR, tN: { value: this.tN }, tL: { value: this.tL }, tD: { value: this.tD }, tNz: { value: this.noise }, tAmb: { value: atmo.tA.texture }, sunG: { value: atmo.sunGround }, time: { value: 0 }, snow: { value: this.map.snow }, dryR: { value: this.map.dryRiver ? 1 : 0 }, rivMax: { value: this.map.riverMax }, night: { value: atmo.moon ? 1 : 0 },
-      gA: col('grassA'), gB: col('grassB'), dry: col('dry'), wood: col('forest'), rA: col('rockA'), rB: col('rockB'), snd: col('sand'), soil: col('soil'), deep: col('deep'), shal: col('shallow'), c1: col('cropA'), c2: col('cropB'), c3: col('cropC'), tSh: { value: null }, shM: { value: atmo.sun.shadow.matrix }, shOn: { value: 0 }, ...clouds.shadowU, nearTrees: { value: q.trees ? 1 : 0 }, tGr: { value: fine }, bs: { value: this.bases.map((b) => new THREE.Vector4(b.x, b.z, Math.cos(b.heading), Math.sin(b.heading))) }, bn: { value: this.bases.map((b) => { const k = Math.round((((b.heading * 180) / Math.PI + 360) % 360) / 10) || 36, o = ((k + 17) % 36) + 1; return new THREE.Vector4(Math.floor(k / 10), k % 10, Math.floor(o / 10), o % 10); }) } };
+      gA: col('grassA'), gB: col('grassB'), dry: col('dry'), wood: col('forest'), rA: col('rockA'), rB: col('rockB'), snd: col('sand'), soil: col('soil'), deep: col('deep'), shal: col('shallow'), c1: col('cropA'), c2: col('cropB'), c3: col('cropC'), tSh: { value: null }, shM: { value: atmo.sun.shadow.matrix }, shOn: { value: 0 }, ...clouds.shadowU, nearTrees: { value: q.trees ? 1 : 0 }, tGr: { value: fine }, bs: { value: this.bases.map((b) => new THREE.Vector4(b.x, b.z, Math.cos(b.heading), Math.sin(b.heading))) }, bn: { value: this.bases.map((b) => { const k = Math.round((((b.heading * 180) / Math.PI + 360) % 360) / 10) || 36, o = ((k + 17) % 36) + 1; return new THREE.Vector4(Math.floor(k / 10), k % 10, Math.floor(o / 10), o % 10); }) },
+      fir: { value: (this.map.fires ?? []).map(([x, z, , , c, on]) => new THREE.Vector4(x, z, c, on)) }, fiE: { value: Math.pow(0.31 / atmo.exposure, 0.86) } };
     const G = q.grid, mk = (hole) => { const parts = [[], [], [], []], v = []; for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) v.push(i - G / 2, 0, j - G / 2); const hs = G / 4 - 1; for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) { const x = i - G / 2, z = j - G / 2; if (hole && x >= -hs && x < hs && z >= -hs && z < hs) continue; const a = j * (G + 1) + i, b = a + 1, c = a + G + 1, d = c + 1; const p = parts[(x >= 0 ? 1 : 0) + (z >= 0 ? 2 : 0)]; (i + j) & 1 ? p.push(a, c, b, b, c, d) : p.push(a, c, d, a, d, b); } const pos = new THREE.BufferAttribute(new Float32Array(v), 3); return parts.map((p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setIndex(p); return g; }); };
     const full = mk(false), ring = mk(true); this.levels = []; const LV = 10 + (G < 96 ? 1 : 0);
     for (let l = 0; l < LV; l++) {
       const lod = Math.max(0, l - 3 + (G < 96 ? 0 : 0)), near = l < 3, u = { ...this.u, org: { value: new THREE.Vector2() }, sp: { value: 8 * 2 ** l }, hf: { value: G / 2 }, tHa: { value: this.tH[Math.min(6, lod)] }, tHb: { value: this.tH[Math.min(6, near ? 0 : lod + 1)] }, szA: { value: N >> Math.min(6, lod) }, szB: { value: N >> Math.min(6, near ? 0 : lod + 1) } };
-      const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: { ...(near ? { NEAR: 1 } : {}), ...(fine ? { FINE: 1 } : {}) } });
+      const mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: { ...(near ? { NEAR: 1 } : {}), ...(fine ? { FINE: 1 } : {}), ...(this.map.ice ? { ICE: 1 } : {}), ...(this.map.strata ? { STRATA: 1 } : {}), ...(this.map.karst ? { KARST: 1 } : {}), ...(this.map.fires ? { FIRES: this.map.fires.length } : {}) } });
       const meshes = (l ? ring : full).map((g, i) => { const me = new THREE.Mesh(g, mat); me.frustumCulled = false; me.userData.q = i; me.renderOrder = -5 + l * 0.1; this.group.add(me); return me; });
       this.levels.push({ u, s: 8 * 2 ** l, meshes });
     }
@@ -229,6 +233,15 @@ void crag(vec2 p,float h,vec3 w,vec2 gx,vec2 gy,vec2 gh,float k,float m,inout ve
  if(w.y>.04){ vec4 q=two(1.,p,gx,gy,k); a+=q.xw*w.y*m; s+=vec3(q.y,0.,q.z)*w.y*m; }
  if(w.z>.04){ vec4 q=two(1.,vec2(p.x,h),vec2(gx.x,gh.x),vec2(gy.x,gh.y),k); a+=q.xw*w.z*m; s+=vec3(q.y,q.z,0.)*w.z*m; } }
 #endif
+#ifdef ICE
+vec2 h22(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
+// a pavement of cells: distance to the nearest joint, and a number for the cell
+vec2 plate(vec2 x){ vec2 n=floor(x),f=fract(x),mg=vec2(0.),mr=vec2(0.); float md=9.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j),r=g+h22(n+g)-f; float d=dot(r,r); if(d<md){ md=d; mr=r; mg=g; } }
+ float e=9.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=mg+vec2(i,j),r=g+h22(n+g)-f; if(dot(mr-r,mr-r)>1e-5) e=min(e,dot(.5*(mr+r),normalize(r-mr))); } return vec2(e,h12(n+mg+3.7)); }
+#endif
+#ifdef FIRES
+uniform vec4 fir[FIRES]; uniform float fiE;
+#endif
 vec3 crop(float h,vec3 a,vec3 b,vec3 c,vec3 s){ return h<.27?a:h<.52?b:h<.72?c:h<.86?s:mix(a,b,.5)*1.15; }
 void main(){
  vec2 p=vXZ; float d=length(vR); vec3 v=vR/d; vec2 uv=p/${SIZE}.+.5; float fp=d*.0016+.02; // rough pixel footprint in metres
@@ -264,6 +277,12 @@ void main(){
     fo+=smoothstep(.77,.84,w1.b+.5+w2.g*.55)*smoothstep(.45,.62,na.r)*.5*near;
 #endif
      col=mix(col,vec3(.86)*(sunG*max(tlSun.y,0.)*vis+amb)/3.14159,clamp(fo,0.,.85)); }
+#ifdef ICE
+  if(sea){ // drift ice: big plates, then small ones in the gaps, thickest near the land
+   vec2 ip=p+(nb.rg-.5)*260.+(nc.rg-.5)*46.; float cov=smoothstep(.30,.74,na.r*.62+nb.b*.22+.34*smoothstep(75.,4.,dep)), k=0., tn=1.; vec2 a=plate(ip/390.), b=plate(ip/74.+7.);
+   float w1=6.+26.*(1.-cov), w2=1.6+5.*(1.-cov); k=smoothstep(-fp*.7,fp*.7+.4,a.x*390.-w1)*step(a.y,cov*1.15-.18); tn=.86+.28*a.y; float k2=smoothstep(-fp*.7,fp*.7+.3,b.x*74.-w2)*step(b.y,cov*1.05-.08)*smoothstep(26.,6.,fp); if(k2>k){ k=k2; tn=.80+.34*b.y; } k=mix(k,cov*.8,smoothstep(40.,150.,fp));
+   float ed=smoothstep(0.,9.,a.x*390.-w1); vec3 ic=mix(vec3(.42,.63,.72),vec3(.78,.83,.88),clamp(ed*.7+tn*.3,0.,1.))*tn*(.80+.34*nc.r)*(.92+.16*ne.b); vec3 gn=normalize(vec3((nc.r-.5)*.35,1.,(nc.g-.5)*.35)); col=mix(col,ic*(sunG*max(dot(gn,tlSun),0.)*vis+amb)/3.14159,k*smoothstep(0.,2.,dep)); }
+#endif
  } else {
   vec3 g=mix(gA,gB,smoothstep(.3,.7,na.r*.55+nb.r*.45)); g=mix(g,dry,smoothstep(.5,.82,nb.g*.6+na.b*.45)*.75); g=mix(vec3(dot(g,vec3(.3,.59,.11))),g,.88); g*=.62+.76*mix(.5,nc.r*.6+nc.b*.4,near); g*=mix(1.,.72+.56*ne.b,fine); { float bush=smoothstep(.84,.95,nc.a+(nb.g-.5)*.5+(na.a-.62)*.35)*near*smoothstep(180.,900.,d); g=mix(g,wood*(.7+.5*nc.g),bush*.75); }
   vec3 alb=g; vec3 rk=mix(rA,rB,smoothstep(.3,.7,mix(nb.b,nb.b*.5+nc.g*.5,near)));
@@ -272,16 +291,43 @@ void main(){
    vec4 s1=textureLod(tNz,a1/127.,ll+1.)*fw.x+textureLod(tNz,a2/127.+.37,ll+1.)*fw.y, s2=textureLod(tNz,a1*vec2(.3,.8)/383.+.11,max(0.,ll-1.))*fw.x+textureLod(tNz,a2*vec2(.3,.8)/383.+.63,max(0.,ll-1.))*fw.y, s3=textureLod(tNz,a1/23.,ll+3.3)*fw.x+textureLod(tNz,a2/23.+.21,ll+3.3)*fw.y;
    rk=mix(rk,mix(rA,rB,smoothstep(.34,.66,s2.b*.6+nb.b*.4)),sd*.7); rk*=mix(1.,(.66+.5*smoothstep(.34,.64,s2.g*.62+s1.r*.38))*(.6+.8*mix(s2.a,s1.a,.4+.6*near))*mix(1.,.62+.76*s3.a,near),sd);
   }
+#ifdef STRATA
+  { // beds of rock laid down one on another: the same colours at the same height, all the way along a gorge
+   float yb=h+(nb.r-.5)*22.+(na.g-.5)*46., lb=log2(max(1.,fp*1.6)); float s1=textureLod(tNz,vec2(yb/420.,.37),lb).r, s2=textureLod(tNz,vec2(yb/131.,.71),lb).g; vec3 bd=mix(rA*.78,rB*1.12,smoothstep(.34,.64,s1*.6+s2*.4)); bd=mix(bd,vec3(.60,.41,.27),smoothstep(.60,.66,s2)*.75); bd=mix(bd,rA*.55,smoothstep(.40,.35,s2)*.7); rk=mix(rk,bd*(.45+.55*dot(rk,vec3(.8))/max(dot(mix(rA,rB,.5),vec3(.8)),.05)),.82); }
+#endif
   rk*=.7+.6*mix(.5,nc.a*.6+ne.g*.4,near*(1.-.8*smoothstep(.05,.2,slope)));
+#ifdef ICE
+  { float cl=smoothstep(105.,62.,h+(nb.g-.5)*40.)*smoothstep(.40,.54,na.b); rk=mix(rk,mix(vec3(.30,.52,.64),vec3(.66,.78,.85),smoothstep(.35,.65,texture2D(tNz,vec2((p.x+p.y)/61.,h/24.)).r)),cl*.9); }
+#endif
+#ifdef FIRES
+  float ash=0.; for(int i=0;i<FIRES;i++){ vec4 F=fir[i]; ash=max(ash,smoothstep(9.5,6.,length(p-F.xy)/F.z+(nb.r-.5)*7.+(na.g-.5)*6.+(nc.g-.5)*1.2)); }
+  { vec3 as=mix(vec3(.050,.046,.045),vec3(.105,.078,.066),smoothstep(.35,.7,nb.g*.6+na.b*.4)); as=mix(as,vec3(.17,.085,.055),smoothstep(.56,.70,nb.b*.7+nc.r*.3)*.7); alb=mix(alb,as*(.62+.76*mix(.5,nc.r*.6+nc.b*.4,near)),ash); }
+#endif
   float rf=smoothstep(.13,.27,slope+(nc.r-.5)*.1*near+(nb.g-.5)*.08);
   float fd=ld.r; if(fd>.02){ vec2 wp=p+(na.rg-.5)*900.+(nb.rg-.5)*170.; vec2 rg=floor(wp/1900.); float ra=floor(h12(rg)*7.)*.449, sz=mix(.75,1.5,h12(rg+5.)); vec2 cell=vec2(118.,290.)*sz; vec2 f=mat2(cos(ra),-sin(ra),sin(ra),cos(ra))*(p+(nb.rg-.5)*46.)/cell; f.y+=h12(vec2(floor(f.x),rg.x))*.9; vec2 id=floor(f), fr=fract(f); float hh=h12(id+rg*17.), h2=h12(id.yx+31.); vec3 cc=crop(hh,c1,c2,c3,soil); cc=mix(cc,g*1.05,.34+.3*h2)*(.84+.32*h2); float fur=sin(fr.x*(hh>.5?150.:96.))*.5+.5; cc*=mix(1.,.86+.24*fur,smoothstep(420.,60.,d)); vec2 e=min(fr,1.-fr)*cell; float hd=1.-smoothstep(1.2,3.+fp,min(e.x,e.y)); cc=mix(cc,wood*1.15,hd*.6*step(.35,h12(rg+id.xx))); vec2 rf2=fract(wp/1900.); vec2 re=min(rf2,1.-rf2)*1900.; cc=mix(cc,wood*(.8+.5*nc.a),1.-smoothstep(5.,13.+fp,min(re.x,re.y))); float far=smoothstep(40.,190.,fp); cc=mix(cc,mix((c1+c2+c3+soil)*.25,g,.45),far*.8); alb=mix(alb,cc*(.82+.36*nb.r),smoothstep(.1,.45,fd)); }
   float fr=nm.a, fk=smoothstep(.4,.62,fr+(nb.b-.5)*.45+(nc.b-.5)*.25)*(.86+.14*nc.a); vec3 wd=mix(wood,wood*vec3(1.35,1.22,.95),na.g)*(.72+.95*mix(.5,nc.a,smoothstep(9000.,500.,d)))*(.8+.45*nb.r); wd*=mix(1.,.62+.8*ne.a,smoothstep(1400.,200.,d)*(1.-.6*nearTrees*smoothstep(900.,200.,d))); alb=mix(alb,wd,fk);
   if(ld.g>.02){ vec2 c=mat2(.88,-.47,.47,.88)*p/vec2(92.,128.); vec2 fc=fract(c), e=min(fc,1.-fc)*vec2(92.,128.); float st=1.-smoothstep(5.,7.+fp,min(e.x,e.y)); vec2 b=floor(c*4.); float r=h12(b); vec3 u=mix(vec3(.2,.19,.17),vec3(.33,.27,.22),r); u=mix(u,g*(.75+.4*nc.a),step(.36,h12(b+3.))); u=mix(u,vec3(.12,.12,.125),st); alb=mix(alb,mix(u,vec3(.19,.18,.15),smoothstep(12.,60.,fp)),smoothstep(.15,.6,ld.g)); }
+#ifdef KARST
+  { vec2 wn=abs(n.xz)+.001; float wx=wn.x*wn.x/(wn.x*wn.x+wn.y*wn.y); wx=smoothstep(.25,.75,wx); vec2 qa=vec2(p.y,h), qb=vec2(p.x,h)+vec2(53.,0.);
+   vec4 v1=mix(texture2D(tNz,qb*vec2(1.,.8)/470.),texture2D(tNz,qa*vec2(1.,.8)/470.),wx), v2=mix(texture2D(tNz,qb*vec2(1.,1.7)/118.),texture2D(tNz,qa*vec2(1.,1.7)/118.),wx), v3=mix(texture2D(tNz,qb*vec2(1.,.16)/64.),texture2D(tNz,qa*vec2(1.,.16)/64.),wx), v4=mix(texture2D(tNz,qb/27.),texture2D(tNz,qa/27.),wx);
+   float gr=v1.r*.46+v2.g*.30+mix(.5,v4.b,near)*.16+nb.b*.08; gr=smoothstep(.485,.535,gr+.055*(1.-smoothstep(.42,.70,slope))-.05*smoothstep(.55,.75,slope));
+   rk=mix(rk*vec3(1.10,1.06,.96),rk*vec3(.40,.39,.37),smoothstep(.50,.72,v3.r)*.72); rk*=.80+.40*v2.a; rk=mix(rk,rk*vec3(1.18,1.0,.78),smoothstep(.54,.66,v1.b)*.6); rk=mix(rk,wood*(.70+.95*v4.g)*(.75+.5*v2.b),gr*.92); }
+#endif
   alb=mix(alb,rk,rf);
   float be=(1.-smoothstep(2.,5.+4.*nc.r,h))*(1.-smoothstep(.1,.25,slope)); alb=mix(alb,snd*(.8+.35*nc.r),be);
   float ro1=abs(rd.g),ro2=abs(rd.b),rr=min(ro1,ro2),raa=(ro1<ro2?fwidth(rd.g):fwidth(rd.b))+.15, okr=(1.-smoothstep(.05,.13,slope))*smoothstep(4.,9.,h)*(1.-smoothstep(snow*.5,snow*.7,h))*(1.-smoothstep(500.,900.,h))*(1.-ld.a); float rwid=4.6; float ra2=clamp((rwid-rr)/raa+.5,0.,1.)*min(1.,rwid*2./raa); alb=mix(alb,snd*.62,clamp((rwid+5.-rr)/(raa+.4)+.5,0.,1.)*min(1.,rwid*2./raa)*okr*.5); alb=mix(alb,vec3(.105,.105,.11),ra2*okr); alb=mix(alb,vec3(.7),step(rr,.13)*step(.5,fract((p.x+p.y)*.09))*okr*fine);
   if(dryR>.5) alb=mix(alb,snd*1.08*(.85+.3*nc.r),riv); else if(riv>.0) alb=mix(alb,soil*.7,riv);
-  float ln=snow+(nb.r-.5)*340.+(na.g-.5)*260.; float sn=smoothstep(ln-70.,ln+130.,h)*(1.-smoothstep(.24,.42,slope+(nc.g-.5)*.14)); alb=mix(alb,vec3(.82,.86,.9),sn);
+  float ln=snow+(nb.r-.5)*340.+(na.g-.5)*260.; 
+#ifdef ICE
+  float sn=smoothstep(ln-70.,ln+130.,h)*(1.-smoothstep(.11,.24,slope+(nc.g-.5)*.09+(nb.r-.5)*.07));
+#else
+  float sn=smoothstep(ln-70.,ln+130.,h)*(1.-smoothstep(.24,.42,slope+(nc.g-.5)*.14));
+#endif
+   alb=mix(alb,vec3(.82,.86,.9),sn);
+#ifdef ICE
+  { // blue ice shows where a glacier bends and cracks open
+   float cr=abs(texture2D(tNz,p/520.+(nb.rg-.5)*.09).r-.5), c2=abs(texture2D(tNz,p.yx/170.+(nc.rg-.5)*.05).g-.5); float w=smoothstep(.018,.07,slope)*(1.-smoothstep(.16,.28,slope))*smoothstep(.40,.60,na.a*.5+nb.b*.5); alb=mix(alb,vec3(.33,.56,.70),sn*w*max(smoothstep(.034,.006,cr),smoothstep(.026,.004,c2)*near)*.85); alb=mix(alb,vec3(.62,.75,.84),sn*w*.45); }
+#endif
   { vec3 mown=mix(mix(gA,gB,smoothstep(.3,.7,nb.r)),dry,.12+.5*smoothstep(.45,.75,nb.g*.7+nc.b*.3)); vec2 mw=vec2(p.x*bs[0].z+p.y*bs[0].w,0.); mown*=(.93+.1*step(.5,fract(mw.x/84.))*near)*(.78+.42*mix(.5,nc.r*.5+nc.a*.5,near))*mix(1.,.74+.52*ne.b,fine); mown=mix(vec3(dot(mown,vec3(.3,.59,.11))),mown,.72); alb=mix(alb,mown,ld.a*.85); }
   float pav=0.;
   if(ld.a>.02){ int bi=distance(p,bs[0].xy)<distance(p,bs[1].xy)?0:1; vec4 B=bs[bi], bN=bn[bi]; vec2 r=p-B.xy, q2=vec2(r.x*B.z+r.y*B.w, r.x*B.w-r.y*B.z), a=fwidth(q2)+.03; float u=q2.x, y=q2.y, ay=abs(y);
@@ -315,6 +361,11 @@ void main(){
   float nl=max(dot(n,tlSun),0.); nl=mix(nl,smoothstep(0.,1.,nl*.9+.1)*.8,fk*.5); float ao=(1.-fk*.3-rf*.12)*(.45+.55*lid); vis*=lid;
   vec3 am2=mix(texture2D(tAmb,vec2(.75,.5)).rgb,amb,n.y*.5+.5)*ao; vec3 bounce=sunG*max(tlSun.y,0.)*.05*(1.-n.y);
   col=alb*(sunG*nl*vis+am2+bounce)/3.14159; col+=sunG*vis*pow(max(dot(reflect(v,n),tlSun),0.),24.)*(.004+sn*.03+pav*.02)+nLight;
+#ifdef FIRES
+  for(int i=0;i<FIRES;i++){ vec4 F=fir[i]; if(F.w<.5) continue; vec2 dv=p-F.xy; float dd=length(dv); if(dd>F.z*15.) continue; // molten rock in the crater, and two streams that have broken out of it
+   float an=atan(dv.y,dv.x), g=smoothstep(F.z*.60,F.z*.34,dd+(nc.r-.5)*50.), cru=g; for(int j=0;j<2;j++){ float fj=float(j), ph=fj*2.3+float(i)*1.7, da=abs((mod(an-F.x*.0007-fj*2.4+3.14159,6.28318)-3.14159)*dd+210.*sin(dd/640.+ph)+74.*sin(dd/233.+ph*2.)+22.*sin(dd/79.+ph*3.)), ln=F.z*(6.5+4.*fj), al=smoothstep(F.z*.5,F.z,dd)*smoothstep(ln,ln*.35,dd); g=max(g,smoothstep(17.+fp*.8,4.,da+(nc.g-.5)*14.)*al); cru=max(cru,smoothstep(95.,48.,da+(nc.r-.5)*60.)*smoothstep(F.z*.5,F.z,dd)*smoothstep(ln*1.3,ln,dd)); }
+   float ht=g*smoothstep(.40,.80,texture2D(tNz,p/83.+time*.0007).a*.62+ne.a*.38+g*.12); col=mix(col,vec3(dot(col,vec3(.2)))*(.55+.5*nc.b),cru*.88); col+=mix(vec3(1.,.09,.008),vec3(1.,.46,.10),ht)*ht*ht*7.*fiE+alb*vec3(1.,.26,.05)*exp(-dd/(F.z*.9))*.9*fiE*(1.-g); }
+#endif
   if(night>.5&&ld.g>.05){ vec2 lg=floor(p/24.); float l=step(.86,h12(lg)); vec2 lf=fract(p/24.)-.5; col+=vec3(1.,.62,.28)*l*smoothstep(.3,.05,length(lf))*smoothstep(.2,.6,ld.g)*.05*smoothstep(26000.,2000.,d); }
  }
  gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),0.); // alpha marks things that stand in front of the land: see JOIN in clouds.js

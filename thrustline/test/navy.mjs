@@ -9,14 +9,22 @@ import { Battle, DT } from '../src/sim/battle.js';
 import { Pilot } from '../src/sim/pilot.js';
 import { Plane, SHAPES } from '../src/sim/plane.js';
 import { Hoverer, Lander, board, starts } from '../src/sim/deck.js';
-import { stations } from '../src/sim/navy.js';
+import { findSea, stations } from '../src/sim/navy.js';
 import { steer } from '../src/sim/steer.js';
 import { Save, clean, sound } from '../src/ui/save.js';
-import { sea } from '../dev/fake.mjs';
+import { mapTerrain, sea } from '../dev/fake.mjs';
+import { MAPS } from '../src/world/maps.js';
+import { CHARTS } from '../src/data/charts.js';
 import { count, same } from './kit.mjs';
 
 const { ok, part, end } = count('navy'); Object.assign(SHAPES, SIZES); same();
 const ids = Object.keys(SHIPS), jets = Object.keys(AIRCRAFT).filter((i) => AIRCRAFT[i].cv);
+
+part('Maps');
+for (const id of Object.keys(MAPS)) {
+  const m = MAPS[id], T = mapTerrain(id, 512); let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; ok(`${id} has a small chart`, CHARTS[id]?.length > 4000); ok(`${id}: two airfields above the sea`, T.bases.length === 2 && T.bases.every((b) => b.y >= 9));
+  if (!m.sea) continue; const two = findSea(T, R); ok(`${id}: room for two fleets`, two && T.lanes.length > 100 && Math.hypot(two[0].x - two[1].x, two[0].z - two[1].z) > 12000, T.lanes.length);
+}
 
 part('Ships and fleets');
 for (const id of ids) { const s = SHIPS[id]; ok(`${id} has an outline`, SILHOUETTES[id]?.length === 2 && SILHOUETTES[id].every((d) => d.length > 40)); ok(`${id} has something to say`, s.text?.length > 30); ok(`${id} weapons exist`, (!s.sam || !!WEAPONS[s.sam]) && (!s.aa || !!GUNS[s.aa]) && (!s.asm || !!WEAPONS[s.asm[0]]), `${s.sam} ${s.aa} ${s.asm}`); if (s.deck) ok(`${id} has a flight deck`, !!DECKS[s.deck]); }

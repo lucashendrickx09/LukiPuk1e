@@ -195,6 +195,12 @@ export class FX {
     if (S > 6) { for (let i = 0; i < 14 * n; i++) { const g = Math.random() * TAU, k = rr(0.9, 1.7) * S; this.spawn(0, _a, Math.cos(g) * k, S * 0.12, Math.sin(g) * k, rr(1.8, 3.8), S * 0.2, S * 0.8, cr * 1.2, cg * 1.2, cb * 1.2, 0.5, 2.1, 0.2, rnd(0.4)); } for (let i = 0; i < 9 * n; i++) { this.delay = rr(0.15, 0.7); const c = rr(0.05, 0.16); this.spawn(0, _a, rnd(S * 0.4), S * rr(0.5, 1.5), rnd(S * 0.4), rr(4, 10), S * 0.3, S * rr(0.9, 1.7), c, c, c, 0.7, 1.2, 2.2, rnd(0.3)); } this.delay = 0; if (d < 6000) this.sparks(_a, Math.round(16 * n), S * 3.2, ZERO); }
   }
   shakeFrom(p, size) { const d = this.far(p); this.shake = Math.min(1.6, this.shake + clamp((size * 9) / (d + 20) - 0.05, 0, 1.2)); }
+  /** One puff over a volcano; back makes it that many seconds old. */
+  vent(v, back = 0) { const t = this.time, c = rr(0.13, 0.27); this.time = t - back; _a.set(v.x + rnd(v.r * 0.22), v.y + rnd(20), v.z + rnd(v.r * 0.22)); this.spawn(0, _a, 15 + rnd(3), rr(46, 64), 7 + rnd(3), rr(80, 108), v.r * 0.3, v.r * rr(2.4, 3.6), c * 1.06, c, c * 0.95, 0.82, 0.012, 3.2, rnd(0.03)); this.time = t; }
+  /** The volcanoes: a column that never ends, a red light under it and now and then a fountain of fire. */
+  burnings(dt) {
+    for (const v of this.vents ?? []) { v.acc += dt * 0.62; while (v.acc > 1) { v.acc--; this.vent(v); } _w.set(v.x, v.y + 30, v.z); const d = this.far(_w); if (d > 70000) continue; this.glow(_w, v.r * 2.6, 1, 0.3, 0.06, (this.w.atmo.moon ? 0.85 : 0.35) * (0.85 + 0.15 * Math.sin(this.time * 2.3 + v.x)), 0); if ((v.next -= dt) > 0) continue; v.next = rr(4, 13); if (d < 32000) for (let i = 0; i < 14; i++) { const k = Math.random(); this.spawn(1, _w, rnd(26), rr(50, 120) * (0.4 + k * 0.6), rnd(26), rr(2, 4.6), v.r * 0.05, v.r * rr(0.1, 0.22), 1, 1, 1, 0.95, 0.25, -11, rnd(0.5)); } }
+  }
   /** Keeps burning at a fixed point, or follows a moving one if given a function. */
   fire(at, size, time, o = {}) { const f = { at, size, t: time, acc: 0, ...o }; this.fires.push(f); return f; }
 
@@ -234,7 +240,7 @@ export class FX {
   update(dt) {
     this.time += dt; this.ndt += dt; const u = this.u; u.time.value = this.time; u.tDepth.value = this.gfx.scene.depthTexture; u.res.value.set(this.gfx.w, this.gfx.h); u.steps.value = this.gfx.q.plume; u.fine.value = this.gfx.q.fine ? 1 : 0; this.flash.intensity *= Math.exp(-dt * 11); if (this.flash.intensity < 0.01) this.flash.intensity = 0; this.shake *= Math.exp(-dt * 3.4);
     for (let i = this.fires.length - 1; i >= 0; i--) { const f = this.fires[i]; f.t -= dt; const p = typeof f.at === 'function' ? f.at() : f.at; if (f.t <= 0 || !p) { this.fires.splice(i, 1); continue; } const d = this.far(p); if (d > 26000) continue; const S = f.size * clamp(f.t / 4, 0.3, 1), rate = d > 8000 ? 3 : 7; f.acc += dt * rate; while (f.acc > 1) { f.acc--; const v = f.vel ?? ZERO; _a.set(p.x + rnd(S * 0.3), p.y + S * 0.1, p.z + rnd(S * 0.3)); if (!f.smokeOnly) this.spawn(1, _a, v.x + rnd(S * 0.3), v.y + S * rr(0.5, 1.1), v.z + rnd(S * 0.3), rr(0.5, 0.9), S * 0.22, S * rr(0.35, 0.6), 1, 1, 1, 0.9, 1, 3, rnd(1)); const c = f.white ? 0.6 : rr(0.03, 0.1); this.spawn(0, _a, v.x + rnd(S * 0.25) + 2.5, v.y + S * rr(0.6, 1.3) + 2, v.z + rnd(S * 0.25) + 1.2, rr(5, 11), S * 0.32, S * rr(1.4, 2.6), c, c, c, 0.62, 0.35, 2.6, rnd(0.25)); } }
-    for (const t of this.trails) if (t.live && !t.on && this.time > t.end) t.kill();
+    this.burnings(dt); for (const t of this.trails) if (t.live && !t.on && this.time > t.end) t.kill();
   }
   /** Uploads what changed; call once per frame just before drawing. */
   flush() {
@@ -244,6 +250,6 @@ export class FX {
     for (const H of [this.flames, this.hot]) { H.m.count = H.n; H.m.visible = H.n > 0; if (H.n) { H.m.instanceMatrix.needsUpdate = true; for (const a of H.A) a.needsUpdate = true; } }
     let w = 0; for (let i = this.waves.length - 1; i >= 0; i--) { const o = this.waves[i], u = (this.time - o.t) / (0.16 + o.size * 0.022); if (u >= 1) { this.waves.splice(i, 1); continue; } this.W[0].array.set([o.p.x, o.p.y, o.p.z, o.size * (0.6 + 5.4 * u)], w * 4); this.W[1].array.set([(1 - u) ** 2, (this.gfx.focal * o.size * (0.6 + 5.4 * u)) / Math.max(5, this.far(o.p))], w * 2); w++; } up(this.W, w, this.wm); this.shimmer = this.hot.n + w > 0;
   }
-  clear() { this.A[0].array.fill(-1e6); this.A[1].array.fill(1); this.lo = 0; this.hi = this.max - 1; for (const t of this.trails) t.kill(); this.fires.length = 0; this.waves.length = 0; this.blasts.length = 0; this.nukes.length = 0; this.gfx.fx.white = 0; AIR.tlNk.value.w = 0; for (const s of AIR.tlSc.value) s.set(0, 0, 0, 0); this.sc = -1; for (const s of this.shells) s.visible = false; this.shake = 0; this.begin(); this.flush(); }
+  clear() { this.A[0].array.fill(-1e6); this.A[1].array.fill(1); this.lo = 0; this.hi = this.max - 1; for (const t of this.trails) t.kill(); this.fires.length = 0; this.waves.length = 0; this.blasts.length = 0; this.nukes.length = 0; this.gfx.fx.white = 0; AIR.tlNk.value.w = 0; for (const s of AIR.tlSc.value) s.set(0, 0, 0, 0); this.sc = -1; for (const s of this.shells) s.visible = false; this.shake = 0; this.begin(); for (const v of this.vents ?? []) for (let i = 0; i < 62; i++) this.vent(v, i * 1.61 + Math.random()); this.flush(); }
 }
 const ZERO = new THREE.Vector3(), lerpc = (a, b, t) => a + (b - a) * t;
