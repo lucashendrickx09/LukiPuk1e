@@ -15,7 +15,7 @@ const strike = (from) => ({ job: 'strike', from });
 
 export const REGIONS = [
   {
-    id: 'sk', map: 'skarnvik', n: 'Skarnvik', t: 'Three jets on the ramp', k: 0.13, pay: 5200, foes: ['f5e', 'mig23ml', 'miragef1'], low: ['su25'], heavy: ['vulcan'], ir: 1,
+    id: 'sk', map: 'skarnvik', n: 'Skarnvik', t: 'Three jets on the ramp', k: 0.13, pay: 6400, foes: ['f5e', 'mig23ml', 'miragef1'], low: ['su25'], heavy: ['vulcan'], ir: 1,
     d: 'Home. Fjords, a fish market and one runway. The Cordon thinks nobody lives here.',
     after: 'The strait is open as far as the lighthouse. Somebody from Ostermark is on the telephone, and he is crying about wheat.',
     list: [
@@ -54,7 +54,7 @@ export const REGIONS = [
     ],
   },
   {
-    id: 'os', map: 'ostermark', n: 'Ostermark', t: 'The grain road', k: 0.2, pay: 7000, foes: ['mig23ml', 'miragef1', 'f5e'], low: ['su25'], heavy: ['b52h', 'vulcan'], ir: 1,
+    id: 'os', map: 'ostermark', n: 'Ostermark', t: 'The grain road', k: 0.2, pay: 8400, foes: ['mig23ml', 'miragef1', 'f5e'], low: ['su25'], heavy: ['b52h', 'vulcan'], ir: 1,
     d: 'The harvest is in and nothing moves. The Cordon’s trucks sit across every road with a price list.',
     after: 'The lorries are rolling. There is bread in Skarnvik again, and a city on the other side of the bay has seen our lights and asks whether we also work nights.',
     list: [
@@ -90,7 +90,7 @@ export const REGIONS = [
     ],
   },
   {
-    id: 'lu', map: 'luma', n: 'Luma Bay', t: 'City lights', k: 0.27, pay: 9500, foes: ['mirage2000', 'mig29', 'miragef1'], low: ['superetendard', 'su25'], heavy: ['mirage4p', 'vulcan'],
+    id: 'lu', map: 'luma', n: 'Luma Bay', t: 'City lights', k: 0.27, pay: 11000, foes: ['mirage2000', 'mig29', 'miragef1'], low: ['superetendard', 'su25'], heavy: ['mirage4p', 'vulcan'],
     d: 'Nine hundred limestone towers and a city that never used to sleep. Now it sits in the dark and listens.',
     after: 'Luma has switched its lights back on, all of them, at once. The power station has asked us never to do that again. The Cordon’s supplies come from a place called Corrada.',
     list: [
@@ -124,7 +124,7 @@ export const REGIONS = [
     ],
   },
   {
-    id: 'co', map: 'corrada', n: 'Corrada', t: 'The back door', k: 0.33, pay: 12800, foes: ['f16c', 'mig29', 'mirage2000'], low: ['tornado', 'su25'], heavy: ['mirage4p', 'b52h'],
+    id: 'co', map: 'corrada', n: 'Corrada', t: 'The back door', k: 0.33, pay: 14200, foes: ['f16c', 'mig29', 'mirage2000'], low: ['tornado', 'su25'], heavy: ['mirage4p', 'b52h'],
     d: 'The Cordon’s supplies come up through the canyons at night. Somebody down there builds very good doors.',
     after: 'The canyons are quiet, and every door in them stands open. Behind the last one there was a map of the desert with one word on it: Dahrat.',
     list: [
@@ -157,7 +157,7 @@ export const REGIONS = [
     ],
   },
   {
-    id: 'da', map: 'dahrat', n: 'Dahrat', t: 'Oil and dust', k: 0.39, pay: 17200, foes: ['f15a', 'mirage2000', 'su27', 'f16c'], low: ['tornado', 'su25'], heavy: ['b52h', 'mirage4p', 'tu95ms'],
+    id: 'da', map: 'dahrat', n: 'Dahrat', t: 'Oil and dust', k: 0.39, pay: 18600, foes: ['f15a', 'mirage2000', 'su27', 'f16c'], low: ['tornado', 'su25'], heavy: ['b52h', 'mirage4p', 'tu95ms'],
     d: 'Whoever holds the wells holds the price of everything. The Cordon has stopped pretending to be a shipping company.',
     after: 'The wells belong to the people who dug them. The Pilots’ Guild of Meridian has watched all this from the sea and wants to lend us something large.',
     list: [
@@ -189,7 +189,7 @@ export const REGIONS = [
     ],
   },
   {
-    id: 'me', map: 'meridian', n: 'Meridian', t: 'Open water', k: 0.45, pay: 23000, foes: ['su33', 'fa18e', 'f16c'], low: ['superetendard'], heavy: ['tu95ms'], sea: 1,
+    id: 'me', map: 'meridian', n: 'Meridian', t: 'Open water', k: 0.45, pay: 24000, foes: ['su33', 'fa18e', 'f16c'], low: ['superetendard'], heavy: ['tu95ms'], sea: 1,
     d: 'No runway, no road, four hundred islands. We have borrowed a ship.',
     after: 'The sea is open from the lighthouse to the last island. The Cordon’s ships have turned north, to where it is dark until March. They are hiding something up there.',
     list: [
