@@ -25,7 +25,7 @@ export class JetView {
     if (lod === this.lod) return; if (!this.models[lod]) { const p = this.p, j = buildJet(this.id, { scheme: p.scheme ?? 0, lod, hi: lod === 0 && p.player, tally: p.player ? this.v.tally ?? 0 : 0 }); j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); if (lod === 0) this.nodes = this.sort(j.nodes); if (j.anchors.props) this.discs(j); this.models[lod] = j; this.root.add(j.group); }
     this.lod = lod; this.models.forEach((m, i) => { if (m) m.group.visible = i === lod; }); this.jet = this.models[lod];
   }
-  sort(nodes) { const o = {}; for (const n of Object.values(nodes)) { const k = /^(slat|flap|ail|elv|stab|can|rud|spoil|swing|brake|bay|hatch|noz|intake|hook|fold|flex|prop|stv|swv|lfan|pilot|hoopOut|hoopIn|stick|throt)/.exec(n.name)?.[1]; if (k) (o[k] ??= []).push({ n, s: /L$|L\d*$/.test(n.name) ? -1 : 1 }); } return o; }
+  sort(nodes) { const o = {}; for (const n of Object.values(nodes)) { const k = /^(slat|flap|ail|elv|stab|can|rud|spoil|swing|pyl|brake|bay|hatch|noz|intake|hook|fold|flex|prop|stv|swv|lfan|pilot|hoopOut|hoopIn|stick|throt)/.exec(n.name)?.[1]; if (k) (o[k] ??= []).push({ n, s: /L$|L\d*$/.test(n.name) ? -1 : 1 }); } return o; }
 
   /** Whirling propellers: the blades turn at a speed the eye can follow, a thin disc of light stands for the rest. */
   discs(j) {
@@ -52,6 +52,7 @@ export class JetView {
     j.u.uBurn.value = f.ab * v.flame + (f.spool > 0.6 ? (f.spool - 0.6) * 0.12 : 0) * (p.alive ? 1 : 0.3); j.u.uNoz.value = Math.max(f.ab, smooth(0.35, 0.0, f.spool) * 0.8) * (j.anchors.exhaust?.[0]?.open ?? 0.2);
     if (p.burnMarks.length !== this.marks) { this.marks = p.burnMarks.length; for (let i = 0; i < 8; i++) { const h = p.burnMarks[i]; for (const m of this.models) m?.u.uHits.value[i].set(h?.x ?? 0, h?.y ?? 0, h?.z ?? 0, h ? h.r : 0); } }
     const st = d < 900 || (p.player && d < 3000); this.hang(); for (const x of this.stores) x.m.visible = st && !x.it.gone && (x.it.w.kind !== 'rocket' || true) && (!x.it.inside || p.bayOpen > 0.02);
+    if (p.shape.piv) for (const x of this.stores) if (x.it.st[0] === 'w') x.m.position.copy(this.lod ? x.it.home ?? x.it.pos : x.it.pos); // pylons on a swinging wing; far away the wing stays out
     if (this.lod === 0 && this.nodes.hoopOut) { const me = v.camera.userData.inside && p === v.eyeOf; for (const q of this.nodes.hoopOut) q.n.obj.visible = !me; for (const q of this.nodes.hoopIn) q.n.obj.visible = !!me; }
     if (this.lod === 0) this.cockpit(dt, s, f, v.camera.userData.inside && p === v.eyeOf);
     if (this.lod === 0 && this.nodes.pilot) for (const q of this.nodes.pilot) q.n.obj.visible = !p.bailed && !(v.camera.userData.inside && p === v.eyeOf);
@@ -69,7 +70,7 @@ export class JetView {
     const N = this.nodes, M = this.mv, set = (k, fn) => { for (const { n, s: q } of N[k] ?? []) n.set(fn(q, n.name, n) * DEG); }, flaps = s.fl, ground = f.onGround;
     set('slat', () => s.sl * M.slat); set('flap', (q) => flaps * M.flap - q * s.r * M.flapRoll); set('ail', (q) => -q * s.r * M.ail + flaps * (M.ailDroop ?? 0)); set('elv', (q) => -s.p * M.elv - q * s.r * M.elvRoll + flaps * (M.elvDroop ?? 0));
     set('stab', (q) => -s.p * M.stab - q * s.r * M.stabRoll + (ground && f.speed > 30 && f.brake > 0.5 ? 0 : 0)); set('can', () => s.p * M.can - (f.alpha / DEG) * 0.4 - (ground && f.brake > 0.5 ? 40 : 0)); set('rud', (q) => q * s.y * M.rud); set('spoil', (q) => -(Math.max(0, q * s.r) * M.spoil + (ground ? f.brake * M.spoil : 0)));
-    set('brake', (q, nm) => f.brake * (this.def.brakes?.[nm.replace(/[RL]$/, '')] ?? M.brake)); if (N.swing) set('swing', () => -(lerp(this.def.sweep[0], this.def.sweep[1], f.sweep) - this.def.sweep[2]));
+    set('brake', (q, nm) => f.brake * (this.def.brakes?.[nm.replace(/[RL]$/, '')] ?? M.brake)); if (N.swing) { const a = lerp(this.def.sweep[0], this.def.sweep[1], f.sweep) - this.def.sweep[2]; set('swing', () => -a); set('pyl', () => a); }
     set('hatch', () => (f.nozzle / 90) * (M.hatch ?? 70)); set('hook', () => (f.hook ?? 0) * (this.def.hook ?? 55)); this.doors(f, dt, set); const hv = this.def.stovl ? smooth(0.05, 0.4, f.conv ?? 0) : 0; set('bay', (q, nm, n) => Math.max(this.p.bayOpen, nm.startsWith('bayB') ? hv : 0) * (n.open ?? this.def.bays?.[nm] ?? this.def.bays?.[nm.replace(/[RL]$/, '')] ?? 90));
     if (this.def.stovl) for (const { n } of N.swv ?? []) n.set((f.nozzle / 3) * DEG, n.name === 'swvC' ? lerp(1, 0.55, smooth(8, 80, f.nozzle)) : 1); else if (this.p.spec.vtol) for (const { n } of N.noz ?? []) n.set(f.nozzle * DEG); else if (this.p.spec.tvc) for (const { n, s: q } of N.noz ?? []) n.set((-s.p * 14 - q * s.r * 6) * DEG);
   }

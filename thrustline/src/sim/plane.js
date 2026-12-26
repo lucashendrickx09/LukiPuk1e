@@ -69,11 +69,17 @@ export class Plane {
   /** Body point to world. */
   at(p, out = new THREE.Vector3()) { return out.set(p.x ?? p[0], p.y ?? p[1], p.z ?? p[2]).applyQuaternion(this.f.quat).add(this.f.pos); }
 
+  /** Wing pylons that ride on a swinging wing: they move with it and keep pointing forward. */
+  swivel() {
+    const [px, pz, deg] = this.shape.piv, a = this.f.sweep * deg * DEG, c = Math.cos(a), s = Math.sin(a);
+    for (const L of [...this.groups.map((g) => g.items), this.fixed]) for (const it of L) { if (it.st[0] !== 'w') continue; const h = (it.home ??= it.pos.clone()), x = h.x * it.side - px, z = h.z - pz; it.pos.x = it.side * (px + x * c - z * s); it.pos.z = pz + x * s + z * c; }
+  }
+
   step(dt) {
     const f = this.f, b = this.b, T = this.trig; if (this.out) return;
     if (this.down) this.falling(dt);
     const D = b.ground; D.under(this, dt); if (this.helpT > 0) climbOut(this, dt);
-    f.step(dt, D);
+    f.step(dt, D); if (this.shape.piv) this.swivel();
     if (D.list.length) { if (this.rail) ride(this, dt); else arrest(this, dt); if ((this.shipT = (this.shipT ?? 0) - dt) < 0) { this.shipT = 0.04; if (!f.onGround && D.struck(this)) return this.crash('ship'); } }
     // hitting things
     if (f.hit) { const h = f.hit; f.hit = null; if (h.scrape && f.speed < 45 && !this.down) { f.vel.multiplyScalar(1 - dt * 2); if (!this.belly) { this.belly = true; this.hurt(30, 'body', null, 'crash'); } f.vel.y = Math.max(0, f.vel.y); f.pos.y += 0.02; } else if (h.kind === 'ship') return this.crash('ship'); else if (h.kind === 'gear' && h.v < 14 && !this.down) { this.hurt(45, 'body', null, 'crash'); f.vel.y *= -0.1; } else return this.crash(h.kind); }

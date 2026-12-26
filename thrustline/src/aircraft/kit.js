@@ -399,9 +399,11 @@ export class Kit {
     for (const d of dev) if (sg < 0) [d.a, d.b] = [Math.min(d.a * sg, d.b * sg), Math.max(d.a * sg, d.b * sg)];
     for (const d of dev) { breaks.add(+d.a.toFixed(4)); breaks.add(+d.b.toFixed(4)); }
     const bs = [...breaks].sort((a, b) => a - b);
-    const strip = (s0, s1, A, B, nose = 0) => { // A,B: [a,b] chord ranges at each end
+    // hinges are straight lines seen from above: the chord fraction that gives one
+    const hinge = (d) => { const Z = (s, h) => { const S = at(s); return S.z + h * S.c; }, za = Z(d.a, d.h), zb = Z(d.b, d.h2 ?? d.h); return (s) => { const S = at(s); return clamp((lerp(za, zb, (s - d.a) / (d.b - d.a)) - S.z) / S.c, 0.01, 0.99); }; };
+    const strip = (s0, s1, A, B, nose = 0) => { // A,B: chord fractions where the slice starts and ends, along the span
       const K = Math.max(1, Math.round(sub * this.q)), rs = [];
-      for (let k = 0; k <= K; k++) { const t = k / K, S = at(lerp(s0, s1, t)); rs.push(outline(S, lerp(A[0], B[0], t), lerp(A[1], B[1], t), nose)); }
+      for (let k = 0; k <= K; k++) { const s = lerp(s0, s1, k / K); rs.push(outline(at(s), A(s), B(s), nose)); }
       const n = Math.min(...rs.map((r) => r.length));
       if (rs.some((r) => r.length !== n)) return this.stripLoose(rs, m);
       const pos = [], idx = [];
@@ -413,11 +415,8 @@ export class Kit {
     for (let i = 0; i < bs.length - 1; i++) {
       const s0 = bs[i], s1 = bs[i + 1], mid = (s0 + s1) / 2;
       if (s1 - s0 < 1e-3) continue;
-      let A = [0, 1], B = [0, 1];
-      for (const d of dev) if (mid > d.a && mid < d.b) {
-        const h = (s) => lerp(d.h, d.h2 ?? d.h, (s - d.a) / (d.b - d.a));
-        if (d.le) { A[0] = h(s0); B[0] = h(s1); } else { A[1] = h(s0); B[1] = h(s1); }
-      }
+      let A = () => 0, B = () => 1;
+      for (const d of dev) if (mid > d.a && mid < d.b) { if (d.le) A = hinge(d); else B = hinge(d); }
       strip(s0, s1, A, B);
     }
     for (const d of dev) {
@@ -428,9 +427,8 @@ export class Kit {
       this.in(name, () => {
         const cuts = [s0, ...st.map(key).filter((s) => s > s0 + 0.01 && s < s1 - 0.01), s1];
         for (let i = 0; i < cuts.length - 1; i++) {
-          const h = (s) => lerp(h0, h1, (s - d.a) / (d.b - d.a)), g = (s) => gap / at(s).c;
-          const a = cuts[i], b = cuts[i + 1];
-          if (d.le) strip(a, b, [0, h(a) - g(a)], [0, h(b) - g(b)], -1); else strip(a, b, [h(a) + g(a), 1], [h(b) + g(b), 1], 1);
+          const h = hinge(d), g = (s) => gap / at(s).c;
+          if (d.le) strip(cuts[i], cuts[i + 1], () => 0, (s) => h(s) - g(s), -1); else strip(cuts[i], cuts[i + 1], (s) => h(s) + g(s), () => 1, 1);
         }
       });
       if (!this.lod) {

@@ -23,7 +23,7 @@ const US = '#8d9452', RU = '#8b8a5e', FR = '#a3a06a', UK = '#7d8f66';
 export const SKIN = {
   f5e: { tail: 1.45, primer: US }, f15a: { tail: 2.3, primer: US }, f14d: { tail: 0.7, primer: US }, f22a: { tail: 0.5, primer: '#8f8a63', alu: 0.15 }, a10a: { tail: 0, primer: US }, f16c: { tail: 0.55, primer: US }, f35a: { tail: 0.25, primer: '#a09a76', alu: 0 },
   mig23ml: { tail: 1.1, primer: RU }, mig29: { tail: 1.7, primer: RU }, su27: { tail: 2.6, primer: RU }, su57: { tail: 2.1, primer: '#a3a78a', alu: 0.2 }, su25: { tail: 0.8, primer: RU }, mig31: { tail: 1.9, primer: RU }, su35: { tail: 2.6, primer: RU },
-  miragef1: { tail: 1.0, primer: FR }, mirage2000: { tail: 0.7, primer: FR }, gripen: { tail: 0.4, primer: '#8f9a7c', alu: 0.5 }, typhoon: { tail: 0.6, primer: '#97a184', alu: 0.1 }, seaharrier: { tail: 0, primer: UK }, tornado: { tail: 0.5, primer: UK }, rafale: { tail: 0.55, primer: '#9fa082', alu: 0.15 },
+  miragef1: { tail: 0.3, primer: FR }, mirage2000: { tail: 0.06, primer: FR }, gripen: { tail: 0, primer: '#8f9a7c', alu: 0.5 }, typhoon: { tail: 0, primer: '#97a184', alu: 0.1 }, seaharrier: { tail: 0, primer: UK }, tornado: { tail: 0.5, primer: UK }, rafale: { tail: 0, primer: '#9fa082', alu: 0.15 },
   b52h: { tail: 0, primer: US }, b1b: { tail: 1.2, primer: US }, b2a: { tail: 0, primer: '#a49c74', alu: 0 }, fa18e: { tail: 0.7, primer: US }, su33: { tail: 2.6, primer: RU }, superetendard: { tail: 0.8, primer: FR }, tu95ms: { tail: 0, primer: RU }, tu160: { tail: 1.6, primer: RU }, vulcan: { tail: 1.2, primer: UK }, pakda: { tail: 0, primer: '#9a9378', alu: 0 }, mirage4p: { tail: 1.4, primer: FR }, neuron: { tail: 0, primer: '#a49c74', alu: 0 }, f35b: { tail: 0, primer: '#a49c74', alu: 0 },
 };
 
