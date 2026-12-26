@@ -314,9 +314,12 @@ export class Kit {
   mouth(ring, { th = 0.035, depth = 2.6, r = 0.42, to = null, m = MAT.duct, fan = true, lead = 0.0, round = 0.02, cut = 0.3 } = {}) {
     const n = ring.length; let cx = 0, cy = 0;
     for (const p of ring) { cx += p[0] / n; cy += p[1] / n; }
+    // the plane of the opening, z = A.t + kx (x - A.a) + k (y - A.b): the lip is rolled along it, however far it is raked
+    const fit = (g, h) => { let a = 0, b = 0, c = 0, d = 0, e = 0, w = 0, q = 0, t = 0; ring.forEach((p, i) => { const o = ring[(i + 1) % n], l = Math.hypot(o[0] - p[0], o[1] - p[1]); const G = (g(p) + g(o)) / 2, H = (h(p) + h(o)) / 2, Z = (p[2] + o[2]) / 2; w += l; a += l * G; b += l * H; t += l * Z; c += l * G * G; d += l * G * H; e += l * H * H; q += l * G * Z; }); return { w, a: a / w, b: b / w, t: t / w, c: c / w - (a / w) ** 2, d: d / w - (a * b) / (w * w), e: e / w - (b / w) ** 2, q: q / w - (a * t) / (w * w) }; };
+    const A = fit((p) => p[0], (p) => p[1]), B = fit((p) => p[1], (p) => p[0]), D = A.c * A.e - A.d * A.d || 1, kx = (A.q * A.e - B.q * A.d) / D, ky = (B.q * A.c - A.q * A.d) / D;
     const inset = (d, dz) => ring.map((p) => {
       const x = p[0] - cx, y = p[1] - cy, l = Math.hypot(x, y) || 1, k = Math.max(0.02, 1 - d / l);
-      return [cx + x * k, cy + y * k, p[2] + dz];
+      return [cx + x * k, cy + y * k, p[2] + dz + (k - 1) * (kx * x + ky * y)];
     });
     const lip = [ring, inset(th * 0.15, -round * 0.8), inset(th * 0.5, -round), inset(th, -round * 0.4), inset(th * 1.15, 0.05)];
     this.rings(lip, { m: MAT.paint, crease: 80, inside: true });
@@ -326,11 +329,10 @@ export class Kit {
     const start = inset(th * 1.15, 0.05);
     if (this.side > 0 && !this.lod) { // the space inside, so that nothing else of the airframe shows in it
       const Y = ring.map((p) => p[1]), y0 = Math.min(...Y), y1 = Math.max(...Y);
-      const my = (y0 + y1) / 2, hh = (y1 - y0) / 2, fit = (g, h) => { let a = 0, b = 0, c = 0, d = 0, e = 0, w = 0, q = 0, t = 0; ring.forEach((p, i) => { const o = ring[(i + 1) % ring.length], l = Math.hypot(o[0] - p[0], o[1] - p[1]); const G = (g(p) + g(o)) / 2, H = (h(p) + h(o)) / 2, Z = (p[2] + o[2]) / 2; w += l; a += l * G; b += l * H; t += l * Z; c += l * G * G; d += l * G * H; e += l * H * H; q += l * G * Z; }); return { w, a: a / w, b: b / w, t: t / w, c: c / w - (a / w) ** 2, d: d / w - (a * b) / (w * w), e: e / w - (b / w) ** 2, q: q / w - (a * t) / (w * w) }; };
-      const A = fit((p) => p[0], (p) => p[1]), B = fit((p) => p[1], (p) => p[0]), D = A.c * A.e - A.d * A.d || 1, kx = (A.q * A.e - B.q * A.d) / D, k = (B.q * A.c - A.q * A.d) / D, sk = Math.abs(A.d / A.e) < 0.03 ? 0 : A.d / A.e, ux = (p) => p[0] - sk * (p[1] - my), U = ring.map(ux), u0 = Math.min(...U), u1 = Math.max(...U), mx = (u0 + u1) / 2, hw = (u1 - u0) / 2;
+      const my = (y0 + y1) / 2, hh = (y1 - y0) / 2, sk = Math.abs(A.d / A.e) < 0.03 ? 0 : A.d / A.e, ux = (p) => p[0] - sk * (p[1] - my), U = ring.map(ux), u0 = Math.min(...U), u1 = Math.max(...U), mx = (u0 + u1) / 2, hw = (u1 - u0) / 2;
       let u = 0, v = 0; for (const p of ring) { const a = Math.abs(ux(p) - mx) / hw, b = Math.abs(p[1] - my) / hh; if (Math.min(a, b) > Math.min(u, v)) { u = a; v = b; } }
       let n = 2; while (n < 12 && u ** n + v ** n > 1) n += 0.1;
-      (this.anchors.ducts ||= []).push({ p: [mx, my, A.t + (mx - A.a) * kx + (my - A.b) * k], k, kx, sk, h: [hw - th * 1.65, hh - th * 1.65], n, to: [tc[0], tc[1], zEnd], r: r * 0.96, cut });
+      (this.anchors.ducts ||= []).push({ p: [mx, my, A.t + (mx - A.a) * kx + (my - A.b) * ky], k: ky, kx, sk, h: [hw - th * 1.65, hh - th * 1.65], n, to: [tc[0], tc[1], zEnd], r: r * 0.96, cut });
     }
     for (let i = 0; i <= K; i++) {
       const t = i / K, e = t * t * (3 - 2 * t);
@@ -440,7 +442,8 @@ export class Kit {
       }
     }
     if (ribs && !this.lod) this.ribs(key(st[0]), key(st[st.length - 1]), at, P, axis, lineV);
-    if (!this.lod) for (const v of lineV ?? (axis === 'x' ? ['T', 'B'] : ['S'])) for (const [c, w, a] of [[0, 0.17, 1], [1, 0.07, 0.6]]) { const e = []; for (let i = 0; i <= 12; i++) { const p = P(at(lerp(key(st[0]), key(st[st.length - 1]), i / 12)), c, 1); e.push([p[2], axis === 'x' ? p[0] : p[1]]); } this.edge(v, e, w, a); }
+    const slats = dev.filter((d) => d.le).map((d) => d.a), bare = slats.length ? Math.max(key(st[0]), Math.min(...slats) - 0.12) : key(st[0]); // with slats: worn only from where they begin, for further in the body covers it
+    if (!this.lod) for (const v of lineV ?? (axis === 'x' ? ['T', 'B'] : ['S'])) for (const [c, w, a] of [[0, 0.17, 1], [1, 0.07, 0.6]]) { const e = []; for (let i = 0; i <= 12; i++) { const p = P(at(lerp(c ? key(st[0]) : bare, key(st[st.length - 1]), i / 12)), c, 1); e.push([p[2], axis === 'x' ? p[0] : p[1]]); } this.edge(v, e, w, a); }
     return { at, P };
   }
 
@@ -631,7 +634,11 @@ export class Kit {
     });
     const hy = y + head, hz = z + 0.17;
     this.ball([x, hy, hz], 0.132, MAT.helmet, 18, [0.95, 1, 1.08]);
-    this.ball([x, hy + 0.012, hz - 0.028], 0.125, MAT.visor, 16, [0.92, 0.8, 1.02]);
+    { // the visor: a shell just off the helmet from temple to temple, its rim turned in
+      const A = this.lod ? 6 : 18, E = this.lod ? 2 : 6, pos = [], idx = [], W = A + 3, at = (i, j) => { const u = clamp((i - 1) / A) * 2 - 1, v = clamp((j - 1) / E), k = i < 1 || i > A + 1 || j < 1 || j > E + 1 ? 0.97 : 1.035, a = u * 1.36, e = lerp(-0.42 + 0.3 * u * u, 0.5 - 0.14 * u * u, v), r = 0.132 * k; return [x + Math.sin(a) * Math.cos(e) * r * 0.95, hy + 0.004 + Math.sin(e) * r, hz - Math.cos(a) * Math.cos(e) * r * 1.08]; };
+      for (let j = 0; j <= E + 2; j++) for (let i = 0; i <= A + 2; i++) { pos.push(...at(i, j)); if (i && j) { const q = j * W + i; idx.push(q - W - 1, q - 1, q - W, q - W, q - 1, q); } }
+      this.add(pos, idx, MAT.visor, { crease: 40 });
+    }
     this.detail(() => { this.ball([x, hy - 0.085, hz - 0.11], 0.055, tint(MAT.rubber, '#2f3331'), 10, [1, 1, 1.2]); this.tube([[x, hy - 0.12, hz - 0.15], [x + 0.03, hy - 0.24, hz - 0.12], [x + 0.1, hy - 0.36, hz - 0.02]], 0.02, MAT.rubber, 6); });
   }
 

@@ -36,16 +36,18 @@ window.show = (id, o = {}) => {
 /** Draws the jet that is there from another place. */
 window.aim = (o) => {
   const D = Math.PI / 180; ground.visible = o.ground ?? true; ground.position.y = jet.box.y0 + 0.05;
-  const L = jet.box.z1 - jet.box.z0, c = new THREE.Vector3(0, (o.cy ?? 0), (o.cz ?? (jet.box.z0 + jet.box.z1) / 2));
+  const L = jet.box.z1 - jet.box.z0, c = new THREE.Vector3(o.cx ?? 0, (o.cy ?? 0), (o.cz ?? (jet.box.z0 + jet.box.z1) / 2));
   let cam;
   if (o.ortho) { const h = (o.size ?? Math.max(L, Math.abs(o.el ?? 0) > 80 ? jet.box.x * 3.4 : 0) * 1.06) / 2; cam = new THREE.OrthographicCamera(-h, h, h * H / W, -h * H / W, 0.1, 200); } else cam = new THREE.PerspectiveCamera(o.fov ?? 28, W / H, 0.05, 1000);
   const az = (o.az ?? 215) * D, el = (o.el ?? 14) * D, d = o.rel && o.dist ? o.dist * Math.max(L, jet.box.x * 2 * 0.95) : o.dist ?? L * 1.9;
   cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d);
-  if (o.duct != null) { const q = jet.anchors.ducts?.[o.duct]; if (!q) return { none: true }; c.set(...q.p); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); }
+  if (o.duct != null) { const q = jet.anchors.ducts?.[o.duct]; if (!q) return { none: true }; c.set(...q.p); if (o.off) c.add(new THREE.Vector3(...o.off)); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); }
   if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
   cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
-  cam.layers.enableAll(); const t1 = performance.now(); r.render(scene, cam); const t2 = performance.now(); if (!o.once) r.render(scene, cam); return { render: Math.round(t2 - t1), L };
+  cam.layers.enableAll(); window.lastCam = cam; const t1 = performance.now(); r.render(scene, cam); const t2 = performance.now(); if (!o.once) r.render(scene, cam); return { render: Math.round(t2 - t1), L };
 };
+/** What lies under a point of the last picture (0..1 from the top left), front to back. */
+window.probe = (x, y, n = 6) => { const R = new THREE.Raycaster(); R.layers.enableAll(); jet.group.updateMatrixWorld(true); R.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), window.lastCam); return R.intersectObject(jet.group, true).slice(0, n).map((h) => { const a = h.object.geometry.attributes, f = h.face, q = (k) => (a[k] ? [f.a, f.b, f.c].map((i) => +a[k].getX(i).toFixed(3)) : null); return { d: +h.distance.toFixed(3), p: h.point.toArray().map((v) => +v.toFixed(3)), n: f.normal.toArray().map((v) => +v.toFixed(2)), mat: a.aMat ? [a.aMat.getX(f.a), a.aMat.getY(f.a), a.aMat.getZ(f.a), a.aMat.getW(f.a)] : null, col: q('color'), back: f.normal.clone().transformDirection(h.object.matrixWorld).dot(R.ray.direction) > 0, name: h.object.name || h.object.parent?.name }; }); };
 /** Shows part of a map on its own. which: uLines, uZones, uDecals or uGrain; ch: 0..3 for one channel, 4 for colour. */
 window.atlas = ({ which = 'uLines', x = 0.5, y = 0.5, w = 1, ch = 4 } = {}) => { const t = jet.mat.userData.u[which].value, im = t.image, k = (w * (im.width / im.height) * H) / W; const m = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: t }, c: { value: new THREE.Vector4(x - w / 2, y - k / 2, w, k) }, ch: { value: ch } }, vertexShader: 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec4 c; uniform int ch; void main(){ vec2 p=c.xy+vec2(u.x,1.-u.y)*c.zw; vec4 v=texture2D(t,p); gl_FragColor=vec4(ch>3?v.rgb:vec3(v[ch]),1.); }' }), s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); s.children[0].frustumCulled = false; const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.render(s, new THREE.Camera()); r.toneMapping = tm; return { size: [im.width, im.height] }; };
 
