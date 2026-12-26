@@ -25,7 +25,7 @@ export function radarSees(p, t, terrain, gimbal = null) {
   if (_d.dot(p.f.fwd) < Math.cos((gimbal ?? R.gim) * DEG)) return 0;
   let max = R.rng * 1000 * Math.pow(rcsFrom(t, p.pos) / 5, 0.25); const agl = t.pos.y - (terrain ? terrain.surface(t.pos.x, t.pos.z) : 0), down = p.pos.y > t.pos.y + d * 0.02, clutter = down || agl < 350;
   if (R.pd) { if (clutter && agl < 5000) { const vr = Math.abs(_d.dot(t.f.vel)); if (vr < 42) max *= 0.08; else max *= lerp(0.55, 1, smooth(42, 95, vr)); } } else if (clutter) max *= lerp(0.16, 0.5, smooth(300, 4000, agl));
-  max *= t.jam ?? 1; if (d > max) return 0; if (terrain && terrain.blocked(p.pos, t.pos)) return 0; return max / d;
+  max *= (t.jam ?? 1) * (p.cue ?? 1); if (d > max) return 0; if (terrain && terrain.blocked(p.pos, t.pos)) return 0; return max / d;
 }
 
 /** Infrared seeker or search-and-track: range in metres at which it can hold the target. */

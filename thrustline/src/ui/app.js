@@ -4,6 +4,7 @@ import { CHARTS } from '../data/charts.js';
 import { FLEET_MAX, SHIPS, carrierFor, costOf } from '../data/ships.js';
 import { WEAPONS } from '../data/weapons.js';
 import { MODES } from '../sim/battle.js';
+import { JOBS, advise, jobFor, loud } from '../sim/stealth.js';
 import { MAPS } from '../world/maps.js';
 import { TIMES } from '../world/atmo.js';
 import { clamp } from '../lib/util.js';
@@ -28,17 +29,25 @@ export class App {
   constructor(game, save) { this.g = game; this.save = save; this.hangar = new Hangar(game); this.tab = 'hangar'; this.ship = null; this.id = this.mine; this.sel = this.id; this.sheet = null; this.ready3d = false; game.idle = (dt) => this.hangar.frame(dt); this.drags(); addEventListener('resize', () => { this.layout(); if (this.up) this.draw(); }); }
   get d() { return this.save.d; }
   /** The aircraft that flies next: from the carrier if the plan is a naval one. */
-  get mine() { const n = this.d.nation; return this.naval ? this.deckJet(n) : this.d.jet[n]; }
+  get mine() { const n = this.d.nation; return this.naval ? this.deckJet(n) : this.covert ? this.raider(n) : this.d.jet[n]; }
   get naval() { return !!MODES[this.d.sortie.mode].naval; }
+  raidy(id) { return this.covert && this.fits(id); }
+  setLoad(id, i) { const r = this.save.air(id); if (this.raidy(id)) r.raid = i + 1; else r.load = i; }
+  /** Is a stealth mission planned? */
+  get covert() { return !!MODES[this.d.sortie.mode].covert; }
+  /** Aircraft for stealth missions: the country's bombers, lent if need be, and whatever in the hangar can hit the ground. */
+  raiders(n) { const B = NATIONS[n].bomb; return [...B, ...treeOf(n).filter((id) => !B.includes(id) && this.save.owns(id) && AIRCRAFT[id].loads.some((_, i) => jobFor(id, i)))]; }
+  raider(n) { const l = this.raiders(n); return l.includes(this.d.raid[n]) ? this.d.raid[n] : NATIONS[n].bomb[2]; }
   /** Carrier aircraft of a country. Those that are not in the hangar yet are lent for naval missions. */
   deckJets(n) { return treeOf(n).filter((id) => AIRCRAFT[id].cv); }
   deckJet(n) { const l = this.deckJets(n), j = this.d.jet[n]; return l.includes(this.d.deck[n]) ? this.d.deck[n] : l.includes(j) ? j : l.filter((id) => this.save.owns(id)).pop() ?? NATIONS[n].sea[0]; }
   /** Can this aircraft fly what is planned? Otherwise it goes up for a test flight. */
-  fits(id) { return this.naval ? !!AIRCRAFT[id].cv : this.save.owns(id); }
+  fits(id) { return this.naval ? !!AIRCRAFT[id].cv : this.covert ? this.raiders(AIRCRAFT[id].nation).includes(id) : this.save.owns(id); }
   /** Why a loadout cannot be taken along, or null. */
-  locked(id, i) { const L = AIRCRAFT[id].loads[i], m = this.d.sortie.mode; if (m === 'free' || !this.fits(id)) return null; if (nuclear(L)) return 'Not in this mode'; return this.save.owns(id) && L.lvl > this.save.level(id) ? `Level ${L.lvl}` : null; }
-  loadOf(id) { const i = Math.min(this.save.air(id).load, AIRCRAFT[id].loads.length - 1); return this.locked(id, i) ? 0 : i; }
-  why(id, i) { const L = AIRCRAFT[id].loads[i]; return nuclear(L) ? 'Nuclear weapons are for free flight only' : `That loadout comes at level ${L.lvl}`; }
+  locked(id, i) { const L = AIRCRAFT[id].loads[i], m = this.d.sortie.mode; if (m === 'free' || !this.fits(id)) return null; if (this.covert) return jobFor(id, i) ? null : 'No bombs'; if (nuclear(L)) return 'Not in this mode'; return this.save.owns(id) && L.lvl > this.save.level(id) ? `Level ${L.lvl}` : null; }
+  /** The loadout on board; stealth missions remember their own. */
+  loadOf(id) { const r = this.save.air(id), i = Math.min(this.raidy(id) ? (r.raid ? r.raid - 1 : advise(id)) : r.load, AIRCRAFT[id].loads.length - 1); return this.locked(id, i) ? Math.max(0, AIRCRAFT[id].loads.findIndex((_, j) => !this.locked(id, j))) : i; }
+  why(id, i) { const L = AIRCRAFT[id].loads[i]; return this.covert ? 'This mission needs weapons against ground targets' : nuclear(L) ? 'Nuclear weapons are for stealth strikes and free flight' : `That loadout comes at level ${L.lvl}`; }
   get narrow() { return innerWidth < 860; }
   get up() { return !$('ui').hidden; }
 
@@ -62,11 +71,11 @@ export class App {
   /** Changes sides. */
   nation(v) { this.d.nation = v; if (this.d.sortie.enemy === v) this.d.sortie.enemy = v === 'ru' ? 'us' : 'ru'; this.ship = null; this.pick(this.mine); }
   roster() {
-    const n = this.d.nation, sea = this.naval, list = sea ? this.deckJets(n) : treeOf(n).filter((i) => this.save.owns(i)); return h('div', { class: 'roster' }, this.countries((v) => this.nation(v)),
+    const n = this.d.nation, sea = this.naval, list = sea ? this.deckJets(n) : this.covert ? this.raiders(n) : treeOf(n).filter((i) => this.save.owns(i)); return h('div', { class: 'roster' }, this.countries((v) => this.nation(v)),
       h('div', { class: 'strips', role: 'radiogroup', 'aria-label': 'Your aircraft', 'data-keep': 'strips' }, list.map((id) => h('button', { id: `strip-${id}`, class: 'strip', role: 'radio', 'aria-checked': String(id === this.id), onclick: () => this.pick(id) }, side(id), h('b', {}, nameOf(id, sea)), !this.save.owns(id) ? h('span', { class: 'loan' }, 'On loan') : h('span', { class: 'pips', role: 'img', 'aria-label': `Level ${this.save.level(id)}` }, [1, 2, 3, 4, 5].map((l) => h('i', { class: l <= this.save.level(id) ? 'on' : '' })))))));
   }
   /** Makes a jet the one that flies next. */
-  pick(id) { const n = AIRCRAFT[id].nation; this.id = this.sel = id; if (this.naval && AIRCRAFT[id].cv) { this.d.deck[n] = id; this.d.nation = n; } else if (this.save.owns(id)) { this.d.jet[n] = id; this.d.nation = n; } this.save.keep(); if (this.want().key === this.shown) this.dress(); this.draw(); }
+  pick(id) { const n = AIRCRAFT[id].nation; this.id = this.sel = id; if (this.naval && AIRCRAFT[id].cv) { this.d.deck[n] = id; this.d.nation = n; } else if (this.covert && this.fits(id)) { this.d.raid[n] = id; this.d.nation = n; } else if (this.save.owns(id)) { this.d.jet[n] = id; this.d.nation = n; } this.save.keep(); if (this.want().key === this.shown) this.dress(); this.draw(); }
   /** The ships shown behind the menus: with the deck this aircraft needs, unless the fleet itself is being looked at. */
   fleetNow() { const F = this.save.fleet(this.d.nation); return this.tab === 'fleet' ? F : { ...F, carrier: carrierFor(AIRCRAFT[this.sel], F.carrier) }; }
   dress() { const id = this.sel, r = this.save.air(id), H = this.hangar; if (H.sea) { H.sail(this.fleetNow(), this.tab === 'fleet' ? this.ship ?? 'fleet' : null); if (this.tab === 'fleet') return; } H.set({ id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills }); }
@@ -77,12 +86,15 @@ export class App {
   tree() { const small = this.narrow; return h('div', { class: 'sheet card', 'data-keep': 'tree' }, h('div', { class: 'head' }, h('h2', {}, 'From 1975 to today'), h('p', {}, 'Points you score flying for a country carry you along its route. The figure on each leg is what is left to fly.')), small ? this.countries((v) => { this.d.nation = v; this.id = this.sel = this.d.jet[v]; this.save.keep(); this.dress(); this.draw(); }) : null, route(this.save, { sel: this.sel, tall: small, nations: small ? [this.d.nation] : undefined, pick: (id) => { this.sel = id; if (this.save.owns(id)) { this.id = id; this.d.jet[AIRCRAFT[id].nation] = id; } this.d.nation = AIRCRAFT[id].nation; if (this.d.sortie.enemy === this.d.nation) this.d.sortie.enemy = this.d.nation === 'ru' ? 'us' : 'ru'; this.save.keep(); this.dress(); this.draw(); if (small) $('right').scrollIntoView({ block: 'start', behavior: this.g.still ? 'auto' : 'smooth' }); } })); }
 
   card() {
-    const id = this.sel, own = this.save.owns(id), any = !own || this.d.sortie.mode === 'free', st = stateOf(this.save, id), a = AIRCRAFT[id], n = a.nation; let body = null; if (this.naval && a.cv && !own && this.tab === 'hangar') body = h('p', { class: 'about' }, 'Lent to you for naval missions, with every loadout that is not nuclear.'); else
+    const id = this.sel, own = this.save.owns(id), any = !own || this.d.sortie.mode === 'free', st = stateOf(this.save, id), a = AIRCRAFT[id], n = a.nation; let body = null; if (this.naval && a.cv && !own && this.tab === 'hangar') body = h('p', { class: 'about' }, 'Lent to you for naval missions, with every loadout that is not nuclear.'); else if (this.covert && this.fits(id) && this.tab === 'hangar') body = this.job(id); else
     if (st === 'next') { const p = this.d.prog[id] ?? 0, c = this.save.cost(id); body = h('section', { class: 'level' }, h('h3', {}, 'On course'), h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${(p / c) * 100}%` })), h('p', {}, `${num(c - p)} more points flying for ${n === 'us' ? 'the United States' : FULL[n]} put it in your hangar.`)); }
     else if (st === 'open') body = h('section', { class: 'level' }, h('button', { id: 'course', class: 'btn wide', onclick: () => { const got = this.save.course(n, id); this.save.keep(); if (got.length) this.toast(`${AIRCRAFT[got[0]].name} is in your hangar`); this.draw(); } }, 'Set course for this one'), h('p', {}, `Your points for ${FULL[n]} will go here: ${num(this.save.cost(id) - (this.d.prog[id] ?? 0))} to go.`));
     else if (st === 'far') body = h('p', { class: 'about' }, `You need the ${AIRCRAFT[parentOf(id)].name} first. You can still take this one up for a test flight.`);
-    return plate(this.save, id, { any, body, name: nameOf(id, this.naval && this.tab === 'hangar'), load: this.loadOf(id), lock: (i) => this.locked(id, i), onLoad: (i, lock) => { if (lock) return this.toast(this.why(id, i)); this.save.air(id).load = i; this.save.keep(); this.dress(); this.draw(); }, onPaint: (i, lock) => { if (lock) return this.toast(`That paint comes at level ${this.save.paintLevel(i, id)}`); this.save.air(id).scheme = i; this.save.keep(); this.dress(); this.draw(); } });
+    return plate(this.save, id, { any, body, name: nameOf(id, this.naval && this.tab === 'hangar'), load: this.loadOf(id), lock: (i) => this.locked(id, i), onLoad: (i, lock) => { if (lock) return this.toast(this.why(id, i)); this.setLoad(id, i); this.save.keep(); this.dress(); this.draw(); }, onPaint: (i, lock) => { if (lock) return this.toast(`That paint comes at level ${this.save.paintLevel(i, id)}`); this.save.air(id).scheme = i; this.save.keep(); this.dress(); this.draw(); } });
   }
+
+  /** What the loadout on board makes of the next stealth mission. */
+  job(id) { const J = JOBS[jobFor(id, this.loadOf(id))] ?? JOBS.blind; return h('section', { class: 'job' }, h('h3', {}, `Target: ${J.name.toLowerCase()}`), h('p', {}, J.what), h('p', { class: 'note' }, `${this.save.owns(id) ? 'Every loadout is open for this mission.' : 'Lent to you for this mission, with every loadout.'} ${loud(id) ? `Too big to hide, so ${loud(id)} fighters fly with you.` : 'Nobody flies with you.'}`)); }
 
   /** The bar at the bottom: what is planned, and the button that starts it. */
   strip() {
@@ -92,17 +104,18 @@ export class App {
 
   // ---- flight plan -----------------------------------------------------------------------------
   /** Changes one thing in the plan and puts right whatever no longer goes with it. */
-  put(k, v) { const S = this.d.sortie, was = this.naval; S[k] = v; if (this.naval && !MAPS[S.map].sea) S.map = SEAS[0]; if (k === 'enemy') S.foe = null; if (S.enemy === this.d.nation && S.mode !== 'duel') S.enemy = this.d.nation === 'ru' ? 'us' : 'ru'; if (this.naval !== was) { this.id = this.sel = this.mine; if (this.tab === 'chart') this.tab = 'hangar'; } this.save.keep(); if (this.want().key === this.shown) this.dress(); this.draw(); }
+  put(k, v) { const S = this.d.sortie, sort = () => (this.naval ? 1 : this.covert ? 2 : 0), was = sort(); S[k] = v; if (k === 'mode' && this.covert && was !== 2) S.when = 'night'; if (this.naval && !MAPS[S.map].sea) S.map = SEAS[0]; if (k === 'enemy') S.foe = null; if (S.enemy === this.d.nation && S.mode !== 'duel') S.enemy = this.d.nation === 'ru' ? 'us' : 'ru'; if (sort() !== was) { this.id = this.sel = this.mine; if (this.tab === 'chart') this.tab = 'hangar'; } this.save.keep(); if (this.want().key === this.shown) this.dress(); this.draw(); }
   plan() {
     const S = this.d.sortie, put = (k) => (v) => { this.put(k, v); this.plan(); }, foes = fightersOf(S.enemy), A = AIRCRAFT[this.sel], naval = this.naval, F = this.save.fleet(this.d.nation), M = MODES[S.mode], calm = S.mode === 'free' || S.mode === 'school'; const foe = S.foe && foes.includes(S.foe) ? S.foe : this.rival(S.enemy, AIRCRAFT[this.id].rank), modes = (sea) => choice({ id: 'mode', label: sea ? 'At sea' : 'Over land', cls: 'modes', value: S.mode, set: put('mode'), items: Object.entries(MODES).filter(([, m]) => !!m.naval === sea).map(([v, m]) => ({ v, body: [h('b', {}, m.name), h('span', {}, m.blurb)] })) });
     const ship = naval && A.cv ? carrierFor(A, F.carrier) : null, cat = ship && ['cvn', 'cdg'].includes(ship), launch = S.launch === 'vertical' && !A.vtol ? 'deck' : S.launch, n = Object.values(F.ships).reduce((a, c) => a + c, 0), size = ['battle', 'strike', 'fleet', 'guard', 'hunt'].includes(S.mode);
     this.pop(h('div', { class: 'flightplan card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-t' }, h('div', { class: 'head' }, h('h2', { id: 'fp-t' }, 'Flight plan'), h('button', { id: 'fp-x', class: 'btn small', onclick: () => this.shut() }, 'Done')), h('div', { class: 'body', 'data-keep': 'fp' },
       h('h3', {}, 'Over land'), modes(false), h('h3', {}, 'At sea'), modes(true),
       ship ? h('div', { class: 'shipline' }, h('p', {}, h('b', {}, `${nameOf(this.sel, true)}, from the ${SHIPS[ship].short}`), h('span', {}, `${this.save.owns(this.sel) ? 'Yours' : 'On loan for this mission'}. ${n} ${n === 1 ? 'ship sails' : 'ships sail'} with her, ${costOf(F.ships)} of ${FLEET_MAX} points.`)), h('button', { id: 'fp-fleet', class: 'btn small', onclick: () => { this.shut(); this.go('fleet'); } }, 'Change the fleet')) : null,
+      this.covert && this.fits(this.sel) ? h('div', { class: 'shipline' }, h('p', {}, h('b', {}, `${nameOf(this.sel)}: ${AIRCRAFT[this.sel].loads[this.loadOf(this.sel)].n}`), h('span', {}, `The weapons decide the target. ${(JOBS[jobFor(this.sel, this.loadOf(this.sel))] ?? JOBS.blind).what}`)), h('button', { id: 'fp-load', class: 'btn small', onclick: () => { this.shut(); this.go('hangar'); } }, 'Change aircraft or weapons')) : null,
       h('h3', {}, 'Where'), choice({ id: 'map', label: 'Where', cls: 'maps', value: S.map, set: put('map'), items: Object.entries(MAPS).map(([v, m]) => ({ v, off: naval && !m.sea, title: naval && !m.sea ? 'There is no open sea here' : null, body: [h('img', { src: CHARTS[v], alt: '' }), h('b', {}, m.name), h('span', {}, m.blurb)] })) }),
       h('div', { class: 'cols' }, h('div', {}, h('h3', {}, 'When'), choice({ id: 'when', label: 'When', value: S.when, set: put('when'), items: Object.entries(TIMES).map(([v, t]) => ({ v, t: t.label })) })),
         naval ? h('div', {}, h('h3', {}, 'Start'), choice({ id: 'launch', label: 'Start', value: launch, set: put('launch'), items: [{ v: 'deck', t: cat ? 'From the catapult' : 'Along the deck' }, A.vtol ? { v: 'vertical', t: 'Straight up' } : null, { v: 'air', t: 'In the air' }].filter(Boolean) }), A.vtol && launch === 'vertical' ? h('p', { class: 'note' }, 'She can lift only so much straight up. If she is too heavy, fuel is drained first.') : null)
-          : S.mode === 'duel' ? null : h('div', {}, h('h3', {}, 'Start'), choice({ id: 'start', label: 'Start', value: S.start, set: put('start'), items: [{ v: 'air', t: 'In the air' }, { v: 'runway', t: 'On the runway' }] })),
+          : S.mode === 'duel' || this.covert ? null : h('div', {}, h('h3', {}, 'Start'), choice({ id: 'start', label: 'Start', value: S.start, set: put('start'), items: [{ v: 'air', t: 'In the air' }, { v: 'runway', t: 'On the runway' }] })),
         S.mode === 'free' ? null : h('div', {}, h('h3', {}, 'Against'), choice({ id: 'enemy', label: 'Against', value: S.enemy, set: put('enemy'), items: ['us', 'eu', 'ru'].map((v) => ({ v, t: NATIONS[v].short, off: v === this.d.nation && S.mode !== 'duel' })) })),
         calm ? null : h('div', {}, h('h3', {}, 'Opponents'), choice({ id: 'skill', label: 'Opponents', value: S.skill, set: put('skill'), items: SKILLS.map((k) => ({ v: k.v, t: k.n })) }), h('p', { class: 'note' }, `${SKILLS[S.skill].d}. Points count ${SKILLS[S.skill].pay === 1 ? 'in full' : `× ${SKILLS[S.skill].pay}`}.`)),
         size ? h('div', {}, h('h3', {}, naval ? 'How many aircraft' : 'Aircraft on each side'), choice({ id: 'size', label: naval ? 'How many aircraft' : 'Aircraft on each side', value: S.size, set: put('size'), items: [4, 6, 8, 10, 12].map((v) => ({ v, t: String(v) })) })) : null,
@@ -134,7 +147,7 @@ export class App {
   // ---- starting a flight -----------------------------------------------------------------------------
   /** The options for a battle from the current plan. */
   orders({ lesson } = {}) {
-    const S = this.d.sortie, id = this.sel, A = AIRCRAFT[id], mode = lesson || !this.fits(id) ? 'free' : S.mode, naval = !!MODES[mode].naval, r = this.save.air(id), load = this.loadOf(id), n = A.nation, foe = S.foe && AIRCRAFT[S.foe].nation === S.enemy ? S.foe : this.rival(S.enemy, AIRCRAFT[id].rank), start = lesson ? 'air' : naval ? (S.launch === 'vertical' && !A.vtol ? 'deck' : S.launch) : S.start;
+    const S = this.d.sortie, id = this.sel, A = AIRCRAFT[id], mode = lesson || !this.fits(id) ? 'free' : S.mode, naval = !!MODES[mode].naval, r = this.save.air(id), load = this.loadOf(id), n = A.nation, foe = S.foe && AIRCRAFT[S.foe].nation === S.enemy ? S.foe : this.rival(S.enemy, AIRCRAFT[id].rank), start = lesson || MODES[mode].covert ? 'air' : naval ? (S.launch === 'vertical' && !A.vtol ? 'deck' : S.launch) : S.start;
     return { mode, map: naval && !MAPS[S.map].sea ? SEAS[0] : S.map, when: S.when, nation: n, enemy: S.enemy === n && mode !== 'duel' ? (n === 'ru' ? 'us' : 'ru') : S.enemy, player: { id, load: lesson ? 0 : load, scheme: r.scheme, ups: this.save.ups(id) }, size: S.size, skill: SKILLS[S.skill].k, level: S.skill, seed: (Math.random() * 1e9) | 0, foe: { id: foe }, guns: mode === 'duel' && S.guns, start, tally: r.kills, lesson, foes: lesson ? 1 : 3, fleet: naval ? this.save.fleet(n) : null };
   }
   fly(o) { this.flight.launch(this.orders(o)); }

@@ -34,7 +34,7 @@ export class Pilot {
   }
 
   pickTarget() {
-    const p = this.p, b = this.b, tr = b.track[p.team]; let best = null, bs = 1e9; for (const [t, s] of tr) { if (!t.alive || t.out || b.time - s.t > 6) continue; _a.subVectors(t.pos, p.pos); const d = _a.length(), off = _a.angleTo(p.f.fwd); let sc = d / 1000 + off * 2.2 + (b.hunters(t, p) * 3.2); if (t === this.tgt) sc -= 3.5; if (t.tgtOf === p) sc -= 3; if (t.f.onGround) sc += 25; if (d < 2500 && tailCos(t, p.pos) > 0.6) sc -= 4; if (sc < bs) { bs = sc; best = t; } } return best;
+    const p = this.p, b = this.b, tr = b.track[p.team]; let best = null, bs = 1e9; for (const [t, s] of tr) { if (!t.alive || t.out || b.time - s.t > 6) continue; _a.subVectors(t.pos, p.pos); const d = _a.length(), off = _a.angleTo(p.f.fwd); let sc = d / 1000 + off * 2.2 + (b.hunters(t, p) * 3.2); if (t === this.tgt) sc -= 3.5; if (t.tgtOf === p) sc -= 3; if (t.f.onGround) sc += 25; if (b.net && t === b.net.p) sc += b.net.guard; if (d < 2500 && tailCos(t, p.pos) > 0.6) sc -= 4; if (sc < bs) { bs = sc; best = t; } } return best;
   }
 
   /** Now and then a pilot loses sight of the other jet and eases off. */
