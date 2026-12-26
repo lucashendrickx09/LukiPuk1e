@@ -47,7 +47,7 @@ const KINDS = {
   },
   boats: {
     w: 2, sea: 1, ground: 1, texts: [['Harbour Dues', 'Boats under the Cordon’s flag are stopping everything that floats. {c} would like them to stop floating.'], ['Under Another Flag', 'They have repainted three freighters and think that nobody can read the old names underneath. {c} can.'], ['Man the Pumps', 'Supply ships for the Cordon, at anchor and very low in the water. They could be lower.']],
-    make: (q) => ({ kit: 'sea', from: [0.12, 2500, 2600], steps: [{ k: 'hit', t: 'Sink two of the ships', need: 2, area: 'The ships', sites: [['convoy', q.at(0.34, 0.46), 7000, { ships: q.l > 2 ? ['cargo', 'tanker', 'frigate'] : ['cargo', 'cargo', 'tanker'], n: 'the ships', hp: 0.55 + 0.1 * q.j.r / 7, still: 1 }]], more: q.guests(), say: [q.go()], done: [q.ok()] }], bonus: q.two('ground', 'whole', 'time') }),
+    make: (q) => ({ kit: 'sea', from: [0.12, 2500, 2600], steps: [{ k: 'hit', t: 'Sink two of the ships', need: 2, area: 'The ships', sites: [['convoy', q.at(0.34, 0.46), 7000, { ships: q.l > 2 ? ['cargo', 'tanker', 'frigate'] : q.v === 0 ? ['toll', 'toll', 'cargo'] : ['cargo', 'cargo', 'tanker'], n: 'the ships', hp: 0.55 + 0.1 * q.j.r / 7, still: 1 }]], more: q.guests(), say: [q.go()], done: [q.ok()] }], bonus: q.two('ground', 'whole', 'time') }),
   },
   guard: {
     w: 2, texts: [['Night Watchman', '{c} has bought a warehouse and cannot sleep. Neither could I, with those jets on the way to it.'], ['Roof Repairs', '{c} has just had the roof done. Keep it that way.'], ['Harvest Insurance', 'Everything {c} has made this year is in one building. The Cordon has heard about it.']],
@@ -99,7 +99,7 @@ function helper(j, camp) {
 }
 /** Writes a job out in full. */
 export function makeJob(j, camp) {
-  const K = KINDS[j.k] ?? KINDS.patrol, q = helper(j, camp), [n, brief] = q.R.pick(K.texts), fill = (t) => t.replaceAll('{c}', q.who).replaceAll('{a}', q.ace.n).replaceAll('{p}', q.lost.charAt(0).toUpperCase() + q.lost.slice(1)), when = q.R.pick(['day', 'day', 'day', 'evening', 'dawn', 'night']), m = K.make(q);
+  const K = KINDS[j.k] ?? KINDS.patrol, q = helper(j, camp), [n, brief] = K.texts[(q.v = Math.floor(q.R() * K.texts.length))], fill = (t) => t.replaceAll('{c}', q.who).replaceAll('{a}', q.ace.n).replaceAll('{p}', q.lost.charAt(0).toUpperCase() + q.lost.slice(1)), when = q.R.pick(['day', 'day', 'day', 'evening', 'dawn', 'night']), m = K.make(q);
   return { when, ...m, id: `odd-${j.k}-${j.s}`, odd: 1, kind: j.k, r: j.r, map: q.reg.map, n: fill(n), title: fill(n), brief: fill(brief), lv: j.l, until: j.u, who: j.who, client: q.who, x: Math.round(VALUE[j.l] * (0.93 + 0.14 * q.R()) * 100) / 100, k: (j.l - 2) * 0.05, ...(q.reg.ir ? { ir: 1 } : {}) };
 }
 /** Puts new jobs on the board until there are n, each of a different kind. */

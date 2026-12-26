@@ -39,13 +39,14 @@ void main(){ float r=length(vQ),u=vT.x,ty=floor(vT.y+.5); if(r>1.&&ty!=2.) disca
  gl_FragColor=vec4(c*soft,a*soft); }`;
 
 const TRAIL_VS = `
-attribute vec4 a0; attribute vec4 a1; attribute vec4 a2; uniform float time; uniform vec4 shape; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW;
-void main(){ float age=max(0.,time-a0.w); float w=(shape.x+shape.y*pow(age,.55))*a2.y; vec3 p=a0.xyz; p.y+=shape.z*age; vR=p-cameraPosition; vec3 v=normalize(vR); vec3 s=normalize(cross(a1.xyz,v)+1e-5); vS=s; vR+=s*a1.w*w; vQ=vec2(a1.w,a2.x); vA=vec2(age,a2.z); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
+attribute vec4 a0; attribute vec4 a1; attribute vec4 a2; uniform float time; uniform vec4 shape; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW,vG;
+void main(){ float age=max(0.,time-a0.w); float w=(shape.x+shape.y*pow(age,.55))*a2.y; vec3 p=a0.xyz; p.y+=shape.z*age; vR=p-cameraPosition; vec3 v=normalize(vR); vec3 s=normalize(cross(a1.xyz,v)+1e-5); vS=s; float g=dot(a1.xyz,v); vG=smoothstep(.08,.62,sqrt(max(0.,1.-g*g))); vR+=s*a1.w*w; vQ=vec2(a1.w,a2.x); vA=vec2(age,a2.z); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
 const TRAIL_FS = `
-${HEAD} uniform vec4 col; uniform vec4 shape; uniform vec2 fade; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW;
+${HEAD} uniform vec4 col; uniform vec4 shape; uniform vec2 fade; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW,vG;
 void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clamp((sw-vW)/(w*.5+.1),0.,1.); if(soft<=0.) discard; float r=abs(vQ.x), z=sqrt(max(0.,1.-r*r)), h, hl=0., puff=clamp(vA.x*1.6,0.,1.); vec3 v=normalize(vR);
  if(fine>.5){ vec3 q=vec3(vQ.x*w,vQ.y,z*w), P=q*.070+vec3(.37,0.,.11), l=vec3(dot(tlSun,vS),0.,-dot(tlSun,v)); vec2 n=nz(P); float m=nz(q*.23+vec3(.1,.5,.7)).r; h=(n.r*.55+m*.40+n.g*.15)*1.15; hl=(nz(P+l*.022).r-n.r)*.9; }
  else { vec4 n=texture2D(tNz,vec2(vQ.x*.06*max(w,1.),vQ.y*.012)), m=texture2D(tNz,vec2(vQ.x*.15,vQ.y*.045)); h=(n.r*.55+m.b*.45-.5)*2.4; }
+ float calm=mix(.16,1.,vG); h*=calm; hl*=calm; /* looking along it, the texture would be squeezed into ribs */
  float sh=smoothstep(0.,mix(.75,.42,puff),(1.-r)*mix(1.,1.15,puff)+h*.50*puff-.08*puff); float a=col.a*sh*vA.y*pow(clamp(1.-vA.x/fade.x,0.,1.),1.6)*mix(1.,clamp(.92+.38*h,.2,1.25),puff)*smoothstep(0.,fade.y,vA.x); a=clamp(a,0.,1.);
  vec3 N=normalize(vS*(vQ.x+h*.25)-v*z); float nl=dot(N,tlSun)*.5+.5, lit=clamp(nl*nl*.85+.08-hl*.6*puff,0.,1.3); float ph=.75+1.2*pow(max(dot(v,tlSun),0.),6.); vec3 c=col.rgb*(sunC*lit*ph+texture2D(tAmb,vec2(.25,.5)).rgb*(.6+.3*N.y))/3.14159*(.90+.22*h*puff); c=tlAir(c,vR,cameraPosition.y); a*=soft*smoothstep(.5,4.,vW); gl_FragColor=vec4(c*a,a); }`;
 
@@ -135,7 +136,7 @@ class Trail {
     this.mat = new THREE.ShaderMaterial({ vertexShader: TRAIL_VS, fragmentShader: TRAIL_FS, uniforms: { ...fx.u, col: { value: new THREE.Vector4(1, 1, 1, 1) }, shape: { value: new THREE.Vector4(0.3, 1, 0, 0) }, fade: { value: new THREE.Vector2(8, 0.05) } }, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.visible = false; fx.scene.add(this.mesh); this.last = new THREE.Vector3(); this.live = false;
   }
-  start({ color = [0.9, 0.9, 0.9], alpha = 0.8, w0 = 0.3, grow = 1, rise = 0, life = 8, gap = 0.05, delay = 0.04 }) { const u = this.mat.uniforms; u.col.value.set(...color, alpha); u.shape.value.set(w0, grow, rise, 0); u.fade.value.set(life, delay); this.life = life; this.gap = gap; this.n = 0; this.t = 0; this.len = 0; this.on = true; this.live = true; this.end = Infinity; this.mesh.visible = false; return this; }
+  start({ color = [0.9, 0.9, 0.9], alpha = 0.8, w0 = 0.3, grow = 1, rise = 0, life = 8, gap = 0.05, delay = 0.04 }) { const u = this.mat.uniforms; u.col.value.set(...color, alpha); u.shape.value.set(w0, grow, rise, 0); u.fade.value.set(life, delay); this.life = life; this.gap = gap; this.n = 0; this.c = 0; this.t = 0; this.len = 0; this.on = true; this.live = true; this.end = Infinity; this.mesh.visible = false; return this; }
   /** Call every frame while emitting; k scales opacity (0 leaves a gap). */
   push(p, k = 1, w = 1) {
     if (!this.on) return; const t = this.fx.time, A = this.a0.array; if (!this.n) this.add(p, t, k, w);
@@ -143,12 +144,14 @@ class Trail {
     this.dirty();
   }
   add(p, t, k, w) {
+    k *= Math.min(1, this.c++ / 3); /* thin at first, for the same reason */
     const N = this.N; if (this.n === N) { for (const a of [this.a0, this.a1, this.a2]) a.array.copyWithin(0, 8); this.n--; } const i = this.n * 8, A = this.a0.array, B = this.a1.array, C = this.a2.array; if (this.n) this.len += this.last.distanceTo(p); this.last.copy(p);
     for (const o of [0, 4]) { A[i + o] = p.x; A[i + o + 1] = p.y; A[i + o + 2] = p.z; A[i + o + 3] = t; B[i + o + 3] = o ? 1 : -1; C[i + o] = this.len; C[i + o + 1] = w; C[i + o + 2] = k; } this.n++; this.t = t; this.aim(this.n - 1); if (this.n > 1) this.aim(this.n - 2);
   }
   aim(j) { const A = this.a0.array, B = this.a1.array, a = Math.max(0, j - 1) * 8, b = Math.min(this.n - 1, j + 1) * 8, i = j * 8, x = A[b] - A[a], y = A[b + 1] - A[a + 1], z = A[b + 2] - A[a + 2], l = Math.hypot(x, y, z) || 1; for (const o of [0, 4]) { B[i + o] = x / l; B[i + o + 1] = y / l; B[i + o + 2] = z / l; } }
   dirty() { this.a0.needsUpdate = this.a1.needsUpdate = this.a2.needsUpdate = true; this.g.setDrawRange(0, Math.max(0, this.n - 1) * 6); this.mesh.visible = this.n > 1; }
-  stop() { if (this.on) { this.on = false; this.end = this.fx.time + this.life; } }
+  /** Ends it. The last stretch thins out, so that no straight edge hangs in the sky. */
+  stop() { if (!this.on) return; this.on = false; this.end = this.fx.time + this.life; const C = this.a2.array, m = Math.min(6, this.n >> 1); for (let q = 0; q < m; q++) for (const o of [0, 4]) C[(this.n - 1 - q) * 8 + o + 2] *= q / m; if (m) this.dirty(); }
   kill() { this.on = false; this.live = false; this.mesh.visible = false; }
 }
 
@@ -207,7 +210,8 @@ export class FX {
   trail(o) { let t = this.trails.find((x) => !x.live); if (!t) { if (this.trails.length >= 90) { t = this.trails.reduce((a, b) => (a.end < b.end ? a : b)); t.kill(); } else { t = new Trail(this); this.trails.push(t); } } t.mesh.renderOrder = 1; return t.start(o); }
 
   // ---- rebuilt every frame --------------------------------------------------------
-  begin() { this.tn = this.gn = this.flames.n = this.hot.n = 0; }
+  /** Start of a frame that will be drawn dt later: what is born in it is born at the moment it is drawn, so that flames stay on a fast aircraft instead of running ahead of it. */
+  begin(dt = 0) { this.tn = this.gn = this.flames.n = this.hot.n = 0; this.time += dt; this.led = dt; }
   tracer(p, dir, len, w, r, g, b) { const i = this.tn; if (i >= this.nT) return; this.tn++; const [A, B, C] = this.T; A.array.set([p.x, p.y, p.z, len], i * 4); B.array.set([dir.x, dir.y, dir.z, w], i * 4); C.array.set([r, g, b], i * 3); }
   /** kind 0 soft glow, 1 opaque dot, 2 star. minPx keeps it visible far away. */
   glow(p, size, r, g, b, k = 1, minPx = 0, kind = 0) { const i = this.gn; if (i >= this.nG) return; this.gn++; const [A, B, C] = this.G; A.array.set([p.x, p.y, p.z, size], i * 4); B.array.set([r, g, b, k], i * 4); C.array.set([minPx, kind], i * 2); }
@@ -238,7 +242,7 @@ export class FX {
   wave(p, size) { if (this.gfx.q.heat && this.waves.length < this.nW) this.waves.push({ p: p.clone(), t: this.time, size }); }
 
   update(dt) {
-    this.time += dt; this.ndt += dt; const u = this.u; u.time.value = this.time; u.tDepth.value = this.gfx.scene.depthTexture; u.res.value.set(this.gfx.w, this.gfx.h); u.steps.value = this.gfx.q.plume; u.fine.value = this.gfx.q.fine ? 1 : 0; this.flash.intensity *= Math.exp(-dt * 11); if (this.flash.intensity < 0.01) this.flash.intensity = 0; this.shake *= Math.exp(-dt * 3.4);
+    this.time += dt - (this.led ?? 0); this.led = 0; this.ndt += dt; const u = this.u; u.time.value = this.time; u.tDepth.value = this.gfx.scene.depthTexture; u.res.value.set(this.gfx.w, this.gfx.h); u.steps.value = this.gfx.q.plume; u.fine.value = this.gfx.q.fine ? 1 : 0; this.flash.intensity *= Math.exp(-dt * 11); if (this.flash.intensity < 0.01) this.flash.intensity = 0; this.shake *= Math.exp(-dt * 3.4);
     for (let i = this.fires.length - 1; i >= 0; i--) { const f = this.fires[i]; f.t -= dt; const p = typeof f.at === 'function' ? f.at() : f.at; if (f.t <= 0 || !p) { this.fires.splice(i, 1); continue; } const d = this.far(p); if (d > 26000) continue; const S = f.size * clamp(f.t / 4, 0.3, 1), rate = d > 8000 ? 3 : 7; f.acc += dt * rate; while (f.acc > 1) { f.acc--; const v = f.vel ?? ZERO; _a.set(p.x + rnd(S * 0.3), p.y + S * 0.1, p.z + rnd(S * 0.3)); if (!f.smokeOnly) this.spawn(1, _a, v.x + rnd(S * 0.3), v.y + S * rr(0.5, 1.1), v.z + rnd(S * 0.3), rr(0.5, 0.9), S * 0.22, S * rr(0.35, 0.6), 1, 1, 1, 0.9, 1, 3, rnd(1)); const c = f.white ? 0.6 : rr(0.03, 0.1), [cr, cg, cb] = f.col ?? [c, c, c]; this.spawn(0, _a, v.x + rnd(S * 0.25) + 2.5, v.y + S * rr(0.6, 1.3) + 2, v.z + rnd(S * 0.25) + 1.2, rr(5, 11), S * 0.32, S * rr(1.4, 2.6), cr, cg, cb, f.col ? 0.8 : 0.62, 0.35, 2.6, rnd(0.25)); } }
     this.burnings(dt); for (const t of this.trails) if (t.live && !t.on && this.time > t.end) t.kill();
   }

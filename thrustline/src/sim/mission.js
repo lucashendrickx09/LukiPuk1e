@@ -14,7 +14,7 @@ import { covert } from './stealth.js';
 
 const hyp = Math.hypot, WAR = ['bomb', 'gbu', 'agm', 'rocket'];
 /** What counts as a target when a goal does not say so. */
-const TARGETS = ['depot', 'post', 'radar', 'sam', 'tubes', 'fuel', 'cargo', 'tanker', 'rig', 'watch', 'mast', 'strong', 'silo', 'citadel'];
+const TARGETS = ['depot', 'post', 'radar', 'sam', 'tubes', 'fuel', 'cargo', 'tanker', 'toll', 'rig', 'watch', 'mast', 'strong', 'silo', 'citadel'];
 /** What the pilots of the Cordon call themselves. */
 const NAMES = ['Hasp', 'Tollgate', 'Ratchet', 'Drawbar', 'Bollard', 'Sluice', 'Turnkey', 'Capstan', 'Shackle', 'Boom'];
 const alive = (s) => !!s.plane?.alive && !s.plane.out;

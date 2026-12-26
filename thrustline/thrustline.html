@@ -10083,6 +10083,63 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
       }
       b.cyl([0, 7, -56], [0, 17, -56], 0.4, 0.25, "#d9d8cf", 6);
     },
+    /** A car ferry: white, two decks of windows, boats along the sides, twin funnels, a door at the back. */
+    ferry: (b) => {
+      ship(b, 104, 18, 7.6, "#e9ebe5", "#23566f");
+      for (const s2 of [-1, 1]) {
+        b.box([s2 * 9.02, 4.7, 16], [0.16, 1.5, 70], "#23719c", { under: true });
+        for (let z = -14; z < 46; z += 5.2) b.box([s2 * 9.05, 2.6, z], [0.12, 0.8, 0.8], "#1b2b35", { f: F.glass, under: true });
+      }
+      b.box([0, 1.4, 51.95], [10.4, 5.4, 0.4], "#3d4a51", { f: F.ribbed });
+      b.box([0, 0.9, 53.4], [9.6, 0.4, 2.8], "#59656b", { rx: -0.32, under: true });
+      b.box([0, 7.6, 8], [16.6, 3.1, 72], "#eef0ea", { f: F.office, top: "#c9ccc4" });
+      b.box([0, 10.7, 9], [15.4, 2.9, 58], "#eef0ea", { f: F.office, top: "#4c8a6e", ft: F.deck });
+      b.box([0, 13.6, -13.5], [16.2, 2.9, 7.5], "#f3f4ef", { tz: 0.86, top: "#d5d8d0" });
+      b.box([0, 14.6, -17.1], [15.6, 1.25, 0.5], "#101a21", { f: F.glass, under: true });
+      for (const s2 of [-1, 1]) {
+        b.box([s2 * 9.2, 13.6, -13.8], [3.4, 2.3, 2.6], "#e6e8e1", { under: true });
+        b.box([s2 * 9.2, 14.7, -15.2], [3, 0.8, 0.3], "#101a21", { f: F.glass, under: true });
+      }
+      for (const s2 of [-1, 1]) for (let z = -2; z < 36; z += 9.4) {
+        b.box([s2 * 8.6, 11.2, z], [2, 1.5, 7], "#e06a26", { taper: 0.82, sx: 0, under: true });
+        b.box([s2 * 8.6, 10.5, z], [1.4, 0.8, 6], "#d8d5c9", { under: true });
+        for (const d of [-2.6, 2.6]) b.cyl([s2 * 7.6, 13.4, z + d], [s2 * 8.9, 13.6, z + d], 0.16, 0.13, "#c4c9c4", 5);
+      }
+      for (const s2 of [-1, 1]) {
+        b.box([s2 * 4.6, 13.6, 25], [3, 7.4, 5.6], "#23719c", { tz: 0.78, tx: 0.86, sz: 0.9, top: "#1b2226" });
+        b.box([s2 * 4.6, 17, 25.35], [3.02, 1.3, 5.15], "#eef0ea", { taper: 0.965, under: true });
+      }
+      b.box([0, 13.6, 8], [6, 1.9, 10], "#dfe2db", { f: F.ribbed });
+      for (let z = 13; z < 22; z += 2.6) for (const x of [-4.4, 0, 4.4]) b.box([x, 13.6, z], [3.4, 0.7, 0.6], "#b8793a");
+      b.cyl([0, 16.4, -12.5], [0, 26.5, -11.4], 0.5, 0.2, "#e4e6e0", 7);
+      b.box([0, 21.6, -12.4], [5.6, 0.4, 0.5], "#e4e6e0", { under: true });
+      b.box([0, 23.4, -12.2], [3.2, 0.5, 0.4], "#c9cdc7", { under: true });
+      b.cyl([0, 7.4, -46], [0, 15, -46.4], 0.24, 0.12, "#e4e6e0", 5);
+      b.box([0, 7.3, -39], [5, 1.3, 3], "#c4c9c4");
+    },
+    /** One of the Cordon's toll boats: a patrol boat with an orange band, a small gun and a cash box. */
+    toll: (b) => {
+      ship(b, 54, 9.8, 4, "#47525a", "#20262a");
+      b.box([0, 1.15, -8.4], [9.7, 2.95, 2.3], "#e2721f", { under: true });
+      b.box([0, 1.15, -4.6], [9.86, 2.92, 1], "#e2721f", { under: true });
+      b.box([0, 4, 1.5], [7, 2.9, 15], "#58636a", { tx: 0.92, tz: 0.94, top: "#49545a" });
+      b.box([0, 6.9, -2.2], [6.2, 2.3, 6.6], "#606c73", { tz: 0.78, tx: 0.9, sz: 0.5, top: "#4f5a60" });
+      b.box([0, 7.7, -5], [5.4, 0.95, 0.5], "#0f171d", { f: F.glass, rx: -0.25, under: true });
+      for (const s2 of [-1, 1]) b.box([s2 * 2.95, 7.7, -2.4], [0.3, 0.85, 4], "#0f171d", { f: F.glass, under: true });
+      b.cyl([0, 9.2, -0.6], [0, 16.5, 0.6], 0.32, 0.14, "#7a868c", 6);
+      b.box([0, 12.6, 0], [3.2, 0.35, 0.4], "#8a969b", { under: true });
+      b.dome([0, 11, 0.4], 0.75, "#d8dbd6", 8, { from: -0.5 });
+      b.box([0, 14.5, 1.3], [0.08, 1.3, 2], "#e2721f", { under: true });
+      b.cyl([0, 4, -13.5], [0, 5.1, -13.5], 1.5, 1.2, "#6a757b", 10);
+      b.box([0, 5, -13.4], [1.7, 1.3, 2.4], "#6a757b", { taper: 0.8 });
+      b.cyl([0, 5.6, -14.4], [0, 6.1, -18.2], 0.13, 0.09, "#2a3034", 6);
+      b.box([-2, 4, 15.5], [2, 1.1, 5.6], "#d9682a", { taper: 0.85 });
+      b.cyl([2.8, 4, 12], [2.8, 8.2, 12], 0.25, 0.2, "#8a969b", 6);
+      b.cyl([2.8, 8.1, 12], [-1, 9, 15], 0.18, 0.12, "#8a969b", 6);
+      b.box([1.8, 4, 19.4], [1.7, 1.3, 1.5], "#f1c232");
+      b.box([1.8, 4.7, 18.6], [0.5, 0.4, 0.15], "#23292c");
+      b.box([0, 9.2, 5], [2.4, 0.9, 3], "#4a5459", { taper: 0.8 });
+    },
     tanker: (b) => {
       ship(b, 150, 24, 6.5, "#30363c", "#6d3830");
       b.box([0, 6.6, -14], [22, 0.3, 92], "#7a4338", { f: F.deck });
@@ -14408,13 +14465,14 @@ void main(){ float r=length(vQ),u=vT.x,ty=floor(vT.y+.5); if(r>1.&&ty!=2.) disca
  else { c=vC.rgb*vC.a*exp(-r*r*5.)*emi*(1.-u); }
  gl_FragColor=vec4(c*soft,a*soft); }`;
   var TRAIL_VS = `
-attribute vec4 a0; attribute vec4 a1; attribute vec4 a2; uniform float time; uniform vec4 shape; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW;
-void main(){ float age=max(0.,time-a0.w); float w=(shape.x+shape.y*pow(age,.55))*a2.y; vec3 p=a0.xyz; p.y+=shape.z*age; vR=p-cameraPosition; vec3 v=normalize(vR); vec3 s=normalize(cross(a1.xyz,v)+1e-5); vS=s; vR+=s*a1.w*w; vQ=vec2(a1.w,a2.x); vA=vec2(age,a2.z); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
+attribute vec4 a0; attribute vec4 a1; attribute vec4 a2; uniform float time; uniform vec4 shape; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW,vG;
+void main(){ float age=max(0.,time-a0.w); float w=(shape.x+shape.y*pow(age,.55))*a2.y; vec3 p=a0.xyz; p.y+=shape.z*age; vR=p-cameraPosition; vec3 v=normalize(vR); vec3 s=normalize(cross(a1.xyz,v)+1e-5); vS=s; float g=dot(a1.xyz,v); vG=smoothstep(.08,.62,sqrt(max(0.,1.-g*g))); vR+=s*a1.w*w; vQ=vec2(a1.w,a2.x); vA=vec2(age,a2.z); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
   var TRAIL_FS = `
-${HEAD} uniform vec4 col; uniform vec4 shape; uniform vec2 fade; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW;
+${HEAD} uniform vec4 col; uniform vec4 shape; uniform vec2 fade; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW,vG;
 void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clamp((sw-vW)/(w*.5+.1),0.,1.); if(soft<=0.) discard; float r=abs(vQ.x), z=sqrt(max(0.,1.-r*r)), h, hl=0., puff=clamp(vA.x*1.6,0.,1.); vec3 v=normalize(vR);
  if(fine>.5){ vec3 q=vec3(vQ.x*w,vQ.y,z*w), P=q*.070+vec3(.37,0.,.11), l=vec3(dot(tlSun,vS),0.,-dot(tlSun,v)); vec2 n=nz(P); float m=nz(q*.23+vec3(.1,.5,.7)).r; h=(n.r*.55+m*.40+n.g*.15)*1.15; hl=(nz(P+l*.022).r-n.r)*.9; }
  else { vec4 n=texture2D(tNz,vec2(vQ.x*.06*max(w,1.),vQ.y*.012)), m=texture2D(tNz,vec2(vQ.x*.15,vQ.y*.045)); h=(n.r*.55+m.b*.45-.5)*2.4; }
+ float calm=mix(.16,1.,vG); h*=calm; hl*=calm; /* looking along it, the texture would be squeezed into ribs */
  float sh=smoothstep(0.,mix(.75,.42,puff),(1.-r)*mix(1.,1.15,puff)+h*.50*puff-.08*puff); float a=col.a*sh*vA.y*pow(clamp(1.-vA.x/fade.x,0.,1.),1.6)*mix(1.,clamp(.92+.38*h,.2,1.25),puff)*smoothstep(0.,fade.y,vA.x); a=clamp(a,0.,1.);
  vec3 N=normalize(vS*(vQ.x+h*.25)-v*z); float nl=dot(N,tlSun)*.5+.5, lit=clamp(nl*nl*.85+.08-hl*.6*puff,0.,1.3); float ph=.75+1.2*pow(max(dot(v,tlSun),0.),6.); vec3 c=col.rgb*(sunC*lit*ph+texture2D(tAmb,vec2(.25,.5)).rgb*(.6+.3*N.y))/3.14159*(.90+.22*h*puff); c=tlAir(c,vR,cameraPosition.y); a*=soft*smoothstep(.5,4.,vW); gl_FragColor=vec4(c*a,a); }`;
   var TRACER_VS = `attribute vec4 a0,a1; attribute vec3 a2; varying vec2 vQ; varying vec4 vC; varying float vW; uniform vec2 res; void main(){ vec3 r=a0.xyz-cameraPosition; vec3 v=normalize(r), s=normalize(cross(a1.xyz,v)+1e-5); float d=length(r), px=d*2./(projectionMatrix[1][1]*res.y); float w=max(a1.w,px*1.1); r+=s*position.x*w-a1.xyz*a0.w*(position.y*.5+.5)+a1.xyz*position.y*w*.5; vQ=position.xy; vC=vec4(a2,min(1.,a1.w/(px*.5)+.35)); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*r,1.); vW=gl_Position.w; }`;
@@ -14530,6 +14588,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       this.life = life;
       this.gap = gap;
       this.n = 0;
+      this.c = 0;
       this.t = 0;
       this.len = 0;
       this.on = true;
@@ -14558,6 +14617,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       this.dirty();
     }
     add(p2, t, k, w) {
+      k *= Math.min(1, this.c++ / 3);
       const N4 = this.N;
       if (this.n === N4) {
         for (const a of [this.a0, this.a1, this.a2]) a.array.copyWithin(0, 8);
@@ -14594,11 +14654,14 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       this.g.setDrawRange(0, Math.max(0, this.n - 1) * 6);
       this.mesh.visible = this.n > 1;
     }
+    /** Ends it. The last stretch thins out, so that no straight edge hangs in the sky. */
     stop() {
-      if (this.on) {
-        this.on = false;
-        this.end = this.fx.time + this.life;
-      }
+      if (!this.on) return;
+      this.on = false;
+      this.end = this.fx.time + this.life;
+      const C7 = this.a2.array, m = Math.min(6, this.n >> 1);
+      for (let q = 0; q < m; q++) for (const o of [0, 4]) C7[(this.n - 1 - q) * 8 + o + 2] *= q / m;
+      if (m) this.dirty();
     }
     kill() {
       this.on = false;
@@ -14871,8 +14934,11 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       return t.start(o);
     }
     // ---- rebuilt every frame --------------------------------------------------------
-    begin() {
+    /** Start of a frame that will be drawn dt later: what is born in it is born at the moment it is drawn, so that flames stay on a fast aircraft instead of running ahead of it. */
+    begin(dt = 0) {
       this.tn = this.gn = this.flames.n = this.hot.n = 0;
+      this.time += dt;
+      this.led = dt;
     }
     tracer(p2, dir, len2, w, r, g, b) {
       const i = this.tn;
@@ -14999,7 +15065,8 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       if (this.gfx.q.heat && this.waves.length < this.nW) this.waves.push({ p: p2.clone(), t: this.time, size: size2 });
     }
     update(dt) {
-      this.time += dt;
+      this.time += dt - (this.led ?? 0);
+      this.led = 0;
       this.ndt += dt;
       const u = this.u;
       u.time.value = this.time;
@@ -22661,6 +22728,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     depot: { name: "Supply depot", hp: 130, pts: 110, size: 13, boom: 26 },
     frigate: { name: "Frigate", hp: 1100, pts: 420, size: 60, ship: 1, aa: "aa57", reach: 4800, burst: 8, sam: "gsea", mag: 2, reload: 60, sreach: 12500, radar: 1 },
     cargo: { name: "Cargo ship", hp: 650, pts: 260, size: 70, ship: 1 },
+    ferry: { name: "Ferry", hp: 650, pts: 0, size: 56, ship: 1 },
+    toll: { name: "Toll boat", hp: 300, pts: 150, size: 32, ship: 1, aa: "aa23", reach: 1500, burst: 9 },
     tanker: { name: "Tanker", hp: 650, pts: 280, size: 80, ship: 1, boom: 45 },
     rig: { name: "Drilling platform", hp: 700, pts: 260, size: 40, ship: 1, boom: 40 },
     // hardened targets; hard is how many metres of concrete a weapon has to go through
@@ -24315,7 +24384,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   // src/sim/mission.js
   var hyp2 = Math.hypot;
   var WAR = ["bomb", "gbu", "agm", "rocket"];
-  var TARGETS = ["depot", "post", "radar", "sam", "tubes", "fuel", "cargo", "tanker", "rig", "watch", "mast", "strong", "silo", "citadel"];
+  var TARGETS = ["depot", "post", "radar", "sam", "tubes", "fuel", "cargo", "tanker", "toll", "rig", "watch", "mast", "strong", "silo", "citadel"];
   var NAMES = ["Hasp", "Tollgate", "Ratchet", "Drawbar", "Bollard", "Sluice", "Turnkey", "Capstan", "Shackle", "Boom"];
   var alive = (s2) => !!s2.plane?.alive && !s2.plane.out;
   function loadFor(id, ag, sea = false) {
@@ -30331,7 +30400,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       dt = Math.min(dt, 0.1);
       const P = this.player;
       let k = 1;
-      this.world.fx.begin();
+      this.world.fx.begin(b && !this.paused ? dt * (this.slow ?? 1) : 0);
       if (b) {
         if (!this.paused && !warm) {
           P.frame(dt);
@@ -31406,7 +31475,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           from: [0.12, 2500, 2600],
           brief: "Three boats lie across the mouth of the fjord and charge every trawler half its catch. Hang some bombs on something and renegotiate.",
           tip: "In a shallow dive, let go when the circle on the ground touches the target. Rockets and the gun work on boats as well.",
-          steps: [{ k: "hit", t: "Sink two of the toll boats", need: 2, area: "Toll boats", sites: [["convoy", 0.38, 8500, { ships: ["cargo", "cargo", "tanker"], n: "the toll boats", hp: 0.5, still: 1 }]], more: [{ at: 75, foes: [["f5e", 2]], say: [["toll", "Harbour dues are payable in advance.", 1]] }], say: [["ines", "The one in the middle has the cash box. I would like the cash box."]], done: [["ines", "It floats! The cash box floats. I love this job."]] }],
+          steps: [{ k: "hit", t: "Sink two of the toll boats", need: 2, area: "Toll boats", sites: [["convoy", 0.38, 8500, { ships: ["toll", "toll", "toll"], n: "the toll boats", still: 1 }]], more: [{ at: 75, foes: [["f5e", 2]], say: [["toll", "Harbour dues are payable in advance.", 1]] }], say: [["ines", "The one in the middle has the cash box. I would like the cash box."]], done: [["ines", "It floats! The cash box floats. I love this job."]] }],
           bonus: [{ k: "ground", n: 2 }, { k: "whole" }],
           end: [["yusra", "The trawlers are sending fish. A lot of fish. Does anybody have a bigger fridge?"]]
         },
@@ -31550,7 +31619,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           kit: "air",
           from: [0.16, 3e3, 2600],
           brief: "Luma\u2019s last ferry leaves at six with nine hundred people and one goat. The Cordon calls it a blockade runner. I call it the last ferry.",
-          steps: [{ k: "hold", t: "Protect the ferry", site: ["convoy", 0.3, 6e3, { ships: ["cargo", "cargo"], n: "the ferry" }], hp: 3, lose: 0.45, foes: [["superetendard", 2, strike([0.95, 3e3, 1500])], ["miragef1", 1, { from: [0.9, 0, 4500] }]], more: [{ at: 90, foes: [["superetendard", 2, strike([0.95, 9e3, 1500])]], say: [["ines", "The goat has been told to stay calm. Two more from the east."]] }], done: [["ines", "They are across. The goat is a hero."]] }],
+          steps: [{ k: "hold", t: "Protect the ferry", site: ["convoy", 0.3, 6e3, { ships: ["ferry"], n: "the ferry" }], hp: 5, lose: 0.45, foes: [["superetendard", 2, strike([0.95, 3e3, 1500])], ["miragef1", 1, { from: [0.9, 0, 4500] }]], more: [{ at: 90, foes: [["superetendard", 2, strike([0.95, 9e3, 1500])]], say: [["ines", "The goat has been told to stay calm. Two more from the east."]] }], done: [["ines", "They are across. The goat is a hero."]] }],
           bonus: [{ k: "ward" }, { k: "kills", n: 3 }]
         },
         {
@@ -31750,8 +31819,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           covert: true,
           job: "blind",
           watch: 0,
-          guards: 1,
-          ease: 0.55,
+          guards: 0,
+          ease: 0.5,
           pool: ["mirage2000", "f15a"],
           loan: { id: "b2a", load: 0 },
           solo: 1,
@@ -31919,7 +31988,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           job: "bunker",
           watch: 0,
           guards: 1,
-          ease: 0.65,
+          ease: 0.5,
           pool: ["mig31", "su27"],
           loan: { id: "b2a", load: 1 },
           solo: 1,
@@ -32115,7 +32184,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       sea: 1,
       ground: 1,
       texts: [["Harbour Dues", "Boats under the Cordon\u2019s flag are stopping everything that floats. {c} would like them to stop floating."], ["Under Another Flag", "They have repainted three freighters and think that nobody can read the old names underneath. {c} can."], ["Man the Pumps", "Supply ships for the Cordon, at anchor and very low in the water. They could be lower."]],
-      make: (q) => ({ kit: "sea", from: [0.12, 2500, 2600], steps: [{ k: "hit", t: "Sink two of the ships", need: 2, area: "The ships", sites: [["convoy", q.at(0.34, 0.46), 7e3, { ships: q.l > 2 ? ["cargo", "tanker", "frigate"] : ["cargo", "cargo", "tanker"], n: "the ships", hp: 0.55 + 0.1 * q.j.r / 7, still: 1 }]], more: q.guests(), say: [q.go()], done: [q.ok()] }], bonus: q.two("ground", "whole", "time") })
+      make: (q) => ({ kit: "sea", from: [0.12, 2500, 2600], steps: [{ k: "hit", t: "Sink two of the ships", need: 2, area: "The ships", sites: [["convoy", q.at(0.34, 0.46), 7e3, { ships: q.l > 2 ? ["cargo", "tanker", "frigate"] : q.v === 0 ? ["toll", "toll", "cargo"] : ["cargo", "cargo", "tanker"], n: "the ships", hp: 0.55 + 0.1 * q.j.r / 7, still: 1 }]], more: q.guests(), say: [q.go()], done: [q.ok()] }], bonus: q.two("ground", "whole", "time") })
     },
     guard: {
       w: 2,
@@ -32209,7 +32278,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     return q;
   }
   function makeJob(j, camp) {
-    const K = KINDS2[j.k] ?? KINDS2.patrol, q = helper(j, camp), [n2, brief] = q.R.pick(K.texts), fill2 = (t) => t.replaceAll("{c}", q.who).replaceAll("{a}", q.ace.n).replaceAll("{p}", q.lost.charAt(0).toUpperCase() + q.lost.slice(1)), when = q.R.pick(["day", "day", "day", "evening", "dawn", "night"]), m = K.make(q);
+    const K = KINDS2[j.k] ?? KINDS2.patrol, q = helper(j, camp), [n2, brief] = K.texts[q.v = Math.floor(q.R() * K.texts.length)], fill2 = (t) => t.replaceAll("{c}", q.who).replaceAll("{a}", q.ace.n).replaceAll("{p}", q.lost.charAt(0).toUpperCase() + q.lost.slice(1)), when = q.R.pick(["day", "day", "day", "evening", "dawn", "night"]), m = K.make(q);
     return { when, ...m, id: `odd-${j.k}-${j.s}`, odd: 1, kind: j.k, r: j.r, map: q.reg.map, n: fill2(n2), title: fill2(n2), brief: fill2(brief), lv: j.l, until: j.u, who: j.who, client: q.who, x: Math.round(VALUE[j.l] * (0.93 + 0.14 * q.R()) * 100) / 100, k: (j.l - 2) * 0.05, ...q.reg.ir ? { ir: 1 } : {} };
   }
   function pickJobs(camp, n2) {
