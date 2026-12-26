@@ -58,7 +58,7 @@ const fontNote = `/*\nFonts: B612, B612 Mono and Barlow Condensed\n${owners.join
 
 const page = async (template, entry) => {
   const html = await readFile(p(template), 'utf8');
-  const css = await readFile(p('src/ui/style.css'), 'utf8').catch(() => '');
+  const css = (await Promise.all(['src/ui/style.css', 'src/ui/camp.css'].map((f) => readFile(p(f), 'utf8').catch(() => '')))).join('\n');
   const game = await bundle(entry, { plugins: [globalThree, workers] });
   const put = (s, k, v) => s.replace(k, () => v);
   let out = put(html, '/*FONTS*/', `${fontNote}\n${fonts}`);

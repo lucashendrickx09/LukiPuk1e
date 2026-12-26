@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { JetView } from './jets.js';
 import { Deck } from './deck.js';
 import { storeGeo, storeMaterial } from '../aircraft/stores.js';
-import { buildJet, paintTone, setGear } from '../aircraft/index.js';
+import { buildJet, liveryKey, paintTone, setGear } from '../aircraft/index.js';
 import { PLAN, fieldPoint } from '../world/scenery.js';
 import { SHARED } from '../aircraft/paint.js';
 import { DT } from '../sim/battle.js';
@@ -43,7 +43,7 @@ export class Stage {
   clear() { for (const d of this.decks.values()) d.dispose(); this.decks.clear(); this.later.length = 0; for (const j of this.jets.values()) j.dispose(); this.jets.clear(); for (const s of this.shots.values()) { if (s.mesh) this.group.remove(s.mesh); s.trail?.stop(); } this.shots.clear(); this.bits.length = 0; for (const c of this.chutes) this.group.remove(c.m); this.chutes.length = 0; this.shards.count = 0; this.b = null; }
 
   /** Idle aircraft on the apron: light models that never move. */
-  park(list) { for (const j of this.parked) { this.scene.remove(j.group); j.free(); } this.parked = []; const T = this.w.terrain; list.forEach(({ id, base, spot, scheme = 0 }) => { const j = buildJet(id, { scheme, stand: true, folded: false }), b = T.bases[base], [u, v] = PLAN.park[spot]; fieldPoint(b, u, v, j.group.position); j.group.position.y = b.y - j.box.y0 + 0.02; j.group.rotation.y = -b.heading + Math.PI / 2; j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.scene.add(j.group); this.parked.push(j); }); }
+  park(list) { const name = (q) => `${q.id}/${liveryKey(q.scheme ?? 0)}/${q.tally ?? 0}/${q.base ?? 0}/${q.spot ?? `${q.u},${q.v}`}`, want = new Map(list.map((q) => [name(q), q])), T = this.w.terrain; this.parked = this.parked.filter((j) => { if (want.delete(j.name)) return true; this.scene.remove(j.group); j.free(); return false; }); want.forEach(({ id, base = 0, spot, scheme = 0, tally = 0, u: U0, v: V0 }, key) => { const j = buildJet(id, { scheme, stand: true, folded: false, tally }), b = T.bases[base], [u, v] = spot === undefined ? [U0, V0] : PLAN.park[spot]; j.name = key; fieldPoint(b, u, v, j.group.position); j.group.position.y = b.y - j.box.y0 + 0.02; j.group.rotation.y = -b.heading + Math.PI / 2; j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.scene.add(j.group); this.parked.push(j); }); }
 
   // ---- stepping ------------------------------------------------------------------------
   /** Call before every simulation step, so frames can be drawn between steps. */

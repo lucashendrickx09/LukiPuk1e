@@ -17,17 +17,18 @@ import { settings } from './settings.js';
 import { handbook } from './handbook.js';
 import { logbook } from './logbook.js';
 import { fleetPage, shipCard } from './fleet.js';
+import { Campaign } from './campaign.js';
 
 /** A Share button that claude.ai brings to life when the page is opened there; everywhere else it stays hidden. */
 export const shareable = (id, cls, t = 'Share') => h('claude-share', { hidden: true }, h('button', { id, class: cls }, t));
 
-export const TABS = [['hangar', 'Hangar'], ['chart', 'Aircraft'], ['fleet', 'Fleet'], ['record', 'Logbook'], ['book', 'Handbook'], ['set', 'Settings']], WIDE = ['record', 'book', 'set'];
+export const TABS = [['hangar', 'Hangar'], ['chart', 'Aircraft'], ['fleet', 'Fleet'], ['record', 'Logbook'], ['book', 'Handbook'], ['set', 'Settings']], WIDE = ['record', 'book', 'set', 'crew'];
 const AGAINST = { us: 'the United States', eu: 'Europe', ru: 'Russia' }, SEAS = Object.keys(MAPS).filter((k) => MAPS[k].sea);
 /** Loadouts with nuclear weapons are kept for flights that are about them. */
 export const nuclear = (L) => L.it.some(([w]) => WEAPONS[w].kt);
 
 export class App {
-  constructor(game, save) { this.g = game; this.save = save; this.hangar = new Hangar(game); this.tab = 'hangar'; this.ship = null; this.id = this.mine; this.sel = this.id; this.sheet = null; this.ready3d = false; game.idle = (dt) => this.hangar.frame(dt); this.drags(); addEventListener('resize', () => { this.layout(); if (this.up) this.draw(); }); }
+  constructor(game, save) { this.g = game; this.save = save; this.hangar = new Hangar(game); this.tab = 'hangar'; this.ship = null; this.id = this.mine; this.sel = this.id; this.sheet = null; this.company = new Campaign(this); game.idle = (dt) => { this.hangar.frame(dt); this.company.tick(); }; this.drags(); addEventListener('resize', () => { this.layout(); if (this.up) this.draw(); }); }
   get d() { return this.save.d; }
   /** The aircraft that flies next: from the carrier if the plan is a naval one. */
   get mine() { const n = this.d.nation; return this.naval ? this.deckJet(n) : this.covert ? this.raider(n) : this.d.jet[n]; }
@@ -49,20 +50,24 @@ export class App {
   /** The loadout on board; stealth missions remember their own. */
   loadOf(id) { const r = this.save.air(id), i = Math.min(this.raidy(id) ? (r.raid ? r.raid - 1 : advise(id)) : r.load, AIRCRAFT[id].loads.length - 1); return this.locked(id, i) ? Math.max(0, AIRCRAFT[id].loads.findIndex((_, j) => !this.locked(id, j))) : i; }
   why(id, i) { const L = AIRCRAFT[id].loads[i]; return this.covert ? 'This mission needs weapons against ground targets' : nuclear(L) ? 'Nuclear weapons are for stealth strikes and free flight' : `That loadout comes at level ${L.lvl}`; }
+  /** Which of the two games is open: the battles, or the campaign with its own company. */
+  get camp() { return this.d.page === 'camp'; }
+  side(v) { if (v === this.d.page) return; this.d.page = v; this.save.keep(); this.sel = this.id; this.open(v === 'camp' ? 'base' : 'hangar'); $('ui').scrollTop = 0; }
   get narrow() { return innerWidth < 860; }
   get up() { return !$('ui').hidden; }
 
   // ---- the frame of the menus ---------------------------------------------------------------
-  open(tab = this.tab) { this.cloud?.take(); this.tab = tab; $('ui').hidden = false; document.body.dataset.mode = 'menu'; this.draw(); this.layout(); if (!this.hangar.on && !this.loadingScene) this.scene(); }
+  open(tab = this.tab) { this.cloud?.take(); this.tab = this.camp ? this.company.tab(tab) : TABS.some(([k]) => k === tab) ? tab : 'hangar'; $('ui').hidden = false; document.body.dataset.mode = 'menu'; this.draw(); this.layout(); if (!this.hangar.on && !this.loadingScene) this.scene(); else if (this.camp && this.hangar.on && this.want().key === this.shown) this.dress(); }
   close() { $('ui').hidden = true; this.shut(); }
 
   draw() {
-    const ui = $('ui'), t = this.tab; ui.dataset.tab = document.body.dataset.tab = t; show($('bar'), h('p', { class: 'mark' }, 'Thrustline'), h('nav', { 'aria-label': 'Pages' }, TABS.map(([k, n]) => h('button', { id: `tab-${k}`, class: 'tab', 'aria-current': t === k ? 'page' : null, onclick: () => { this.sel = this.id; this.go(k); } }, n))), this.narrow ? null : shareable('share', 'tab'), this.purse());
+    const ui = $('ui'), t = this.tab, C = this.camp, own = C && !['book', 'set'].includes(t); ui.dataset.tab = document.body.dataset.tab = t; document.body.dataset.game = C ? 'camp' : 'war'; if (C) this.company.dye(); show($('bar'), h('div', { class: 'mark' }, h('p', {}, 'Thrustline'), h('div', { class: 'sides', role: 'group', 'aria-label': 'Which game' }, [['war', 'Battles'], ['camp', 'Campaign']].map(([k, n]) => h('button', { id: `side-${k}`, 'aria-pressed': String((k === 'camp') === C), onclick: () => this.side(k) }, n)))), h('nav', { 'aria-label': 'Pages' }, (C ? this.company.tabs : TABS).map(([k, n]) => h('button', { id: `tab-${k}`, class: 'tab', 'aria-current': t === k ? 'page' : null, onclick: () => { this.sel = this.id; this.go(k); } }, n))), this.narrow || C ? null : shareable('share', 'tab'), C ? this.company.purse() : this.purse());
     const L = $('left'), R = $('right'), F = $('foot'), wide = WIDE.includes(t); R.hidden = wide || (t === 'chart' && this.narrow && !this.sel); F.hidden = wide;
+    if (own) { L.className = t; this.company.draw(L, R, F); } else {
     if (t === 'hangar') show(L, this.roster()); else if (t === 'chart') show(L, this.tree()); else if (t === 'fleet') show(L, fleetPage(this)); else if (t === 'record') show(L, logbook(this)); else if (t === 'book') show(L, handbook(this)); else show(L, settings(this));
-    if (!wide) { show(R, t === 'fleet' ? shipCard(this) : this.card()); show(F, this.strip()); } L.className = t; this.layout(); const on = L.querySelector('.strips [aria-checked=true]'), box = on?.parentNode; if (box && box.scrollWidth > box.clientWidth + 2) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; if (!wide && this.hangar.on && this.want().key !== this.shown) this.scene();
+    if (!wide) { show(R, t === 'fleet' ? shipCard(this) : this.card()); show(F, this.strip()); } L.className = t; } this.layout(); const on = L.querySelector('.strips [aria-checked=true]'), box = on?.parentNode; if (box && box.scrollWidth > box.clientWidth + 2) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; if (!wide && this.hangar.on && this.want().key !== this.shown) this.scene();
   }
-  go(tab) { this.tab = tab; if (tab === 'fleet') this.ship = null; if (this.hangar.on && this.want().key === this.shown && !WIDE.includes(tab)) this.dress(); this.draw(); $('ui').scrollTop = 0; if (tab === 'chart') { const b = $(`band-${this.d.nation}`), w = b?.closest('.sheet'); if (w && w.scrollHeight > w.clientHeight) w.scrollTop = Math.max(0, b.offsetTop - w.clientHeight * 0.3); } }
+  go(tab) { this.tab = tab; if (tab === 'fleet') this.ship = null; if (this.camp && !['book', 'set'].includes(tab) && this.hangar.on) this.company.dress(); if (!this.camp && this.hangar.on && this.want().key === this.shown && !WIDE.includes(tab)) this.dress(); this.draw(); $('ui').scrollTop = 0; if (tab === 'chart') { const b = $(`band-${this.d.nation}`), w = b?.closest('.sheet'); if (w && w.scrollHeight > w.clientHeight) w.scrollTop = Math.max(0, b.offsetTop - w.clientHeight * 0.3); } }
 
   /** What the points are going towards, for the current country. */
   purse() { const n = this.d.nation, id = this.d.next[n]; if (!id) return h('p', { class: 'purse' }, `${NATIONS[n].short}: every aircraft is in your hangar`); const p = this.d.prog[id] ?? 0, c = this.save.cost(id); return h('button', { class: 'purse', id: 'purse', onclick: () => { this.sel = id; this.go('chart'); } }, h('span', {}, 'Next: ', h('b', {}, AIRCRAFT[id].name)), h('span', { class: 'fig' }, `${num(p)} / ${num(c)}`), h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${(p / c) * 100}%` }))); }
@@ -79,7 +84,7 @@ export class App {
   pick(id) { const n = AIRCRAFT[id].nation; this.id = this.sel = id; if (this.naval && AIRCRAFT[id].cv) { this.d.deck[n] = id; this.d.nation = n; } else if (this.covert && this.fits(id)) { this.d.raid[n] = id; this.d.nation = n; } else if (this.save.owns(id)) { this.d.jet[n] = id; this.d.nation = n; } this.save.keep(); if (this.want().key === this.shown) this.dress(); this.draw(); }
   /** The ships shown behind the menus: with the deck this aircraft needs, unless the fleet itself is being looked at. */
   fleetNow() { const F = this.save.fleet(this.d.nation); return this.tab === 'fleet' ? F : { ...F, carrier: carrierFor(AIRCRAFT[this.sel], F.carrier) }; }
-  dress() { const id = this.sel, r = this.save.air(id), H = this.hangar; if (H.sea) { H.sail(this.fleetNow(), this.tab === 'fleet' ? this.ship ?? 'fleet' : null); if (this.tab === 'fleet') return; } H.set({ id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills }); }
+  dress() { if (!this.hangar.on) return; /* still loading: scene() does it at the end */ if (this.camp) return this.company.dress(); const id = this.sel, r = this.save.air(id), H = this.hangar; if (H.sea) { H.sail(this.fleetNow(), this.tab === 'fleet' ? this.ship ?? 'fleet' : null); if (this.tab === 'fleet') return; } H.set({ id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills }); }
   /** Looks at one class of ship, or at the whole fleet again. */
   look(id) { this.ship = id; this.dress(); this.draw(); }
   sailed() { this.dress(); this.draw(); }
@@ -132,14 +137,14 @@ export class App {
 
   // ---- the 3D scene behind the menus ----------------------------------------------------------------
   /** What it should show now: the flight line of a place, or the fleet at sea. */
-  want() { const S = this.d.sortie, sea = this.tab === 'fleet' || (this.naval && !!AIRCRAFT[this.sel].cv), map = sea && !MAPS[S.map].sea ? SEAS[0] : S.map; if (WIDE.includes(this.tab) && this.shown) return { key: this.shown }; return { sea, map, key: [map, S.when, sea ? this.d.nation : ''].join('/') }; }
+  want() { if (this.camp) return this.company.want(); const S = this.d.sortie, sea = this.tab === 'fleet' || (this.naval && !!AIRCRAFT[this.sel].cv), map = sea && !MAPS[S.map].sea ? SEAS[0] : S.map; if (WIDE.includes(this.tab) && this.shown) return { key: this.shown }; return { sea, map, key: [map, S.when, sea ? this.d.nation : ''].join('/') }; }
   async scene() {
     let W = this.want(); if (!W.map) { const t = this.tab; this.tab = 'hangar'; W = this.want(); this.tab = t; } const S = this.d.sortie, id = this.sel, r = this.save.air(id), my = (this.sceneN = (this.sceneN ?? 0) + 1); this.loadingScene = true; this.shown = W.key; document.body.dataset.scene = 'wait'; $('backdrop').style.backgroundImage = `url(${CHARTS[W.map]})`; const say = (f, t) => { $('wait').textContent = t ? `${t}…` : ''; $('wait').style.setProperty('--k', f); };
-    try { const ok = await this.hangar.open({ map: W.map, when: S.when, id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills, sea: W.sea ? { nation: this.d.nation, fleet: this.fleetNow(), look: this.tab === 'fleet' ? this.ship ?? 'fleet' : null } : null }, say); if (ok) { this.layout(); this.hangar.place(0, true); document.body.dataset.scene = 'on'; } } finally { if (my === this.sceneN) this.loadingScene = false; } if (my !== this.sceneN) return; if (this.up && this.want().key !== this.shown) this.scene(); else this.dress();
+    const own = this.camp ? this.company.view() : null; try { const ok = await this.hangar.open(own ? { map: W.map, when: W.when, grow: this.company.co?.d.base ?? {}, ...(own.jet ? { ...own.jet, mates: own.mates } : { yard: own }) } : { map: W.map, when: S.when, id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills, sea: W.sea ? { nation: this.d.nation, fleet: this.fleetNow(), look: this.tab === 'fleet' ? this.ship ?? 'fleet' : null } : null }, say); if (ok) { this.layout(); this.hangar.place(0, true); document.body.dataset.scene = 'on'; } } finally { if (my === this.sceneN) this.loadingScene = false; } if (my !== this.sceneN) return; if (this.up && this.want().key !== this.shown) this.scene(); else this.dress();
   }
   /** Tells the camera which part of the screen is not covered. */
   layout() {
-    const w = innerWidth, H = innerHeight, box = (id) => { const e = $(id); return e.hidden ? null : e.getBoundingClientRect(); }; let x0 = 0, x1 = w, y0 = 0, y1 = H; if (this.up && (this.tab === 'hangar' || this.tab === 'fleet')) { const fl = this.tab === 'fleet', b = box('bar'), r = box('right'), f = box('foot'), s0 = document.querySelector(fl ? '.armada' : '.strips')?.getBoundingClientRect(); y0 = b?.bottom ?? 0; if (this.narrow && H > w) { y1 = s0 ? s0.top : H * 0.5; } else { if (r) x1 = r.left; if (f) y1 = f.top; if (s0 && !this.narrow) x0 = Math.min(s0.right, w * (fl ? 0.36 : 0.24)); } } this.hangar.free = { x: (x0 + x1) / 2 / w, y: (y0 + y1) / 2 / H, w: clamp((x1 - x0) / w, 0.2, 1), h: clamp((y1 - y0) / H, 0.2, 1) };
+    const w = innerWidth, H = innerHeight, box = (id) => { const e = $(id); return e.hidden ? null : e.getBoundingClientRect(); }; let x0 = 0, x1 = w, y0 = 0, y1 = H; if (this.up && ['hangar', 'fleet', 'base', 'planes'].includes(this.tab)) { const fl = this.tab === 'fleet', b = box('bar'), r = box('right'), f = box('foot'), s0 = document.querySelector(fl ? '.armada' : this.tab === 'base' ? '.desk,.tale' : '.strips')?.getBoundingClientRect(), tale = document.querySelector('.tale'); y0 = b?.bottom ?? 0; if (tale) y1 = s0.top; else if (this.narrow && H > w) { y1 = s0 ? s0.top : H * 0.5; } else { if (r) x1 = r.left; if (f) y1 = f.top; if (s0 && s0.width > s0.height * 1.6) y1 = Math.min(y1, s0.top); else if (s0 && !this.narrow) x0 = Math.min(s0.right, w * (fl || this.tab === 'base' ? 0.36 : 0.24)); } } this.hangar.free = { x: (x0 + x1) / 2 / w, y: (y0 + y1) / 2 / H, w: clamp((x1 - x0) / w, 0.2, 1), h: clamp((y1 - y0) / H, 0.2, 1) };
   }
   drags() {
     const el = $('hud'), P = new Map(); let gap = 0; const ok = () => this.up && this.hangar.on; el.addEventListener('pointerdown', (e) => { if (!ok()) return; P.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ } gap = 0; }); el.addEventListener('pointermove', (e) => { const q = P.get(e.pointerId); if (!q || !ok()) return; const dx = e.clientX - q[0], dy = e.clientY - q[1]; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) this.hangar.drag(dx, dy); else { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) this.hangar.wheel((gap - d) * 4); gap = d; } }); const off = (e) => { P.delete(e.pointerId); gap = 0; }; el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('wheel', (e) => { if (ok()) { e.preventDefault(); this.hangar.wheel(e.deltaY); } }, { passive: false });

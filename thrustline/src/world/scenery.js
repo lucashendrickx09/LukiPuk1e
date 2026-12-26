@@ -118,8 +118,14 @@ function hull(pts) { pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const c = (
 /** Where things are on every airfield, in metres right of and ahead of its centre. */
 export const PLAN = {
   runway: { half: 1450, w: 25 }, taxi: 170,
-  build: [['hangar', 690, 330, -1], ['hangar', 690, 230, -1], ['hangar', 690, 130, -1], ['tower', 668, 24, -1], ['hangar', 690, -110, -1], ['hangar', 690, -210, -1], ['barracks', 780, 60, 0], ['barracks', 812, 60, 0], ['barracks', 780, -30, 0], ['radome', 860, -260, 0], ['tanks', 830, 250, 0], ['tanks', 890, 250, 0], ['mast', 760, -330, 0], ['bunker', 700, -760, 0], ['bunker', 760, -760, 0], ['crate', 640, -300, 0.4], ['crate', 655, -318, 1.2],
-    ...[-1150, -1060, -970, -880].flatMap((v) => [['shelter', 400, v, 1], ['shelter', 560, v, -1]]), ...[820, 910, 1000, 1090].flatMap((v) => [['shelter', 400, v, 1], ['shelter', 560, v, -1]]), ...[-420, -210, 0, 210, 420].map((v) => ['flood', 632, v + 38, 0])],
+  // what, right of the runway, ahead, the way it faces; then, for the field of a company: the part of the base it belongs to, the level at which it is built, and 1 if no other field has it
+  build: [['hangar', 690, 230, -1, 'hangar', 1], ['hangar', 690, 130, -1, 'hangar', 2], ['hangar', 690, 330, -1, 'hangar', 3], ['hangar', 690, 430, -1, 'hangar', 4, 1], ['hangar', 690, 530, -1, 'hangar', 5, 1], ['tanks', 830, 250, 0], ['tanks', 890, 250, 0, 'hangar', 4],
+    ['barracks', 780, 60, 0, 'brief', 1], ['barracks', 812, 60, 0, 'brief', 2], ['barracks', 780, 112, 0, 'brief', 3, 1], ['barracks', 812, 112, 0, 'brief', 4, 1], ['radome', 850, 84, 0, 'brief', 5, 1],
+    ['hangar', 690, -110, -1, 'shop', 1], ['crate', 640, -300, 0.4, 'shop', 2], ['crate', 655, -318, 1.2, 'shop', 2], ['hangar', 690, -210, -1, 'shop', 3], ['hangar', 690, -400, -1, 'shop', 4, 1], ['hangar', 690, -490, -1, 'shop', 5, 1],
+    ['bunker', 700, -760, 0, 'arms', 1], ['bunker', 760, -760, 0, 'arms', 2], ['bunker', 700, -812, 0, 'arms', 3, 1], ['bunker', 760, -812, 0, 'arms', 4, 1], ['bunker', 730, -864, 0, 'arms', 5, 1],
+    ['barracks', 780, -30, 0, 'rooms', 1], ['barracks', 812, -30, 0, 'rooms', 2, 1], ['barracks', 780, -82, 0, 'rooms', 3, 1], ['barracks', 812, -82, 0, 'rooms', 4, 1], ['barracks', 844, -56, 0, 'rooms', 5, 1],
+    ['tower', 668, 24, -1, 'tower', 1], ['mast', 730, 30, 0, 'tower', 2, 1], ['mast', 760, -330, 0, 'tower', 3], ['radome', 860, -260, 0, 'tower', 3], ['mast', 736, 2, 0, 'tower', 4, 1], ['radome', 744, -196, 0, 'tower', 5, 1],
+    ...[-1150, -1060, -970, -880].flatMap((v) => [['shelter', 400, v, 1, 'arms', 5], ['shelter', 560, v, -1, 'arms', 4]]), ...[820, 910, 1000, 1090].flatMap((v) => [['shelter', 400, v, 1, 'hangar', 5], ['shelter', 560, v, -1, 'hangar', 4]]), ...[-420, -210, 0, 210, 420].map((v) => ['flood', 632, v + 38, 0])],
   park: [350, 280, 210, 140, 70, 0, -70, -140, -210, -280, -350].map((v) => [560, v]),
 };
 export const fieldPoint = (b, u, v, out = new THREE.Vector3()) => { const c = Math.cos(b.heading), s = Math.sin(b.heading); return out.set(b.x + u * c + v * s, b.y, b.z + u * s - v * c); };
@@ -129,7 +135,7 @@ export class Scenery {
     this.w = world; const { terrain: t, atmo, clouds, gfx } = world, q = gfx.q; this.group = new THREE.Group(); this.t = t; this.q = q; this.towns = []; this.insts = [];
     this.u = { ...AIR, sunG: { value: atmo.sunGround }, tAmb: { value: atmo.tA.texture }, tNz: { value: world.noise }, night: { value: atmo.moon ? 1 : 0 }, ...clouds.shadowU };
     this.mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, defines: { TINTALL: '0.', FALLS: '1.' } }); this.unitMat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS, defines: { TINTALL: '1.', FALLS: '0.' } });
-    this.shade = []; this.fields(); this.makeTowns(); this.flatShadows();
+    this.shade = []; this.fields(); this.makeTowns();
     this.forest = new Forest(t, q, this.u); this.group.add(this.forest.group); this.units = new Map(); this.group.updateMatrixWorld(true);
   }
 
@@ -138,11 +144,18 @@ export class Scenery {
   }
 
   fields() {
-    const groups = {}; const v = new THREE.Vector3();
-    this.solids = []; // boxes the player can hit: {x,z,y,h,r}
-    for (const b of this.t.bases) for (const [kind, u, w, face] of PLAN.build) { fieldPoint(b, u, w, v); const ry = -b.heading + (face === -1 ? Math.PI / 2 : face === 1 ? -Math.PI / 2 : face); (groups[kind] ??= []).push([v.x, v.y, v.z, ry, 1, '#808080']); }
-    for (const [k, l] of Object.entries(groups)) { const g = makeGeo(AIRFIELD[k]), bb = g.boundingBox, m = this.inst(g, l); m.userData.far = 16000; this.insts.push(m); for (const [x, y, z, ry] of l) { this.solids.push({ x, y, z, ry, bb, kind: k }); this.shade.push([bb, x, y, z, ry]); } }
+    const groups = {}; const v = new THREE.Vector3(); this.built = [];
+    this.t.bases.forEach((b, i) => { for (const [kind, u, w, face, part, lv, extra] of PLAN.build) { if (extra && i) continue; fieldPoint(b, u, w, v); const ry = -b.heading + (face === -1 ? Math.PI / 2 : face === 1 ? -Math.PI / 2 : face); (groups[kind] ??= []).push(Object.assign([v.x, v.y, v.z, ry, 1, '#808080'], { base: i, part, lv, extra, k: 1 })); } });
+    for (const [k, l] of Object.entries(groups)) { const g = makeGeo(AIRFIELD[k]), m = this.inst(g, l); m.userData.far = 16000; this.insts.push(m); this.built.push({ m, l, bb: g.boundingBox }); } this.grow();
   }
+  /** Which buildings stand. levels {hangar, brief, …}: the first field shows what a company has built so far, the newest things rising from the ground. Without it: an ordinary field. */
+  grow(levels = null, slow = false) {
+    const key = JSON.stringify(levels); if (key === this.grown) return; this.grown = key; this.shade = []; this.rising = [];
+    for (const { m, l, bb } of this.built) l.forEach((q, i) => { const on = levels && !q.base ? !q.part || (levels[q.part] ?? 1) >= q.lv : !q.extra; if (on) this.shade.push([bb, q[0], q[1], q[2], q[3]]); if (on && !q.k && slow) this.rising.push({ m, q, i, t: 0 }); else if (!!q.k !== on) this.raise(m, q, i, on ? 1 : 0); }); this.flatShadows();
+  }
+  raise(m, q, i, k) { q.k = k; m.setMatrixAt(i, _m.compose(_p.set(q[0], q[1], q[2]), _q.setFromAxisAngle(_y, q[3]), k ? _k.set(1, k, 1) : _k.set(0, 0, 0))); m.instanceMatrix.needsUpdate = true; }
+  /** Lets new buildings come up; true while any still does. */
+  rise(dt) { for (const r of this.rising) { r.t += dt / 1.5; const x = Math.min(1, r.t); this.raise(r.m, r.q, r.i, Math.max(0.01, 1 - (1 - x) ** 3)); } this.rising = this.rising.filter((r) => r.t < 1); return this.rising.length > 0; }
 
   makeTowns() {
     const t = this.t, S = STYLES[t.map.style ?? t.map.tree], set = townSet(t.map.style ?? t.map.tree), C = 0.88 / 0.99769, D = 0.47 / 0.99769, dens = this.q.town; const homes = set.filter((s) => s.kind === 'home' || s.kind === 'row');
@@ -165,6 +178,7 @@ export class Scenery {
   }
 
   flatShadows() {
+    if (this.shadowMesh) { this.group.remove(this.shadowMesh); this.shadowMesh.geometry.dispose(); this.shadowMesh.material.dispose(); }
     const d = this.w.atmo.dir, k = 1 / Math.max(0.16, d.y), P = [], sx = -d.x * k, sz = -d.z * k;
     for (const [bb, x, y, z, ry] of this.shade) { const c = Math.cos(ry), s = Math.sin(ry), pts = []; for (const X of [bb.min.x, bb.max.x]) for (const Z of [bb.min.z, bb.max.z]) for (const h of [0, Math.min(bb.max.y, 26) * 0.93]) pts.push([x + X * c + Z * s + sx * h, z - X * s + Z * c + sz * h]); const H = hull(pts); for (let i = 1; i < H.length - 1; i++) for (const q of [H[0], H[i + 1], H[i]]) P.push(q[0], y + 0.06, q[1]); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { amt: { value: this.w.atmo.moon ? 0.45 : 0.62 }, fc: { value: 2 / Math.log2(260001) } }, vertexShader: SHADOW_VS, fragmentShader: SHADOW_FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); m.frustumCulled = false; m.renderOrder = -1; this.group.add(m); this.shadowMesh = m;

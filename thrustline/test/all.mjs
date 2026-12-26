@@ -1,5 +1,5 @@
 // Runs every test file at the same time and says how it went: npm test, or npm test navy
 import { spawn } from 'node:child_process'; import { readdirSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url)), pick = process.argv.slice(2), files = readdirSync(here).filter((f) => f.endsWith('.mjs') && !['all.mjs', 'kit.mjs'].includes(f) && (!pick.length || pick.some((p) => f.startsWith(p))));
+const here = dirname(fileURLToPath(import.meta.url)), pick = process.argv.slice(2), files = readdirSync(here).filter((f) => f.endsWith('.mjs') && !['all.mjs', 'kit.mjs', 'dom.mjs'].includes(f) && (!pick.length || pick.some((p) => f.startsWith(p))));
 const res = await Promise.all(files.map((f) => new Promise((done) => { let out = ''; const p = spawn(process.execPath, [join(here, f)]); p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (out += d)); p.on('close', (code) => done({ f, out, code })); })));
 for (const r of res) console.log(`== ${r.f}\n${r.out.trimEnd()}`); const bad = res.filter((r) => r.code); console.log(bad.length ? `FAILED: ${bad.map((r) => r.f).join(', ')}` : 'All test files passed'); process.exit(bad.length ? 1 : 0);

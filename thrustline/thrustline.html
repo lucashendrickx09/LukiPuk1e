@@ -636,6 +636,441 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 claude-share:not([hidden]){display:block}
 .setbox claude-share:not([hidden]){margin-bottom:10px}
 .setbox .note:has(+claude-share),.setbox .note:has(+.btn),.setbox .note:has(+.row){margin-bottom:12px}
+
+
+/* ---- the two games: a switch beside the name ---- */
+.mark{display:flex;align-items:stretch;padding:0;overflow:hidden}
+.mark>p{padding:12px 14px 11px 18px}
+.sides{display:flex;padding-right:6px}
+.sides button{position:relative;padding:4px 10px 0;border:0;background:none;color:#aebbc3;font:500 19px/1 var(--disp)}
+.sides button:hover{color:#fff}
+.sides [aria-pressed=true]{color:#fff;font-weight:700}
+.sides [aria-pressed=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:7px;height:3px;background:var(--mag)}
+.sides button:focus-visible{outline-color:var(--sun);outline-offset:-4px}
+body[data-game=camp] .sides [aria-pressed=true]::after{background:var(--co)}
+body[data-game=camp] .btn.main{background:var(--co);border-color:var(--co);color:var(--on)}
+body[data-game=camp] .btn.main:hover{filter:brightness(.92)}
+.btn[aria-disabled=true],.btn.locked,.btn:disabled{background:var(--shade)!important;border-color:var(--rule)!important;color:#5d6b73!important;cursor:default;filter:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.purse.cash{grid-template-columns:auto;gap:3px;text-align:right}
+.purse.cash b{font-size:23px;line-height:1}
+.purse.cash span{font-size:15px;color:var(--soft)}
+.purse.cash:hover{background:var(--shade)}
+.bar.hot i{background:#c8321f}
+.stars path{fill:#d5dcdb}
+.stars path.on{fill:#e3a018}
+.emblem,.face,.lid{flex:none;display:block}
+
+/* ---- the office's own paper ---- */
+.formhead{display:flex;align-items:center;gap:12px;padding:10px 12px 9px;border-bottom:3px solid var(--co,var(--mag))}
+.formhead p{flex:1}
+.formhead b{display:block;font:700 22px/1.05 var(--disp)}
+.formhead span{display:block;font-size:13px;line-height:1.3;color:var(--soft)}
+.formhead .formno{flex:none;text-align:right}
+.formno b{font-size:20px}
+.formno .fig{font-size:13px}
+.invoice,.ledger,.bill .info,.plate.waybill{background-color:var(--paper);background-image:radial-gradient(circle at 10px 11px,#c4cdd0 0 3.300px,rgba(196,205,208,0) 3.900px);background-size:100% 22px;background-repeat:repeat-y;padding-left:21px}
+.invoice{background-color:#fdf4ec}
+.stamp{padding:6px 12px 5px;border:3px solid #1f7a4a;border-radius:5px;color:#1f7a4a;font:700 23px/1 var(--disp);transform:rotate(-6deg);opacity:.86;white-space:nowrap}
+.stamp.bad{border-color:#b3261e;color:#b3261e}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ticks li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:2px 10px;align-items:start;font-size:15px;line-height:1.35}
+.ticks li>i{width:17px;height:17px;margin-top:2px;border:1.5px solid var(--ink);background:var(--paper);position:relative}
+.ticks .yes>i::after{content:"";position:absolute;left:4px;top:-4px;width:7px;height:14px;border:solid #1f7a4a;border-width:0 3px 3px 0;transform:rotate(40deg)}
+.ticks .no>i::after{content:"";position:absolute;left:-1px;right:-1px;top:5.500px;height:3px;background:#b3261e;transform:rotate(-45deg)}
+.ticks .no>span{color:var(--soft)}
+.ticks em{font-style:normal;color:var(--soft)}
+.ticks b{display:block}
+.ticks small{display:block;font-size:14px;line-height:1.35;color:var(--soft)}
+.ticks .bar{margin-top:5px;height:6px}
+
+/* waybill while loading */
+.loading.bill{grid-template-columns:270px minmax(0,440px)}
+.bill .pic{position:relative;background:var(--water)}
+.bill .pic p{position:absolute;left:10px;bottom:10px;padding:4px 9px;background:var(--paper);font:700 19px/1 var(--disp)}
+.bill .info{padding:0 18px 16px 34px;gap:9px}
+.bill .formhead{margin:0 -18px 6px -13px;padding-left:13px}
+.bill .brief{font-size:15px;line-height:1.5}
+
+/* invoice */
+.log .body{min-height:0}
+.invoice{max-height:100%}
+.verdict{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+.verdict>div{flex:1}
+.verdict .stars{flex:none}
+.opens{display:flex;gap:14px;align-items:center;margin-bottom:14px;padding:10px;border:1px solid var(--ink);background:var(--land)}
+.opens img{width:92px;height:92px;object-fit:cover;flex:none}
+.opens b,.reward p b{display:block;font:700 24px/1.05 var(--disp);margin-bottom:2px}
+.opens p{font-size:15px}
+.why td.out{color:#b3261e}
+.why .sum th,.why .sum td{border-bottom:3px double var(--ink);font-weight:700;font-size:17px;padding-top:8px}
+.invoice .ticks{margin-top:12px}
+.invoice .why td,.ledger .why td,.jets .fig{font-family:var(--body);font-variant-numeric:tabular-nums}
+.invoice .why small{margin-left:4px}
+.crewlist,.jets,.news,.people,.ups ul,.suit ul,.loadlist,.joblist,.said,.wishes ul{list-style:none;margin:0;padding:0}
+.crewlist{display:grid;gap:7px;margin-bottom:16px}
+.crewlist li{display:flex;gap:10px;align-items:center}
+.crewlist b{display:block;font:700 18px/1.05 var(--disp)}
+.crewlist span{font-size:14px;color:var(--soft)}
+.crewlist .down span{color:#b3261e}
+.jets{display:grid;gap:5px}
+.jets li{display:grid;grid-template-columns:70px minmax(0,1fr) 74px 52px;gap:10px;align-items:center}
+.jets svg{width:70px;height:26px}
+.jets b{font:700 17px/1.05 var(--disp)}
+.jets .fig{text-align:right}
+.jets .down .fig,.jets .down svg{color:#b3261e}
+.news{display:grid;gap:5px;margin-top:14px;font-size:14px;color:var(--soft)}
+.news li{padding-left:12px;border-left:3px solid var(--rule)}
+.end .till{margin-right:auto;align-self:center;font-size:15px;color:var(--soft)}
+.end .till b{color:var(--ink);font:700 22px/1 var(--disp)}
+.ledger h2{margin-bottom:4px}
+.ledger table{margin-top:10px}
+.ledger .d{width:70px;text-align:left;color:var(--soft)}
+.ledger .end{padding-left:0}
+
+/* taking over a wingman's aircraft */
+#heirs{position:fixed;left:50%;bottom:calc(15% + var(--sb));transform:translateX(-50%);width:min(640px,calc(100% - 24px));padding:14px 16px 12px;z-index:3}
+#heirs h2{font-size:26px}
+#heirs>p{font-size:15px;color:var(--soft);margin-top:3px}
+.who4{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:8px;margin:11px 0 8px}
+.who4 button{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:1px 9px;align-items:center;padding:8px 9px;border:1.5px solid var(--ink);border-radius:4px;background:var(--paper);text-align:left;touch-action:none}
+.who4 button:hover,.who4 .on{background:var(--sun)}
+.who4 .lid{grid-row:1/3}
+.who4 b{font:700 19px/1 var(--disp);align-self:end}
+.who4 span{font-size:13px;line-height:1.2;color:var(--soft);align-self:start}
+.who4 .bar{grid-column:1/-1;margin-top:5px;height:6px}
+.who4 kbd{position:absolute;right:6px;top:6px;padding:0 6px}
+
+/* ---- the base ---- */
+.view3d{display:none}
+#left.base{position:relative;pointer-events:none}
+#left.intro{grid-area:2/1/4/3;display:grid;align-items:end;justify-items:center;padding-bottom:5vh}
+.tale{width:min(640px,100%);padding:20px 24px 20px}
+.tale h2{font-size:38px;margin:2px 0 8px}
+.tale>p:not(.note){font-size:18px;line-height:1.55;min-height:5.2em}
+.tale .row{margin-top:14px}
+.desk{width:344px;max-height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 16px}
+.desk>section{padding:13px 0 14px;border-top:1px solid var(--rule)}
+.desk>section:first-child{border-top:0}
+.desk h2{font-size:28px;margin-bottom:8px}
+.said{display:grid;gap:9px}
+.said li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;font-size:15px;line-height:1.4}
+.said li>i{width:8px;height:8px;border-radius:50%;background:var(--co);justify-self:center}
+.alarm{margin:0 -16px;padding:14px 16px!important;background:#ffe3d8;border-top:5px solid #c8321f!important}
+.alarm h2{color:#a3200f}
+.alarm p{font-size:15px}
+.letter{margin:0 -16px;padding:13px 16px 15px!important;background:#eaf3f6}
+.letter p{font-size:15px;line-height:1.5}
+.letter .from{display:flex;gap:10px;align-items:center;margin-bottom:9px;font-size:13px;line-height:1.25;color:var(--soft)}
+.from b{display:block;font:700 19px/1.05 var(--disp);color:var(--ink)}
+.answers{display:grid;gap:6px;margin-top:11px}
+.answers button{padding:8px 12px 9px;border:1.5px solid var(--ink);border-radius:4px;background:var(--paper);text-align:left}
+.answers button:hover{background:var(--sun)}
+.answers b{display:block;font:700 18px/1.1 var(--disp)}
+.answers span{font-size:13px;line-height:1.35;color:var(--soft)}
+.answers .locked{border-color:var(--rule);background:none}
+.hint .btn{margin-top:9px}
+.wishes ul{gap:11px}
+.wishes b{font-weight:400}
+.wishes em{font:700 18px/1.2 var(--disp);color:var(--ink)}
+.field header{justify-content:flex-start!important;align-items:center!important}
+.field section{padding:9px 12px 10px}
+.field section.here{background:#fff6cf}
+.sitehead{display:flex;justify-content:space-between;align-items:center}
+.sitehead .pips{margin:0}
+.sitehead .pips i,.ups .pips i{border-color:var(--ink)}
+.sitehead .pips .on,.ups .pips .on{background:var(--co)}
+.seen{padding:3px 0;border:0;background:none;text-align:left}
+.seen h3{margin:0}
+.seen:hover h3{text-decoration:underline;text-underline-offset:3px}
+.field section>p{font-size:14.500px;line-height:1.35}
+.step2{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px}
+.step2 .note{font-size:13.500px;line-height:1.3}
+.step2 .btn{flex:none;min-height:38px;font-size:16px;padding:4px 11px}
+#pins{position:fixed;inset:0;pointer-events:none!important;opacity:0;transition:opacity .4s}
+#pins.on{opacity:1}
+.pin{position:absolute;left:0;top:0;min-height:30px;padding:4px 10px 5px;border:0;border-radius:3px;background:rgba(251,252,250,.92);font:700 17px/1.1 var(--disp);white-space:nowrap;pointer-events:auto;box-shadow:0 1px 5px rgba(12,24,30,.4)}
+.pin::after{content:"";position:absolute;left:var(--x,50%);top:100%;width:2px;height:var(--h,14px);margin-left:-1px;background:rgba(251,252,250,.85);box-shadow:0 0 3px rgba(12,24,30,.5)}
+.pin:hover{background:#fff}
+.pin.here{background:var(--sun)}
+.pin.off{visibility:hidden}
+#pins:not(.on) .pin{visibility:hidden}
+.go .press{flex:1 1 190px;min-width:150px;align-self:center;padding:0 6px}
+.press p:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:5px}
+.press b{font:700 20px/1 var(--disp)}
+.press span{font-size:14px}
+.press .note{font-size:13px;line-height:1.3;margin-top:5px}
+#to-jobs,#lead,#buy{min-width:124px;font-size:22px}
+
+/* registration */
+.register header{align-items:center!important}
+.register .big{flex:none}
+.register input{width:100%;height:46px;padding:4px 12px;border:1.5px solid var(--ink);border-radius:4px;background:#fff;font:700 21px/1 var(--disp)}
+.signs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.signs button{display:grid;place-items:center;padding:6px 4px;border:1px solid var(--rule);border-radius:4px;background:none;min-height:44px}
+.signs button:hover{background:var(--shade)}
+.signs [aria-checked=true]{background:var(--sun);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.dyes i{width:100%;height:28px;border-radius:2px;border:1px solid rgba(23,34,44,.35)}
+.hard button{grid-template-columns:1fr}
+
+/* ---- the board ---- */
+#left.jobs{grid-row:2/3}
+.card.jobs{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:12px 14px 14px}
+.regions{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.regions button{padding:4px 4px 6px;border:1px solid var(--rule);border-radius:4px;background:none;text-align:left;overflow:hidden}
+.regions button:hover:not(:disabled){background:var(--shade)}
+.regions [aria-pressed=true]{background:var(--sun);border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink)}
+.regions img{display:block;width:100%;height:42px;object-fit:cover;border-radius:2px}
+.regions b{display:block;font:700 17px/1 var(--disp);margin:5px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.regions span:not(.sr){display:block;font-size:13px;line-height:1.2;color:var(--soft);margin:2px 2px 0;white-space:nowrap}
+.regions .shut{cursor:default}
+.regions .shut img{filter:grayscale(1);opacity:.4}
+.regions .shut b,.regions .shut span{color:#5d6b73;font-weight:500}
+.table{display:grid;grid-template-columns:minmax(0,1.050fr) minmax(0,1fr);gap:16px;margin-top:12px}
+.table .where{position:relative;align-self:start;border:1px solid var(--ink)}
+.where img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.spot{position:absolute;width:32px;height:32px;margin:-16px;padding:0;display:grid;place-items:center;border:2px solid var(--ink);border-radius:50%;background:var(--paper);font:700 18px/1 var(--disp)}
+.spot.open{background:var(--co);color:var(--on);border-color:var(--ink)}
+.spot.done{width:26px;height:26px;margin:-13px;font-size:15px;background:#dfe7e4}
+.spot.odd{border-radius:4px;transform:rotate(45deg);width:25px;height:25px;margin:-12.500px;background:var(--paper);font-size:0}
+.spot.odd::after{content:"";width:9px;height:9px;background:var(--co)}
+.spot.here{box-shadow:0 0 0 5px var(--sun),0 0 0 6.500px var(--ink);z-index:1}
+.spot:hover{z-index:2}
+.lists h2{font-size:27px}
+.lists>.note{margin:4px 0 10px}
+.lists h3{margin:14px 0 6px}
+.joblist{display:grid;gap:4px}
+.job{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:48px;padding:5px 10px 6px 8px;border:1px solid var(--rule);border-radius:3px;background:none;text-align:left}
+.job:hover:not(:disabled){background:var(--shade)}
+.job[aria-pressed=true]{background:var(--sun);border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink)}
+.job .no{display:grid;place-items:center;width:26px;height:26px;border:1.5px solid var(--ink);border-radius:50%;font-style:normal;font-size:14px}
+.job.open .no{background:var(--co);color:var(--on)}
+.job.odd .no{border:0;color:var(--co);font-size:18px;filter:saturate(1.2)}
+.job b{display:block;font:700 19px/1.1 var(--disp)}
+.job small{display:block;font-size:13.500px;line-height:1.3;color:var(--soft)}
+.job[aria-pressed=true] small{color:var(--ink)}
+.job em{font:700 19px/1 var(--disp)}
+.job.shut{cursor:default;opacity:.62}
+.job.shut .no{border-style:dashed}
+
+/* the waybill */
+.waybill .formhead{border:1px solid var(--ink);border-bottom:3px solid var(--co)}
+.what{position:relative}
+.what h2{font-size:32px;margin-bottom:9px}
+.what .stamp{position:absolute;right:8px;top:9px;font-size:18px;padding:5px 9px 4px}
+.fields{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule)}
+.fields div{padding:4px 8px 6px}
+.fields div:nth-child(2n){border-left:1px solid var(--rule)}
+.fields div:nth-child(n+3){border-top:1px solid var(--rule)}
+.fields dt{font-size:12.500px;line-height:1.3;color:var(--soft)}
+.fields dd{font:700 17px/1.1 var(--disp)}
+.waybill .brief{font-size:15.500px;line-height:1.5}
+.waybill h3.more{margin-top:12px}
+.pays{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:7px}
+.pays p{padding:6px 8px 7px;border:1px solid var(--rule);text-align:center}
+.pays .stars{display:block;margin:0 auto 5px}
+.pays b{font:700 21px/1 var(--disp)}
+.pays .on{background:var(--land)}
+.foeline{display:flex;flex-wrap:wrap;gap:4px 14px;font:500 17px/1 var(--disp)}
+.foeline span{display:flex;align-items:center;gap:6px}
+.foeline svg{width:26px;height:26px;color:#a3225a}
+.tip{color:var(--ink)}
+
+/* the line-up */
+#ui[data-tab=jobs]{grid-template-rows:auto minmax(0,1fr) auto}
+.lineup{width:100%;gap:10px}
+.wingline{flex:1;display:flex;gap:6px;overflow:auto hidden;scrollbar-width:thin;align-items:stretch}
+.seat{position:relative;flex:1 1 128px;min-width:118px;max-width:220px;display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;align-content:start;gap:2px 7px;padding:6px 8px 5px;border:1px solid var(--rule);border-radius:4px;background:none;text-align:left}
+.seat>span{display:contents}
+.seat>:first-child{grid-row:2;grid-column:1;width:30px;height:auto}
+.seat>.nobody{height:30px;margin:0}
+.seat:hover{background:var(--shade)}
+.seat>.jet{grid-column:1/-1;grid-row:3;width:100%;height:20px;opacity:.9}
+.seat b{grid-row:1;grid-column:1/-1;display:block;font:700 17px/1.1 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat small{grid-row:2;grid-column:2;display:block;font-size:13px;line-height:1.15;color:var(--soft)}
+.seat.me{border:1.5px solid var(--ink);background:#fff6cf}
+.seat.warn small{color:#a8231c}
+.seat.none{border-style:dashed;border-color:#8c9aa1}
+.nobody{width:30px;height:30px;border:2px dashed #8c9aa1;border-radius:50%;margin:0 2px}
+.gos{display:grid;gap:6px;align-content:stretch;grid-template-rows:auto 1fr}
+.gos .btn.small{min-height:32px;padding:3px 10px;font-size:16px}
+.gos #fly{min-width:112px}
+.seatbox{width:min(1000px,100%)}
+.seatbox .body{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.050fr) minmax(0,1.150fr);gap:18px}
+.seatbox .body.solo{grid-template-columns:1fr 1fr}
+.crewpick,.craftpick{display:grid;gap:4px}
+.crewpick button,.craftpick button{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:50px;padding:5px 9px;border:1px solid var(--rule);border-radius:3px;background:none;text-align:left}
+.crewpick button:hover:not(:disabled),.craftpick button:hover:not(:disabled){background:var(--shade)}
+.crewpick [aria-checked=true],.craftpick [aria-checked=true]{background:var(--sun)!important;border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink)}
+.crewpick button:disabled,.craftpick button:disabled{opacity:.5;cursor:default}
+.crewpick b,.craftpick b{display:block;font:700 18px/1.05 var(--disp)}
+.crewpick small,.craftpick small{display:block;font-size:13px;line-height:1.3;color:var(--soft)}
+.crewpick em,.craftpick em{font-style:normal;font-size:14px;color:var(--soft)}
+.crewpick em b{display:inline;font-size:19px;color:var(--ink)}
+.loads em{font-style:normal}
+.craftpick svg{width:74px;height:28px}
+small.s3{color:#1b6b41!important}
+small.s0{color:#a8231c!important}
+.loads .ok{color:#1b6b41}
+
+/* ---- hangar ---- */
+.room{padding:8px 12px;font-size:15px}
+.rack .strip{grid-template-columns:70px 1fr}
+.rack .strip svg{width:70px}
+.rack .strip small{font-size:13px;color:var(--soft)}
+.rack .strip .bar{height:6px;align-self:start;margin-top:4px}
+.strip.wreck svg,.strip.build svg{opacity:.4}
+.loan.bad{color:#b3261e}
+.shape .bar{margin:2px 0 7px}
+.shape .btn{margin-top:9px}
+.ups li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--rule)}
+.ups li:first-child{border-top:0;padding-top:0}
+.ups p{display:grid;grid-template-columns:82px 50px minmax(0,1fr);align-items:center;gap:0 8px;flex:1}
+.ups p>b{font:700 17px/1.1 var(--disp)}
+.ups p>span:last-child{font-size:13.500px;line-height:1.25;color:var(--soft)}
+.ups .pips{margin:0}
+.ups .btn{min-height:36px;padding:3px 10px;font-size:16px;flex:none}
+
+/* ---- crew ---- */
+#left.crew{grid-area:2/1/4/3}
+.crew>.crew,.card.crew{height:100%}
+div.crew{height:100%;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:grid;gap:12px;align-content:start;padding:2px 2px 14px}
+.band2{padding:13px 18px 14px}
+.band2 .note{margin-top:4px;max-width:78ch;font-size:15px}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(262px,1fr));gap:12px}
+.person{padding:14px 16px 15px;display:flex;flex-direction:column;gap:8px}
+.person .top2{display:flex;gap:14px;align-items:center}
+.top2>div{flex:1}
+.top2 h3{font-size:25px;margin:0}
+.person>p{font-size:14.500px;line-height:1.45}
+.grade{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:5px}
+.grade b{font:700 18px/1 var(--disp)}
+.grade .bar{height:6px}
+.trait{padding:7px 10px;background:var(--shade)}
+.state{display:grid;gap:6px;margin-top:auto}
+.state b{font:700 18px/1.1 var(--disp)}
+.state .bar{height:6px}
+.state .bar:not(.hot) i{background:#2f7d4f}
+.person.hurt,.person.out{background:#fbece7}
+.person .btn{margin-top:auto}
+.person.far .lid{filter:grayscale(1);opacity:.55}
+
+/* ---- market ---- */
+.stall .yus{display:flex!important;gap:14px;align-items:center;justify-content:flex-start}
+.stall h3{margin:18px 0 8px}
+.wares{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px}
+.ware{position:relative;display:grid;grid-template-rows:74px auto auto auto;gap:2px;padding:6px 10px 10px;border:1px solid var(--rule);border-radius:4px;background:none;text-align:left}
+.ware:hover{background:var(--shade)}
+.ware[aria-pressed=true]{background:var(--sun);border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink)}
+.ware svg{width:84px;height:84px;margin:-6px auto -4px;color:var(--ink)}
+.ware b{font:700 19px/1.05 var(--disp)}
+.ware span{font-size:13.500px;line-height:1.3;color:var(--soft)}
+.ware[aria-pressed=true] span{color:var(--ink)}
+.ware em{font:500 20px/1 var(--disp);margin-top:5px;color:#6d5b1c}
+.ware.ok em{color:#1b6b41;font-weight:700}
+.ware .have{position:absolute;right:8px;top:7px;font:500 14px/1 var(--disp);color:var(--blue)}
+.ware.far svg{opacity:.32}
+.ware.far b,.ware.far em{color:var(--soft);font-weight:500}
+.ad{margin-top:12px}
+.used{display:grid;grid-template:auto auto/92px minmax(0,1fr) auto;gap:2px 14px;width:100%;align-items:center;border:2px dashed var(--ink);background:#fff6cf}
+.used svg{grid-row:1/3;margin:-14px 0}
+.used b{align-self:end;font-size:22px}
+.used span{align-self:start}
+.used em{grid-area:1/3;margin:0;font-size:24px;text-align:right}
+.used .have{position:static;grid-area:2/3;text-align:right;align-self:start}
+.planview.mini{height:152px;display:grid;place-items:center end;padding-right:22px}
+.planview.mini svg{width:146px;height:146px}
+.suit li{display:flex;gap:6px 12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;padding:5px 0;border-top:1px solid var(--rule);font-size:15px}
+.suit li:first-child{border-top:0}
+.suit li span{flex:1 1 auto}
+.suit b{font:700 17px/1 var(--disp)}
+.suit small{flex:1 0 100%;font-size:13.500px;color:var(--soft);text-align:right}
+.suit .s3 b{color:#1b6b41}
+.suit .s0 b{color:#a8231c}
+.suit .s1 b{color:#8a5a00}
+.loadlist{display:grid;gap:7px}
+.loadlist li{display:grid;grid-template-columns:1fr auto;gap:0 10px}
+.loadlist b{font:700 17px/1.15 var(--disp)}
+.loadlist em{font:500 15px/1.2 var(--disp);color:var(--blue)}
+.loadlist span{grid-column:1/-1;font-size:13.500px;line-height:1.35;color:var(--soft)}
+.loadlist .far b,.loadlist .far span{opacity:.65}
+
+/* ---- smaller windows ---- */
+@media (max-width:1240px){.mark{font-size:25px}.sides button{font-size:18px;padding-left:8px;padding-right:8px}.sides [aria-pressed=true]::after{left:8px;right:8px}.tab{padding-left:12px;padding-right:12px;font-size:19px}.desk{width:316px}.regions{grid-template-columns:repeat(8,110px);overflow:auto hidden;scrollbar-width:none}}
+@media (max-width:1120px){.mark{font-size:22px}.mark>p{padding-left:12px;padding-right:8px}.tab{padding-left:9px;padding-right:9px;font-size:18px}.desk{width:290px}.table{grid-template-columns:minmax(0,1fr)}.table .where{max-width:420px;width:100%;margin:0 auto}#pins .pin{font-size:15px}}
+@media (max-width:859px){
+.mark{font-size:20px}
+.mark>p{padding:12px 8px 10px 12px}
+.sides button{font-size:17px;padding-left:7px;padding-right:7px;min-height:44px}
+.sides [aria-pressed=true]::after{left:7px;right:7px}
+#bar nav .tab{flex:1 1 auto;padding:6px 3px}
+.purse.cash{padding:6px 12px 7px}
+.purse.cash b{font-size:20px}
+.purse.cash span{font-size:14px}
+.view3d{display:block;height:min(46vh,380px)}
+#left.base,#left.planes,#left.jobs,#left.crew,#left.market{padding:0 10px}
+#left.intro{display:block;padding:0 10px 20px}
+#left.intro .view3d{height:42vh}
+.desk{width:100%;max-height:none;overflow:visible;margin-bottom:10px}
+.desk>section:first-child{border-top:0}
+#left.planes{height:calc(100% - 262px);min-height:280px;padding:10px 10px 8px;pointer-events:none}
+.room{display:none}
+#left.jobs,#left.market,#left.crew{padding-top:10px}
+.card.jobs{height:auto;overflow:visible;padding:10px 12px 14px;margin-bottom:10px}
+.regions{margin:0 -12px;padding:2px 12px}
+.table .where{max-width:none}
+.table{grid-template-columns:minmax(0,1fr)}
+div.crew{height:auto;overflow:visible;padding-bottom:20px}
+.people{grid-template-columns:minmax(0,1fr)}
+.stall{margin-bottom:10px}
+.wares{grid-template-columns:1fr 1fr}
+.lineup{flex-direction:column;gap:7px}
+.wingline{margin:0 -2px}
+.seat{flex:0 0 146px}
+.gos{grid-template-columns:auto 1fr;grid-template-rows:auto}
+.gos .btn.small{min-height:44px}
+.gos #fly{font-size:25px}
+#ui[data-tab=jobs] #right{padding-bottom:190px}
+.go .press .note{display:none}
+.go .press{flex:1 1 120px;min-width:0}
+.press p:first-child{flex-wrap:wrap;gap:1px 8px}
+.press span{white-space:nowrap}
+body[data-game=camp] .tab[aria-current]{text-decoration-color:var(--co)}
+.go #next-day{padding:6px 10px;font-size:18px}
+#to-jobs,#lead,#buy{min-width:0;font-size:20px;padding:6px 14px}
+.go .ask{font-size:13px;padding:0 2px;flex:1}
+.seatbox .body,.seatbox .body.solo{grid-template-columns:minmax(0,1fr)}
+.formhead b{font-size:19px}
+.formhead>p:not(.formno) span{display:none}
+.verdict{flex-wrap:wrap;gap:10px 14px}
+.verdict>div{flex:1 0 100%}
+.loading.bill{grid-template-columns:minmax(0,1fr)}
+.loading.bill img{height:130px}
+.invoice .end .btn,.ledger .end .btn{flex:1 1 auto}
+.end .till{flex:1 0 100%}
+#heirs{bottom:auto;top:calc(120px + var(--safe-top))}
+.who4{grid-template-columns:1fr 1fr}
+}
+@media (max-height:520px) and (min-width:600px){
+#left.base,#left.planes,#left.jobs,#left.crew,#left.market{padding:0}
+.view3d{display:none}
+#left.intro{display:grid;padding:0}
+.desk{width:270px;max-height:100%;overflow:auto;margin:0}
+#left.planes{height:auto;min-height:0}
+.card.jobs,div.crew{height:100%;overflow:auto;margin:0}
+.lineup{flex-direction:row}
+.seat{flex:0 0 124px}
+.seat>.jet{display:none}
+.gos{grid-template-columns:auto auto}
+#ui[data-tab=jobs] #right{padding-bottom:0}
+.people{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.tale>p:not(.note){font-size:16px;min-height:0}
+.tale{padding:12px 18px}
+#heirs{top:auto;bottom:calc(8px + var(--sb));width:min(560px,calc(100% - 330px))}
+.loading.bill{grid-template-columns:200px minmax(0,420px)}
+.loading.bill img{height:100%}
+}
+@media (max-width:430px){.go .note.ask{display:none}.go .press b{font-size:18px}}
 </style>
 </head>
 <body data-mode="boot" data-scene="wait">
@@ -6639,6 +7074,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
     { id: "knot", n: "The knot", p: [["s", "M0,-17.4L8.7,-16.6L16.9,-14.3L24.1,-10.6L29.9,-5.8L34,-0.3L36.3,5.5L36.5,11.1L34.8,16.1L31.3,20.1L26.3,22.7L20.2,23.6L13.4,22.8L6.3,20.1L-0.5,15.7L-6.6,9.8L-11.6,2.7L-15.3,-5.2L-17.3,-13.5L-17.7,-21.6L-16.5,-29L-13.8,-35.3L-9.9,-40.2L-5.2,-43.2L0,-44.2L5.2,-43.2L9.9,-40.2L13.8,-35.3L16.5,-29L17.7,-21.6L17.3,-13.5L15.3,-5.2L11.6,2.7L6.6,9.8L0.5,15.7L-6.3,20.1L-13.4,22.8L-20.2,23.6L-26.3,22.7L-31.3,20.1L-34.8,16.1L-36.5,11.1L-36.3,5.5L-34,-0.3L-29.9,-5.8L-24.1,-10.6L-16.9,-14.3L-8.7,-16.6L0,-17.4Z", 9.5], ...["M25.6,22.9L22.3,23.5L18.9,23.6L15.3,23.2L11.5,22.3L7.8,20.8L4.1,18.9L0.5,16.4", "M10.5,-39.6L12.7,-37.1L14.5,-34.2L15.9,-30.8L17,-27.1L17.6,-23.1L17.8,-19L17.5,-14.6", "M-36.1,4.7L-35,1.6L-33.4,-1.5L-31.2,-4.4L-28.5,-7.2L-25.4,-9.7L-21.8,-11.9L-17.9,-13.8"].flatMap((d) => [["c", d, 16], ["s", d, 9.5]])] }
   ];
   var COLOURS = ["#c8102e", "#e08a1e", "#f2c14e", "#2f7d4f", "#1f7a8c", "#2456a6", "#6b3fa0", "#e9e4d6"];
+  var COLOUR_NAMES = ["Signal red", "Orange", "Mustard", "Bottle green", "Harbour teal", "Mail blue", "Violet", "Bone"];
   var inkOn = (hex3) => {
     const n2 = parseInt(hex3.slice(1), 16);
     return (n2 >> 16) * 0.3 + (n2 >> 8 & 255) * 0.59 + (n2 & 255) * 0.11 > 150 ? "#1f262b" : "#f3eedf";
@@ -7351,12 +7787,12 @@ gl_FragColor=vec4(reflectedLight.directDiffuse*diffuseColor.a+reflectedLight.ind
   var MARKS = {
     ...LIVERY_MARKS,
     // plain geometric renderings of the national markings
-    usaf(c, { s: s2 = 0.5, low: low2, ink }) {
-      const blue = low2 ? ink : "#1c2f55", white2 = low2 ? "rgba(0,0,0,0)" : "#e9ebec", red = low2 ? ink : "#a3232c";
+    usaf(c, { s: s2 = 0.5, low: low3, ink }) {
+      const blue = low3 ? ink : "#1c2f55", white2 = low3 ? "rgba(0,0,0,0)" : "#e9ebec", red = low3 ? ink : "#a3232c";
       c.fillStyle = blue;
       c.fillRect(-s2 * 2.02, -s2 * 0.31, s2 * 4.04, s2 * 0.62);
       disc2(c, s2, blue);
-      if (low2) {
+      if (low3) {
         c.globalCompositeOperation = "destination-out";
         c.fillStyle = "#000";
       } else c.fillStyle = white2;
@@ -7391,12 +7827,12 @@ gl_FragColor=vec4(reflectedLight.directDiffuse*diffuseColor.a+reflectedLight.ind
       c.fillStyle = "#b3202a";
       c.fill();
     },
-    france(c, { s: s2 = 0.5, low: low2 }) {
-      disc2(c, s2, low2 ? "#4f6076" : "#a32530");
-      if (!low2) disc2(c, s2 * 0.68, "#e8e8e6");
+    france(c, { s: s2 = 0.5, low: low3 }) {
+      disc2(c, s2, low3 ? "#4f6076" : "#a32530");
+      if (!low3) disc2(c, s2 * 0.68, "#e8e8e6");
       else disc2(c, s2 * 0.68, "#aab4ba");
-      disc2(c, s2 * 0.36, low2 ? "#5d6670" : "#22407e");
-      if (!low2) {
+      disc2(c, s2 * 0.36, low3 ? "#5d6670" : "#22407e");
+      if (!low3) {
         c.lineWidth = s2 * 0.07;
         c.strokeStyle = "#d9b43c";
         c.beginPath();
@@ -7404,18 +7840,18 @@ gl_FragColor=vec4(reflectedLight.directDiffuse*diffuseColor.a+reflectedLight.ind
         c.stroke();
       }
     },
-    raf(c, { s: s2 = 0.5, low: low2 }) {
-      disc2(c, s2, low2 ? "#5d6f8c" : "#23345f");
-      disc2(c, s2 * 0.5, low2 ? "#a8707a" : "#a3262e");
+    raf(c, { s: s2 = 0.5, low: low3 }) {
+      disc2(c, s2, low3 ? "#5d6f8c" : "#23345f");
+      disc2(c, s2 * 0.5, low3 ? "#a8707a" : "#a3262e");
     },
-    raffin(c, { s: s2 = 0.4, low: low2 }) {
-      const a = low2 ? "#a8707a" : "#a3262e", b = low2 ? "#5d6f8c" : "#23345f";
+    raffin(c, { s: s2 = 0.4, low: low3 }) {
+      const a = low3 ? "#a8707a" : "#a3262e", b = low3 ? "#5d6f8c" : "#23345f";
       c.fillStyle = a;
       c.fillRect(-s2, -s2 * 0.6, s2, s2 * 1.2);
       c.fillStyle = b;
       c.fillRect(0, -s2 * 0.6, s2, s2 * 1.2);
     },
-    cross(c, { s: s2 = 0.5, low: low2 }) {
+    cross(c, { s: s2 = 0.5, low: low3 }) {
       const arm = (k, w0, w1, f) => {
         c.fillStyle = f;
         for (let i = 0; i < 4; i++) {
@@ -7431,13 +7867,13 @@ gl_FragColor=vec4(reflectedLight.directDiffuse*diffuseColor.a+reflectedLight.ind
           c.restore();
         }
       };
-      arm(s2, s2 * 0.34, s2 * 0.42, low2 ? "#aeb6ba" : "#e9e9e7");
-      arm(s2, s2 * 0.2, s2 * 0.28, low2 ? "#4a5156" : "#15171a");
+      arm(s2, s2 * 0.34, s2 * 0.42, low3 ? "#aeb6ba" : "#e9e9e7");
+      arm(s2, s2 * 0.2, s2 * 0.28, low3 ? "#4a5156" : "#15171a");
     },
-    sweden(c, { s: s2 = 0.5, low: low2 }) {
-      disc2(c, s2 * 1.08, low2 ? "#8c9196" : "#d9b43c");
-      disc2(c, s2, low2 ? "#5a666f" : "#2a5a96");
-      c.fillStyle = low2 ? "#9aa1a6" : "#e2bf47";
+    sweden(c, { s: s2 = 0.5, low: low3 }) {
+      disc2(c, s2 * 1.08, low3 ? "#8c9196" : "#d9b43c");
+      disc2(c, s2, low3 ? "#5a666f" : "#2a5a96");
+      c.fillStyle = low3 ? "#9aa1a6" : "#e2bf47";
       for (const [x, y] of [[-0.4, -0.22], [0.4, -0.22], [0, 0.42]]) {
         c.save();
         c.translate(x * s2, y * s2);
@@ -8488,8 +8924,8 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
         const k = j * N + i, h0 = this.h[k];
         if (h0 < 0 || h0 > m.riverMax + 60) continue;
         const u = i / 2, v = j / 2, a = u | 0, b = v | 0, fu = u - a, fv2 = v - b, g = (p2, q) => this.D[((q & H - 1) * H + (p2 & H - 1)) * 4];
-        const d = Math.abs((g(a, b) * (1 - fu) + g(a + 1, b) * fu) * (1 - fv2) + (g(a, b + 1) * (1 - fu) + g(a + 1, b + 1) * fu) * fv2), low2 = 1 - smooth(m.riverMax * 0.6, m.riverMax, h0);
-        if (d < 620) this.h[k] = h0 - (1 - smooth(60, 620, d)) * low2 * Math.min(h0 * 0.55, m.dryRiver ? 9 : 26);
+        const d = Math.abs((g(a, b) * (1 - fu) + g(a + 1, b) * fu) * (1 - fv2) + (g(a, b + 1) * (1 - fu) + g(a + 1, b + 1) * fu) * fv2), low3 = 1 - smooth(m.riverMax * 0.6, m.riverMax, h0);
+        if (d < 620) this.h[k] = h0 - (1 - smooth(60, 620, d)) * low3 * Math.min(h0 * 0.55, m.dryRiver ? 9 : 26);
       }
       this.bases = m.bases.map((b, i) => {
         let y = 0, c = 0;
@@ -10116,26 +10552,44 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
   var PLAN = {
     runway: { half: 1450, w: 25 },
     taxi: 170,
+    // what, right of the runway, ahead, the way it faces; then, for the field of a company: the part of the base it belongs to, the level at which it is built, and 1 if no other field has it
     build: [
-      ["hangar", 690, 330, -1],
-      ["hangar", 690, 230, -1],
-      ["hangar", 690, 130, -1],
-      ["tower", 668, 24, -1],
-      ["hangar", 690, -110, -1],
-      ["hangar", 690, -210, -1],
-      ["barracks", 780, 60, 0],
-      ["barracks", 812, 60, 0],
-      ["barracks", 780, -30, 0],
-      ["radome", 860, -260, 0],
+      ["hangar", 690, 230, -1, "hangar", 1],
+      ["hangar", 690, 130, -1, "hangar", 2],
+      ["hangar", 690, 330, -1, "hangar", 3],
+      ["hangar", 690, 430, -1, "hangar", 4, 1],
+      ["hangar", 690, 530, -1, "hangar", 5, 1],
       ["tanks", 830, 250, 0],
-      ["tanks", 890, 250, 0],
-      ["mast", 760, -330, 0],
-      ["bunker", 700, -760, 0],
-      ["bunker", 760, -760, 0],
-      ["crate", 640, -300, 0.4],
-      ["crate", 655, -318, 1.2],
-      ...[-1150, -1060, -970, -880].flatMap((v) => [["shelter", 400, v, 1], ["shelter", 560, v, -1]]),
-      ...[820, 910, 1e3, 1090].flatMap((v) => [["shelter", 400, v, 1], ["shelter", 560, v, -1]]),
+      ["tanks", 890, 250, 0, "hangar", 4],
+      ["barracks", 780, 60, 0, "brief", 1],
+      ["barracks", 812, 60, 0, "brief", 2],
+      ["barracks", 780, 112, 0, "brief", 3, 1],
+      ["barracks", 812, 112, 0, "brief", 4, 1],
+      ["radome", 850, 84, 0, "brief", 5, 1],
+      ["hangar", 690, -110, -1, "shop", 1],
+      ["crate", 640, -300, 0.4, "shop", 2],
+      ["crate", 655, -318, 1.2, "shop", 2],
+      ["hangar", 690, -210, -1, "shop", 3],
+      ["hangar", 690, -400, -1, "shop", 4, 1],
+      ["hangar", 690, -490, -1, "shop", 5, 1],
+      ["bunker", 700, -760, 0, "arms", 1],
+      ["bunker", 760, -760, 0, "arms", 2],
+      ["bunker", 700, -812, 0, "arms", 3, 1],
+      ["bunker", 760, -812, 0, "arms", 4, 1],
+      ["bunker", 730, -864, 0, "arms", 5, 1],
+      ["barracks", 780, -30, 0, "rooms", 1],
+      ["barracks", 812, -30, 0, "rooms", 2, 1],
+      ["barracks", 780, -82, 0, "rooms", 3, 1],
+      ["barracks", 812, -82, 0, "rooms", 4, 1],
+      ["barracks", 844, -56, 0, "rooms", 5, 1],
+      ["tower", 668, 24, -1, "tower", 1],
+      ["mast", 730, 30, 0, "tower", 2, 1],
+      ["mast", 760, -330, 0, "tower", 3],
+      ["radome", 860, -260, 0, "tower", 3],
+      ["mast", 736, 2, 0, "tower", 4, 1],
+      ["radome", 744, -196, 0, "tower", 5, 1],
+      ...[-1150, -1060, -970, -880].flatMap((v) => [["shelter", 400, v, 1, "arms", 5], ["shelter", 560, v, -1, "arms", 4]]),
+      ...[820, 910, 1e3, 1090].flatMap((v) => [["shelter", 400, v, 1, "hangar", 5], ["shelter", 560, v, -1, "hangar", 4]]),
       ...[-420, -210, 0, 210, 420].map((v) => ["flood", 632, v + 38, 0])
     ],
     park: [350, 280, 210, 140, 70, 0, -70, -140, -210, -280, -350].map((v) => [560, v])
@@ -10159,7 +10613,6 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       this.shade = [];
       this.fields();
       this.makeTowns();
-      this.flatShadows();
       this.forest = new Forest(t, q, this.u);
       this.group.add(this.forest.group);
       this.units = /* @__PURE__ */ new Map();
@@ -10179,21 +10632,52 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
     fields() {
       const groups = {};
       const v = new THREE11.Vector3();
-      this.solids = [];
-      for (const b of this.t.bases) for (const [kind, u, w, face2] of PLAN.build) {
-        fieldPoint(b, u, w, v);
-        const ry = -b.heading + (face2 === -1 ? Math.PI / 2 : face2 === 1 ? -Math.PI / 2 : face2);
-        (groups[kind] ??= []).push([v.x, v.y, v.z, ry, 1, "#808080"]);
-      }
+      this.built = [];
+      this.t.bases.forEach((b, i) => {
+        for (const [kind, u, w, face3, part2, lv, extra] of PLAN.build) {
+          if (extra && i) continue;
+          fieldPoint(b, u, w, v);
+          const ry = -b.heading + (face3 === -1 ? Math.PI / 2 : face3 === 1 ? -Math.PI / 2 : face3);
+          (groups[kind] ??= []).push(Object.assign([v.x, v.y, v.z, ry, 1, "#808080"], { base: i, part: part2, lv, extra, k: 1 }));
+        }
+      });
       for (const [k, l] of Object.entries(groups)) {
-        const g = makeGeo(AIRFIELD[k]), bb = g.boundingBox, m = this.inst(g, l);
+        const g = makeGeo(AIRFIELD[k]), m = this.inst(g, l);
         m.userData.far = 16e3;
         this.insts.push(m);
-        for (const [x, y, z, ry] of l) {
-          this.solids.push({ x, y, z, ry, bb, kind: k });
-          this.shade.push([bb, x, y, z, ry]);
-        }
+        this.built.push({ m, l, bb: g.boundingBox });
       }
+      this.grow();
+    }
+    /** Which buildings stand. levels {hangar, brief, …}: the first field shows what a company has built so far, the newest things rising from the ground. Without it: an ordinary field. */
+    grow(levels = null, slow = false) {
+      const key = JSON.stringify(levels);
+      if (key === this.grown) return;
+      this.grown = key;
+      this.shade = [];
+      this.rising = [];
+      for (const { m, l, bb } of this.built) l.forEach((q, i) => {
+        const on = levels && !q.base ? !q.part || (levels[q.part] ?? 1) >= q.lv : !q.extra;
+        if (on) this.shade.push([bb, q[0], q[1], q[2], q[3]]);
+        if (on && !q.k && slow) this.rising.push({ m, q, i, t: 0 });
+        else if (!!q.k !== on) this.raise(m, q, i, on ? 1 : 0);
+      });
+      this.flatShadows();
+    }
+    raise(m, q, i, k) {
+      q.k = k;
+      m.setMatrixAt(i, _m3.compose(_p.set(q[0], q[1], q[2]), _q.setFromAxisAngle(_y, q[3]), k ? _k.set(1, k, 1) : _k.set(0, 0, 0)));
+      m.instanceMatrix.needsUpdate = true;
+    }
+    /** Lets new buildings come up; true while any still does. */
+    rise(dt) {
+      for (const r of this.rising) {
+        r.t += dt / 1.5;
+        const x = Math.min(1, r.t);
+        this.raise(r.m, r.q, r.i, Math.max(0.01, 1 - (1 - x) ** 3));
+      }
+      this.rising = this.rising.filter((r) => r.t < 1);
+      return this.rising.length > 0;
     }
     makeTowns() {
       const t = this.t, S4 = STYLES[t.map.style ?? t.map.tree], set = townSet(t.map.style ?? t.map.tree), C7 = 0.88 / 0.99769, D = 0.47 / 0.99769, dens = this.q.town;
@@ -10266,6 +10750,11 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       }
     }
     flatShadows() {
+      if (this.shadowMesh) {
+        this.group.remove(this.shadowMesh);
+        this.shadowMesh.geometry.dispose();
+        this.shadowMesh.material.dispose();
+      }
       const d = this.w.atmo.dir, k = 1 / Math.max(0.16, d.y), P = [], sx = -d.x * k, sz = -d.z * k;
       for (const [bb, x, y, z, ry] of this.shade) {
         const c = Math.cos(ry), s2 = Math.sin(ry), pts = [];
@@ -13593,9 +14082,9 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       } else {
         const far = o.d > 2400, L = clamp(o.d * 0.36, 110, 900), chi = clamp(-o.lat / L, -0.95, 0.95) * (far ? 1 : 0.6), rate2 = this.lat0 == null ? 0 : (o.lat - this.lat0) / dt;
         this.lat0 = o.lat;
-        const vs = rel * Math.sin(chi), sd = vs + clamp(vs - rate2, -9, 9) * 0.35, al2 = rel * Math.cos(chi), tan = Math.tan(NOM * DEG), top2 = tan * Math.max(0, o.d), low2 = top2 < 290, eh = clamp(((low2 ? top2 : 290) - o.h) * 0.3, -6, 6);
-        if (low2) this.ih = clamp(this.ih + (top2 - o.h) * dt * 0.06, -1.8, 1.8);
-        W8.set(u.vel.x + dx * al2 + rx * sd, (low2 ? -rel * tan : 0) + eh + this.ih, u.vel.z + dz * al2 + rz * sd).normalize();
+        const vs = rel * Math.sin(chi), sd = vs + clamp(vs - rate2, -9, 9) * 0.35, al2 = rel * Math.cos(chi), tan = Math.tan(NOM * DEG), top2 = tan * Math.max(0, o.d), low3 = top2 < 290, eh = clamp(((low3 ? top2 : 290) - o.h) * 0.3, -6, 6);
+        if (low3) this.ih = clamp(this.ih + (top2 - o.h) * dt * 0.06, -1.8, 1.8);
+        W8.set(u.vel.x + dx * al2 + rx * sd, (low3 ? -rel * tan : 0) + eh + this.ih, u.vel.z + dz * al2 + rz * sd).normalize();
         const turn = Math.abs(o.lat) > 160 && far;
         want = turn ? Va * 1.3 : o.d > 2200 ? Va * 1.1 : Va;
         f.gearT = 1;
@@ -19874,8 +20363,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return;
       }
       if (Math.abs(b) < 2.4) {
-        const h2 = clamp(b, -1.7, 1.7) * 0.72 * w, low2 = b < -1.05;
-        spot2(0, h2, 1, low2 ? 0.1 : 0.62, low2 ? 0.06 : 0.12, 12 * far, 0.26);
+        const h2 = clamp(b, -1.7, 1.7) * 0.72 * w, low3 = b < -1.05;
+        spot2(0, h2, 1, low3 ? 0.1 : 0.62, low3 ? 0.06 : 0.12, 12 * far, 0.26);
       }
     }
     dispose() {
@@ -20179,8 +20668,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             const o = this.own;
             ok = o.kind === "plane" ? o.alive && !o.out && (o.lock === t || w.tws && radarSees(o, t, b.terrain) > 0) : o.alive !== false && !o.dead && o.lock === t;
           } else if (this.act) {
-            const vr = Math.abs(_a5.dot(t.f.vel)), agl = t.pos.y - b.terrain.surface(t.pos.x, t.pos.z), low2 = agl < 2500 && this.pos.y > t.pos.y + d * 0.03;
-            ok = !b.terrain.blocked(this.pos, t.pos) && !(low2 && vr < 34 && Math.random() < 0.32 * (1 - w.cc));
+            const vr = Math.abs(_a5.dot(t.f.vel)), agl = t.pos.y - b.terrain.surface(t.pos.x, t.pos.z), low3 = agl < 2500 && this.pos.y > t.pos.y + d * 0.03;
+            ok = !b.terrain.blocked(this.pos, t.pos) && !(low3 && vr < 34 && Math.random() < 0.32 * (1 - w.cc));
             if (d > w.act * 1e3 * Math.pow(rcsFrom(t, this.pos) / 3, 0.25) * 1.5) ok = false;
           } else {
             const o = this.own;
@@ -21398,7 +21887,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const p2 = this.p, f = p2.f, T4 = this.b.terrain, V4 = Math.max(f.speed, 60), v = f.vel, P = f.pos, agl = P.y - T4.surface(P.x, P.z), dive = Math.max(0, -v.y / V4);
       this.go = null;
       if (agl > 4500 && dive * V4 * 9 < P.y - 1500) return false;
-      const n2 = clamp(0.8 * (f.ias / stallSpeed(f, 0)) ** 2, 1.3, (f.nMax ?? 7) * 0.52), w = G0 * (n2 - 0.9) / V4, lag = 0.55 + Math.abs(f.bank) * 0.3, hd = Math.atan2(v.x, v.z), g0 = Math.asin(clamp(v.y / V4, -1, 1)), top2 = clamp(0.12 + (V4 - 100) / 300, 0.12, 0.47), low2 = (this.mode === "attack" ? 70 : 190) * (this.b.time < (this.saveT ?? 0) ? 1.5 : 1), h2 = 0.55;
+      const n2 = clamp(0.8 * (f.ias / stallSpeed(f, 0)) ** 2, 1.3, (f.nMax ?? 7) * 0.52), w = G0 * (n2 - 0.9) / V4, lag = 0.55 + Math.abs(f.bank) * 0.3, hd = Math.atan2(v.x, v.z), g0 = Math.asin(clamp(v.y / V4, -1, 1)), top2 = clamp(0.12 + (V4 - 100) / 300, 0.12, 0.47), low3 = (this.mode === "attack" ? 70 : 190) * (this.b.time < (this.saveT ?? 0) ? 1.5 : 1), h2 = 0.55;
       const out = (turn2) => {
         const k = turn2 ? 0.72 : 1;
         let x = P.x, y = P.y, z = P.z, g = g0, a = hd, m = 1e9;
@@ -21416,8 +21905,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return m;
       };
       let best3 = out(0), turn = 0;
-      if (best3 > low2) return false;
-      if (best3 < low2 * 0.4) for (const t of [0.7, -0.7, 1.4, -1.4]) {
+      if (best3 > low3) return false;
+      if (best3 < low3 * 0.4) for (const t of [0.7, -0.7, 1.4, -1.4]) {
         const m = out(t);
         if (m > best3 + 40) {
           best3 = m;
@@ -21425,7 +21914,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         }
       }
       this.saveT = this.b.time + 0.8;
-      this.go = _l2.set(Math.sin(hd + turn), 1.2 + clamp((low2 - best3) / 260) * 0.7, Math.cos(hd + turn)).normalize();
+      this.go = _l2.set(Math.sin(hd + turn), 1.2 + clamp((low3 - best3) / 260) * 0.7, Math.cos(hd + turn)).normalize();
       this.thr = Math.max(this.thr, 1.1);
       this.brk = 0;
       return true;
@@ -21885,7 +22374,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (flat2 < (bomb2 ? 1200 : 2200)) leave(9);
         return;
       }
-      const rk = w.kind === "rocket", slope = 0.26, start2 = rk ? 5400 : 9500, dx = _a8.x / flat2, dz = _a8.z / flat2, face2 = f.fwd.x * dx + f.fwd.z * dz;
+      const rk = w.kind === "rocket", slope = 0.26, start2 = rk ? 5400 : 9500, dx = _a8.x / flat2, dz = _a8.z / flat2, face3 = f.fwd.x * dx + f.fwd.z * dz;
       if (!rk) {
         this.thr = f.speed > 250 ? 0.6 : f.speed > 225 ? 0.85 : 1;
         if (f.speed > 285) this.brk = 0.6;
@@ -21896,7 +22385,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           return;
         }
         const top2 = rk ? start2 * slope + 250 : p2.spec.ground ? 1700 : 2300;
-        if (flat2 > start2 || up2 < top2 * 0.62 || face2 < 0.95) {
+        if (flat2 > start2 || up2 < top2 * 0.62 || face3 < 0.95) {
           this.dir.copy(los).setY(clamp((top2 - up2) / Math.max(2500, flat2 - start2 * 0.7), -0.3, 0.32)).normalize();
           return;
         }
@@ -22316,7 +22805,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   };
   var RING = [[0, 0], [45, 0], [-45, 0], [0, 45], [0, -45], [70, 70], [-70, 70], [70, -70], [-70, -70], [105, 0], [-105, 0], [0, 105], [0, -105]];
   function flatSpot(T4, x, z, r, R4, max = 0.09, wet = false) {
-    let best3 = null, low2 = 9;
+    let best3 = null, low3 = 9;
     for (let i = 0; i < 320; i++) {
       const a = R4() * 6.283, d = Math.sqrt(R4()) * r * (0.4 + i / 150), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
       if (wet) {
@@ -22326,8 +22815,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (T4.base(px, pz) < 5 || T4.towns?.some((t) => Math.hypot(t.x - px, t.z - pz) < t.r * 0.8) || T4.bases.some((b) => Math.hypot(b.x - px, b.z - pz) < 2600)) continue;
       const s2 = rough(T4, px, pz);
       if (s2 < max * 1.3) return [px, pz];
-      if (s2 < low2) {
-        low2 = s2;
+      if (s2 < low3) {
+        low3 = s2;
         best3 = [px, pz];
       }
     }
@@ -23349,8 +23838,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (C7.ace) this.aceT = C7.ace[0] + R4() * C7.ace[1];
       if (C7.op) this.opT = C7.op[0] + R4() * C7.op[1];
       let n2 = C7.wing ?? 0;
-      const v0 = AIRCRAFT[b.o.player.id].vsl, l = b.slots.filter((s2) => s2.team === 0 && !s2.player && !s2.wing && !s2.ally).sort((x, y) => Math.abs(AIRCRAFT[x.id].vsl - v0) - Math.abs(AIRCRAFT[y.id].vsl - v0)), low2 = l.filter((s2) => s2.striker ?? AIRCRAFT[s2.id].loads[s2.load ?? 0].it.some(([w]) => !["aam", "tank", "pod"].includes(WEAPONS[w].kind))), up2 = l.filter((s2) => !low2.includes(s2));
-      for (const s2 of [up2[0], low2[0], up2[1], low2[1], ...up2.slice(2), ...low2.slice(2)]) if (s2 && n2 > 0) {
+      const v0 = AIRCRAFT[b.o.player.id].vsl, l = b.slots.filter((s2) => s2.team === 0 && !s2.player && !s2.wing && !s2.ally).sort((x, y) => Math.abs(AIRCRAFT[x.id].vsl - v0) - Math.abs(AIRCRAFT[y.id].vsl - v0)), low3 = l.filter((s2) => s2.striker ?? AIRCRAFT[s2.id].loads[s2.load ?? 0].it.some(([w]) => !["aam", "tank", "pod"].includes(WEAPONS[w].kind))), up2 = l.filter((s2) => !low3.includes(s2));
+      for (const s2 of [up2[0], low3[0], up2[1], low3[1], ...up2.slice(2), ...low3.slice(2)]) if (s2 && n2 > 0) {
         s2.wing = true;
         n2--;
       }
@@ -23837,8 +24326,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   function lowWay(T4, a, b, { cell = 700, gap = 2600 } = {}) {
     const m = 9e3, x0 = Math.min(a.x, b.x) - m, z0 = Math.min(a.z, b.z) - m, W8 = Math.ceil((Math.abs(a.x - b.x) + 2 * m) / cell), H3 = Math.ceil((Math.abs(a.z - b.z) + 2 * m) / cell), N4 = W8 * H3, at = (p2) => clamp(Math.round((p2.z - z0) / cell), 0, H3 - 1) * W8 + clamp(Math.round((p2.x - x0) / cell), 0, W8 - 1), h2 = new Float32Array(N4), G6 = new Float64Array(N4).fill(1e12), from = new Int32Array(N4).fill(-1), done = new Uint8Array(N4);
     for (let j = 0; j < H3; j++) for (let i = 0; i < W8; i++) h2[j * W8 + i] = T4.surface(x0 + i * cell, z0 + j * cell);
-    let low2 = 1e9;
-    for (const v of h2) low2 = Math.min(low2, v);
+    let low3 = 1e9;
+    for (const v of h2) low3 = Math.min(low3, v);
     const S4 = at(a), E2 = at(b), Q3 = [[0, S4]], push2 = (v) => {
       Q3.push(v);
       let i = Q3.length - 1;
@@ -23876,7 +24365,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (x < 0 || z < 0 || x >= W8 || z >= H3) continue;
         const n2 = z * W8 + x;
         if (done[n2]) continue;
-        const up2 = Math.max(0, h2[n2] - low2), g = G6[c] + hyp2(dx, dz) * (1 + (up2 / 130) ** 1.5 + Math.abs(h2[n2] - h2[c]) / 90);
+        const up2 = Math.max(0, h2[n2] - low3), g = G6[c] + hyp2(dx, dz) * (1 + (up2 / 130) ** 1.5 + Math.abs(h2[n2] - h2[c]) / 90);
         if (g < G6[n2]) {
           G6[n2] = g;
           from[n2] = c;
@@ -24454,11 +24943,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (p2.team && s2?.fated) return p2.hp - d < p2.maxHp * 0.14 ? clamp((p2.hp - p2.maxHp * 0.14) / Math.max(d, 1)) : 1;
       if (p2.team || !(s2?.craft || s2?.vip)) return 1;
       if (s2.grace > b.time) return 0;
-      const low2 = p2.maxHp * 0.3;
-      if (s2.mate && !s2.player && !s2.saved && !b.net && d > 0 && p2.hp - d * soft < low2) {
+      const low3 = p2.maxHp * 0.3;
+      if (s2.mate && !s2.player && !s2.saved && !b.net && d > 0 && p2.hp - d * soft < low3) {
         s2.saved = true;
         s2.grace = p2.keepT = b.time + 2.5;
-        return clamp((p2.hp - low2) / d);
+        return clamp((p2.hp - low3) / d);
       }
       return soft;
     }
@@ -24954,7 +25443,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Something a computer pilot of this skill would hang on; never a nuclear weapon. */
     bestLoad(id, k, ag) {
-      const L = AIRCRAFT[id].loads, top2 = Math.max(1, Math.round(1 + k * 4)), all = L.map((l, i) => [l, i]).filter(([l]) => !l.it.some(([w]) => WEAPONS[w].kt)), low2 = all.filter(([l]) => l.lvl <= top2), ok = low2.length ? low2 : all.length ? all : L.map((l, i) => [l, i]), is = ([l]) => l.it.some(([w]) => ["bomb", "gbu", "agm", "rocket"].includes(WEAPONS[w].kind));
+      const L = AIRCRAFT[id].loads, top2 = Math.max(1, Math.round(1 + k * 4)), all = L.map((l, i) => [l, i]).filter(([l]) => !l.it.some(([w]) => WEAPONS[w].kt)), low3 = all.filter(([l]) => l.lvl <= top2), ok = low3.length ? low3 : all.length ? all : L.map((l, i) => [l, i]), is = ([l]) => l.it.some(([w]) => ["bomb", "gbu", "agm", "rocket"].includes(WEAPONS[w].kind));
       const a = ok.filter((l) => is(l) === ag);
       const c = a.length ? a : ok;
       return c[Math.floor(this.R() * c.length)][1];
@@ -25245,12 +25734,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     service(dt) {
       const p2 = this.me?.plane;
       if (!p2?.alive || p2.out || this.mode === "duel" || this.endless && !this.naval) return;
-      const b = this.homeOf(p2.team), f = p2.f, sea = this.naval, near = Math.hypot(p2.pos.x - b.x, p2.pos.z - b.z) < 4200, park = near && f.onGround && f.gspeed < 4 && !(p2.rail && p2.rail.kind !== "trap") && (!sea || f.deck), low2 = near && !f.onGround && p2.pos.y - b.y < 900 && !(sea && f.gear > 0.5);
+      const b = this.homeOf(p2.team), f = p2.f, sea = this.naval, near = Math.hypot(p2.pos.x - b.x, p2.pos.z - b.z) < 4200, park = near && f.onGround && f.gspeed < 4 && !(p2.rail && p2.rail.kind !== "trap") && (!sea || f.deck), low3 = near && !f.onGround && p2.pos.y - b.y < 900 && !(sea && f.gear > 0.5);
       if (p2.fresh && !f.onGround) p2.fresh = false;
       if (sea && park) return p2.fresh ? void 0 : this.crewWork(p2, dt);
       if (this.endless) return;
       this.nearBase = near;
-      if ((park || low2) && p2.wants(park)) {
+      if ((park || low3) && p2.wants(park)) {
         p2.fill = Math.min(1, (p2.fill ?? 0) + dt / (park ? 5 : sea ? 15 : 8));
         if (p2.fill >= 1) {
           p2.fill = 0;
@@ -25660,14 +26149,16 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Idle aircraft on the apron: light models that never move. */
     park(list2) {
-      for (const j of this.parked) {
+      const name = (q) => `${q.id}/${liveryKey(q.scheme ?? 0)}/${q.tally ?? 0}/${q.base ?? 0}/${q.spot ?? `${q.u},${q.v}`}`, want = new Map(list2.map((q) => [name(q), q])), T4 = this.w.terrain;
+      this.parked = this.parked.filter((j) => {
+        if (want.delete(j.name)) return true;
         this.scene.remove(j.group);
         j.free();
-      }
-      this.parked = [];
-      const T4 = this.w.terrain;
-      list2.forEach(({ id, base, spot: spot2, scheme = 0 }) => {
-        const j = buildJet(id, { scheme, stand: true, folded: false }), b = T4.bases[base], [u, v] = PLAN.park[spot2];
+        return false;
+      });
+      want.forEach(({ id, base = 0, spot: spot2, scheme = 0, tally = 0, u: U0, v: V0 }, key) => {
+        const j = buildJet(id, { scheme, stand: true, folded: false, tally }), b = T4.bases[base], [u, v] = spot2 === void 0 ? [U0, V0] : PLAN.park[spot2];
+        j.name = key;
         fieldPoint(b, u, v, j.group.position);
         j.group.position.y = b.y - j.box.y0 + 0.02;
         j.group.rotation.y = -b.heading + Math.PI / 2;
@@ -27985,7 +28476,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     /** Shows the way back to the field once something needs refilling, and how far the refill has got. */
     home(b, p2) {
       if (b.mode === "duel" || b.endless && !b.naval) return;
-      const s2 = this.s, f = p2.f, out = p2.groups.length && p2.groups.every((g) => !g.n), low2 = f.fuel < p2.spec.fuel * 0.14, dry = p2.gun.max > 0 && p2.gun.ammo <= 0, sea = b.naval && b.ground.near(p2.pos, p2.team), need = out || low2 || dry || p2.hp < p2.maxHp * 0.45, B0 = b.homeOf(p2.team), d = Math.hypot(p2.pos.x - B0.x, p2.pos.z - B0.z), o = this.o7 ??= {}, nm = sea ? sea.k.short : "Home base";
+      const s2 = this.s, f = p2.f, out = p2.groups.length && p2.groups.every((g) => !g.n), low3 = f.fuel < p2.spec.fuel * 0.14, dry = p2.gun.max > 0 && p2.gun.ammo <= 0, sea = b.naval && b.ground.near(p2.pos, p2.team), need = out || low3 || dry || p2.hp < p2.maxHp * 0.45, B0 = b.homeOf(p2.team), d = Math.hypot(p2.pos.x - B0.x, p2.pos.z - B0.z), o = this.o7 ??= {}, nm = sea ? sea.k.short : "Home base";
       if (this.g.carrier.mode && this.g.carrier.mode !== "stop" && this.g.carrier.mode !== "deck" && !(p2.fill > 0)) return;
       if (!need && !(p2.fill > 0) && !(b.naval && d > 2500)) return;
       this.pr(_c13.set(B0.x, B0.y + (sea ? 60 : 20), B0.z), o);
@@ -28001,7 +28492,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         this.text(nm, o.x, o.y - 39 * s2, { c: B2, s: 13, a: "center", f: LAB2, w: 700 });
         this.text(this.rng(d), o.x, o.y - 25 * s2, { c: B2, s: 11, a: "center" });
       } else this.edge(o, B2, `${sea ? "Carrier" : "Base"} ${this.rng(d)}`);
-      const cx = this.w / 2, y = this.h * 0.8, why = out ? "Out of weapons" : low2 ? "Low fuel" : dry ? "Gun empty" : "Badly damaged";
+      const cx = this.w / 2, y = this.h * 0.8, why = out ? "Out of weapons" : low3 ? "Low fuel" : dry ? "Gun empty" : "Badly damaged";
       if (p2.fill > 0) {
         const w = 130 * s2;
         this.x.fillStyle = "rgba(4,12,16,.5)";
@@ -28036,7 +28527,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           k.globalAlpha = 1;
         }
       }
-      const x = this.sidebar(), y = this.h / 2 - 20 * s2, H3 = 58 * s2, low2 = o.ball < -0.95;
+      const x = this.sidebar(), y = this.h / 2 - 20 * s2, H3 = 58 * s2, low3 = o.ball < -0.95;
       k.fillStyle = "rgba(4,12,16,.42)";
       k.fillRect(x - 46 * s2, y - H3 - 22 * s2, 92 * s2, H3 * 2 + 82 * s2);
       for (const d of [-1, 1]) for (let i = 1; i < 4; i++) {
@@ -28055,7 +28546,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (o.d < 7e3) {
         k.beginPath();
         k.arc(x, by, 6.4 * s2, 0, TAU);
-        k.fillStyle = low2 ? "#ff3b2a" : "#ffb03a";
+        k.fillStyle = low3 ? "#ff3b2a" : "#ffb03a";
         k.fill();
         k.lineWidth = 1.5;
         k.strokeStyle = "rgba(4,12,16,.6)";
@@ -28063,7 +28554,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       this.line([x - 4 * s2, y - H3, x + 4 * s2, y - H3], DIM2, 1);
       this.line([x - 4 * s2, y + H3, x + 4 * s2, y + H3], DIM2, 1);
-      this.text(o.ball > 0.5 ? "High" : o.ball < -0.5 ? "Low" : "On path", x, y - H3 - 12 * s2, { c: low2 ? R2 : Math.abs(o.ball) > 0.5 ? Y7 : G4, s: 12, a: "center", f: LAB2, w: 700 });
+      this.text(o.ball > 0.5 ? "High" : o.ball < -0.5 ? "Low" : "On path", x, y - H3 - 12 * s2, { c: low3 ? R2 : Math.abs(o.ball) > 0.5 ? Y7 : G4, s: 12, a: "center", f: LAB2, w: 700 });
       const ly = y + H3 + 14 * s2, dx = clamp(o.line / 3, -1, 1) * 36 * s2;
       this.line([x - 36 * s2, ly, x + 36 * s2, ly], DIM2, 1.2);
       this.line([x, ly - 6 * s2, x, ly + 6 * s2], G4, 1.6);
@@ -28302,9 +28793,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (f.dump) st8.push(f.onGround ? "Too heavy: draining fuel" : "Dumping fuel");
       if (this.g.carrier.auto) st8.push("Automatic landing");
       st8.forEach((t, i) => this.text(t, xl, cy + (this.small ? 50 : 68) * s2 + i * 16 * s2, { c: Y7, s: 13, a: "right", f: LAB2, w: 500 }));
-      const mins = f.fuel / Math.max(0.05, (f.spool * 0.75 + f.ab * 3) * p2.spec.T[0] * p2.spec.n * 23e-6) / 60, low2 = f.fuel < p2.spec.fuel * 0.12;
-      this.text(`Fuel ${Math.round((f.fuel + f.tankFuel) / p2.spec.fuel * 100)}%`, xr, cy + 49 * s2, { c: low2 ? R2 : DIM2, s: 13, f: LAB2, w: 500 });
-      if (low2 && mins < 6) this.text(`${Math.max(0, mins).toFixed(0)} min`, xr, cy + 65 * s2, { c: R2, s: 12 });
+      const mins = f.fuel / Math.max(0.05, (f.spool * 0.75 + f.ab * 3) * p2.spec.T[0] * p2.spec.n * 23e-6) / 60, low3 = f.fuel < p2.spec.fuel * 0.12;
+      this.text(`Fuel ${Math.round((f.fuel + f.tankFuel) / p2.spec.fuel * 100)}%`, xr, cy + 49 * s2, { c: low3 ? R2 : DIM2, s: 13, f: LAB2, w: 500 });
+      if (low3 && mins < 6) this.text(`${Math.max(0, mins).toFixed(0)} min`, xr, cy + 65 * s2, { c: R2, s: 12 });
     }
     // ---- situation scope: own radar, radar warnings and missiles in one round picture -----------------
     scope(b, p2) {
@@ -29073,6 +29564,24 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     yusra: { n: "Yusra Haddad", r: "Broker", d: "Knows somebody who knows somebody with a fighter in a barn." },
     toll: { n: "Cordon", r: "The other side", foe: 1 }
   };
+  var TRAITS = {
+    night: { n: "Night eyes", d: "Flies much better in the evening and at night" },
+    steady: { n: "Steady", d: "Tires half as fast as anybody else" },
+    salvage: { n: "Collector", d: "Finds a buyer for the wrecks: 150 cr for every aircraft this pilot shoots down" },
+    ground: { n: "Heavy hand", d: "Better against anything on the ground" },
+    light: { n: "Light touch", d: "Brings the aircraft home with a third less damage" },
+    teacher: { n: "Teacher", d: "Everybody on the same flight learns half as fast again" },
+    decoys: { n: "Decoys", d: "Carries half as many flares and chaff again" },
+    star: { n: "Front page", d: "Clients pay 6% more when this pilot flies" },
+    mechanic: { n: "Own toolbox", d: "Repairs on this pilot\u2019s aircraft cost half" },
+    trade: { n: "Good with numbers", d: "Aircraft cost 5% less while this pilot is on the books" },
+    eyes: { n: "Long sight", d: "Sees further on radar than the maker promised" },
+    lucky: { n: "Lucky", d: "Always walks away from it" },
+    sea: { n: "Salt water", d: "Flies much better from a carrier and over ships" },
+    hot: { n: "Hot head", d: "Goes in closer than anybody, and it shows on the aircraft" },
+    gun: { n: "Sharpshooter", d: "Carries more rounds for the gun and wastes fewer" },
+    tough: { n: "Stubborn", d: "Flies on when others turn for home" }
+  };
   var PILOTS = {
     aas: { n: "Tove Aas", c: "Lantern", q: "night", k: 0.42, at: 0, lid: ["#1d2b45", "#f2c14e", "moon"], d: "Flew the night mail along the coast. Has never been afraid of the dark, only of the coffee." },
     nassar: { n: "Bashir Nassar", c: "Quiet", q: "steady", k: 0.47, at: 0, lid: ["#e9e4d6", "#3f6b5a", "band"], d: "Twenty years of ferry flights. Says about four words a day, and one of them is his call sign." },
@@ -29554,6 +30063,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }) {
       this.end();
       await this.load(o.map, o.when, (p2) => onProgress(p2 * 0.6, "Drawing the map"));
+      this.world.scenery.grow(o.grow);
       const b = this.battle = new Battle({ ...o, terrain: this.world.terrain, clouds: this.world.clouds });
       const kinds = /* @__PURE__ */ new Map();
       for (const p2 of b.planes) if (!kinds.has(`${p2.id}/${liveryKey(p2.scheme)}`) || p2.player) kinds.set(`${p2.id}/${liveryKey(p2.scheme)}`, p2);
@@ -29706,9 +30216,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** News on a stealth mission. */
     shadow(e, d) {
-      const H3 = this.hud, S4 = this.sound, N4 = this.battle.net, HOURS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"], at = (u) => {
+      const H3 = this.hud, S4 = this.sound, N4 = this.battle.net, HOURS2 = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"], at = (u) => {
         const c = this.clock(u.pos);
-        return [`${c} o\u2019clock`, `${HOURS[c]} o'clock`];
+        return [`${c} o\u2019clock`, `${HOURS2[c]} o'clock`];
       }, who = (u) => u.kind === "plane" ? "Fighter" : u.k?.sam ? "Missile crew" : u.type === "watch" ? "Early-warning radar" : "Radar";
       if (e === "sniffed") {
         const [t, v] = at(d.by);
@@ -29857,8 +30367,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         fx.hurt = this.stage.hurtK * 0.7;
         const jv = this.stage.jets.get(this.focus);
         if (jv) {
-          const fl = this.world.fleet.all, sh = this.focus.f?.deck ?? (fl.size && !this.focus.ghost ? b.ground.near(jv.pos, null, 900) : null), low2 = sh && jv.pos.y - sh.pos.y < 260;
-          if (low2) {
+          const fl = this.world.fleet.all, sh = this.focus.f?.deck ?? (fl.size && !this.focus.ghost ? b.ground.near(jv.pos, null, 900) : null), low3 = sh && jv.pos.y - sh.pos.y < 260;
+          if (low3) {
             const s2 = fl.get(sh), wide = clamp(Math.max(this.world.camera.position.distanceTo(jv.pos) * 0.5, 34), 34, 120);
             this.world.atmo.shadowAt(_a19.copy(jv.pos).lerp(s2.pos, clamp(this.b0 ?? 0)).setY(Math.max(jv.pos.y, s2.pos.y + 16)), wide);
           } else this.world.atmo.shadowAt(jv.pos, jv.d > 200 ? 30 : 13);
@@ -30096,10 +30606,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   };
 
   // src/ui/hangar.js
+  var SITES2 = { hangar: [690, 230, 21, 150], brief: [796, 60, 13, 74], shop: [690, -160, 21, 150], arms: [730, -760, 12, 150], rooms: [780, -30, 13, 74], tower: [668, 24, 33, 78] };
   var _a20 = new THREE42.Vector3();
   var _b16 = new THREE42.Vector3();
   var _m10 = new THREE42.Matrix4();
   var UP2 = new THREE42.Vector3(0, 1, 0);
+  var ZERO3 = new THREE42.Vector3();
   var SPOT = 5;
   var Hangar = class {
     constructor(game) {
@@ -30114,19 +30626,21 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.t = 0;
       this.job = 0;
       this.sea = null;
+      this.yard = null;
       this.look = null;
       this.home = new THREE42.Vector3();
       this.hd = new THREE42.Quaternion();
       this.aim = { L: 15, k: 1 };
     }
-    /** Loads the place and rolls out the jets. sea: {nation, fleet, look} puts everything on the water. */
-    async open({ map, when, id, scheme, load: load2, tally = 0, sea = null }, onProgress = () => {
+    /** Loads the place and rolls out the jets. grow: how far a company has built its field; sea: {nation, fleet, look} puts everything on the water; yard: {list, look} shows the whole airfield of a company. */
+    async open({ map, when, id, scheme, load: load2, tally = 0, sea = null, yard: yard2 = null, mates = null, grow = null }, onProgress = () => {
     }) {
       const g = this.g, job = ++this.job;
       this.on = false;
       g.end();
       await g.load(map, when, (p2) => onProgress(p2 * 0.8, "Drawing the map"));
       if (job !== this.job) return false;
+      g.world.scenery.grow(grow);
       onProgress(0.86, sea ? "Putting to sea" : "Rolling out the jets");
       await nextFrame();
       g.stage.b = null;
@@ -30139,9 +30653,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.stage = true;
       this.view = null;
       this.key = "";
+      this.yard = null;
       this.look = sea?.look ?? null;
       if (this.sea) this.sea.set(sea.fleet);
-      if (!this.look) this.set({ id, scheme, load: load2, tally });
+      if (yard2) this.field(yard2.list, yard2.look);
+      else if (!this.look) this.set({ id, scheme, load: load2, tally });
       this.mt = 1;
       this.target();
       this.light();
@@ -30149,7 +30665,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.on = true;
       this.place(0, true);
       onProgress(1);
-      if (!this.sea) this.friends(id, job);
+      if (!this.sea && !yard2) this.friends(mates, job);
       return true;
     }
     close() {
@@ -30157,6 +30673,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.on = false;
       this.drop();
       this.g.stage.park([]);
+      this.yard = null;
       if (this.sea) {
         this.sea = null;
         this.g.stage.clear();
@@ -30174,7 +30691,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     /** Swaps the jet, its paint or its weapons. */
     set({ id, scheme = 0, load: load2 = 0, tally = 0 }) {
       if (!this.stub || this.look) return;
-      const k = `${id}/${scheme}/${tally}`, st8 = this.g.stage;
+      if (this.yard) {
+        this.leave();
+        this.yard = null;
+        this.g.stage.park([]);
+        this.zoom = 1;
+      }
+      const k = `${id}/${liveryKey(scheme)}/${tally}`, st8 = this.g.stage;
       if (this.key === k && this.view) {
         if (this.p.loadIndex !== load2) {
           this.p.arm(load2, 0.65);
@@ -30200,26 +30723,97 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       p2.f.axes();
       this.view = new JetView(st8, p2);
     }
+    /** The whole airfield: the company's aircraft in one line in front of the hangars, and a camera that glides along it or goes and looks at a building. list: [{id, scheme, tally}] */
+    field(list2, look = null) {
+      if (!this.stub) return;
+      const first = !this.yard, b = this.g.world.terrain.bases[0], few2 = { low: 4, medium: 7 }[this.g.world.gfx.name] ?? 12, l = list2.slice(0, few2), W8 = l.map((q) => shapeOf(q.id).span + 5.5), all = W8.reduce((a, w) => a + w, 0), out = [];
+      let v = all / 2;
+      if (!first && this.yard.look !== look) this.leave();
+      if (first) {
+        if (this.view) this.leave();
+        this.drop();
+        this.zoom = 1;
+      }
+      l.forEach((q, i) => {
+        v -= W8[i] / 2;
+        const S4 = shapeOf(q.id);
+        out.push({ ...q, u: 574 - S4.len * 0.1, v });
+        v -= W8[i] / 2;
+      });
+      const run = Math.max(0, all / 2 - 33), y = this.yard;
+      this.yard = { list: l, look, sum: all, W: clamp(all * 1.1, 62, 74), run, at: clamp(y?.at ?? run, -run, run), way: y?.way ?? -1 };
+      const key = JSON.stringify(out.map((q) => [q.id, q.u, q.v, liveryKey(q.scheme), q.tally]));
+      if (key === this.lined && !first) return;
+      this.lined = key;
+      const job = this.job;
+      this.rolls = (this.rolls ?? 0) + 1;
+      const my = this.rolls;
+      (async () => {
+        const st8 = this.g.stage;
+        for (let n2 = first ? Math.min(3, out.length) : out.length; ; n2++) {
+          if (my !== this.rolls || job !== this.job || !this.yard) return;
+          st8.park(out.slice(0, n2));
+          if (n2 >= out.length) return;
+          await new Promise((r) => setTimeout(r, 90));
+        }
+      })();
+      void b;
+    }
+    /** Something new has been built. */
+    build(levels) {
+      if (this.on && !this.sea) this.g.world.scenery.grow(levels, true);
+    }
+    /** Remembers where the camera is, so that it can glide to the next thing. */
+    leave() {
+      this.was = { pos: this.home.clone().sub(this.sea ? this.sea.lead.pos : ZERO3), q: this.hd.clone(), L: this.aim.L, k: this.aim.k };
+      this.mt = 0;
+    }
+    /** Where the names of the buildings belong on the screen, from 0 to 1: { k, x, y, d } */
+    names() {
+      const g = this.g, c = g.world.camera, b = g.world.terrain.bases[0], tan = Math.tan(c.fov * DEG / 2);
+      _q16.copy(c.quaternion).invert();
+      return Object.entries(SITES2).map(([k, [u, v, h2]]) => {
+        fieldPoint(b, u, v, _a20);
+        _a20.y = b.y + h2;
+        _a20.sub(c.position).applyQuaternion(_q16);
+        return { k, x: 0.5 + _a20.x / (-_a20.z * tan * c.aspect * 2), y: 0.5 - _a20.y / (-_a20.z * tan * 2), d: -_a20.z };
+      });
+    }
     /** Shows another fleet, and what of it to look at: null for the jet on deck, 'fleet' for all of it, or one class of ship. */
     sail(fleet, look) {
       if (!this.sea) return;
       if (fleet) this.sea.set(fleet);
       if (look !== void 0 && look !== this.look) {
-        this.blend();
+        this.leave();
         this.look = look;
         if (look) this.drop();
         this.zoom = 1;
         if (look === "fleet") this.el = Math.max(this.el, 0.24);
       }
     }
-    blend() {
-      this.was = { pos: this.home.clone().sub(this.sea.lead.pos), q: this.hd.clone(), L: this.aim.L };
-      this.mt = 0;
-    }
     /** What the camera goes round: its middle, the way it points and how big it is. */
     target() {
-      const A2 = this.aim, S4 = this.sea;
-      if (this.look && S4) {
+      const A2 = this.aim, S4 = this.sea, Y10 = this.yard;
+      if (Y10) {
+        const b = this.g.world.terrain.bases[0], s2 = SITES2[Y10.look];
+        if (Y10.look === "jets") {
+          fieldPoint(b, 574, 0, this.home);
+          this.home.y += 1.6;
+          A2.L = Y10.sum * 1.02;
+          A2.k = 0.62;
+        } else if (s2) {
+          fieldPoint(b, s2[0], s2[1], this.home);
+          this.home.y += s2[2] * 0.42;
+          A2.L = s2[3];
+          A2.k = 0.8;
+        } else {
+          fieldPoint(b, 584, Y10.at, this.home);
+          this.home.y += 5;
+          A2.L = Y10.W;
+          A2.k = 0.6;
+        }
+        this.hd.setFromAxisAngle(UP2, Math.PI / 2 - b.heading);
+      } else if (this.look && S4) {
         const u = this.look === "fleet" ? null : S4.ships.find((q) => q.type === this.look);
         if (u) {
           this.home.copy(u.pos).setY(u.k.H * 0.55);
@@ -30245,9 +30839,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         A2.L = Math.max(p2.shape.len, p2.shape.span * 0.95);
         A2.k = 1;
       }
-      if (this.mt < 1 && S4) {
+      if (this.mt < 1 && this.was) {
         const k = smooth(0, 1, this.mt), w = this.was;
-        _c14.copy(w.pos).add(S4.lead.pos);
+        _c14.copy(w.pos).add(S4 ? S4.lead.pos : ZERO3);
         this.home.lerpVectors(_c14, this.home, k);
         this.hd.copy(_q16.copy(w.q).slerp(this.hd, k));
         A2.L = Math.exp(Math.log(w.L) * (1 - k) + Math.log(A2.L) * k);
@@ -30256,18 +30850,18 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     /** Starts the camera on the sunlit side, in front of the wing. */
     light() {
       const d = this.g.world.atmo.dir, f = _a20.set(0, 0, -1).applyQuaternion(this.hd), r = wrapPi(Math.atan2(d.x, -d.z) - Math.atan2(f.x, -f.z)), s2 = r < 0 ? -1 : 1;
-      this.az = s2 * clamp(Math.abs(r) + 0.35, 0.6, 1.2);
-      this.el = this.look === "fleet" ? 0.27 : this.look ? 0.13 : 0.11;
+      this.az = this.yard ? s2 * clamp(Math.abs(r), 0.3, 0.6) : s2 * clamp(Math.abs(r) + 0.35, 0.6, 1.2);
+      this.el = this.yard ? 0.13 : this.look === "fleet" ? 0.27 : this.look ? 0.13 : 0.11;
       this.zoom = 1;
     }
     /** Fills the rest of the line with other jets, one at a time so the page stays smooth. */
-    async friends(id, job) {
-      const n2 = AIRCRAFT[id].nation, few = this.g.world.gfx.name === "low", big2 = this.p.shape.span > 22, list2 = big2 ? [] : fightersOf(n2).filter((q) => q !== id).slice(0, few ? 1 : 4), spots = [4, 6, 3, 7], out = [];
+    async friends(mates, job) {
+      const id = this.p.id, few2 = this.g.world.gfx.name === "low", big2 = this.p.shape.span > 22, all = mates ?? fightersOf(AIRCRAFT[id].nation).filter((q) => q !== id).map((q) => ({ id: q, scheme: 0 })), list2 = big2 ? [] : all.slice(0, few2 ? 1 : 4), spots = [4, 6, 3, 7], out = [];
       this.g.stage.park([]);
       for (const [i, q] of list2.entries()) {
         await new Promise((r) => setTimeout(r, 140));
-        if (job !== this.job || !this.on) return;
-        out.push({ id: q, base: 0, spot: spots[i], scheme: 0 });
+        if (job !== this.job || !this.on || this.yard) return;
+        out.push({ ...q, base: 0, spot: spots[i] });
         this.g.stage.park(out);
       }
     }
@@ -30288,8 +30882,22 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (!this.on) return;
       const g = this.g;
       this.t += dt;
+      if (g.world.scenery.rising.length) g.world.scenery.rise(dt);
       if (performance.now() - this.touched > 1500) {
-        if (!g.still) this.az += dt * (this.look === "fleet" ? 0.02 : 0.035);
+        if (!g.still) {
+          if (this.yard) {
+            this.way = this.az > 0.8 ? -1 : this.az < -0.8 ? 1 : this.way ?? 1;
+            this.az += dt * 0.014 * this.way;
+            const Y10 = this.yard;
+            if (Y10.run && !Y10.look) {
+              Y10.at += dt * 1.9 * Y10.way;
+              if (Math.abs(Y10.at) > Y10.run) {
+                Y10.at = clamp(Y10.at, -Y10.run, Y10.run);
+                Y10.way = -Y10.way;
+              }
+            }
+          } else this.az += dt * (this.look === "fleet" ? 0.02 : 0.035);
+        }
         this.vaz = 0;
       }
       this.mt = Math.min(1, this.mt + dt / 1.3);
@@ -30325,7 +30933,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         c.updateProjectionMatrix();
       }
       c.userData.inside = false;
-      g.world.atmo.shadowAt(this.home, this.look ? clamp(L * 0.56, 60, 420) : Math.max(17, this.p.shape.span * 0.62, this.p.shape.len * 0.62));
+      g.world.atmo.shadowAt(this.home, this.look ? clamp(L * 0.56, 60, 420) : this.yard ? clamp(L * 0.62, 46, 130) : Math.max(17, this.p.shape.span * 0.62, this.p.shape.len * 0.62));
     }
   };
   var _q16 = new THREE42.Quaternion();
@@ -30497,6 +31105,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     if (naval && !S4.cv) v = Math.min(v, 1);
     return v;
   }
+  var SUIT = ["Not for this", "If need be", "Good", "Just right"];
   var grade = (k) => clamp(Math.round((k - 0.3) / 0.062), 1, 10);
   var fee = (k, pay) => round(pay * 0.035 * (0.4 + k), 10);
 
@@ -30699,7 +31308,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       learn(c, "moretti", 0.012);
       return "He has not spoken since. He has, however, been flying beautifully at people.";
     } }] },
-    kane: { who: "ines", t: () => "The coastguard has found a whole aircraft engine on the beach with our stamp on it. They ask if we miss it.", a: [{ t: "Yes, we do", d: (c) => `\u2212${cash(V(c, 300))} for the lorry, aircraft repaired by 10%`, no: (c) => low(c, V(c, 300)), f: (c) => {
+    beach: { who: "ines", t: () => "The coastguard has found a whole aircraft engine on the beach with our stamp on it. They ask if we miss it.", a: [{ t: "Yes, we do", d: (c) => `\u2212${cash(V(c, 300))} for the lorry, aircraft repaired by 10%`, no: (c) => low(c, V(c, 300)), f: (c) => {
       get(c, -V(c, 300), "One lorry, one afternoon");
       heal(c, 0.1);
       return "It is sandy, but it is ours. Mats has forgiven it.";
@@ -30723,6 +31332,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   });
 
   // src/camp/regions.js
+  var OPENING = [
+    "We never fought anyone. We flew things from where they were to where they were wanted: a tired trainer to a museum, a fighter to a collector, once a bomber full of seed potatoes.",
+    "Then the Cordon closed the strait. A shipping cartel had hired itself an air force, and everything that passed paid a toll: every hull, every lorry, every aircraft.",
+    "That morning three jets stood on our ramp at Skarnvik. Sold, paid for and never collected: an American one, a Russian one, a French one. The buyer had stopped answering the telephone.",
+    "Ines looked at the jets. Then she looked at you. \u201CChief,\u201D she said, \u201Cwe know how to fly them.\u201D"
+  ];
   var down = (t, foes, o = {}) => ({ k: "down", t, foes, ...o });
   var ace = (t, id, A2, o = {}) => ({ k: "ace", t, id, ace: A2, scheme: `cordon/${PAINT[A2.n] ?? "w0"}`, ...o });
   var PAINT = { "Grey Margrave": "margrave", "Twelve Bells": "bells", "Sister Ash": "ash", "The Locksmith": "lock", "Pale Harbour": "harbour", "The Harbourmaster": "master" };
@@ -31518,7 +32133,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     courier: {
       w: 2,
       texts: [["Same-Day Service", "{c} needs a small box on the other side of the lines before tonight. Below their radar, please, and the right way up."], ["The Ring", "The groom is over there, the ring is over here, and the wedding is at five. {c} says the priest does not wait."], ["Keep Refrigerated", "Vaccine for {c}. The cold box lasts twenty minutes. The road takes nine hours."], ["Return of the Manuscript", "A writer has left the only copy of a novel on our counter. {c} calls it the best thing ever written. I found it a bit long."]],
-      make: (q) => ({ kit: "low", from: [0.1, 0, 750], solo: q.l > 2 ? 0 : 0, steps: [{ k: "run", t: "Deliver it below their radar", from: [0.13, 0], to: [q.at(0.7, 0.8), q.side(2200)], h: 280, limit: 275, late: "It arrived after closing time", foes: q.l > 1 ? [[q.foe(), q.l - 1, { from: [0.8, q.side(5e3), 3500] }]] : [], say: [q.go()], done: [q.ok()] }], bonus: q.two("low", "none", "time", "whole") })
+      make: (q) => ({ kit: "low", from: [0.1, 0, 750], steps: [{ k: "run", t: "Deliver it below their radar", from: [0.13, 0], to: [q.at(0.7, 0.8), q.side(2200)], h: 280, limit: 275, late: "It arrived after closing time", foes: q.l > 1 ? [[q.foe(), q.l - 1, { from: [0.8, q.side(5e3), 3500] }]] : [], say: [q.go()], done: [q.ok()] }], bonus: q.two("low", "none", "time", "whole") })
     },
     runner: {
       w: 2,
@@ -32003,6 +32618,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return {
         mode: "mission",
         mission: m,
+        grow: { ...this.d.base },
         map: m.map ?? R4.map,
         when: m.when ?? "day",
         nation,
@@ -32034,8 +32650,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (star3) put2("Front page: they asked for Fable", round(main * 0.06));
       }
       const rate2 = this.rate(m.r) * this.diff.pay, mine = r.kills.filter((k) => k.by === "me").length + r.ground.filter((g) => g.by === "me").length, theirs2 = r.kills.length + r.ground.length - mine;
-      put2("Damage to the Cordon, yours", round(r.score * rate2, 10), `${mine} \xD7 destroyed`);
-      put2("Damage to the Cordon, the wing", round(r.wing * rate2 * 0.5, 10), `${theirs2} \xD7 destroyed`);
+      put2("Damage to the Cordon, yours", round(r.score * rate2, 10), `${mine} destroyed`);
+      put2("Damage to the Cordon, the wing", round(r.wing * rate2 * 0.5, 10), `${theirs2} destroyed`);
       const wrecks = r.kills.filter((k) => PILOTS[k.by]?.q === "salvage").length;
       put2("Scrap, sold by Magpie", wrecks * 150 * Math.max(1, Math.round(R4.pay / 6400)));
       let mend = 0;
@@ -32062,7 +32678,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         inv.craft.push({ k, id: c.id, hp0, hp: c.hp, lost: x.lost, cost, p: pid });
       }
       put2("Repairs", -mend);
-      put2("Flying pay", -flew.reduce((a, id) => a + (this.d.pilots[id] ? fee(this.d.pilots[id].k, R4.pay) : 0), 0), `${flew.length} \xD7 pilot`);
+      put2("Flying pay", -flew.reduce((a, id) => a + (this.d.pilots[id] ? fee(this.d.pilots[id].k, R4.pay) : 0), 0), `${flew.length} ${flew.length === 1 ? "pilot" : "pilots"}`);
       const taught = flew.some((id) => PILOTS[id].q === "teacher");
       for (const id of flew) {
         const p2 = d.pilots[id], P = PILOTS[id];
@@ -32259,6 +32875,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (B4 && B4.u >= d.day) return;
       const R4 = this.luck("bargain");
       d.bargain = null;
+      if (!d.flags.bought && !d.open) {
+        const id2 = R4.pick(["a10a", "superetendard", "seaharrier"]);
+        d.bargain = { id: id2, price: round(MARKET[id2][1] * 0.45, 100), hp: 0.4, u: d.day + 6 };
+        return;
+      }
       if (R4() < 0.45) return;
       const l = Object.entries(MARKET).filter(([, m4]) => m4[0] <= d.open + (R4() < 0.2 ? 1 : 0)).filter(([, m4]) => m4[1] > this.region.pay * 2.2), [id, m] = l[Math.floor(R4() * l.length)] ?? [];
       if (id) d.bargain = { id, price: round(m[1] * (0.6 + R4() * 0.12), 100), hp: Math.round((0.35 + R4() * 0.3) * 100) / 100, u: d.day + 2 + Math.floor(R4() * 3) };
@@ -32301,15 +32922,19 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Ticks off what is done. */
     tidy() {
-      for (let n2 = 0; n2 < 6; n2++) {
+      const got = [];
+      for (let n2 = 0; n2 < 8; n2++) {
         const t = TASKS.find((q) => !this.d.tasks[q.id] && (q.at ?? 0) <= this.d.open && q.ok(this));
-        if (!t) return;
+        if (!t) break;
         const v = this.taskPay(t);
         this.d.tasks[t.id] = this.d.day;
         this.pay(v, `Ines\u2019s list: ${t.t}`);
-        this.say(`Done: ${t.t.charAt(0).toLowerCase()}${t.t.slice(1)}. ${money(v)} from the petty cash.`, "ines");
-        (this.ticked ??= []).push({ t: t.t, v });
+        got.push({ t: t.t, v });
       }
+      if (!got.length) return;
+      const l = got.map((x) => x.t.charAt(0).toLowerCase() + x.t.slice(1)), last = l.pop();
+      this.say(`Done: ${l.length ? `${l.join(", ")} and ${last}` : last}. ${money(got.reduce((a, x) => a + x.v, 0))} from the petty cash.`, "ines");
+      (this.ticked ??= []).push(...got);
     }
   };
   var MARKET_OF = (id) => MARKET[id]?.[1] ?? 4e5;
@@ -32331,7 +32956,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     return { carrier: D.carriers.includes(o.carrier) ? o.carrier : D.carriers[0], ships, form: FORMS[o.form] ? o.form : "ring" };
   }
-  var fresh2 = () => ({ v: 1, at: 0, era: 0, nation: "us", jet: { us: "f5e", ru: "mig23ml", eu: "miragef1" }, own: ["f5e", "mig23ml", "miragef1"], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: "f15a", ru: "mig29", eu: "mirage2000" }, air: {}, feats: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: "battle", map: "skarnvik", when: "evening", enemy: "ru", skill: 1, size: 8, start: "air", launch: "deck", foe: null, guns: false }, fleet: Object.fromEntries(Object.keys(NATIONS).map((n2) => [n2, sound(n2)])), deck: {}, raid: {}, camp: null, campEra: 0, set: { quality: "auto", res: "auto", wear: 1, units: "metric", sens: 1, invert: false, shake: 1, strain: true, slowmo: true, voice: true, chatter: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: "right", landing: "guide", fps: false } });
+  var fresh2 = () => ({ v: 1, at: 0, era: 0, page: "war", nation: "us", jet: { us: "f5e", ru: "mig23ml", eu: "miragef1" }, own: ["f5e", "mig23ml", "miragef1"], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: "f15a", ru: "mig29", eu: "mirage2000" }, air: {}, feats: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: "battle", map: "skarnvik", when: "evening", enemy: "ru", skill: 1, size: 8, start: "air", launch: "deck", foe: null, guns: false }, fleet: Object.fromEntries(Object.keys(NATIONS).map((n2) => [n2, sound(n2)])), deck: {}, raid: {}, camp: null, campEra: 0, set: { quality: "auto", res: "auto", wear: 1, units: "metric", sens: 1, invert: false, shake: 1, strain: true, slowmo: true, voice: true, chatter: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: "right", landing: "guide", fps: false } });
   var known = (id) => !!AIRCRAFT[id];
   var AIR2 = { xp: 0, load: 0, raid: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 };
   var obj2 = (o) => o && typeof o === "object" ? o : {};
@@ -32345,6 +32970,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     if (!d || typeof d !== "object" || d.v !== 1) return f;
     const o = { ...f, ...d, jet: { ...f.jet, ...obj2(d.jet) }, bank: nums(f.bank, d.bank), next: { ...f.next, ...obj2(d.next) }, total: nums(f.total, d.total), sortie: { ...f.sortie, ...obj2(d.sortie) }, set: { ...f.set, ...obj2(d.set), vol: nums(f.set.vol, d.set?.vol), keys: { ...obj2(d.set?.keys) } }, prog: nums({}, d.prog, known), air: Object.fromEntries(Object.entries(obj2(d.air)).filter(([id]) => known(id)).map(([id, a]) => [id, nums(AIR2, a)])), feats: nums({}, d.feats, (k) => !!FEATS[k]), seen: { ...obj2(d.seen) } };
     for (const k of ["at", "era", "campEra"]) if (!Number.isFinite(o[k])) o[k] = 0;
+    o.page = d.page === "camp" ? "camp" : "war";
     o.camp = clean(d.camp);
     if (o.camp && o.camp.era < o.campEra) o.camp = null;
     o.own = [.../* @__PURE__ */ new Set([...f.own, ...Array.isArray(d.own) ? d.own.filter(known) : []])];
@@ -32809,6 +33435,23 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         apply(app);
         app.redraw();
       } }, "Put the keys back")),
+      flying || !app.save.camp ? null : box("Campaign", h("p", { class: "note" }, `${app.save.camp.d.name}, day ${app.save.camp.d.day}, ${app.save.camp.stars} stars. The campaign and the battles do not touch each other.`), app.shutting ? h("div", { class: "row" }, h("button", { id: "co-close-yes", class: "btn warn", onclick: () => {
+        app.shutting = false;
+        app.save.close();
+        app.company.page = 0;
+        app.company.form = null;
+        if (app.camp) {
+          app.open("base");
+          $("ui").scrollTop = 0;
+        } else app.redraw();
+        app.toast("The books are closed");
+      } }, "Yes, sell everything"), h("button", { id: "co-close-no", class: "btn small", onclick: () => {
+        app.shutting = false;
+        app.redraw();
+      } }, "Keep flying")) : h("button", { id: "co-close", class: "btn small", onclick: () => {
+        app.shutting = true;
+        app.redraw();
+      } }, "Close the company and start a new one")),
       flying ? null : box("Progress", h("p", { class: "note" }, app.save.ok === false ? "This browser is not letting the page store anything, so progress lasts until you close it." : app.save.kept === "account" ? "Kept with your Claude account, so it is the same on your other devices." : "Kept in this browser."), h("claude-share", { hidden: true }, h("button", { id: "share-2", class: "btn small" }, "Share the game")), app.wipe ? h("div", { class: "row" }, h("button", { id: "wipe-yes", class: "btn warn", onclick: () => {
         app.wipe = false;
         app.save.reset();
@@ -32827,28 +33470,35 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   }
 
   // src/ui/handbook.js
+  var company3 = (page, P, K, touch) => [
+    page("Running the company", P("Every job on the board is a waybill: who asks, what for, and what it pays. One flight is one day. The numbered jobs tell the story; the last of a region opens the way to the next one."), P("Doing the job earns one star. Each extra goal on the waybill earns another, and more stars mean more money. A job you have already done can be flown again for a third of the pay, or for the stars you are missing."), P("Odd jobs change every few days. They are shorter, pay less, and are good for trying out a new aircraft or a new pilot.")),
+    page("In the air", P("What to do stands at the top left, with a marker in the sky and one on the map. Orange belongs to them, blue is yours to look after, and the extra goals sit underneath."), P("When everything is done you can fly home and land, or end the mission with ", touch ? h("kbd", {}, "End") : K("done"), "."), P("If you are shot down, the flight is not over: choose one of your wing and fly on in that aircraft. The mission is lost only when nobody is left, or when what you came for is gone.")),
+    page("Aircraft and pilots", P("Under \u201CJobs\u201D, tap a seat to change who flies what, or let Ines fill in the form. \u201CJust right\u201D means the aircraft can carry what the job needs."), P("Whoever flies gets tired, and learns. Tired pilots fly worse, so give them a day off. A pilot who has to jump may walk home, or spend some days in hospital."), P("Damage costs money and time: Mats mends a little of every aircraft each day. Below 55% it stays on the ground. A wreck can be rebuilt for a third of its price, or sold for parts.")),
+    page("The base", P("Hangars decide how many aircraft you can own, quarters how many pilots, the briefing room how many of them fly with you."), P("The workshop mends faster and allows better improvements. The armoury decides which weapons may go under the wings. The control tower earns you help over the radio."), P("The longer you stay away, the bolder the Cordon gets. At 100% pressure they come for the airfield: go up and meet them, or lose money and paint."), P("Yusra finds something used now and then. It is cheap because it is broken. That is usually worth it."))
+  ];
   function handbook(app) {
-    const touch = app.g.input.touch?.can, B4 = { fire: "Missile", flare: "Flares", lock: "Lock", next: "Weapon", zoom: "Zoom", cam: "View", gear: "Gear", flap: "Flaps", brake: "Airbrake", nozzle: "Nozzles", auto: "Land it", padlock: "Watch", map: "Map", gun: "Gun", radio: "Radio", ride: "Follow" }, K = (a) => h("kbd", {}, touch ? B4[a] : app.g.keyName(a));
+    const touch = app.g.input.touch?.can, B4 = { fire: "Missile", flare: "Flares", lock: "Lock", next: "Weapon", zoom: "Zoom", cam: "View", gear: "Gear", flap: "Flaps", brake: "Airbrake", nozzle: "Nozzles", auto: "Land it", padlock: "Watch", map: "Map", gun: "Gun", radio: "Radio", ride: "Follow" }, K = (a) => h("kbd", {}, touch ? B4[a] : app.g.keyName(a)), C7 = app.camp;
     const page = (t, ...c) => h("section", { class: "card leaf" }, h("h2", {}, t), c), P = (...c) => h("p", {}, c);
     return h(
       "div",
       { class: "book", "data-keep": "book" },
+      C7 ? company3(page, P, K, touch) : null,
       page("Flying", P(touch ? "Drag the stick and the jet follows." : "Point the mouse and the jet follows.", " The large ring is where you are asking it to go, the small cross is where the nose is now."), touch ? P("Slide the throttle up for more power. Right at the top is reheat: far more push, far more fuel, and a much hotter target for missiles.") : P(K("thrUp"), " opens the throttle. Hold it at the top for reheat: far more push, far more fuel, and a much hotter target for missiles. ", K("thrDn"), " closes it."), P("Pull hard and you lose speed. Every jet has a speed where it turns best, usually 600 to 800 km/h. Keep near it, climb when you have speed to spare, dive when you need it back."), P("Pull too hard for too long and your view goes grey, then black. Ease off and it comes back.")),
       page("The gun", P("Get within 1000 m. A yellow ring shows where to aim so that the shells and the target arrive together. When it turns red, put your nose on it and hold ", K("gun"), "."), P("Short bursts. A jet carries only a few seconds of ammunition.")),
       page("Missiles", touch ? P("Tap ", K("next"), " to choose a missile, ", K("lock"), " to lock the aircraft nearest your aim point, and ", K("fire"), " to shoot.") : P(K("next"), " or the wheel changes weapon. ", K("fire"), " fires it. ", K("lock"), " locks the aircraft nearest your aim point."), P(h("b", {}, "Heat seekers"), " look for hot exhaust. Put the target inside the circle, wait for \u201CSeeker locked\u201D, fire, and turn away. Early ones only work from behind."), P(h("b", {}, "Radar guided"), " missiles ride your radar beam: keep the target in front of you until they arrive."), P(h("b", {}, "Active radar"), " missiles need you only at the start, then look for themselves."), P("The bar at the right of the screen shows the reach. \u201CShoot\u201D means it is unlikely to escape.")),
       page("Being shot at", P(touch ? "The round scope shows" : "The round scope at the bottom left shows", " who is looking at you: yellow for searching, red for locked. A flashing arc round the middle of the screen is a missile, and where it comes from."), P(touch ? ["Hold ", K("flare"), " to drop flares against heat seekers and chaff against radar missiles. Come out of reheat first. "] : [K("flare"), " drops flares against heat seekers. Come out of reheat first. ", K("chaff"), " drops chaff against radar missiles. "], "Then turn across the missile\u2019s path, hard, when it is about two seconds out."), P("Flying low hides you from radar. So do hills.")),
       page("Ground targets", P("Pick a bomb, rocket or guided missile and targets on the ground are marked. ", touch ? ["Tap ", K("lock"), " to choose one."] : [K("lock"), " chooses one."]), P("For plain bombs, dive and let the ring that shows the impact point drift onto the target. Release above 500 m or the blast will catch you."), P("Anti-aircraft missiles reach about nine kilometres. Attack from low down and behind a ridge, or from very high up.")),
-      page("Your wing and the radio", P("Three pilots of your side fly with you, marked with two arrows. ", touch ? ["Tap ", K("radio")] : K("radio"), " opens the radio, ", touch ? "a tap" : "a number", " gives an order: attack my target, cover me, hit the ground targets, or form up. The same order again lets them go."), P("Everything you shoot down or destroy also earns support, shown as slanted marks", touch ? "" : " above the scope", ". Spend it on a radar picture, a quick rearm in the air, two more pilots, a missile strike or, if you save up, a nuclear one."), P("Hold ", K("ride"), " after you let go of a weapon to ride along with it. Your jet flies straight on until you let go.")),
+      page("Your wing and the radio", P(C7 ? "The pilots of your line-up fly with you, marked with two arrows. " : "Three pilots of your side fly with you, marked with two arrows. ", touch ? ["Tap ", K("radio")] : K("radio"), " opens the radio, ", touch ? "a tap" : "a number", " gives an order: attack my target, cover me, hit the ground targets, or form up. The same order again lets them go."), P("Everything you shoot down or destroy also earns support, shown as slanted marks", touch ? "" : " above the scope", C7 ? ". Spend it on whatever your control tower can offer: a radar picture first, a quick rearm, two more fighters and a strike from the sea once it is bigger." : ". Spend it on a radar picture, a quick rearm in the air, two more pilots, a missile strike or, if you save up, a nuclear one."), P("Hold ", K("ride"), " after you let go of a weapon to ride along with it. Your jet flies straight on until you let go.")),
       page("Runs, aces and raids", P("Three aircraft in a row without losing your own and all your points count a quarter more. Five in a row, half more. Eight, double."), P("Good flying earns patches: a head-on pass, a friend saved, a missile dodged. They bring points and are kept in the logbook."), P("Sometimes a wanted ace comes looking for you, shown in gold. Hard to beat, and worth a lot."), P("When the horn sounds, bombers are on their way to one of your positions. Stop them. Your side sends its own: keep the fighters off them and the enemy pays for it.")),
-      page("Wave after wave", P("Three jets, one wingman, and attackers who keep coming, a few more and a little better each time. Every third wave an ace leads them."), P("After each wave your weapons are filled up and the worst damage is patched. How far can you get?")),
+      C7 ? null : page("Wave after wave", P("Three jets, one wingman, and attackers who keep coming, a few more and a little better each time. Every third wave an ace leads them."), P("After each wave your weapons are filled up and the worst damage is patched. How far can you get?")),
       page("Landing and rearming", P("Out of missiles? Fly low over your own airfield for eight seconds and the ground crew sort it out. To repair damage you have to land."), P(touch ? ["Tap ", K("gear"), " for the wheels, ", K("flap"), " for more lift and ", K("brake"), " to slow down. "] : [K("gear"), " lowers the wheels, ", K("flap"), " the flaps, ", K("brake"), " the airbrake. "], "Line up from five kilometres out at 300 m, slow to about 280 km/h, and raise the nose just before you touch. ", touch ? "Pull the throttle right down to brake." : ["Hold ", K("thrDn"), " to brake."]), P("The Sea Harrier and the F-35B can stop in the air: ", touch ? ["tap ", K("nozzle"), " to turn their jets downwards."] : [K("nozzle"), " turns their jets downwards."])),
-      page("Off the carrier", P("In the naval missions you start on the deck. The crew does its work around you; you only need the throttle. ", touch ? "Push it all the way up" : ["Hold ", K("thrUp")], ", wait for the salute, and the catapult throws you off the bow. From a ski-jump you run off by yourself, in full reheat."), P("Keep the nose a little up until the speed comes, then raise the wheels."), P("Choose your ships under \u201CFleet\u201D. They sail in formation and defend themselves, and your side loses if the carrier goes down.")),
+      page("Off the carrier", P(C7 ? "Some jobs over the sea start on a borrowed deck. " : "In the naval missions you start on the deck. ", "The crew does its work around you; you only need the throttle. ", touch ? "Push it all the way up" : ["Hold ", K("thrUp")], ", wait for the salute, and the catapult throws you off the bow. From a ski-jump you run off by yourself, in full reheat."), P("Keep the nose a little up until the speed comes, then raise the wheels."), C7 ? null : P("Choose your ships under \u201CFleet\u201D. They sail in formation and defend themselves, and your side loses if the carrier goes down.")),
       page("Back onto the deck", P("Come in from behind, along the angled strip, at the speed shown. ", touch ? ["Tap Gear for the wheels and Hook for the hook."] : [K("gear"), " lowers the wheels and ", K("nozzle"), " the hook."], " Fly through the gates that mark the way down."), P("Watch the light at the edge of the deck. The amber ball level with the green row means you are right; above it you are too high, below it too low. When it turns red, climb."), P("Go to full throttle as you touch. If a wire has you, you stop anyway. If not, you fly off again and have another go. Stand still and the crew refuels, rearms and repairs you."), P(K("auto"), " lands the aircraft by itself. Touch the stick to take over again.")),
       page("Straight up: F-35B and Sea Harrier", P(K("nozzle"), " turns the jet downwards in steps; on the F-35B the doors of the lift fan open first. Once for a short run along the deck, twice to rise from where you stand."), P("In the hover the throttle moves you up and down and the stick moves you over the deck. Let go of everything and the aircraft hangs still."), P(K("nozzle"), " again turns it back to forward flight. Give it a little height first: it sinks while the wing takes over."), P("To land, slow down beside the ship, turn the nozzles down, move over a painted spot and sink onto it. She cannot hover with a full load, so spare fuel is let out.")),
       page("Fighting ships", P("Look for loadouts with anti-ship missiles. Choose one, ", touch ? ["tap ", K("lock")] : K("lock"), " for a ship and let go from as far as the bar allows. The missile drops to the waves and finds its own way."), P("Escorts shoot missiles down. Several at once, or from several sides, get through; one alone seldom does. Bombs work too, if you live long enough to drop them."), P("Every ship knows how to look after itself, so stay out of the red circles on the map until their missiles are spent.")),
       page("Stealth missions", P("Alone, at night, with a target deep behind their radars. The dotted line on your scope is a way through; the circles show how far each radar can see you at this moment, and the cones show where their fighters are looking."), P("The bar at the top fills while somebody is picking you up. Leave the circle and it empties again. Let it fill, and fighters come for you until nobody has seen you for twenty seconds."), P("Low over the ground and behind hills you are hardest to find. Open bomb doors give you away, so drop everything in one run and turn. A radar can also be bombed: then nobody is looking."), P("A stealth bomber can slip through high up. The big old bombers cannot hide. They fly low and bring an escort.")),
-      page("Bunker busters and nuclear bombs", P("A shelter, a silo or a bunker laughs at ordinary bombs. A bunker buster needs a direct hit, and height: from two thousand metres up it goes in to its full depth."), P("The weapons you load decide the target: the more concrete they break, the deeper it lies."), P("A nuclear bomb falls on a parachute, which gives you about forty seconds. Turn away at once, open the throttle and dive a little for speed. The wave catches whoever stays to look."), P("Nuclear loads are for stealth missions and free flight only.")),
-      page("Points and progress", P("You score for aircraft, ground targets and assists. The same points move you towards your next aircraft and raise the level of the jet you flew, which brings better weapons, new paint and small improvements."), P("Veterans and aces pay more. Winning pays 30% more. Carrier school pays half and free flight a quarter."), P("Every aircraft can be taken up for a test flight, whether you own it or not.")),
+      page(C7 ? "Bunker busters" : "Bunker busters and nuclear bombs", P("A shelter, a silo or a bunker laughs at ordinary bombs. A bunker buster needs a direct hit, and height: from two thousand metres up it goes in to its full depth."), P("The weapons you load decide the target: the more concrete they break, the deeper it lies."), C7 ? P("Nuclear bombs exist, but nobody sells us those, and nobody should.") : [P("A nuclear bomb falls on a parachute, which gives you about forty seconds. Turn away at once, open the throttle and dive a little for speed. The wave catches whoever stays to look."), P("Nuclear loads are for stealth missions and free flight only.")]),
+      C7 ? null : page("Points and progress", P("You score for aircraft, ground targets and assists. The same points move you towards your next aircraft and raise the level of the jet you flew, which brings better weapons, new paint and small improvements."), P("Veterans and aces pay more. Winning pays 30% more. Carrier school pays half and free flight a quarter."), P("Every aircraft can be taken up for a test flight, whether you own it or not.")),
       page(touch ? "On a phone or tablet" : "Other controls", touch ? [P("One thumb steers, the other fights. Drag on the empty part of the screen to look around. Slide the throttle to the top for reheat."), P("Tap ", K("cam"), " to change the view, ", K("padlock"), " to keep your target in sight and ", K("map"), " for the map. Hold ", K("zoom"), " to look closer."), P("Turn the phone sideways for more room.")] : [P(K("cam"), " changes the view, ", K("look"), " looks around, ", K("padlock"), " keeps your target in sight, ", K("zoom"), " zooms in."), P(K("map"), " shows the map, ", K("score"), " the scores, ", K("radar"), " silences your radar so nobody hears it. Hold ", K("eject"), " to eject."), P("Gamepads work too: left stick to fly, triggers for throttle, shoulder buttons for gun and missiles.")])
     );
   }
@@ -32983,10 +33633,821 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     );
   }
 
+  // src/ui/faces.js
+  var DOME = "M9,37C7,16 18,5 32,5C46,5 57,16 55,37C54.500,43 52.500,47 50,49.500H14C11.500,47 9.500,43 9,37Z";
+  var star2 = (x, y, r) => Array.from({ length: 10 }, (_, i) => {
+    const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.42 : r;
+    return `${i ? "L" : "M"}${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q).toFixed(1)}`;
+  }).join("") + "Z";
+  var dots = (l, r) => l.map(([x, y]) => `M${x - r},${y}a${r},${r} 0 1 0 ${r * 2},0a${r},${r} 0 1 0 ${-r * 2},0Z`).join("");
+  var ART = {
+    moon: "M37,7.500A9,9 0 1 0 37,24A7,7 0 1 1 37,7.500Z",
+    band: "M4,24C18,13 46,13 60,24V16C46,6 18,6 4,16Z",
+    split: "M32,2H62V54H32Z",
+    chevron: "M6,26L32,7L58,26V17L32,-2L6,17ZM6,34L32,15L58,34V30L32,11L6,30Z",
+    wing: "M29,23C23,12 13,11 5,14C10,15 12,17 14,19C10,18.500 8,19 5,20C12,20 20,24 29,25ZM35,23C41,12 51,11 59,14C54,15 52,17 50,19C54,18.500 56,19 59,20C52,20 44,24 35,25Z",
+    cross: "M29.500,3H34.500V25H29.500ZM22,10H42V15H22Z",
+    bolt: "M36,1L20,17H30L25,30L46,12H35Z",
+    star: star2(32, 15.5, 10),
+    rivet: dots([[14, 24], [20, 16.5], [27.5, 12], [36.5, 12], [44, 16.5], [50, 24], [32, 20]], 1.9),
+    stripe: "M25.500,0H30V30H25.500ZM34,0H38.500V30H34Z",
+    check: "M8,14h8v7h-8zM24,14h8v7h-8zM40,14h8v7h-8zM16,7h8v7h-8zM32,7h8v7h-8zM48,7h8v7h-8zM16,21h8v7h-8zM32,21h8v7h-8zM48,21h8v7h-8z",
+    wave: "M2,21C9,13 15,13 21,18C26,22.500 30,22.500 34,18C40,12 47,12 52,17C56,20 60,20 64,17V24C59,27 55,27 50,23.500C45,20 42,20 37,24.500C31,29.500 25,29.500 19,24.500C14,20.500 9,21 2,28Z",
+    flame: "M4,36C6,26 11,24 12,15C17,20 18,24 18,28C22,24 23,17 21,9C29,14 31,20 31,27C35,22 36,13 34,5C42,11 45,19 44,27C47,24 48,19 47,14C53,20 57,28 60,36Z",
+    dot: dots([[32, 15.5]], 9) + dots([[32, 15.5]], 5.2),
+    bar: "M2,11H62V15.500H2ZM2,19.500H62V24H2Z"
+  };
+  var n = 0;
+  function lid(id, px = 44, cls = "lid") {
+    const P = PILOTS[id];
+    if (!P) return null;
+    const [a, b, k] = P.lid, u = `lid${n++}`;
+    return s("svg", { viewBox: "0 0 64 64", width: px, height: px, class: cls, "aria-hidden": "true" }, s("defs", {}, s("clipPath", { id: u }, s("path", { d: DOME }))), s("path", { d: "M12,47C11,54 17,60 26,61H38C47,60 53,54 52,47Z", fill: "#39434a" }), s("path", { d: DOME, fill: a }), s("g", { "clip-path": `url(#${u})` }, s("path", { d: ART[k] ?? ART.band, fill: b, "fill-rule": "evenodd" }), s("path", { d: "M9,37C7,16 18,5 32,5C24,9 17,18 17,34C17,42 18,47 20,50H8Z", fill: "#000", opacity: 0.13 })), s("path", { d: "M11.500,33C17,26.500 47,26.500 52.500,33C53.500,40 51,45 46,46.500C40,42 24,42 18,46.500C13,45 10.500,40 11.500,33Z", fill: "#10181f" }), s("path", { d: "M15.500,33.500C21,30 32,29.500 38,30.300L32,38C25,37.500 20,38.700 16.500,41C15,39 15,36 15.500,33.500Z", fill: "#7fa9c0", opacity: 0.7 }), s("path", { d: "M23.500,44C28,40.700 36,40.700 40.500,44L42.500,54C39.500,60.500 24.500,60.500 21.500,54Z", fill: "#59656d" }), s("path", { d: "M28,50.500H36M28.700,54H35.300", stroke: "#2a3338", "stroke-width": 1.7 }), s("path", { d: DOME, fill: "none", stroke: "#17222c", "stroke-width": 1.4 }));
+  }
+  var p = (d, fill2, more) => ["path", { d, fill: fill2, ...more }];
+  var HEAD2 = "M20,25C20,15 25,10.500 32,10.500C39,10.500 44,15 44,25C44,36 38.500,43.500 32,43.500C25.500,43.500 20,36 20,25Z";
+  var FACES = {
+    ines: [p("M6,64C7,51 16,47 25,45.500L32,50L39,45.500C48,47 57,51 58,64Z", "#1e5a9c"), p("M25.500,38H38.500V47L32,51L25.500,47Z", "#6b4430"), p("M14.500,27C11,11 21,3 32,3C43,3 53,11 49.500,27C48,34 45,36 43,36H21C19,36 16,34 14.500,27Z", "#1d1614"), p(HEAD2, "#8a5a3f"), p("M20,24C21,17 27,14 32,14C37,14 43,17 44,24C41,20 37,18.500 32,18.500C27,18.500 23,20 20,24Z", "#1d1614"), ["path", { d: "M17,28C15,12 24,5.500 32,5.500C40,5.500 49,12 47,28", fill: "none", stroke: "#c9d2d6", "stroke-width": 2.6 }], p("M14,24h5.500v10h-5.500zM44.500,24h5.500v10h-5.500z", "#2a333a"), ["path", { d: "M17,34C18,41 23,42 28,40", fill: "none", stroke: "#2a333a", "stroke-width": 2 }], p("M25.500,25.500h3v2.600h-3zM35.500,25.500h3v2.600h-3z", "#1d1614"), ["path", { d: "M28,35.500C30,37.300 34,37.300 36,35.500", fill: "none", stroke: "#4d2b22", "stroke-width": 1.7 }]],
+    mats: [p("M5,64C6,51 15,47 25,45.500H39C49,47 58,51 59,64Z", "#2c3a4b"), p("M26,38H38V48H26Z", "#d9a98c"), p("M17,64V50L22,47V64ZM42,64V47L47,50V64Z", "#d9772b"), p(HEAD2, "#e6bb9e"), p("M19.500,28C20,42 26,47.500 32,47.500C38,47.500 44,42 44.500,28C42,33 38,33.500 32,33.500C26,33.500 22,33 19.500,28Z", "#b9b4a8"), p("M18,22C17,11 24,6 32,6C40,6 47,11 46,22C38,19 26,19 18,22Z", "#c25a1e"), p("M17,20C26,16.500 38,16.500 47,20V24.500C38,21 26,21 17,24.500Z", "#8f3f14"), p("M25.500,26h3v2.600h-3zM35.500,26h3v2.600h-3z", "#33261f"), ["path", { d: "M28.500,38.500H35.500", stroke: "#7a5a4c", "stroke-width": 1.7 }]],
+    yusra: [p("M6,64C7,52 16,47.500 25,46L32,53L39,46C48,47.500 57,52 58,64Z", "#2f6b52"), p("M26,46L32,53L38,46L40,51L32,60L24,51Z", "#f3eedf"), p("M26,38H38V47L32,52.500L26,47Z", "#b9855f"), p("M15.500,30C12,12 22,5 33,5C46,5 52,14 48.500,30L46,40H18Z", "#2b1d1a"), p(HEAD2, "#cf9a74"), p("M19,25C19,15 27,11 38,12C43,13 45.500,19 45,25C41,24 36,21 34,17C31,21 25,24 19,25Z", "#2b1d1a"), ["path", { d: "M21.500,27a5,5 0 1 0 10,0a5,5 0 1 0 -10,0ZM32.500,27a5,5 0 1 0 10,0a5,5 0 1 0 -10,0Z", fill: "rgba(255,255,255,.28)", stroke: "#a3246b", "stroke-width": 1.9 }], p("M25,26h3v2.600h-3zM36,26h3v2.600h-3z", "#2b1d1a"), ["path", { d: "M28,36C30,38 35,38 37,35", fill: "none", stroke: "#8c3b34", "stroke-width": 1.9 }]]
+  };
+  function face2(k, px = 56, cls = "face") {
+    if (PILOTS[k]) return lid(k, px, cls);
+    if (PEOPLE[k]?.foe) return mark(CORDON, "#a3225a", "#f3eedf", px, cls);
+    const F3 = FACES[k] ?? FACES.ines, u = `face${n++}`;
+    return s("svg", { viewBox: "0 0 64 64", width: px, height: px, class: cls, "aria-hidden": "true" }, s("defs", {}, s("clipPath", { id: u }, s("rect", { width: 64, height: 64, rx: 5 }))), s("g", { "clip-path": `url(#${u})` }, s("rect", { width: 64, height: 64, fill: "#cfe0e6" }), s("path", { d: "M0,44H64V64H0Z", fill: "#dce9c6" }), F3.map(([t, a]) => s(t, a))));
+  }
+  function mark(list2, ground, ink, px, cls, label) {
+    return s("svg", { viewBox: "-58 -58 116 116", width: px, height: px, class: cls, ...label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" } }, s("circle", { r: 57, fill: ground }), s("g", { transform: "scale(.86)" }, list2.map(([k, d, w]) => {
+      const c = k === "h" || k === "c" || k === "b" ? ground : ink;
+      return k === "f" || k === "h" ? s("path", { d, fill: c, "fill-rule": "evenodd" }) : k === "b" ? [s("path", { d, stroke: ground, "stroke-width": w + 8, fill: "none" }), s("path", { d, stroke: ink, "stroke-width": w - 3, fill: "none" })] : s("path", { d, stroke: c, "stroke-width": w, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" });
+    }).flat()));
+  }
+  var emblem = ({ e = 0, c = 0 } = {}, px = 48, cls = "emblem") => mark((EMBLEM[e] ?? EMBLEM[0]).p, COLOURS[c] ?? COLOURS[0], inkOn(COLOURS[c] ?? COLOURS[0]), px, cls, (EMBLEM[e] ?? EMBLEM[0]).n);
+  var stars = (k, px = 18, cls = "") => s("svg", { viewBox: "0 0 66 22", width: px * 3, height: px, class: `stars ${cls}`, role: "img", "aria-label": `${k} of 3 stars` }, [0, 1, 2].map((i) => s("path", { d: star2(11 + i * 22, 11.6, 9.8), class: i < k ? "on" : "" })));
+
+  // src/ui/papers.js
+  var no = (v) => String(v).padStart(4, "0");
+  var letterhead = (co, kind, number, right) => h("div", { class: "formhead" }, emblem(co.d.sign, 46), h("p", {}, h("b", {}, co.d.name), h("span", {}, "Air freight. Anything, anywhere, at any height.")), h("p", { class: "formno" }, h("b", {}, kind), h("span", { class: "fig" }, `No. ${no(number)}`), right ? h("span", { class: "fig" }, right) : null));
+  var stamp = (t, bad) => h("p", { class: `stamp ${bad ? "bad" : ""}`, "aria-hidden": "true" }, t);
+  var mainGoals = (m) => m.steps.map((s2) => s2.t);
+  var extraGoals = (m) => (m.bonus ?? []).map((e) => EXTRAS[e.k].n(e));
+  var where = (m) => `${MAPS[m.map].name}, ${TIMES[m.when ?? "day"].label.toLowerCase()}`;
+  var ticks = (l, cls = "") => h("ul", { class: `ticks ${cls}` }, l.map(([t, ok, more]) => h("li", { class: ok === true ? "yes" : ok === false ? "no" : "" }, h("i", { "aria-hidden": "true" }), h("span", {}, t, ok === true ? h("span", { class: "sr" }, " (done)") : ok === false ? h("span", { class: "sr" }, " (not done)") : null), more ? h("em", { class: "fig" }, more) : null)));
+  var loadingBill = (co, m, o) => h("div", { class: "loading bill card", role: "status" }, h("div", { class: "pic" }, h("img", { src: CHARTS[o.map], alt: "" }), h("p", {}, MAPS[o.map].name)), h("div", { class: "info" }, letterhead(co, "Waybill", co.d.stats.fly + 1, `Day ${co.d.day}`), h("h2", {}, m.n), h("p", { class: "brief" }, m.brief), ticks([...mainGoals(m).map((t) => [t, null]), ...extraGoals(m).map((t) => [`Extra: ${t.charAt(0).toLowerCase()}${t.slice(1)}`, null])]), h("div", { class: "course" }, h("i", { id: "load-k" }), side2(o.player.id)), h("p", { id: "load-t", class: "fig" }, "Getting ready\u2026"), m.tip ? h("p", { class: "tip" }, m.tip) : null));
+  var cr = (v) => `${v < 0 ? "\u2212" : ""}${Math.abs(Math.round(v)).toLocaleString("en-US")}`;
+  function crewLine(co, x) {
+    const P = PILOTS[x.id], fate = x.fate === "walked" ? "Shot down. Walked home before supper" : x.fate === "hurt" ? `Shot down. In hospital for ${x.days} days` : x.fate === "out" ? `Shot down and missing. Somebody should go and look within ${x.days} days` : x.tired >= 100 ? "Asleep in the canteen. Needs a day off" : x.tired > 70 ? "Tired" : null;
+    return h("li", { class: x.down ? "down" : "" }, lid(x.id, 38), h("p", {}, h("b", {}, P.c), h("span", {}, [x.kills ? `${x.kills} shot down` : null, x.g > x.g0 ? `now grade ${x.g}` : null, fate].filter(Boolean).join(". ") || "Back on the ground")));
+  }
+  function invoice(co, m, inv, act, { left = false } = {}) {
+    const R4 = REGIONS[inv.r], won = inv.win, seal = won ? inv.stars > 2 ? "Paid in full" : "Delivered" : left ? "Turned back" : "Not delivered", hurt = inv.craft.filter((c) => !c.loan), gone = hurt.filter((c) => c.lost);
+    const sum = h("table", { class: "why" }, h("tbody", {}, inv.lines.map((l) => h("tr", {}, h("th", { scope: "row" }, l.t, l.q ? h("small", {}, ` ${l.q}`) : null), h("td", { class: l.v < 0 ? "out" : "" }, cr(l.v)))), inv.lines.length ? null : h("tr", {}, h("th", { scope: "row" }, "Nothing to charge for"), h("td", {}, "0")), h("tr", { class: "sum" }, h("th", { scope: "row" }, "Total"), h("td", { class: inv.total < 0 ? "out" : "" }, `${cr(inv.total)} cr`))));
+    const gains2 = inv.gain.map((g) => g.k === "pilot" ? h("div", {}, lid(g.id, 72), h("p", {}, h("b", {}, `${PILOTS[g.id].n} joins you`), `\u201C${PILOTS[g.id].c}\u201D on the radio. ${PILOTS[g.id].d}`)) : g.k === "back" ? h("div", {}, lid(g.id, 72), h("p", {}, h("b", {}, `${PILOTS[g.id].c} is home`), "Hungry, muddy and in a remarkably good mood.")) : h("div", {}, plan(g.id, { turn: 90 }), h("p", {}, h("b", {}, nameOf(g.id)), g.k === "craft" ? "stands in your hangar now. Mats has questions about the previous owner." : "came home on a lorry, in pieces. Mats can make it fly again."))), news = inv.news.length ? h("ul", { class: "news" }, inv.news.map((t) => h("li", {}, t))) : null;
+    const opens = inv.open ? h("div", { class: "opens" }, h("img", { src: CHARTS[REGIONS[inv.open].map], alt: "" }), h("p", {}, h("b", {}, `The way to ${REGIONS[inv.open].n} is open`), R4.after)) : inv.end ? h("div", { class: "opens" }, h("img", { src: CHARTS[R4.map], alt: "" }), h("p", {}, h("b", {}, "The strait belongs to nobody again"), R4.after)) : null;
+    return h(
+      "div",
+      { class: "log invoice card", role: "dialog", "aria-modal": "true", "aria-labelledby": "log-t" },
+      letterhead(co, "Invoice", co.d.stats.fly, `Day ${inv.day}`),
+      h(
+        "div",
+        { class: "body" },
+        h("div", { class: "verdict" }, h("div", {}, h("h2", { id: "log-t" }, m.n), h("p", { class: "note" }, `${won ? `Delivered to ${m.client ? m.client.charAt(0).toLowerCase() + m.client.slice(1).replace(/^(The) /, (x) => x.toLowerCase()) : R4.n}` : inv.why || (left ? "You flew home early" : "It did not work out")}. ${time(inv.time)} in the air.`)), stars(inv.stars, 34), stamp(seal, !won)),
+        opens,
+        gains2.length ? h("div", { class: "reward" }, gains2) : null,
+        h(
+          "div",
+          { class: "two" },
+          h("section", {}, h("h3", {}, won ? "Charged to the Cordon and others" : "What it cost"), sum, inv.extra.length ? ticks(inv.extra.map((e) => [e.n, won ? e.ok : false])) : null),
+          h("section", {}, inv.crew.length ? [h("h3", {}, "The wing"), h("ul", { class: "crewlist" }, inv.crew.map((x) => crewLine(co, x)))] : null, hurt.length ? [h("h3", {}, "The aircraft"), h("ul", { class: "jets" }, hurt.map((c) => h("li", { class: c.lost ? "down" : "" }, side2(c.id), h("b", {}, nameOf(c.id)), h("span", { class: "bar", role: "img", "aria-label": `${Math.round(c.hp * 100)}%` }, h("i", { style: `width:${c.hp * 100}%` })), h("span", { class: "fig" }, c.lost ? "Wreck" : `${Math.round(c.hp * 100)}%`))))] : null, gone.length ? h("p", { class: "note" }, "Wrecks come home on a lorry. Mats can rebuild them, or Yusra sells them for parts.") : null, news)
+        )
+      ),
+      h("div", { class: "end" }, h("p", { class: "till" }, "In the till ", h("b", {}, money(inv.cash))), act.again ? h("button", { id: "again", class: "btn", onclick: act.again }, "Plan it again") : null, act.next ? h("button", { id: "next", class: "btn", onclick: act.next }, "Next waybill") : null, h("button", { id: "home", class: "btn main", onclick: act.base }, "Back to the base"))
+    );
+  }
+
+  // src/ui/campaign.js
+  var PAGES = [["base", "Base"], ["jobs", "Jobs"], ["planes", "Hangar"], ["crew", "Crew"], ["market", "Market"]];
+  var ABOUT = [["book", "Handbook"], ["set", "Settings"]];
+  var SPAN = 54e3;
+  var HOURS = ["day", "evening", "dawn"];
+  var KIT = { air: "Fighters", ground: "Bombs or rockets", sea: "Something against ships", low: "Anything fast", covert: "Something that radar cannot see" };
+  var cash2 = (v) => Math.round(v).toLocaleString("en-US");
+  var days = (n2) => `${n2} ${n2 === 1 ? "day" : "days"}`;
+  var few = (n2) => ["no", "one", "two", "three", "four", "five", "six"][n2] ?? String(n2);
+  var low2 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  var pips = (n2, of, label) => h("span", { class: "pips", role: "img", "aria-label": label ?? `Level ${n2} of ${of}` }, Array.from({ length: of }, (_, i) => h("i", { class: i < n2 ? "on" : "" })));
+  var meter = (k, label, cls = "") => h("span", { class: `bar ${cls}`, role: "img", "aria-label": label }, h("i", { style: `width:${clamp(k) * 100}%` }));
+  function placeOf(m) {
+    const [A2, B4] = MAPS[m.map].bases, l = Math.hypot(B4.x - A2.x, B4.z - A2.z), fx = (B4.x - A2.x) / l, fz = (B4.z - A2.z) / l, at = ([t, w]) => ({ x: A2.x + fx * t * l - fz * w, z: A2.z + fz * t * l + fx * w }), S4 = m.steps, pt = (q) => Array.isArray(q) && Number.isFinite(q[0]) ? q : null;
+    for (const q of S4) {
+      const site = q.sites?.[0] ?? (Array.isArray(q.site) ? q.site : null);
+      if (site) return at([site[1], site[2]]);
+      if (Array.isArray(q.at)) return at(pt(q.at) ?? q.at[Math.floor(q.at.length / 2)]);
+      if (q.route) return at(q.route[Math.floor(q.route.length / 2)]);
+      if (q.k === "run") return at([(q.from[0] + q.to[0]) / 2, (q.from[1] + q.to[1]) / 2]);
+      if (q.site === "home") return at([0.03, 1500]);
+      if (q.k === "guard") return at([0.16, 5200]);
+      if (q.k === "sink") return at([0.6, 5200]);
+      if (q.k === "covert") return at([0.82, hashStr(m.id) % 9e3 - 4500]);
+    }
+    const foe = S4.flatMap((q) => q.foes ?? []).find((f) => f[2]?.from)?.[2].from;
+    return at(foe ? [foe[0], foe[1]] : [0.42 + hashStr(m.id) % 100 / 700, hashStr(`${m.id}w`) % 5200 - 2600]);
+  }
+  var Campaign = class {
+    constructor(app) {
+      Object.assign(this, { app, reg: null, mid: null, line: null, lineFor: "", k: null, buy: null, bld: null, page: 0, form: null, reply: null, sure: null, pins: [], hour: 0 });
+    }
+    get co() {
+      return this.app.save.camp;
+    }
+    /** The page to show when somebody asks for this one. */
+    tab(t) {
+      return this.tabs.some(([k]) => k === t) ? t : "base";
+    }
+    get tabs() {
+      return this.co ? [...PAGES, ...ABOUT] : [["base", "New company"], ...ABOUT];
+    }
+    /** Colours of the company for the buttons and lines of the page. */
+    dye() {
+      const c = COLOURS[(this.co?.d.sign ?? this.form)?.c ?? 0], st8 = document.body.style;
+      st8.setProperty("--co", c);
+      st8.setProperty("--on", inkOn(c));
+    }
+    // ---- called by the app ------------------------------------------------------------------------------
+    draw(L, R4, F3) {
+      this.dye();
+      const t = this.app.tab, c = this.co;
+      if (!c) return this.found(L, R4, F3);
+      c.ticked = null;
+      const sheet = { base: () => [this.desk(), this.yard(), this.day()], jobs: () => [this.board(), this.bill(), this.seats()], planes: () => [this.rack(), this.craftCard(), this.apron()], crew: () => [this.crew()], market: () => [this.stall(), this.offer(), this.till()] }[t]?.() ?? [];
+      show(L, sheet[0]);
+      show(R4, sheet[1]);
+      show(F3, sheet[2]);
+    }
+    /** After a flight: the briefing of mission f, or the base. */
+    back(f) {
+      const a = this.app;
+      this.line = null;
+      this.lineFor = "";
+      this.reply = null;
+      this.k = this.co?.d.line?.lead ?? this.k;
+      if (f) {
+        this.mid = f;
+        const m = this.co.mission(f);
+        this.reg = m ? m.r : null;
+      } else {
+        this.mid = null;
+        this.reg = null;
+      }
+      a.open(f ? "jobs" : "base");
+      $("ui").scrollTop = 0;
+      if (!f) this.good();
+    }
+    /** What the 3D view behind the pages should show. */
+    want() {
+      const c = this.co, R4 = c ? c.region : REGIONS[0];
+      const map = R4.map;
+      if (!this.at || this.at.map !== map || !this.app.hangar.on) this.at = { map, when: HOURS[(c?.d.stats.fly ?? 1) % 3] };
+      return { map, when: this.at.when, key: `camp/${map}/${this.at.when}` };
+    }
+    view() {
+      const c = this.co;
+      if (this.app.tab === "planes" && c) {
+        const q = this.craft();
+        if (q && !q.wreck) return { jet: this.jet(q), mates: c.d.craft.filter((x) => x !== q && c.fit(x)).slice(0, 4).map((x) => ({ id: x.id, scheme: c.paint(x), tally: x.kills })) };
+      }
+      return { list: this.parked(), look: !c ? "jets" : this.app.tab === "base" ? this.bld : null };
+    }
+    jet(q) {
+      return { id: q.id, scheme: this.co.paint(q), load: this.co.loadFor(q, "air"), tally: q.kills };
+    }
+    /** The aircraft that stand outside: everything that is not a heap of parts. */
+    parked() {
+      const c = this.co, F3 = this.form;
+      if (!c) return ["mig23ml", "f5e", "miragef1"].map((id, i) => ({ id, scheme: F3 ? { own: 1, e: F3.e, c: F3.c, n: [2, 1, 3][i], t: F3.name || "The Ferrymen" } : 0, tally: 0 }));
+      return c.d.craft.filter((q) => !q.wreck && !q.build).sort((x, y) => shapeOf(x.id).span - shapeOf(y.id).span).map((q) => ({ id: q.id, scheme: c.paint(q), tally: q.kills }));
+    }
+    dress() {
+      const H3 = this.app.hangar;
+      if (!H3.on) return;
+      const v = this.view();
+      H3.build(this.co?.d.base ?? {});
+      if (v.jet) {
+        const was = !!H3.yard;
+        H3.set(v.jet);
+        if (was) H3.friends(v.mates, H3.job);
+      } else H3.field(v.list, v.look);
+    }
+    /** Moves the names of the buildings along with the camera. */
+    tick() {
+      const box = $("pins");
+      if (!box) return;
+      const H3 = this.app.hangar, ok = H3.on && !!H3.yard && !$("ui").scrollTop;
+      box.classList.toggle("on", ok);
+      if (!ok) return;
+      const F3 = H3.free, w = innerWidth, hh = innerHeight, x0 = (F3.x - F3.w / 2) * w, x1 = (F3.x + F3.w / 2) * w, y0 = (F3.y - F3.h / 2) * hh, y1 = (F3.y + F3.h / 2) * hh, put2 = [];
+      const l = H3.names().map((n2) => ({ ...n2, e: $(`pin-${n2.k}`) })).filter((n2) => n2.e).map((n2) => ({ ...n2, X: n2.x * w, Y: n2.y * hh, W: n2.e.w ??= n2.e.offsetWidth, in: n2.d > 5 && n2.x * w > x0 + 20 && n2.x * w < x1 - 20 && n2.y * hh > y0 - 30 && n2.y * hh < y1 })).sort((a, b) => b.Y - a.Y);
+      for (const n2 of l) {
+        n2.e.classList.toggle("off", !n2.in);
+        if (!n2.in) continue;
+        const x = clamp(n2.X, x0 + n2.W / 2 + 6, x1 - n2.W / 2 - 6);
+        let y = Math.min(n2.Y - 14, y1 - 40);
+        for (let i = 0; i < 6; i++) {
+          const hit = put2.find((q) => Math.abs(q.x - x) < (q.w + n2.W) / 2 + 5 && Math.abs(q.y - y) < 33);
+          if (!hit) break;
+          y = hit.y - 34;
+        }
+        y = Math.max(y, y0 + 34);
+        put2.push({ x, y, w: n2.W });
+        n2.e.style.transform = `translate(${(x - n2.W / 2).toFixed(1)}px,${(y - 30).toFixed(1)}px)`;
+        n2.e.style.setProperty("--h", `${Math.max(0, n2.Y - y).toFixed(0)}px`);
+        n2.e.style.setProperty("--x", `${(n2.X - x + n2.W / 2).toFixed(0)}px`);
+      }
+    }
+    /** Something was done: say so, keep the 3D view in step, draw again. */
+    did(ok, t) {
+      const c = this.co;
+      if (ok && t) this.app.toast(t);
+      const done = c?.ticked;
+      if (done?.length) {
+        c.ticked = null;
+        this.app.toast(`${done[done.length - 1].t}: done. ${money(done.reduce((a, x) => a + x.v, 0))} from Ines`);
+        this.app.g.sound?.ui?.("done");
+      }
+      this.app.dress();
+      this.app.draw();
+      return ok;
+    }
+    good() {
+      const done = this.co?.ticked;
+      if (done?.length) {
+        this.app.toast(`Done: ${low2(done.map((x) => x.t).join(", "))}`);
+        this.co.ticked = null;
+      }
+    }
+    purse() {
+      const c = this.co;
+      if (!c) return null;
+      return h("button", { class: "purse cash", id: "purse", onclick: () => this.ledger() }, h("b", {}, money(c.d.cash)), h("span", {}, `Day ${c.d.day}, ${num(c.stars)} ${c.stars === 1 ? "star" : "stars"}`));
+    }
+    /** Where the money came from and where it went. */
+    ledger() {
+      const c = this.co, l = [...c.d.log].reverse(), st8 = c.d.stats;
+      this.app.pop(h("div", { class: "log ledger card", role: "dialog", "aria-modal": "true", "aria-labelledby": "led-t" }, letterhead(c, "Books", c.d.day, `Day ${c.d.day}`), h(
+        "div",
+        { class: "body", "data-keep": "ledger" },
+        h("h2", { id: "led-t" }, money(c.d.cash)),
+        h("p", { class: "note" }, `Earned ${money(st8.earned)}, spent ${money(st8.spent)}. ${st8.won} of ${st8.fly} flights delivered. ${st8.kills} aircraft and ${st8.ground} ground targets destroyed by you, ${st8.lost} aircraft lost.`),
+        l.length ? h("table", { class: "why" }, h("tbody", {}, l.map(([d, t, v]) => h("tr", {}, h("td", { class: "d" }, `Day ${d}`), h("th", { scope: "row" }, t), h("td", { class: v < 0 ? "out" : "" }, `${v < 0 ? "\u2212" : "+"}${Math.abs(Math.round(v)).toLocaleString("en-US")}`))))) : h("p", {}, "Nothing has been bought, sold or shot down yet.")
+      ), h("div", { class: "end" }, h("button", { id: "led-x", class: "btn main", onclick: () => this.app.shut() }, "Close the books"))));
+    }
+    // ---- founding the company --------------------------------------------------------------------------------
+    found(L, R4, F3) {
+      const O = OPENING, p2 = this.page, a = this.app;
+      if (p2 < O.length) {
+        show(L, h("div", { class: "view3d" }), h("div", { class: "tale card", role: "group", "aria-label": "How it began" }, h("p", { class: "note fig" }, `${p2 + 1} of ${O.length}`), p2 ? null : h("h2", {}, "The Ferrymen"), h("p", { id: "tale-t" }, O[p2]), h("div", { class: "row" }, h("button", { id: "tale-next", class: "btn main", onclick: () => {
+          this.page++;
+          if (this.page === O.length) this.blank();
+          a.dress();
+          a.draw();
+          ($("tale-next") ?? $("co-name"))?.focus({ preventScroll: true });
+        } }, p2 < O.length - 1 ? "Go on" : "Start the company"), h("button", { id: "tale-skip", class: "btn", onclick: () => {
+          this.page = O.length;
+          this.blank();
+          a.dress();
+          a.draw();
+        } }, "Skip"))));
+        show(R4);
+        show(F3);
+        R4.hidden = F3.hidden = true;
+        L.classList.add("intro");
+        return;
+      }
+      if (!this.form) this.blank();
+      const f = this.form, set = (k) => (v) => {
+        f[k] = v;
+        a.dress();
+        a.draw();
+      }, go = () => {
+        const c = a.save.found({ name: f.name.trim() || "The Ferrymen", e: f.e, c: f.c, diff: f.diff });
+        clearTimeout(this.nt);
+        Object.assign(this, { form: null, page: 0, bld: null, line: null, lineFor: "", mid: null, reg: null, k: null, buy: null, reply: null, sure: null });
+        c.say("First job of the day: two aircraft photographing our harbour. The waybill is on your desk, under \u201CJobs\u201D.", "ines");
+        c.keep();
+        a.open("base");
+        $("ui").scrollTop = 0;
+        a.toast(`${c.d.name} is open for business`);
+      };
+      show(L, h("div", { class: "view3d" }));
+      R4.hidden = false;
+      F3.hidden = true;
+      show(F3);
+      show(R4, h(
+        "div",
+        { class: "plate card register", role: "form", "aria-labelledby": "reg-t" },
+        h("header", {}, h("div", {}, h("h2", { id: "reg-t" }, "Registration"), h("p", {}, "Harbour office of Skarnvik, form 12: air freight")), h("div", { class: "big" }, emblem({ e: f.e, c: f.c }, 76))),
+        h("section", {}, h("label", { for: "co-name" }, h("h3", {}, "Name of the company")), h("input", { id: "co-name", type: "text", maxlength: 24, value: f.name, placeholder: "The Ferrymen", autocomplete: "off", spellcheck: "false", oninput: (e) => {
+          f.name = e.target.value;
+          clearTimeout(this.nt);
+          this.nt = setTimeout(() => a.dress(), 700);
+        }, onkeydown: (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            go();
+          }
+        } })),
+        h("section", {}, h("h3", {}, "Emblem"), choice({ id: "co-e", label: "Emblem", cls: "signs", value: f.e, set: set("e"), items: EMBLEM.map((e, i) => ({ v: i, title: e.n, body: [emblem({ e: i, c: f.c }, 58)] })) })),
+        h("section", {}, h("h3", {}, "Colour"), choice({ id: "co-c", label: "Colour", cls: "signs dyes", value: f.c, set: set("c"), items: COLOURS.map((c, i) => ({ v: i, title: COLOUR_NAMES[i], body: [h("span", { class: "sr" }, COLOUR_NAMES[i]), h("i", { style: `background:${c}` })] })) })),
+        h("section", {}, h("h3", {}, "How hard should it be?"), choice({ id: "co-d", label: "How hard should it be?", cls: "loads hard", value: f.diff, set: set("diff"), items: DIFF.map((q, i) => ({ v: i, body: [h("b", {}, q.n), h("span", {}, q.d)] })) })),
+        h("section", {}, h("button", { id: "co-go", class: "btn main wide", onclick: go }, "Open for business"))
+      ));
+    }
+    blank() {
+      this.form = { name: "The Ferrymen", e: 0, c: 0, diff: 1 };
+    }
+    // ---- the base --------------------------------------------------------------------------------------------------
+    /** Left: what has happened, what is in the post, and what Ines wants done. */
+    desk() {
+      const c = this.co, d = c.d, E2 = d.ev && letter(d.ev.id), who = (k) => PEOPLE[k]?.n ?? (PILOTS[k] ? `${PILOTS[k].n}, \u201C${PILOTS[k].c}\u201D` : k), T4 = c.tasks(), next = c.story().find((q) => q.state === "open"), first = !d.stats.fly;
+      return [
+        h("div", { class: "view3d" }),
+        h("div", { id: "pins", "aria-label": "Buildings" }, Object.entries(BUILD).map(([k, B4]) => h("button", { id: `pin-${k}`, class: `pin off ${this.bld === k ? "here" : ""}`, "aria-pressed": String(this.bld === k), onclick: () => this.look(k) }, B4.n))),
+        h(
+          "div",
+          { class: "desk card", "data-keep": "desk" },
+          d.raid ? h("section", { class: "alarm" }, h("h2", {}, "They have found us"), h("p", {}, "Bombers on the radar, three minutes out, with fighters above them. If nobody goes up, two aircraft will be hit on the ground and the till will be lighter."), h("div", { class: "row" }, h("button", { id: "raid-go", class: "btn main", onclick: () => {
+            this.mid = "raid";
+            this.app.go("jobs");
+          } }, "Everybody up"), h("button", { id: "raid-no", class: "btn", onclick: () => {
+            c.duck();
+            this.did(true);
+          } }, "Stay in the shelter"))) : null,
+          h("section", { class: "today" }, h("h2", {}, `Day ${d.day}`), d.news.length ? h("ul", { class: "said" }, d.news.slice(-7).map((n2) => h("li", {}, n2.k ? face2(n2.k, 34) : h("i", {}), h("p", {}, n2.t)))) : h("p", { class: "note" }, "A quiet night. The kettle is on.")),
+          this.reply ? h("section", { class: "letter" }, h("p", { class: "from" }, face2(this.reply.who, 40), h("b", {}, who(this.reply.who))), h("p", {}, this.reply.t)) : E2 ? h("section", { class: "letter" }, h("p", { class: "from" }, face2(E2.who, 40), h("span", {}, h("b", {}, who(E2.who)), PEOPLE[E2.who]?.r ?? (PILOTS[E2.who] ? "Pilot" : ""))), h("p", {}, E2.t(c)), h("div", { class: "answers" }, E2.a.map((q, i) => {
+            const no2 = q.no?.(c);
+            return h("button", { id: `ans-${i}`, "aria-disabled": no2 ? "true" : null, class: no2 ? "locked" : "", onclick: () => {
+              if (no2) return this.app.toast(no2);
+              const w = E2.who, t = c.answer(i);
+              if (t) {
+                this.reply = { who: w, t };
+                this.did(true);
+              }
+            } }, h("b", {}, q.t), h("span", {}, no2 ?? q.d(c)));
+          }))) : null,
+          first && next ? h("section", { class: "hint" }, h("h3", {}, "Never flown before?"), h("p", { class: "note" }, "Ten minutes over the bay with an instructor, and nobody shoots back. It costs nothing and no day passes."), h("button", { id: "camp-school", class: "btn small", onclick: () => this.lesson() }, "Take a flying lesson")) : null,
+          T4.length ? h("section", { class: "wishes" }, h("h3", {}, "Ines\u2019s list"), h("ul", { class: "ticks" }, T4.map((t) => h("li", {}, h("i", { "aria-hidden": "true" }), h("span", {}, h("b", {}, t.t), h("small", {}, t.d), t.have ? meter(t.have[0] / t.have[1], `${t.have[0]} of ${t.have[1]}`) : null), h("em", {}, `+${cash2(t.v)}`))))) : null
+        )
+      ];
+    }
+    look(k) {
+      this.bld = this.bld === k ? null : k;
+      this.app.dress();
+      this.app.draw();
+      const e = $(`site-${this.bld}`);
+      if (e && !this.app.narrow) e.scrollIntoView({ block: "nearest" });
+    }
+    /** Right: the buildings, what they do and what the next step costs. */
+    yard() {
+      const c = this.co, d = c.d;
+      return h(
+        "article",
+        { class: "plate card field", "aria-label": "The airfield", "data-keep": "field" },
+        h("header", {}, emblem(d.sign, 54), h("div", {}, h("h2", {}, d.name), h("p", {}, `${c.title}. ${num(c.stars)} ${c.stars === 1 ? "star" : "stars"} so far.`))),
+        Object.entries(BUILD).map(([k, B4]) => {
+          const l = c.lv(k), why = c.whyNoBuild(k), top2 = l > 4;
+          return h(
+            "section",
+            { id: `site-${k}`, class: this.bld === k ? "here" : "" },
+            h("div", { class: "sitehead" }, h("button", { id: `see-${k}`, class: "seen", "aria-pressed": String(this.bld === k), onclick: () => this.look(k) }, h("h3", {}, B4.n)), pips(l, 5)),
+            h("p", {}, B4.s(B4.v[l - 1], l)),
+            this.bld === k ? h("p", { class: "note" }, B4.d) : null,
+            top2 ? null : h("div", { class: "step2" }, h("p", { class: "note" }, h("b", {}, `Level ${l + 1}: `), low2(B4.s(B4.v[l], l + 1))), h("button", { id: `build-${k}`, class: `btn small ${why ? "locked" : ""}`, "aria-disabled": why ? "true" : null, onclick: () => {
+              if (why) return this.app.toast(why);
+              this.bld = k;
+              this.did(c.build(k), `${B4.n}: level ${l + 1}`);
+              this.app.g.sound?.ui?.("done");
+            } }, B4.at[l - 1] > d.open ? "Later" : money(B4.cost[l - 1])))
+          );
+        })
+      );
+    }
+    /** Bottom of the base: where we are, how close the Cordon is, and the two ways to go on. */
+    day() {
+      const c = this.co, d = c.d, next = c.story().find((q) => q.state === "open"), hot = d.press >= 70;
+      return h(
+        "div",
+        { class: "go card" },
+        h("div", { class: "press" }, h("p", {}, h("b", {}, c.region.n), h("span", {}, d.raid ? "They are here" : `Pressure ${Math.round(d.press)}%`)), meter(d.press / 100, `Pressure from the Cordon: ${Math.round(d.press)} of 100`, hot ? "hot" : ""), h("p", { class: "note" }, "At 100% they attack the airfield. Flying keeps it down.")),
+        h("button", { id: "next-day", class: "btn", disabled: !!d.raid, onclick: () => {
+          this.reply = null;
+          c.wait();
+          this.did(true, `Day ${c.d.day}`);
+        } }, "Next day"),
+        h("button", { id: "to-jobs", class: "btn main", onclick: () => {
+          this.mid = d.raid ? "raid" : next?.m.id ?? null;
+          this.reg = null;
+          this.app.go("jobs");
+        } }, d.raid ? "Everybody up" : next ? "To the job" : "To the board")
+      );
+    }
+    lesson() {
+      const a = this.app, c = this.co, q = c.craft("c0") ?? c.d.craft[0];
+      a.flight.launch({ mode: "free", map: c.region.map, when: "day", nation: AIRCRAFT[q.id].nation, enemy: "ru", player: { id: q.id, load: 0, scheme: c.paint(q), ups: c.ups(q) }, size: 4, skill: 0.3, level: 0, seed: 7, foe: { id: "f5e" }, start: "air", tally: q.kills, lesson: true, foes: 1, grow: { ...c.d.base }, test: "base" });
+    }
+    // ---- the board: what there is to fly ----------------------------------------------------------------------------
+    get region() {
+      return this.reg ?? this.co.d.open;
+    }
+    /** The mission that lies on the table. */
+    mission() {
+      const c = this.co;
+      if (this.mid) {
+        const m4 = c.mission(this.mid);
+        if (m4 && (m4.id === "raid" || m4.r <= c.d.open)) return m4;
+        this.mid = null;
+      }
+      if (c.d.raid) {
+        this.mid = "raid";
+        return c.mission("raid");
+      }
+      const S4 = c.story(this.region), m = (S4.find((q) => q.state === "open") ?? null)?.m ?? c.jobs()[0] ?? S4[0].m;
+      this.mid = m.id;
+      this.reg ??= m.r === c.d.open ? null : m.r;
+      return m;
+    }
+    state(m) {
+      return m.odd ? "open" : this.co.story(m.r).find((q) => q.m.id === m.id)?.state ?? "shut";
+    }
+    /** The line-up for the mission on the table: what the player has chosen, or a suggestion. */
+    lineup(m) {
+      const c = this.co, key = `${m.id}/${c.d.day}`;
+      if (this.lineFor !== key || !this.line) {
+        this.lineFor = key;
+        this.line = c.suggest(m);
+      }
+      const L = c.check(m, this.line);
+      if (!L.lead) L.lead = c.suggest(m).lead;
+      if (this.line.own) L.own = 1;
+      this.line = L;
+      return L;
+    }
+    take(id) {
+      this.mid = id;
+      const m = this.co.mission(id);
+      if (m) this.reg = m.r === this.co.d.open || m.odd ? this.reg : m.r;
+      this.app.draw();
+      if (this.app.narrow) $("right").scrollIntoView({ block: "start", behavior: this.app.g.still ? "auto" : "smooth" });
+    }
+    board() {
+      const c = this.co, d = c.d, r = this.region, R4 = REGIONS[r], S4 = c.story(r), odd = [...d.raid ? [c.mission("raid")] : [], ...c.jobs()], m = this.mission(), on = (id) => m.id === id ? "true" : null, got = (i) => REGIONS[i].list.reduce((a, q) => a + (d.done[q.id]?.s ?? 0), 0), pos = (q) => {
+        const p2 = placeOf(q);
+        return `left:${clamp(p2.x / SPAN + 0.5, 0.05, 0.95) * 100}%;top:${clamp(p2.z / SPAN + 0.5, 0.06, 0.95) * 100}%`;
+      }, here = odd.filter((q) => q.r === r);
+      const row = (q, st8, i) => h("li", {}, h("button", { id: `job-${q.id}`, class: `job ${st8}`, "aria-pressed": on(q.id) ?? "false", disabled: st8 === "shut", onclick: () => this.take(q.id) }, h("i", { class: "no fig", "aria-hidden": "true" }, q.odd ? q.id === "raid" ? "!" : "\u25C6" : i + 1), h("span", {}, h("b", {}, st8 === "shut" ? "Not yet" : q.n), h("small", {}, st8 === "shut" ? i === S4.length - 1 ? "Comes last" : "After the ones before" : q.odd ? q.id === "raid" ? "Now" : `${q.client}, ${q.until - d.day > 0 ? `${days(q.until - d.day)} left` : "last day"}${q.r !== d.open ? `, ${REGIONS[q.r].n}` : ""}` : `${KIT[q.kit ?? "air"]}, ${TIMES[q.when ?? "day"].label.toLowerCase()}`)), st8 === "done" ? stars(d.done[q.id].s, 15) : st8 === "shut" ? null : h("em", {}, cash2(c.worthOf(q)))));
+      return h(
+        "div",
+        { class: "jobs card", "data-keep": "jobs" },
+        h("div", { class: "regions", role: "group", "aria-label": "Regions", "data-keep": "regions" }, REGIONS.map((q, i) => h("button", { id: `reg-${q.id}`, class: i > d.open ? "shut" : "", "aria-pressed": String(i === r), disabled: i > d.open, title: i > d.open ? "Not open yet" : q.n, onclick: () => {
+          this.reg = i === d.open ? null : i;
+          const s1 = c.story(i);
+          this.mid = (s1.find((x) => x.state === "open") ?? s1[0]).m.id;
+          this.app.draw();
+        } }, h("img", { src: CHARTS[q.map], alt: "" }), h("b", {}, q.n), h("span", {}, i > d.open ? "Not yet" : `${got(i)} of ${q.list.length * 3} stars`)))),
+        h(
+          "div",
+          { class: "table" },
+          h("div", { class: "where" }, h("img", { src: CHARTS[R4.map], alt: `Chart of ${R4.n}` }), [...S4.map((q, i) => ({ q: q.m, st: q.state, t: i + 1 })), ...here.map((q) => ({ q, st: "odd", t: q.id === "raid" ? "!" : "\u25C6" }))].filter((x) => x.st !== "shut").map(({ q, st: st8, t }) => h("button", { class: `spot ${st8} ${m.id === q.id ? "here" : ""}`, style: pos(q), title: q.n, "aria-label": q.n, onclick: () => this.take(q.id) }, String(t)))),
+          h("div", { class: "lists" }, h("h2", {}, R4.t), h("p", { class: "note" }, R4.d), h("ol", { class: "joblist" }, S4.map((q, i) => row(q.m, q.state, i))), h("h3", {}, "Odd jobs"), odd.length ? h("ul", { class: "joblist" }, odd.map((q) => row(q, "odd"))) : h("p", { class: "note" }, "Nothing on the board. Something new comes in with the morning post."))
+        )
+      );
+    }
+    /** The waybill: everything about the mission on the table. */
+    bill() {
+      const c = this.co, m = this.mission(), st8 = this.state(m), D = c.d.done[m.id], R4 = REGIONS[m.r], foes = [...new Set(m.steps.flatMap((q) => [...q.foes ?? [], ...(q.more ?? []).flatMap((x) => x.foes ?? []), ...(q.waves ?? []).flat(), ...q.bombers ? [q.bombers] : [], ...q.k === "ace" ? [[q.id]] : []]).map((f) => f[0]))].filter((id) => AIRCRAFT[id]), loan = c.loan(m), pay = [1, 2, 3].map((n2) => c.worthOf(m, n2));
+      return h(
+        "article",
+        { class: "plate card waybill", "aria-labelledby": "bill-t", "data-keep": "bill" },
+        letterhead(c, "Waybill", c.d.stats.fly + 1, `Day ${c.d.day}`),
+        h("section", { class: "what" }, D ? stamp(D.s > 2 ? "Paid in full" : "Delivered") : null, h("h2", { id: "bill-t" }, m.n), h("dl", { class: "fields" }, h("div", {}, h("dt", {}, "From"), h("dd", {}, m.client ?? "Ines Okafor")), h("div", {}, h("dt", {}, "Where"), h("dd", {}, where(m))), h("div", {}, h("dt", {}, "Asks for"), h("dd", {}, KIT[m.kit ?? "air"])), m.odd && m.id !== "raid" ? h("div", {}, h("dt", {}, "How hard"), h("dd", {}, ["Easy", "Fair", "Hard"][m.lv - 1] ?? "Fair")) : m.boss ? h("div", {}, h("dt", {}, "Signed"), h("dd", {}, m.boss)) : h("div", {}, h("dt", {}, "Region"), h("dd", {}, R4.n)))),
+        h("section", {}, h("p", { class: "brief" }, m.brief)),
+        h("section", {}, h("h3", {}, "To do"), ticks(mainGoals(m).map((t) => [t, null])), h("h3", { class: "more" }, "For more stars"), ticks(extraGoals(m).map((t) => [t, null]))),
+        h("section", {}, h("h3", {}, D ? "Pays, the second time" : "Pays"), h("div", { class: "pays" }, pay.map((v, i) => h("p", { class: D && D.s > i ? "on" : "" }, stars(i + 1, 14), h("b", {}, cash2(v))))), h("p", { class: "note" }, "And extra for everything of the Cordon\u2019s that you or the wing destroy.")),
+        foes.length ? h("section", {}, h("h3", {}, "Expect"), h("p", { class: "foeline" }, foes.map((id) => h("span", {}, plan(id, { turn: 0 }), nameOf(id))))) : null,
+        loan ? h("section", {}, h("p", { class: "note" }, `Nothing you own can do this, so ${nameOf(loan.id)} is lent to you for the night. Bring it back: losing it costs ${money(R4.pay * 0.6)}.`)) : m.solo ? h("section", {}, h("p", { class: "note" }, "You fly this one alone.")) : null,
+        m.tip ? h("section", {}, h("p", { class: "note tip" }, m.tip)) : null,
+        D && D.t ? h("section", {}, h("p", { class: "note" }, `Best time ${time(D.t)}, flown ${D.n} ${D.n === 1 ? "time" : "times"}.`)) : null,
+        st8 === "shut" ? h("section", {}, h("p", { class: "note" }, "This one has to wait for the others.")) : null
+      );
+    }
+    /** The line-up along the bottom, one seat after the other, and the button that starts it all. */
+    seats() {
+      const c = this.co, m = this.mission(), L = this.lineup(m), q = c.craft(L.lead?.c), n2 = c.seats(m), id = L.lead?.loan?.id ?? q?.id, w = q ? c.suits(q.id, m) : 3, ok = !!L.lead && this.state(m) !== "shut", chip = (key, on, who, craft, note, warn) => h("button", { id: key, class: `seat ${on} ${warn ? "warn" : ""}`, onclick: () => this.pick(+key.slice(5)) }, who, h("span", {}, craft ? h("b", {}, nameOf(craft)) : h("b", {}, "Empty seat"), h("small", {}, note)), craft ? side2(craft) : null);
+      return h(
+        "div",
+        { class: "go card lineup" },
+        h(
+          "div",
+          { class: "wingline", role: "group", "aria-label": "Line-up", "data-keep": "wingline" },
+          L.lead ? chip("seat-0", "me", emblem(c.d.sign, 34), id, L.lead.loan ? "You, on loan" : `You, ${w ? low2(SUIT[w]) : "not for this"}`, !L.lead.loan && w < 1) : h("p", { class: "note" }, "Nothing here can fly today. Give Mats a day."),
+          Array.from({ length: n2 }, (_, i) => {
+            const x = L.wing[i], y = x && c.craft(x.c);
+            return x ? chip(`seat-${i + 1}`, "", lid(x.p, 34), y.id, `${PILOTS[x.p].c}, grade ${grade(c.skill(x.p, m))}`, c.d.pilots[x.p].tired > 70) : chip(`seat-${i + 1}`, "none", h("i", { class: "nobody" }), null, "Nobody");
+          })
+        ),
+        h("div", { class: "gos" }, h("button", { id: "auto", class: "btn small", disabled: !L.lead || m.solo, onclick: () => {
+          this.line = c.suggest(m);
+          this.lineFor = `${m.id}/${c.d.day}`;
+          this.app.draw();
+          this.app.toast("Ines has filled in the form");
+        } }, "Ask Ines"), h("button", { id: "fly", class: "btn main", "aria-disabled": ok ? null : "true", onclick: () => this.fly() }, "Fly"))
+      );
+    }
+    fly() {
+      const c = this.co, m = this.mission(), L = this.lineup(m);
+      if (this.state(m) === "shut") return this.app.toast("This one has to wait for the others");
+      if (!L.lead) return this.app.toast("Nothing here can fly today. Give Mats a day");
+      const q = c.craft(L.lead.c);
+      if (q && !c.suits(q.id, m) && !this.sure) {
+        this.sure = m.id;
+        setTimeout(() => {
+          this.sure = null;
+        }, 6e3);
+        return this.app.toast(`The ${nameOf(q.id)} is not made for this. Press again to fly anyway`);
+      }
+      this.sure = null;
+      this.reply = null;
+      this.app.flight.launch({ ...c.orders(m, L), bill: { m, L }, tally: q?.kills ?? 0 });
+    }
+    /** Chooses who and what sits in seat i: 0 is the player. */
+    pick(i) {
+      const c = this.co, m = this.mission(), L = this.lineup(m), me2 = i === 0, W8 = L.wing[i - 1], at = me2 ? L.lead : W8, kit = m.kit ?? "air", used = new Map([[L.lead?.c, "You"], ...L.wing.map((w) => [w.c, PILOTS[w.p].c])]), again = () => {
+        this.line.own = 1;
+        this.app.draw();
+        this.pick(i);
+      }, war = ["ground", "sea", "covert"].includes(kit);
+      const put2 = (x) => {
+        const l = this.line;
+        if (me2) {
+          const o = l.wing.find((w) => w.c === x.c);
+          if (o && l.lead?.c) {
+            o.c = l.lead.c;
+            o.load = c.loadFor(c.craft(o.c), kit);
+          } else if (o) l.wing.splice(l.wing.indexOf(o), 1);
+          l.lead = { c: x.c, load: x.load ?? c.loadFor(c.craft(x.c), kit) };
+        } else {
+          const j = l.wing.findIndex((w) => w === W8), cur = W8 ?? {}, v = { ...cur, ...x };
+          if (x.c && x.c !== cur.c) {
+            v.load = c.loadFor(c.craft(x.c), c.suits(c.craft(x.c).id, m) ? kit : "air");
+            if (l.lead?.c === x.c) {
+              const o = cur.c ?? free();
+              if (!o) return this.app.toast("You are sitting in that one");
+              l.lead = { c: o, load: c.loadFor(c.craft(o), kit) };
+            }
+            const y = l.wing.find((w) => w !== W8 && w.c === x.c);
+            if (y) {
+              if (cur.c) {
+                y.c = cur.c;
+                y.load = c.loadFor(c.craft(y.c), "air");
+              } else l.wing.splice(l.wing.indexOf(y), 1);
+            }
+          }
+          if (x.p && x.p !== cur.p) {
+            const y = l.wing.find((w) => w !== W8 && w.p === x.p);
+            if (y) {
+              if (cur.p) y.p = cur.p;
+              else l.wing.splice(l.wing.indexOf(y), 1);
+            }
+          }
+          v.p ??= crewFree()[0];
+          v.c ??= free();
+          if (!v.p) return this.app.toast("Nobody is free to fly");
+          if (!v.c) return this.app.toast("There is no aircraft left for this seat");
+          v.load ??= c.loadFor(c.craft(v.c), c.suits(c.craft(v.c).id, m) ? kit : "air");
+          if (j >= 0 && l.wing[j] === W8) l.wing[j] = v;
+          else l.wing.push(v);
+        }
+        again();
+      };
+      const free = () => c.d.craft.filter((q) => c.fit(q) && !(q.k === this.line.lead?.c) && !this.line.wing.some((w) => w.c === q.k)).sort((x, y) => (MARKET[y.id]?.[1] ?? 0) - (MARKET[x.id]?.[1] ?? 0))[0]?.k, crewFree = () => Object.keys(c.d.pilots).filter((p2) => c.up(p2) && !this.line.wing.some((w) => w.p === p2)).sort((x, y) => c.skill(y, m) - c.skill(x, m));
+      const craft = at?.c ? c.craft(at.c) : null, loads = craft ? AIRCRAFT[craft.id].loads.map((Q3, j) => ({ Q: Q3, j, lv: loadLevel(craft.id, j) })).filter((x) => x.lv < 99) : [], fits = (j) => loadsFor(craft.id, kit === "covert" ? "ground" : kit, 5).some((x) => x.i === j), list2 = [...c.d.craft].sort((x, y) => c.fit(y) - c.fit(x) || c.suits(y.id, m) - c.suits(x.id, m) || (MARKET[y.id]?.[1] ?? 0) - (MARKET[x.id]?.[1] ?? 0));
+      this.app.pop(h(
+        "div",
+        { class: "log seatbox card", role: "dialog", "aria-modal": "true", "aria-labelledby": "seat-t" },
+        h("div", { class: "head" }, h("h2", { id: "seat-t" }, me2 ? "What do you fly?" : `Seat ${i}`), h("button", { id: "seat-x", class: "btn small", onclick: () => this.app.shut() }, "Done")),
+        h(
+          "div",
+          { class: `body ${me2 ? "solo" : ""}`, "data-keep": "seat" },
+          me2 ? null : h("section", {}, h("h3", {}, "Pilot"), h("div", { class: "crewpick", role: "radiogroup", "aria-label": "Pilot" }, Object.keys(c.d.pilots).sort((x, y) => c.up(y) - c.up(x) || c.skill(y, m) - c.skill(x, m)).map((p2) => {
+            const s1 = c.state(p2), on = W8?.p === p2, o = L.wing.find((w) => w !== W8 && w.p === p2);
+            return h("button", { id: `who-${p2}`, role: "radio", "aria-checked": String(on), disabled: !c.up(p2), onclick: () => put2({ p: p2 }) }, lid(p2, 38), h("span", {}, h("b", {}, PILOTS[p2].c), h("small", {}, s1.k === "ok" ? TRAITS[PILOTS[p2].q].n : s1.t)), o ? h("em", {}, "Flying") : h("em", {}, "Grade ", h("b", {}, grade(c.skill(p2, m)))));
+          }))),
+          h("section", {}, h("h3", {}, "Aircraft"), h("div", { class: "craftpick", role: "radiogroup", "aria-label": "Aircraft" }, list2.map((q) => {
+            const f = c.fit(q), n2 = c.suits(q.id, m);
+            return h("button", { id: `with-${q.k}`, role: "radio", "aria-checked": String(at?.c === q.k), disabled: !f, onclick: () => put2({ c: q.k }) }, side2(q.id), h("span", {}, h("b", {}, nameOf(q.id)), h("small", { class: `s${n2}` }, f ? `${SUIT[n2]}${q.hp < 0.995 ? `, ${Math.round(q.hp * 100)}%` : ""}` : c.shape(q).t)), used.has(q.k) && at?.c !== q.k ? h("em", {}, used.get(q.k)) : null);
+          }))),
+          craft ? h("section", {}, h("h3", {}, "Under the wings"), h("div", { class: "loads", role: "radiogroup", "aria-label": "Loadout" }, loads.map(({ Q: Q3, j, lv }) => {
+            const no2 = lv > c.arms();
+            return h("button", { id: `take-${j}`, role: "radio", "aria-checked": String(at.load === j), "aria-disabled": no2 ? "true" : null, class: no2 ? "locked" : "", onclick: () => {
+              if (no2) return this.app.toast(`Needs the armoury at level ${lv}`);
+              put2(me2 ? { c: at.c, load: j } : { load: j });
+            } }, h("b", {}, Q3.n), no2 ? h("em", {}, `Armoury ${lv}`) : war || kit === "air" ? h("em", { class: "ok" }, fits(j) ? "Fits the job" : "") : null, h("span", {}, contents(rig(craft.id, j, shapeOf(craft.id))).map((x, y) => [y ? ", " : "", h("span", { class: "nb" }, `${x.n} \xD7 ${x.w.name}`)])));
+          }))) : null
+        ),
+        h("div", { class: "end" }, !me2 && W8 ? h("button", { id: "seat-no", class: "btn", onclick: () => {
+          this.line.wing = this.line.wing.filter((w) => w !== W8);
+          this.line.own = 1;
+          this.app.shut();
+          this.app.draw();
+        } }, "Leave the seat empty") : null, h("button", { id: "seat-ok", class: "btn main", onclick: () => this.app.shut() }, "Done"))
+      ));
+    }
+    // ---- the hangar --------------------------------------------------------------------------------------------------
+    craft() {
+      const c = this.co, l = this.order();
+      return l.find((q) => q.k === this.k) ?? c.craft(c.d.line?.lead) ?? l[0];
+    }
+    order() {
+      return [...this.co.d.craft].sort((x, y) => !!x.wreck - !!y.wreck || (MARKET[y.id]?.[1] ?? 0) - (MARKET[x.id]?.[1] ?? 0));
+    }
+    rack() {
+      const c = this.co, me2 = this.craft();
+      return h("div", { class: "roster rack" }, h("p", { class: "room card" }, h("b", {}, `${c.d.craft.length} of ${c.val("hangar")}`), " places taken"), h("div", { class: "strips", role: "radiogroup", "aria-label": "Your aircraft", "data-keep": "strips" }, this.order().map((q) => {
+        const st8 = c.shape(q);
+        return h("button", { id: `own-${q.k}`, class: `strip ${st8.k}`, role: "radio", "aria-checked": String(q === me2), onclick: () => {
+          this.k = q.k;
+          this.sure = null;
+          this.app.dress();
+          this.app.draw();
+        } }, side2(q.id), h("b", {}, nameOf(q.id), h("small", { class: "fig" }, ` ${String(c.num(q)).padStart(2, "0")}`)), q.wreck ? h("span", { class: "loan bad" }, q.build ? `${days(q.build)} to go` : "Wreck") : meter(q.hp, st8.t, q.hp < 0.55 ? "hot" : ""));
+      })));
+    }
+    craftCard() {
+      const c = this.co, q = this.craft(), a = AIRCRAFT[q.id], st8 = c.shape(q), S4 = shapeOf(q.id), auto = q.load === void 0, arms = c.arms(), limit = c.upLimit(), price = c.worth(q), no2 = c.noSale(q), say = (t) => this.app.toast(t), loads = a.loads.map((L, i) => ({ L, i, lv: loadLevel(q.id, i) })).filter((x) => x.lv < 99), sell = () => {
+        if (no2) return say(no2);
+        if (this.sure !== q.k) {
+          this.sure = q.k;
+          this.app.draw();
+          return;
+        }
+        this.sure = null;
+        this.k = null;
+        this.did(c.sell(q.k), `${nameOf(q.id)} sold for ${money(price)}`);
+      };
+      return h(
+        "article",
+        { class: "plate card own", "aria-label": nameOf(q.id), "data-keep": "own" },
+        h("header", {}, h("div", {}, h("h2", {}, nameOf(q.id)), h("p", {}, `Number ${c.num(q)}, with us since day ${q.buy}. ${q.kills ? `${q.kills} shot down` : "No victories yet"}.`)), h("p", { class: "role" }, a.role)),
+        h(
+          "section",
+          { class: "shape" },
+          h("h3", {}, q.wreck ? q.build ? "In the workshop" : "A wreck" : q.hp > 0.99 ? "In good order" : "Damaged"),
+          q.wreck ? h("p", { class: "note" }, q.build ? `Mats is building it up again: ${days(q.build)} to go.` : `It came home on a lorry. Mats can make it fly again in ${days(c.rebuildDays())}.`) : [meter(q.hp, `${Math.round(q.hp * 100)}%`, q.hp < 0.55 ? "hot" : ""), h("p", { class: "note" }, q.hp > 0.99 ? "Ready to fly." : `${Math.round(q.hp * 100)}%. The workshop mends ${Math.round(c.val("shop") * 100)}% a day${c.fit(q) ? "" : ", and under 55% it stays on the ground"}.`)],
+          q.wreck && !q.build ? h("button", { id: "rebuild", class: `btn main wide ${c.can(c.rebuildCost(q)) ? "locked" : ""}`, onclick: () => {
+            const w = c.can(c.rebuildCost(q));
+            if (w) return say(w);
+            this.did(c.rebuild(q.k), "Mats has started");
+          } }, `Rebuild for ${money(c.rebuildCost(q))}`) : null
+        ),
+        q.wreck ? null : h("section", { class: "ups" }, h("h3", {}, "Improve"), h("ul", {}, Object.entries(UPS).map(([u, U2]) => {
+          const n2 = q.up[u] ?? 0, why = c.whyNoUp(q, u);
+          return h("li", {}, h("p", {}, h("b", {}, U2.n), pips(n2, 3, `Step ${n2} of 3`), h("span", {}, n2 ? U2.f(n2) : U2.d)), n2 >= 3 ? h("span", { class: "note" }, "Finished") : h("button", { id: `up-${u}`, class: `btn small ${why ? "locked" : ""}`, "aria-disabled": why ? "true" : null, title: U2.f(n2 + 1), onclick: () => {
+            if (why) return say(why);
+            this.did(c.upgrade(q.k, u), `${U2.n}: ${U2.f(n2 + 1)}`);
+            this.app.g.sound?.ui?.("done");
+          } }, n2 >= limit ? `Workshop ${UP_MAX.findIndex((m) => m > n2) + 1}` : money(upCost(q.id, n2 + 1))));
+        }))),
+        q.wreck ? null : h("section", {}, h("h3", {}, "Loadout"), h("div", { class: "loads", role: "radiogroup", "aria-label": "Loadout" }, h("button", { id: "arm-auto", role: "radio", "aria-checked": String(auto), onclick: () => {
+          delete q.load;
+          c.keep();
+          this.did(true);
+        } }, h("b", {}, "Whatever the job needs"), h("span", {}, "Mats picks the best from the armoury for every waybill.")), loads.map(({ L, i, lv }) => {
+          const no22 = lv > arms;
+          return h("button", { id: `arm-${i}`, role: "radio", "aria-checked": String(!auto && q.load === i), "aria-disabled": no22 ? "true" : null, class: no22 ? "locked" : "", onclick: () => {
+            if (no22) return say(`Needs the armoury at level ${lv}`);
+            q.load = i;
+            c.keep();
+            this.app.hangar.set({ ...this.jet(q), load: i });
+            this.app.draw();
+          } }, h("b", {}, L.n), no22 ? h("em", {}, `Armoury ${lv}`) : null, h("span", {}, contents(rig(q.id, i, S4)).map((x, y) => [y ? ", " : "", h("span", { class: "nb" }, `${x.n} \xD7 ${x.w.name}`)])));
+        }))),
+        q.wreck ? null : h("section", { class: "paints" }, h("h3", {}, "Paint"), h("div", { class: "row", role: "radiogroup", "aria-label": "Paint" }, h("button", { id: "coat-own", role: "radio", "aria-checked": String(q.sch === void 0), class: "paint", onclick: () => {
+          delete q.sch;
+          c.keep();
+          this.did(true);
+        } }, h("span", { class: "swatch", "aria-hidden": "true" }, h("i", { style: `background:${COLOURS[c.d.sign.c]}` }), h("i", { style: "background:#dfe3e2" }), h("i", { style: "background:#8b969c" })), h("span", {}, "Company")), TYPES[q.id].schemes.slice(0, 4).map((sc, i) => h("button", { id: `coat-${i}`, role: "radio", "aria-checked": String(q.sch === i), class: "paint", onclick: () => {
+          q.sch = i;
+          c.keep();
+          this.did(true);
+        } }, swatch(sc), h("span", {}, sc.name))))),
+        h("dl", { class: "figs" }, figures(q.id).map((f) => h("div", {}, h("dt", {}, f.n), h("dd", {}, f.v), h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.round(clamp(f.k) * 100)}%` }))))),
+        h("p", { class: "about" }, a.text),
+        h("section", {}, h("button", { id: "sell", class: `btn wide ${this.sure === q.k ? "warn" : ""} ${no2 ? "locked" : ""}`, "aria-disabled": no2 ? "true" : null, onclick: sell }, this.sure === q.k ? `Really sell it? ${money(price)}` : `${q.wreck ? "Sell for parts" : "Sell"}: ${money(price)}`), no2 ? h("p", { class: "note" }, no2) : null)
+      );
+    }
+    apron() {
+      const c = this.co, q = this.craft(), ok = !q.wreck, next = c.story().find((x) => x.state === "open");
+      return h("div", { class: "go card" }, h("p", { class: "note ask" }, ok ? "A test flight costs nothing, and no day passes." : "This one needs Mats first."), h("button", { id: "test", class: "btn", disabled: !ok, onclick: () => this.test(q) }, "Test flight"), h("button", { id: "lead", class: "btn main", disabled: !c.fit(q), onclick: () => {
+        c.d.line = { lead: q.k };
+        this.line = null;
+        this.mid = c.d.raid ? "raid" : next?.m.id ?? null;
+        this.reg = null;
+        this.app.go("jobs");
+      } }, "Take it to the job"));
+    }
+    test(q) {
+      const c = this.co;
+      this.app.flight.launch({ mode: "free", map: c.region.map, when: this.at?.when ?? "day", nation: AIRCRAFT[q.id].nation, enemy: AIRCRAFT[q.id].nation === "ru" ? "us" : "ru", player: { id: q.id, load: c.loadFor(q, "air"), scheme: c.paint(q), ups: c.ups(q) }, size: 4, skill: 0.4, level: 1, seed: Math.random() * 1e9 | 0, foe: { id: c.region.foes[0] }, start: "air", tally: q.kills, foes: 3, grow: { ...c.d.base }, test: "planes" });
+    }
+    // ---- the crew ------------------------------------------------------------------------------------------------------
+    crew() {
+      const c = this.co, d = c.d, all = Object.keys(d.pilots).sort((x, y) => d.pilots[y].k - d.pilots[x].k), hire = c.hires(), beds = c.val("rooms");
+      const card = (id, body2, st8) => {
+        const P = PILOTS[id], p2 = d.pilots[id], k = p2?.k ?? P.k, T4 = TRAITS[P.q];
+        return h("li", { class: `card person ${st8 ?? ""}` }, h("div", { class: "top2" }, lid(id, 74), h("div", {}, h("h3", {}, P.c), h("p", { class: "note" }, P.n), h("p", { class: "grade" }, h("b", {}, `Grade ${grade(k)}`), meter(k * 10 % 1 || 0.02, `Grade ${grade(k)} of 10`)))), h("p", {}, P.d), h("p", { class: "trait" }, h("b", {}, T4.n), `. ${T4.d}.`), body2);
+      };
+      return h(
+        "div",
+        { class: "crew", "data-keep": "crew" },
+        h("section", { class: "card band2" }, h("h2", {}, "The crew"), h("p", { class: "note" }, `${all.length} of ${beds} beds taken. ${c.seats({}) === 1 ? "One pilot flies" : `Up to ${few(c.seats({}))} fly`} with you on a job. Everybody learns by flying; whoever is tired flies worse, and nobody flies asleep.`)),
+        h("ul", { class: "people" }, all.map((id) => {
+          const p2 = d.pilots[id], S4 = c.state(id);
+          return card(id, [h("p", { class: `state ${S4.k}` }, h("b", {}, S4.t), p2.hurt || p2.out ? null : meter(1 - p2.tired / 100, `${Math.round(100 - p2.tired)}% rested`, p2.tired > 70 ? "hot" : "")), h("p", { class: "note" }, p2.jobs ? `${p2.jobs} ${p2.jobs === 1 ? "job" : "jobs"}, ${p2.kills} shot down.` : "Has not flown for us yet.")], S4.k);
+        })),
+        h("section", { class: "card band2" }, h("h2", {}, "Looking for work"), h("p", { class: "note" }, hire.length ? "A signing fee once, and flying pay after every job." : "Everybody worth having is already here.")),
+        h("ul", { class: "people" }, hire.map(({ id, cost, open, at, why }) => card(id, h("button", { id: `hire-${id}`, class: `btn wide ${why ? "locked" : "main"}`, "aria-disabled": why ? "true" : null, onclick: () => {
+          if (why) return this.app.toast(why);
+          this.did(c.hire(id), `${PILOTS[id].c} has signed`);
+          this.app.g.sound?.music?.sting?.("unlock");
+        } }, open ? `Hire for ${money(cost)}` : `Once ${REGIONS[at].n} is open`), open ? "" : "far"))),
+        h("section", { class: "card band2" }, h("h2", {}, "On the ground")),
+        h("ul", { class: "people" }, ["ines", "mats", "yusra"].map((k) => h("li", { class: "card person" }, h("div", { class: "top2" }, face2(k, 74), h("div", {}, h("h3", {}, PEOPLE[k].n), h("p", { class: "note" }, PEOPLE[k].r))), h("p", {}, PEOPLE[k].d))))
+      );
+    }
+    // ---- the market ------------------------------------------------------------------------------------------------------
+    /** The type on offer that is being looked at: { id, cheap } */
+    deal() {
+      const c = this.co, l = c.market(), B4 = c.d.bargain;
+      if (this.buy?.cheap && B4?.id === this.buy.id) return this.buy;
+      if (this.buy && !this.buy.cheap && l.some((x) => x.id === this.buy.id)) return this.buy;
+      const own3 = new Set(c.d.craft.map((q) => q.id)), pick3 = l.filter((x) => x.open);
+      return this.buy = B4 ? { id: B4.id, cheap: 1 } : { id: (pick3.filter((x) => !own3.has(x.id) && x.price <= c.d.cash).pop() ?? pick3.find((x) => !own3.has(x.id)) ?? pick3[0]).id };
+    }
+    stall() {
+      const c = this.co, B4 = c.d.bargain, sel = this.deal(), own3 = c.d.craft.reduce((m, q) => m.set(q.id, (m.get(q.id) ?? 0) + 1), /* @__PURE__ */ new Map()), take = (o) => {
+        this.buy = o;
+        this.app.draw();
+        if (this.app.narrow) $("right").scrollIntoView({ block: "start", behavior: this.app.g.still ? "auto" : "smooth" });
+      };
+      const tile = (x) => h("button", { id: `buy-${x.id}`, class: `ware ${x.open ? "" : "far"} ${x.open && c.d.cash >= x.price ? "ok" : ""}`, "aria-pressed": String(!sel.cheap && sel.id === x.id), onclick: () => take({ id: x.id }) }, plan(x.id, { turn: 90 }), h("b", {}, nameOf(x.id)), h("span", {}, AIRCRAFT[x.id].role), h("em", {}, money(x.price)), own3.get(x.id) ? h("i", { class: "have" }, `You have ${few(own3.get(x.id))}`) : null);
+      return h(
+        "div",
+        { class: "sheet card stall", "data-keep": "stall" },
+        h("div", { class: "head yus" }, face2("yusra", 58), h("div", {}, h("h2", {}, "The market"), h("p", {}, B4 ? "I have something used today. Do not ask by whom." : "Everything flies, nearly everything has papers. New regions, new acquaintances."))),
+        B4 ? h("div", { class: "ad" }, h("button", { id: "buy-used", class: "ware used", "aria-pressed": String(!!sel.cheap), onclick: () => take({ id: B4.id, cheap: 1 }) }, plan(B4.id, { turn: 90 }), h("b", {}, `${nameOf(B4.id)}, used`), h("span", {}, `${Math.round(B4.hp * 100)}% whole, ${B4.u > c.d.day ? `until day ${B4.u}` : "last day"}`), h("em", {}, money(B4.price)), h("i", { class: "have" }, `Instead of ${money(c.price(B4.id))}`))) : null,
+        REGIONS.map((R4, r) => {
+          const l = c.market().filter((x) => x.r === r);
+          return l.length ? [h("h3", {}, r <= c.d.open ? R4.n : `Once ${R4.n} is open`), h("div", { class: "wares" }, l.map(tile))] : null;
+        })
+      );
+    }
+    offer() {
+      const c = this.co, { id, cheap } = this.deal(), a = AIRCRAFT[id], B4 = c.d.bargain, S4 = shapeOf(id), works = [["air", "Fighting other aircraft"], ["ground", "Bombing things on the ground"], ["sea", "Going after ships"]].map(([k, t]) => [t, suits(id, k, 5), suits(id, k, c.arms())]), quiet = a.rcs < 0.05;
+      return h(
+        "article",
+        { class: "plate card offer", "aria-label": nameOf(id), "data-keep": "offer" },
+        h("header", {}, h("div", {}, h("h2", {}, nameOf(id)), h("p", {}, `${a.maker}, in service ${a.year}${cheap ? `. Used, ${Math.round(B4.hp * 100)}% whole` : ""}`)), h("p", { class: "role" }, a.role)),
+        h("figure", { class: "planview mini" }, plan(id, { turn: 90 }), h("figcaption", {}, `${a.span.toFixed(1)} m wide, ${a.len.toFixed(1)} m long`)),
+        h("section", { class: "suit" }, h("h3", {}, "What it is good for"), h("ul", {}, works.map(([t, v, now]) => h("li", { class: `s${v}` }, h("span", {}, t), h("b", {}, SUIT[v]), v > now ? h("small", {}, "with a better armoury") : null)), quiet ? h("li", { class: "s3" }, h("span", {}, "Going where nobody may see it"), h("b", {}, SUIT[3])) : null, a.cv ? h("li", { class: "s3" }, h("span", {}, "Flying from a ship"), h("b", {}, SUIT[3])) : null)),
+        h("dl", { class: "figs" }, figures(id).map((f) => h("div", {}, h("dt", {}, f.n), h("dd", {}, f.v), h("span", { class: "bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.round(clamp(f.k) * 100)}%` }))))),
+        h("section", {}, h("h3", {}, "Loadouts"), h("ul", { class: "loadlist" }, a.loads.map((L, i) => {
+          const lv = loadLevel(id, i);
+          return lv > 9 ? null : h("li", { class: lv > c.arms() ? "far" : "" }, h("b", {}, L.n), lv > c.arms() ? h("em", {}, `Armoury ${lv}`) : null, h("span", {}, contents(rig(id, i, S4)).map((x) => `${x.n} \xD7 ${x.w.name}`).join(", ")));
+        }))),
+        h("p", { class: "about" }, a.text)
+      );
+    }
+    till() {
+      const c = this.co, { id, cheap } = this.deal(), p2 = cheap ? c.d.bargain.price : c.price(id), why = c.whyNot(id, p2);
+      return h("div", { class: "go card" }, h("p", { class: "note ask" }, `${money(c.d.cash)} in the till, ${c.d.craft.length} of ${c.val("hangar")} places taken.`), h("button", { id: "buy", class: `btn main ${why ? "locked" : ""}`, "aria-disabled": why ? "true" : null, onclick: () => {
+        if (why) return this.app.toast(why);
+        const q = c.buy(id, !!cheap);
+        if (q) {
+          this.k = q.k;
+          this.buy = null;
+          this.app.g.sound?.music?.sting?.("unlock");
+          this.app.tab = "planes";
+          $("ui").scrollTop = 0;
+        }
+        this.did(q, `The ${nameOf(id)} is yours`);
+      } }, why && !/short/.test(why) ? why : `Buy for ${money(p2)}`));
+    }
+  };
+
   // src/ui/app.js
   var shareable = (id, cls, t = "Share") => h("claude-share", { hidden: true }, h("button", { id, class: cls }, t));
   var TABS = [["hangar", "Hangar"], ["chart", "Aircraft"], ["fleet", "Fleet"], ["record", "Logbook"], ["book", "Handbook"], ["set", "Settings"]];
-  var WIDE = ["record", "book", "set"];
+  var WIDE = ["record", "book", "set", "crew"];
   var AGAINST = { us: "the United States", eu: "Europe", ru: "Russia" };
   var SEAS = Object.keys(MAPS).filter((k) => MAPS[k].sea);
   var nuclear = (L) => L.it.some(([w]) => WEAPONS[w].kt);
@@ -33000,8 +34461,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.id = this.mine;
       this.sel = this.id;
       this.sheet = null;
-      this.ready3d = false;
-      game.idle = (dt) => this.hangar.frame(dt);
+      this.company = new Campaign(this);
+      game.idle = (dt) => {
+        this.hangar.frame(dt);
+        this.company.tick();
+      };
       this.drags();
       addEventListener("resize", () => {
         this.layout();
@@ -33069,6 +34533,18 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const L = AIRCRAFT[id].loads[i];
       return this.covert ? "This mission needs weapons against ground targets" : nuclear(L) ? "Nuclear weapons are for stealth strikes and free flight" : `That loadout comes at level ${L.lvl}`;
     }
+    /** Which of the two games is open: the battles, or the campaign with its own company. */
+    get camp() {
+      return this.d.page === "camp";
+    }
+    side(v) {
+      if (v === this.d.page) return;
+      this.d.page = v;
+      this.save.keep();
+      this.sel = this.id;
+      this.open(v === "camp" ? "base" : "hangar");
+      $("ui").scrollTop = 0;
+    }
     get narrow() {
       return innerWidth < 860;
     }
@@ -33078,38 +34554,46 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     // ---- the frame of the menus ---------------------------------------------------------------
     open(tab = this.tab) {
       this.cloud?.take();
-      this.tab = tab;
+      this.tab = this.camp ? this.company.tab(tab) : TABS.some(([k]) => k === tab) ? tab : "hangar";
       $("ui").hidden = false;
       document.body.dataset.mode = "menu";
       this.draw();
       this.layout();
       if (!this.hangar.on && !this.loadingScene) this.scene();
+      else if (this.camp && this.hangar.on && this.want().key === this.shown) this.dress();
     }
     close() {
       $("ui").hidden = true;
       this.shut();
     }
     draw() {
-      const ui = $("ui"), t = this.tab;
+      const ui = $("ui"), t = this.tab, C7 = this.camp, own3 = C7 && !["book", "set"].includes(t);
       ui.dataset.tab = document.body.dataset.tab = t;
-      show($("bar"), h("p", { class: "mark" }, "Thrustline"), h("nav", { "aria-label": "Pages" }, TABS.map(([k, n2]) => h("button", { id: `tab-${k}`, class: "tab", "aria-current": t === k ? "page" : null, onclick: () => {
+      document.body.dataset.game = C7 ? "camp" : "war";
+      if (C7) this.company.dye();
+      show($("bar"), h("div", { class: "mark" }, h("p", {}, "Thrustline"), h("div", { class: "sides", role: "group", "aria-label": "Which game" }, [["war", "Battles"], ["camp", "Campaign"]].map(([k, n2]) => h("button", { id: `side-${k}`, "aria-pressed": String(k === "camp" === C7), onclick: () => this.side(k) }, n2)))), h("nav", { "aria-label": "Pages" }, (C7 ? this.company.tabs : TABS).map(([k, n2]) => h("button", { id: `tab-${k}`, class: "tab", "aria-current": t === k ? "page" : null, onclick: () => {
         this.sel = this.id;
         this.go(k);
-      } }, n2))), this.narrow ? null : shareable("share", "tab"), this.purse());
+      } }, n2))), this.narrow || C7 ? null : shareable("share", "tab"), C7 ? this.company.purse() : this.purse());
       const L = $("left"), R4 = $("right"), F3 = $("foot"), wide = WIDE.includes(t);
       R4.hidden = wide || t === "chart" && this.narrow && !this.sel;
       F3.hidden = wide;
-      if (t === "hangar") show(L, this.roster());
-      else if (t === "chart") show(L, this.tree());
-      else if (t === "fleet") show(L, fleetPage(this));
-      else if (t === "record") show(L, logbook(this));
-      else if (t === "book") show(L, handbook(this));
-      else show(L, settings(this));
-      if (!wide) {
-        show(R4, t === "fleet" ? shipCard(this) : this.card());
-        show(F3, this.strip());
+      if (own3) {
+        L.className = t;
+        this.company.draw(L, R4, F3);
+      } else {
+        if (t === "hangar") show(L, this.roster());
+        else if (t === "chart") show(L, this.tree());
+        else if (t === "fleet") show(L, fleetPage(this));
+        else if (t === "record") show(L, logbook(this));
+        else if (t === "book") show(L, handbook(this));
+        else show(L, settings(this));
+        if (!wide) {
+          show(R4, t === "fleet" ? shipCard(this) : this.card());
+          show(F3, this.strip());
+        }
+        L.className = t;
       }
-      L.className = t;
       this.layout();
       const on = L.querySelector(".strips [aria-checked=true]"), box = on?.parentNode;
       if (box && box.scrollWidth > box.clientWidth + 2) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
@@ -33118,7 +34602,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     go(tab) {
       this.tab = tab;
       if (tab === "fleet") this.ship = null;
-      if (this.hangar.on && this.want().key === this.shown && !WIDE.includes(tab)) this.dress();
+      if (this.camp && !["book", "set"].includes(tab) && this.hangar.on) this.company.dress();
+      if (!this.camp && this.hangar.on && this.want().key === this.shown && !WIDE.includes(tab)) this.dress();
       this.draw();
       $("ui").scrollTop = 0;
       if (tab === "chart") {
@@ -33179,6 +34664,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.tab === "fleet" ? F3 : { ...F3, carrier: carrierFor(AIRCRAFT[this.sel], F3.carrier) };
     }
     dress() {
+      if (!this.hangar.on) return;
+      if (this.camp) return this.company.dress();
       const id = this.sel, r = this.save.air(id), H3 = this.hangar;
       if (H3.sea) {
         H3.sail(this.fleetNow(), this.tab === "fleet" ? this.ship ?? "fleet" : null);
@@ -33353,6 +34840,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     // ---- the 3D scene behind the menus ----------------------------------------------------------------
     /** What it should show now: the flight line of a place, or the fleet at sea. */
     want() {
+      if (this.camp) return this.company.want();
       const S4 = this.d.sortie, sea = this.tab === "fleet" || this.naval && !!AIRCRAFT[this.sel].cv, map = sea && !MAPS[S4.map].sea ? SEAS[0] : S4.map;
       if (WIDE.includes(this.tab) && this.shown) return { key: this.shown };
       return { sea, map, key: [map, S4.when, sea ? this.d.nation : ""].join("/") };
@@ -33374,8 +34862,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         $("wait").textContent = t ? `${t}\u2026` : "";
         $("wait").style.setProperty("--k", f);
       };
+      const own3 = this.camp ? this.company.view() : null;
       try {
-        const ok = await this.hangar.open({ map: W8.map, when: S4.when, id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills, sea: W8.sea ? { nation: this.d.nation, fleet: this.fleetNow(), look: this.tab === "fleet" ? this.ship ?? "fleet" : null } : null }, say);
+        const ok = await this.hangar.open(own3 ? { map: W8.map, when: W8.when, grow: this.company.co?.d.base ?? {}, ...own3.jet ? { ...own3.jet, mates: own3.mates } : { yard: own3 } } : { map: W8.map, when: S4.when, id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills, sea: W8.sea ? { nation: this.d.nation, fleet: this.fleetNow(), look: this.tab === "fleet" ? this.ship ?? "fleet" : null } : null }, say);
         if (ok) {
           this.layout();
           this.hangar.place(0, true);
@@ -33395,15 +34884,17 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return e.hidden ? null : e.getBoundingClientRect();
       };
       let x0 = 0, x1 = w, y0 = 0, y1 = H3;
-      if (this.up && (this.tab === "hangar" || this.tab === "fleet")) {
-        const fl = this.tab === "fleet", b = box("bar"), r = box("right"), f = box("foot"), s0 = document.querySelector(fl ? ".armada" : ".strips")?.getBoundingClientRect();
+      if (this.up && ["hangar", "fleet", "base", "planes"].includes(this.tab)) {
+        const fl = this.tab === "fleet", b = box("bar"), r = box("right"), f = box("foot"), s0 = document.querySelector(fl ? ".armada" : this.tab === "base" ? ".desk,.tale" : ".strips")?.getBoundingClientRect(), tale = document.querySelector(".tale");
         y0 = b?.bottom ?? 0;
-        if (this.narrow && H3 > w) {
+        if (tale) y1 = s0.top;
+        else if (this.narrow && H3 > w) {
           y1 = s0 ? s0.top : H3 * 0.5;
         } else {
           if (r) x1 = r.left;
           if (f) y1 = f.top;
-          if (s0 && !this.narrow) x0 = Math.min(s0.right, w * (fl ? 0.36 : 0.24));
+          if (s0 && s0.width > s0.height * 1.6) y1 = Math.min(y1, s0.top);
+          else if (s0 && !this.narrow) x0 = Math.min(s0.right, w * (fl || this.tab === "base" ? 0.36 : 0.24));
         }
       }
       this.hangar.free = { x: (x0 + x1) / 2 / w, y: (y0 + y1) / 2 / H3, w: clamp((x1 - x0) / w, 0.2, 1), h: clamp((y1 - y0) / H3, 0.2, 1) };
@@ -33724,93 +35215,6 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
   };
 
-  // src/ui/faces.js
-  var DOME = "M9,37C7,16 18,5 32,5C46,5 57,16 55,37C54.500,43 52.500,47 50,49.500H14C11.500,47 9.500,43 9,37Z";
-  var star2 = (x, y, r) => Array.from({ length: 10 }, (_, i) => {
-    const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? r * 0.42 : r;
-    return `${i ? "L" : "M"}${(x + Math.cos(a) * q).toFixed(1)},${(y + Math.sin(a) * q).toFixed(1)}`;
-  }).join("") + "Z";
-  var dots = (l, r) => l.map(([x, y]) => `M${x - r},${y}a${r},${r} 0 1 0 ${r * 2},0a${r},${r} 0 1 0 ${-r * 2},0Z`).join("");
-  var ART = {
-    moon: "M37,7.500A9,9 0 1 0 37,24A7,7 0 1 1 37,7.500Z",
-    band: "M4,24C18,13 46,13 60,24V16C46,6 18,6 4,16Z",
-    split: "M32,2H62V54H32Z",
-    chevron: "M6,26L32,7L58,26V17L32,-2L6,17ZM6,34L32,15L58,34V30L32,11L6,30Z",
-    wing: "M29,23C23,12 13,11 5,14C10,15 12,17 14,19C10,18.500 8,19 5,20C12,20 20,24 29,25ZM35,23C41,12 51,11 59,14C54,15 52,17 50,19C54,18.500 56,19 59,20C52,20 44,24 35,25Z",
-    cross: "M29.500,3H34.500V25H29.500ZM22,10H42V15H22Z",
-    bolt: "M36,1L20,17H30L25,30L46,12H35Z",
-    star: star2(32, 15.5, 10),
-    rivet: dots([[14, 24], [20, 16.5], [27.5, 12], [36.5, 12], [44, 16.5], [50, 24], [32, 20]], 1.9),
-    stripe: "M25.500,0H30V30H25.500ZM34,0H38.500V30H34Z",
-    check: "M8,14h8v7h-8zM24,14h8v7h-8zM40,14h8v7h-8zM16,7h8v7h-8zM32,7h8v7h-8zM48,7h8v7h-8zM16,21h8v7h-8zM32,21h8v7h-8zM48,21h8v7h-8z",
-    wave: "M2,21C9,13 15,13 21,18C26,22.500 30,22.500 34,18C40,12 47,12 52,17C56,20 60,20 64,17V24C59,27 55,27 50,23.500C45,20 42,20 37,24.500C31,29.500 25,29.500 19,24.500C14,20.500 9,21 2,28Z",
-    flame: "M4,36C6,26 11,24 12,15C17,20 18,24 18,28C22,24 23,17 21,9C29,14 31,20 31,27C35,22 36,13 34,5C42,11 45,19 44,27C47,24 48,19 47,14C53,20 57,28 60,36Z",
-    dot: dots([[32, 15.5]], 9) + dots([[32, 15.5]], 5.2),
-    bar: "M2,11H62V15.500H2ZM2,19.500H62V24H2Z"
-  };
-  var n = 0;
-  function lid(id, px = 44, cls = "lid") {
-    const P = PILOTS[id];
-    if (!P) return null;
-    const [a, b, k] = P.lid, u = `lid${n++}`;
-    return s("svg", { viewBox: "0 0 64 64", width: px, height: px, class: cls, "aria-hidden": "true" }, s("defs", {}, s("clipPath", { id: u }, s("path", { d: DOME }))), s("path", { d: "M12,47C11,54 17,60 26,61H38C47,60 53,54 52,47Z", fill: "#39434a" }), s("path", { d: DOME, fill: a }), s("g", { "clip-path": `url(#${u})` }, s("path", { d: ART[k] ?? ART.band, fill: b, "fill-rule": "evenodd" }), s("path", { d: "M9,37C7,16 18,5 32,5C24,9 17,18 17,34C17,42 18,47 20,50H8Z", fill: "#000", opacity: 0.13 })), s("path", { d: "M11.500,33C17,26.500 47,26.500 52.500,33C53.500,40 51,45 46,46.500C40,42 24,42 18,46.500C13,45 10.500,40 11.500,33Z", fill: "#10181f" }), s("path", { d: "M15.500,33.500C21,30 32,29.500 38,30.300L32,38C25,37.500 20,38.700 16.500,41C15,39 15,36 15.500,33.500Z", fill: "#7fa9c0", opacity: 0.7 }), s("path", { d: "M23.500,44C28,40.700 36,40.700 40.500,44L42.500,54C39.500,60.500 24.500,60.500 21.500,54Z", fill: "#59656d" }), s("path", { d: "M28,50.500H36M28.700,54H35.300", stroke: "#2a3338", "stroke-width": 1.7 }), s("path", { d: DOME, fill: "none", stroke: "#17222c", "stroke-width": 1.4 }));
-  }
-  var p = (d, fill2, more) => ["path", { d, fill: fill2, ...more }];
-  var HEAD2 = "M20,25C20,15 25,10.500 32,10.500C39,10.500 44,15 44,25C44,36 38.500,43.500 32,43.500C25.500,43.500 20,36 20,25Z";
-  var FACES = {
-    ines: [p("M6,64C7,51 16,47 25,45.500L32,50L39,45.500C48,47 57,51 58,64Z", "#1e5a9c"), p("M25.500,38H38.500V47L32,51L25.500,47Z", "#6b4430"), p("M14.500,27C11,11 21,3 32,3C43,3 53,11 49.500,27C48,34 45,36 43,36H21C19,36 16,34 14.500,27Z", "#1d1614"), p(HEAD2, "#8a5a3f"), p("M20,24C21,17 27,14 32,14C37,14 43,17 44,24C41,20 37,18.500 32,18.500C27,18.500 23,20 20,24Z", "#1d1614"), ["path", { d: "M17,28C15,12 24,5.500 32,5.500C40,5.500 49,12 47,28", fill: "none", stroke: "#c9d2d6", "stroke-width": 2.6 }], p("M14,24h5.500v10h-5.500zM44.500,24h5.500v10h-5.500z", "#2a333a"), ["path", { d: "M17,34C18,41 23,42 28,40", fill: "none", stroke: "#2a333a", "stroke-width": 2 }], p("M25.500,25.500h3v2.600h-3zM35.500,25.500h3v2.600h-3z", "#1d1614"), ["path", { d: "M28,35.500C30,37.300 34,37.300 36,35.500", fill: "none", stroke: "#4d2b22", "stroke-width": 1.7 }]],
-    mats: [p("M5,64C6,51 15,47 25,45.500H39C49,47 58,51 59,64Z", "#2c3a4b"), p("M26,38H38V48H26Z", "#d9a98c"), p("M17,64V50L22,47V64ZM42,64V47L47,50V64Z", "#d9772b"), p(HEAD2, "#e6bb9e"), p("M19.500,28C20,42 26,47.500 32,47.500C38,47.500 44,42 44.500,28C42,33 38,33.500 32,33.500C26,33.500 22,33 19.500,28Z", "#b9b4a8"), p("M18,22C17,11 24,6 32,6C40,6 47,11 46,22C38,19 26,19 18,22Z", "#c25a1e"), p("M17,20C26,16.500 38,16.500 47,20V24.500C38,21 26,21 17,24.500Z", "#8f3f14"), p("M25.500,26h3v2.600h-3zM35.500,26h3v2.600h-3z", "#33261f"), ["path", { d: "M28.500,38.500H35.500", stroke: "#7a5a4c", "stroke-width": 1.7 }]],
-    yusra: [p("M6,64C7,52 16,47.500 25,46L32,53L39,46C48,47.500 57,52 58,64Z", "#2f6b52"), p("M26,46L32,53L38,46L40,51L32,60L24,51Z", "#f3eedf"), p("M26,38H38V47L32,52.500L26,47Z", "#b9855f"), p("M15.500,30C12,12 22,5 33,5C46,5 52,14 48.500,30L46,40H18Z", "#2b1d1a"), p(HEAD2, "#cf9a74"), p("M19,25C19,15 27,11 38,12C43,13 45.500,19 45,25C41,24 36,21 34,17C31,21 25,24 19,25Z", "#2b1d1a"), ["path", { d: "M21.500,27a5,5 0 1 0 10,0a5,5 0 1 0 -10,0ZM32.500,27a5,5 0 1 0 10,0a5,5 0 1 0 -10,0Z", fill: "rgba(255,255,255,.28)", stroke: "#a3246b", "stroke-width": 1.9 }], p("M25,26h3v2.600h-3zM36,26h3v2.600h-3z", "#2b1d1a"), ["path", { d: "M28,36C30,38 35,38 37,35", fill: "none", stroke: "#8c3b34", "stroke-width": 1.9 }]]
-  };
-  function mark(list2, ground, ink, px, cls, label) {
-    return s("svg", { viewBox: "-58 -58 116 116", width: px, height: px, class: cls, ...label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" } }, s("circle", { r: 57, fill: ground }), s("g", { transform: "scale(.86)" }, list2.map(([k, d, w]) => {
-      const c = k === "h" || k === "c" || k === "b" ? ground : ink;
-      return k === "f" || k === "h" ? s("path", { d, fill: c, "fill-rule": "evenodd" }) : k === "b" ? [s("path", { d, stroke: ground, "stroke-width": w + 8, fill: "none" }), s("path", { d, stroke: ink, "stroke-width": w - 3, fill: "none" })] : s("path", { d, stroke: c, "stroke-width": w, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" });
-    }).flat()));
-  }
-  var emblem = ({ e = 0, c = 0 } = {}, px = 48, cls = "emblem") => mark((EMBLEM[e] ?? EMBLEM[0]).p, COLOURS[c] ?? COLOURS[0], inkOn(COLOURS[c] ?? COLOURS[0]), px, cls, (EMBLEM[e] ?? EMBLEM[0]).n);
-  var stars = (k, px = 18, cls = "") => s("svg", { viewBox: "0 0 66 22", width: px * 3, height: px, class: `stars ${cls}`, role: "img", "aria-label": `${k} of 3 stars` }, [0, 1, 2].map((i) => s("path", { d: star2(11 + i * 22, 11.6, 9.8), class: i < k ? "on" : "" })));
-
-  // src/ui/papers.js
-  var no = (v) => String(v).padStart(4, "0");
-  var letterhead = (co, kind, number, right) => h("div", { class: "formhead" }, emblem(co.d.sign, 46), h("p", {}, h("b", {}, co.d.name), h("span", {}, "Air freight. Anything, anywhere, at any height.")), h("p", { class: "formno" }, h("b", {}, kind), h("span", { class: "fig" }, `No. ${no(number)}`), right ? h("span", { class: "fig" }, right) : null));
-  var stamp = (t, bad) => h("p", { class: `stamp ${bad ? "bad" : ""}`, "aria-hidden": "true" }, t);
-  var mainGoals = (m) => m.steps.map((s2) => s2.t);
-  var extraGoals = (m) => (m.bonus ?? []).map((e) => EXTRAS[e.k].n(e));
-  var where = (m) => `${MAPS[m.map].name}, ${TIMES[m.when ?? "day"].label.toLowerCase()}`;
-  var ticks = (l, cls = "") => h("ul", { class: `ticks ${cls}` }, l.map(([t, ok, more]) => h("li", { class: ok === true ? "yes" : ok === false ? "no" : "" }, h("i", { "aria-hidden": "true" }), h("span", {}, t, ok === true ? h("span", { class: "sr" }, " (done)") : ok === false ? h("span", { class: "sr" }, " (not done)") : null), more ? h("em", { class: "fig" }, more) : null)));
-  var loadingBill = (co, m, o) => h("div", { class: "loading bill card", role: "status" }, h("div", { class: "pic" }, h("img", { src: CHARTS[o.map], alt: "" }), h("p", {}, MAPS[o.map].name)), h("div", { class: "info" }, letterhead(co, "Waybill", co.d.stats.fly + 1, `Day ${co.d.day}`), h("h2", {}, m.n), h("p", { class: "brief" }, m.brief), ticks([...mainGoals(m).map((t) => [t, null]), ...extraGoals(m).map((t) => [`Extra: ${t.charAt(0).toLowerCase()}${t.slice(1)}`, null])]), h("div", { class: "course" }, h("i", { id: "load-k" }), side2(o.player.id)), h("p", { id: "load-t", class: "fig" }, "Getting ready\u2026"), m.tip ? h("p", { class: "tip" }, m.tip) : null));
-  var cr = (v) => `${v < 0 ? "\u2212" : ""}${Math.abs(Math.round(v)).toLocaleString("en-US")}`;
-  function crewLine(co, x) {
-    const P = PILOTS[x.id], fate = x.fate === "walked" ? "Shot down. Walked home before supper" : x.fate === "hurt" ? `Shot down. In hospital for ${x.days} days` : x.fate === "out" ? `Shot down and missing. Somebody should go and look within ${x.days} days` : x.tired >= 100 ? "Asleep in the canteen. Needs a day off" : x.tired > 70 ? "Tired" : null;
-    return h("li", { class: x.down ? "down" : "" }, lid(x.id, 38), h("p", {}, h("b", {}, P.c), h("span", {}, [x.kills ? `${x.kills} shot down` : null, x.g > x.g0 ? `now grade ${x.g}` : null, fate].filter(Boolean).join(". ") || "Back on the ground")));
-  }
-  function invoice(co, m, inv, act, { left = false } = {}) {
-    const R4 = REGIONS[inv.r], won = inv.win, seal = won ? inv.stars > 2 ? "Paid in full" : "Delivered" : left ? "Turned back" : "Not delivered", hurt = inv.craft.filter((c) => !c.loan), gone = hurt.filter((c) => c.lost);
-    const sum = h("table", { class: "why" }, h("tbody", {}, inv.lines.map((l) => h("tr", {}, h("th", { scope: "row" }, l.t, l.q ? h("small", {}, ` ${l.q}`) : null), h("td", { class: l.v < 0 ? "out" : "" }, cr(l.v)))), inv.lines.length ? null : h("tr", {}, h("th", { scope: "row" }, "Nothing to charge for"), h("td", {}, "0")), h("tr", { class: "sum" }, h("th", { scope: "row" }, "Total"), h("td", { class: inv.total < 0 ? "out" : "" }, `${cr(inv.total)} cr`))));
-    const gains2 = inv.gain.map((g) => g.k === "pilot" ? h("div", {}, lid(g.id, 72), h("p", {}, h("b", {}, `${PILOTS[g.id].n} joins you`), `\u201C${PILOTS[g.id].c}\u201D on the radio. ${PILOTS[g.id].d}`)) : g.k === "back" ? h("div", {}, lid(g.id, 72), h("p", {}, h("b", {}, `${PILOTS[g.id].c} is home`), "Hungry, muddy and in a remarkably good mood.")) : h("div", {}, plan(g.id, { turn: 90 }), h("p", {}, h("b", {}, nameOf(g.id)), g.k === "craft" ? "stands in your hangar now. Mats has questions about the previous owner." : "came home on a lorry, in pieces. Mats can make it fly again."))), news = inv.news.length ? h("ul", { class: "news" }, inv.news.map((t) => h("li", {}, t))) : null;
-    const opens = inv.open ? h("div", { class: "opens" }, h("img", { src: CHARTS[REGIONS[inv.open].map], alt: "" }), h("p", {}, h("b", {}, `The way to ${REGIONS[inv.open].n} is open`), R4.after)) : inv.end ? h("div", { class: "opens" }, h("img", { src: CHARTS[R4.map], alt: "" }), h("p", {}, h("b", {}, "The strait belongs to nobody again"), R4.after)) : null;
-    return h(
-      "div",
-      { class: "log invoice card", role: "dialog", "aria-modal": "true", "aria-labelledby": "log-t" },
-      letterhead(co, "Invoice", co.d.stats.fly, `Day ${inv.day}`),
-      h(
-        "div",
-        { class: "body" },
-        h("div", { class: "verdict" }, h("div", {}, h("h2", { id: "log-t" }, m.n), h("p", { class: "note" }, `${won ? `Delivered to ${m.client ? m.client.charAt(0).toLowerCase() + m.client.slice(1).replace(/^(The) /, (x) => x.toLowerCase()) : R4.n}` : inv.why || (left ? "You flew home early" : "It did not work out")}. ${time(inv.time)} in the air.`)), stars(inv.stars, 34), stamp(seal, !won)),
-        opens,
-        gains2.length ? h("div", { class: "reward" }, gains2) : null,
-        h(
-          "div",
-          { class: "two" },
-          h("section", {}, h("h3", {}, won ? "Charged to the Cordon and others" : "What it cost"), sum, inv.extra.length ? ticks(inv.extra.map((e) => [e.n, won ? e.ok : false])) : null),
-          h("section", {}, inv.crew.length ? [h("h3", {}, "The wing"), h("ul", { class: "crewlist" }, inv.crew.map((x) => crewLine(co, x)))] : null, hurt.length ? [h("h3", {}, "The aircraft"), h("ul", { class: "jets" }, hurt.map((c) => h("li", { class: c.lost ? "down" : "" }, side2(c.id), h("b", {}, nameOf(c.id)), h("span", { class: "bar", role: "img", "aria-label": `${Math.round(c.hp * 100)}%` }, h("i", { style: `width:${c.hp * 100}%` })), h("span", { class: "fig" }, c.lost ? "Wreck" : `${Math.round(c.hp * 100)}%`))))] : null, gone.length ? h("p", { class: "note" }, "Wrecks come home on a lorry. Mats can rebuild them, or Yusra sells them for parts.") : null, news)
-        )
-      ),
-      h("div", { class: "end" }, h("p", { class: "till" }, "In the till ", h("b", { class: "fig" }, money(inv.cash))), act.again ? h("button", { id: "again", class: "btn", onclick: act.again }, "Plan it again") : null, act.next ? h("button", { id: "next", class: "btn", onclick: act.next }, "Next waybill") : null, h("button", { id: "home", class: "btn main", onclick: act.base }, "Back to the base"))
-    );
-  }
-
   // src/ui/flight.js
   var TIPS = ["Speed is life. Height is spare speed.", "Come out of reheat before you drop flares.", "A radar missile loses you if you fly across its path, low down.", "Fire, then turn away. Admiring the shot gets people killed.", "Turning hard costs speed. Climb first, turn later.", "Hills stop radar, missiles and people who are not looking.", "Out of missiles? Fly low over your own airfield.", "A lock tells the other pilot exactly where you are.", "Watch the colour of the scope: yellow is searching, red is locked.", "Bombers win battles while fighters admire each other.", "Three down without losing your own, and everything you do counts for more.", "Told to cover you, your wing goes after whoever goes after you.", "Heard a horn? Bombers are coming. They matter more than any fighter.", "Save up your support. A missile strike turns a battle, a radar picture only a fight.", "A wanted ace is worth more than three ordinary pilots, and flies better than all of them."];
   var AT_SEA = ["Watch the light: a ball above the green row means you are too high.", "On the approach, fix height with the throttle and speed with the nose.", "Full throttle the moment you touch the deck. If the hook misses, you fly.", "Come in from straight behind the angled deck, not behind the ship.", "Anti-ship missiles skim the waves. Let go of them early and turn away.", "Two missiles at once are harder to stop than two in a row.", "Your ships shoot at anything that comes close. Lead your pursuer past them.", "Out of weapons? Land on the carrier and the crew hangs new ones."];
@@ -33860,7 +35264,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       } catch (e) {
         console.error(e);
         this.state = "off";
-        app.open(o.bill ? "jobs" : "hangar");
+        app.open(o.bill ? "jobs" : o.test ?? "hangar");
         app.toast("The flight could not be loaded");
         return;
       }
@@ -34376,6 +35780,18 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       app.d.seen.view = g.cam.view;
       app.d.seen.lesson = app.d.seen.lesson || (o.lesson ? 1 : 0);
       if (b.mission) return this.settle(b.mission, left);
+      if (o.test) {
+        this.lesson?.end();
+        this.lesson = null;
+        app.from = null;
+        app.shut();
+        g.end();
+        g.paused = false;
+        this.state = "off";
+        app.save.keep();
+        app.open(o.test);
+        return;
+      }
       const flat2 = o.lesson && log.why.has("First lesson flown") ? 4 : 1, r = this.save.book({ nation: o.nation, jets: log.jets, score: me2.score * flat2, win, mode: b.mode, skill: free ? 1 : o.level, time: b.time, stats, traps: log.traps, ghost: !!b.net?.ghost, feats: log.feats, wave: b.mode === "waves" ? this.beaten(b) : 0, run: b.flair?.best ?? 0, far: b.flair?.long ?? 0 });
       this.lesson?.end();
       this.report(r, { win, left, free, stats, b, flat: flat2 });
@@ -34854,9 +36270,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           x[(at + i) % n2] += a * (1 - u * 1.55) * (1 - u) ** 0.4;
         }
       }
-      const low2 = loop(filt(brown(N3(4.3), r), "lp", 150), n2), tear = loop(filt(pink(N3(4.3), r), "bp", 900, 0.6), n2);
+      const low3 = loop(filt(brown(N3(4.3), r), "lp", 150), n2), tear = loop(filt(pink(N3(4.3), r), "bp", 900, 0.6), n2);
       const y = filt(filt(x, "hp", 45), "lp", 5200);
-      for (let i = 0; i < n2; i++) y[i] = y[i] * 0.95 + low2[i] * 1.15 + tear[i] * 0.75;
+      for (let i = 0; i < n2; i++) y[i] = y[i] * 0.95 + low3[i] * 1.15 + tear[i] * 0.75;
       return drive(scale(y, 0.32 / rms(y)), 1.25);
     },
     /** An aircraft or missile going up. */
@@ -35066,8 +36482,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           x[i] += g * (1 + 0.22 * Math.sin(m * t + b)) * Math.sin(w * t + a);
         }
       }
-      const air2 = loop(filt(pink(N3(T4 + 0.4), r), "bp", 720, 0.5), n2), low2 = loop(filt(brown(N3(T4 + 0.4), r), "lp", 170), n2);
-      for (let i = 0; i < n2; i++) x[i] = x[i] * 0.5 + air2[i] * 1.9 + low2[i] * 1.1;
+      const air2 = loop(filt(pink(N3(T4 + 0.4), r), "bp", 720, 0.5), n2), low3 = loop(filt(brown(N3(T4 + 0.4), r), "lp", 170), n2);
+      for (let i = 0; i < n2; i++) x[i] = x[i] * 0.5 + air2[i] * 1.9 + low3[i] * 1.1;
       return drive(scale(x, 0.3 / rms(x)), 1.4);
     },
     /** Eight blades turning one way and eight the other: a slow, heavy beat that never settles. */
@@ -36532,7 +37948,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     };
     requestAnimationFrame(loop2);
     boot(1, "Ready");
-    app.open("hangar");
+    app.open(app.camp ? "base" : "hangar");
     if (gfx.later) gfx.later = null;
     $("boot").classList.add("gone");
     setTimeout(() => $("boot").remove(), 700);
@@ -36541,8 +37957,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     const idle = () => app.flight.state === "off" || app.flight.state === "log", renew = () => {
       app.id = app.sel = app.mine;
       if (!app.up) return false;
-      app.dress();
-      app.redraw();
+      if (app.camp) app.open(app.tab);
+      else {
+        app.dress();
+        app.redraw();
+      }
       return true;
     };
     addEventListener("storage", () => {
