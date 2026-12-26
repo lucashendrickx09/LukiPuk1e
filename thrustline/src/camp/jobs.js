@@ -67,7 +67,7 @@ const KINDS = {
   },
   bounty: {
     w: 2, ace: 1, texts: [['Wanted: {a}', '{c} has put up a reward for {a}, who flies for the Cordon and signs the damage. They want the aircraft down and the signature back.'], ['A Word With {a}', '{a} has been bothering {c} for a month. Go and have a word.'], ['Final Notice for {a}', '{a} owes half the coast money and shoots at anybody who mentions it. {c} is mentioning it.']],
-    make: (q) => { const A = q.ace, l = q.l, best = q.reg.foes[Math.min(q.reg.foes.length - 1, l)]; return { kit: 'air', from: [0.12, 0, 3700], boss: A.n, steps: [{ k: 'ace', t: `Beat ${A.n}`, id: best, ace: { n: A.n, in: A.in, win: A.win, out: A.out, bounty: 500, skill: clamp(q.reg.k + 0.14 + l * 0.05, 0.3, 0.8) }, hp: 1.35 + 0.15 * l, foes: l > 1 ? [[q.foe(), l - 1]] : [], say: [q.go()], done: [q.ok()] }], bonus: q.two('self', 'gun', 'whole', 'time') }; },
+    make: (q) => { const A = q.ace, l = q.l, best = q.reg.foes[Math.min(q.reg.foes.length - 1, l)]; return { kit: 'air', from: [0.12, 0, 3700], boss: A.n, steps: [{ k: 'ace', t: `Beat ${A.n}`, id: best, scheme: `cordon/w${q.j.s % 5}`, ace: { n: A.n, in: A.in, win: A.win, out: A.out, bounty: 500, skill: clamp(q.reg.k + 0.14 + l * 0.05, 0.3, 0.8) }, hp: 1.35 + 0.15 * l, foes: l > 1 ? [[q.foe(), l - 1]] : [], say: [q.go()], done: [q.ok()] }], bonus: q.two('self', 'gun', 'whole', 'time') }; },
   },
   ship: {
     w: 2, at: 5, sea: 1, naval: 1, texts: [['Fleet Discount', 'A Cordon warship and its supply ship lie off the coast. {c} asks for a price for both.'], ['Unregistered Vessel', 'It has no name, no port and forty guns. {c} would like it off the register altogether.'], ['Salvage Rights', '{c} has already bought the salvage rights. Now there only has to be some salvage.']],

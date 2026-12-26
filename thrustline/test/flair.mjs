@@ -17,7 +17,7 @@ import { count, same } from './kit.mjs';
 const { ok, part, end } = count('flair'); Object.assign(SHAPES, SIZES); same(); const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
 
 part('Names, patches and lines');
-const F = src('sim/flair.js'), X = src('play/extras.js'), given = [...F.matchAll(/give\([^;]*;/g)].flatMap((m) => [...m[0].matchAll(/'([a-z]+)'/g)].map((q) => q[1])), sure = [...F.matchAll(/give\('([a-z]+)'/g)].map((m) => m[1]);
+const F = src('sim/flair.js'), X = src('play/extras.js') + src('play/goals.js'), given = [...F.matchAll(/give\([^;]*;/g)].flatMap((m) => [...m[0].matchAll(/'([a-z]+)'/g)].map((q) => q[1])), sure = [...F.matchAll(/give\('([a-z]+)'/g)].map((m) => m[1]);
 for (const [id, f] of Object.entries(FEATS)) { ok(`${id} is complete`, f.n && f.d.length > 10 && f.pts >= 0 && CLOTH[f.g] && /^M[\d.]/.test(f.i)); ok(`${id} can be earned`, given.includes(id)); const nums = f.i.match(/-?\d*\.?\d+/g).map(Number); ok(`${id} is drawn with numbers`, nums.every(Number.isFinite)); }
 for (const id of sure) ok(`${id} exists`, !!FEATS[id]); ok('patch names are all different', new Set(Object.values(FEATS).map((f) => f.n)).size === Object.keys(FEATS).length);
 for (const k in TALK) { ok(`lines for ${k}`, TALK[k].length >= 1 && TALK[k].every((t) => t.length > 1 && t.length < 90)); ok(`${k} is used`, X.includes(`'${k}'`) || k in ORDERS || k in CALLS || X.includes(`TALK.${k}`)); } for (const k of [...Object.keys(ORDERS), ...Object.keys(CALLS)]) ok(`${k} is answered`, !!TALK[k]);

@@ -30,7 +30,7 @@ export class Flair {
 
   /** The battle has been set up. */
   begin() {
-    if (!this.on) return; const b = this.b, R = b.R, C = this.cfg; if (C.ace) this.aceT = C.ace[0] + R() * C.ace[1]; if (C.op) this.opT = C.op[0] + R() * C.op[1]; let n = C.wing ?? 0;
+    if (!this.on) return; const b = this.b, R = b.R, C = this.cfg; if (C.hand) this.calls = C.hand; if (C.ace) this.aceT = C.ace[0] + R() * C.ace[1]; if (C.op) this.opT = C.op[0] + R() * C.op[1]; let n = C.wing ?? 0;
     // two fighters fly with the player, and somebody with something for the ground; whoever keeps up best
     const v0 = AIRCRAFT[b.o.player.id].vsl, l = b.slots.filter((s) => s.team === 0 && !s.player && !s.wing && !s.ally).sort((x, y) => Math.abs(AIRCRAFT[x.id].vsl - v0) - Math.abs(AIRCRAFT[y.id].vsl - v0)), low = l.filter((s) => s.striker ?? AIRCRAFT[s.id].loads[s.load ?? 0].it.some(([w]) => !['aam', 'tank', 'pod'].includes(WEAPONS[w].kind))), up = l.filter((s) => !low.includes(s)); for (const s of [up[0], low[0], up[1], low[1], ...up.slice(2), ...low.slice(2)]) if (s && n > 0) { s.wing = true; n--; } this.fi = 0; for (const s of b.slots) if (s.wing) s.fi = ++this.fi;
   }
@@ -99,7 +99,9 @@ export class Flair {
   }
   do_sweep() { this.sweepT = this.b.time + 45; this.look(); return { n: this.b.planes.filter((q) => q.team && q.alive && !q.out).length }; }
   do_rearm(p) { if (!p.wants(false)) return 'You have everything you can carry'; p.restock(); }
-  do_flight(p) { const b = this.b, l = []; for (let i = 0; i < 2; i++) { const id = b.naval ? this.deckJet(0, b.rank) : NATIONS[b.nations[0]].air[clamp(b.rank - 1 + (i ? 0 : 1), 0, 2)], s = b.slot({ team: 0, id, load: b.bestLoad(id, 0.8, false), skill: 0.8, scheme: 1, lives: 1, i: 6 + i, wing: true, extra: true, fi: ++this.fi }), q = b.spawn(s); this.put(q, p.pos.x - p.f.fwd.x * 5200 + p.f.right.x * (i ? 500 : -500), p.pos.z - p.f.fwd.z * 5200 + p.f.right.z * (i ? 500 : -500), Math.max(p.pos.y + 700, 2200), Math.atan2(p.f.fwd.x, -p.f.fwd.z)); l.push(s); } return { l }; }
+  /** What two friends from outside would come in. */
+  pair() { const b = this.b; return this.two ??= [1, 0].map((k) => (b.naval ? this.deckJet(0, b.rank) : NATIONS[b.nations[0]].air[clamp(b.rank - 1 + k, 0, 2)])); }
+  do_flight(p) { const b = this.b, l = []; for (let i = 0; i < 2; i++) { const id = this.pair()[i], s = b.slot({ team: 0, id, load: b.bestLoad(id, 0.8, false), skill: 0.8, scheme: b.mission ? 'ally' : 1, lives: 1, i: 6 + i, wing: true, extra: true, fi: ++this.fi }), q = b.spawn(s); this.put(q, p.pos.x - p.f.fwd.x * 5200 + p.f.right.x * (i ? 500 : -500), p.pos.z - p.f.fwd.z * 5200 + p.f.right.z * (i ? 500 : -500), Math.max(p.pos.y + 700, 2200), Math.atan2(p.f.fwd.x, -p.f.fwd.z)); l.push(s); } return { l }; }
   do_strike(p) {
     const b = this.b, n = b.nations[0], w = WEAPONS[b.naval ? SEA[n] : CRUISE[n]], ok = (u) => u.team && !u.dead && !u.base && !u.k.hard && (!b.naval || u.ship); let u0 = ok(p.gtgt ?? {}) ? p.gtgt : null; if (!u0) { let bs = 1e9; for (const u of b.units) if (ok(u)) { _a.subVectors(u.pos, p.pos); const d = _a.length(), s = d * (1.6 - _a.dot(p.f.fwd) / d) - u.pts * 8 - (u.goal ? 4000 : 0); if (s < bs) { bs = s; u0 = u; } } } if (!u0) return 'There is nothing for them to hit';
     const near = b.units.filter((u) => ok(u) && u.pos.distanceTo(u0.pos) < (b.naval ? 3500 : 700)).sort((x, y) => (y === u0) - (x === u0) || y.pts - x.pts), l = []; for (let i = 0; i < 6; i++) l.push(this.fling(w, near[i % near.length], b.naval ? 17000 : 11500, i, 6)); return { u: u0, l };

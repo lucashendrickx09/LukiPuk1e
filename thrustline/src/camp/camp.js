@@ -2,6 +2,7 @@
 // collect. This is the book-keeping: money, aircraft, pilots, buildings, days,
 // and what a flight does to all of them. No pictures in here.
 import { AIRCRAFT, nameOf } from '../data/aircraft.js';
+import { COLOURS, EMBLEM } from '../data/emblems.js';
 import { clamp, hashStr, rng } from '../lib/util.js';
 import { TASKS, letter, letters } from './days.js';
 import { makeJob, pickJobs, scramble } from './jobs.js';
@@ -9,7 +10,7 @@ import { FIRST, PILOTS, TRAITS } from './people.js';
 import { REGIONS, STORY } from './regions.js';
 import { AGAIN, BUILD, DIFF, FIT, HELP, MARKET, MEND, NAME, PRESS, REBUILD, REST, SALE, SCRAP, STAR, START, UPS, UP_MAX, fee, grade, loadLevel, loadsFor, nameOfCompany, round, suits, upCost } from './rules.js';
 
-export const EMBLEMS = ['ferry', 'gull', 'oar', 'lantern', 'anvil', 'parcel', 'bell', 'knot'], COLOURS = ['#c8102e', '#e08a1e', '#f2c14e', '#2f7d4f', '#1f7a8c', '#2456a6', '#6b3fa0', '#e9e4d6'];
+export const EMBLEMS = EMBLEM.map((e) => e.id); export { COLOURS };
 const V = 1, MAX_LOG = 60, KEYS_UP = Object.keys(UPS), fin = (v, d = 0) => (Number.isFinite(v) ? v : d), obj = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}), list = (a) => (Array.isArray(a) ? a : []);
 const STATS = { fly: 0, won: 0, kills: 0, ground: 0, lost: 0, earned: 0, spent: 0, repaired: 0 };
 
@@ -120,10 +121,12 @@ export class Camp {
   /** Leaves only what is possible: every aircraft and pilot once, all of them able to fly. */
   check(m, L) { const cs = new Set(), ps = new Set(), lead = L.lead?.loan ? L.lead : this.fit(this.craft(L.lead?.c)) ? L.lead : null; if (lead?.c) cs.add(lead.c); const wing = (L.wing ?? []).filter((w) => this.fit(this.craft(w.c)) && this.up(w.p) && !cs.has(w.c) && !ps.has(w.p) && cs.add(w.c) && ps.add(w.p)).slice(0, this.seats(m)); return { lead, wing }; }
   ups(c, id) { const u = c?.up ?? {}, q = id ? PILOTS[id].q : null, n = (k) => 1 + (u[k] ?? 0) * UPS[k].step; return { thr: n('thr'), hp: n('hp'), radar: n('radar') * (q === 'eyes' ? 1.35 : 1), cm: n('cm') * (q === 'decoys' ? 1.5 : 1), gun: n('gun') * (q === 'gun' ? 1.3 : 1), bite: 1 + (u.gun ?? 0) * 0.08 + (q === 'gun' ? 0.15 : 0) }; }
-  paint(c) { return Number.isInteger(c?.sch) ? c.sch : { own: 1, e: this.d.sign.e, c: this.d.sign.c }; }
+  paint(c) { return Number.isInteger(c?.sch) ? c.sch : { own: 1, e: this.d.sign.e, c: this.d.sign.c, n: this.num(c), t: this.d.name }; }
+  /** The number on the nose. */
+  num(c) { const n = parseInt(String(c?.k ?? '').slice(1), 10); return Number.isFinite(n) ? n + 1 : null; }
   /** Everything a battle needs to know. */
   orders(m, L) {
-    const R = REGIONS[m.r], c = this.craft(L.lead?.c), id = L.lead?.loan?.id ?? c.id, nation = AIRCRAFT[id].nation, help = HELP[this.lv('tower') - 1]; return { mode: 'mission', mission: m, map: m.map ?? R.map, when: m.when ?? 'day', nation, enemy: nation === 'ru' ? 'us' : 'ru', skill: clamp(R.k + this.diff.k + (m.k ?? 0), 0.05, 0.95), soft: this.diff.soft, start: m.start ?? 'air', seed: hashStr(`${this.d.seed}/${this.d.day}/${m.id}`), flair: { calls: 1, wing: this.seats(m), only: help, hand: this.lv('tower') === 5 ? 1 : 0 },
+    const R = REGIONS[m.r], c = this.craft(L.lead?.c), id = L.lead?.loan?.id ?? c.id, nation = AIRCRAFT[id].nation, help = HELP[this.lv('tower') - 1]; return { mode: 'mission', mission: m, map: m.map ?? R.map, when: m.when ?? 'day', nation, enemy: nation === 'ru' ? 'us' : 'ru', skill: clamp(R.k + this.diff.k + (m.k ?? 0), 0.05, 0.95), soft: this.diff.soft, rate: this.rate(m.r) * this.diff.pay, start: m.start ?? 'air', seed: hashStr(`${this.d.seed}/${this.d.day}/${m.id}`), flair: { calls: 1, wing: this.seats(m), only: help, hand: this.lv('tower') === 5 ? 1 : 0 },
       player: L.lead?.loan ? { id, load: L.lead.loan.load, craft: 'loan', scheme: 0, ups: {}, hp0: 1 } : { id, load: L.lead.load ?? 0, craft: c.k, scheme: this.paint(c), ups: this.ups(c), hp0: c.hp },
       squad: L.wing.map((w) => { const q = this.craft(w.c), P = PILOTS[w.p]; return { craft: q.k, mate: w.p, id: q.id, load: w.load ?? 0, name: P.c, skill: this.skill(w.p, m), scheme: this.paint(q), ups: this.ups(q, w.p), hp0: q.hp, ...(P.q === 'hot' ? { press: 0.8 } : {}), ...(P.q === 'tough' ? { stay: 0.16 } : {}) }; }) };
   }

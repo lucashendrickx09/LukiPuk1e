@@ -67,7 +67,7 @@ export class Flight {
   }
   tally() { let m = 0, d = 0; for (const x of this.stores) { m += x.m; d += x.cda; } this.storeM = m; this.storeCd = d / this.s.S; }
   get mass() { return this.s.m + this.fuel + this.storeM + 100; }
-  set(pos, heading, speed, pitch = 0) { this.pos.copy(pos); this.quat.setFromEuler(_e.set(pitch, -heading, 0, 'YXZ')); this.vel.set(0, 0, -speed).applyQuaternion(this.quat); this.w.set(0, 0, 0); this.axes(); return this; }
+  set(pos, heading, speed, pitch = 0) { this.pos.copy(pos); this.quat.setFromEuler(_e.set(pitch, -heading, 0, 'YXZ')); this.vel.set(0, 0, -speed).applyQuaternion(this.quat); this.speed = speed; this.w.set(0, 0, 0); this.axes(); return this; }
   axes() { this.fwd.set(0, 0, -1).applyQuaternion(this.quat); this.up.set(0, 1, 0).applyQuaternion(this.quat); this.right.set(1, 0, 0).applyQuaternion(this.quat); }
 
   /** Largest load factor available right now, and the angle that gives it. */

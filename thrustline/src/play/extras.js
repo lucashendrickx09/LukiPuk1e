@@ -31,20 +31,26 @@ export class Extras {
 
   // ---- voices ------------------------------------------------------------------------------------------------
   /** One line on the radio. who: a name; o: {foe, rank 1 to 3, loud: read out as well, by: the pilot, for the marker} */
-  tell(who, t, { foe = false, rank = 1, loud = false } = {}) { if (this.set.chatter === false || !t) return; const L = { who, t, foe, rank, loud, time: 1.7 + t.length * 0.052 }; if (this.line && rank <= this.line.rank) { if (this.queue.length < 2) this.queue.push(L); return; } this.start(L); }
+  tell(who, t, { foe = false, rank = 1, loud = false, must = false } = {}) {
+    if (!t || (this.set.chatter === false && !must)) return; const L = { who, t, foe, rank, loud, must, time: 1.7 + t.length * 0.052 }, Q = this.queue, i = Q.findLastIndex((q) => q.must);
+    if (must) { if (this.line?.must || i >= 0) { if (Q.length < 12) Q.splice(i + 1, 0, L); } else this.start(L); return; } if (this.line?.must || i >= 0) { if (rank > 2 && Q.length < 6) Q.push(L); return; }
+    if (this.line && rank <= this.line.rank) { if (Q.length < 2) Q.push(L); return; } this.start(L);
+  }
+  /** Is there still something of the story to be said? */
+  get busy() { return !!this.line?.must || this.queue.some((q) => q.must); }
   start(L) { L.at = this.g.hud.t; this.line = L; this.g.sound?.ui('static'); if (L.loud) this.g.sound?.say(L.t, 8, 1, L.who); }
   /** A line from a list, at most once every so often. */
   talk(who, k, { every = 0, n = '', chance = 1, ...o } = {}) { const now = this.g.hud.t; if (!TALK[k] || now < (this.talkT[k] ?? -1) || Math.random() > chance) return; if (every) this.talkT[k] = now + every; let t = pick(TALK[k]); if (t === this.was) t = pick(TALK[k]); this.was = t; this.tell(who, t.replace('{n}', n), o); }
 
   // ---- news from the battle -------------------------------------------------------------------------------------
   hear(e, d) {
-    const g = this.g, b = g.battle, S = g.sound, me = g.player.p; if (!b?.flair?.on) return; const F = b.flair, C = b.naval ? 'Ship' : 'Control', type = (id) => g.name(id);
+    const g = this.g, b = g.battle, S = g.sound, me = g.player.p; if (!b?.flair?.on) return; const F = b.flair, C = b.mission ? 'Ines' : b.naval ? 'Ship' : 'Control', type = (id) => g.name(id);
     if (e === 'feat') { const f = FEATS[d.id]; this.pops.push({ id: d.id, n: f.n, pts: d.pts, sub: d.who ?? (d.id === 'long' ? `${(d.d / 1000).toFixed(1)} km` : d.id === 'close' ? `${Math.round(d.d)} m` : d.id === 'dodge' ? `by ${Math.round(d.d)} m` : ''), at: -1 }); if (this.pops.length > 6) this.pops.splice(1, 1); }
     else if (e === 'support') { this.hot = 1; const cheap = Math.min(...F.list().map((k) => CALLS[k].cost)); if (d.n >= cheap && this.told < 2) { this.told++; g.hud.note(this.key('radio', 'Support earned: %k opens the radio')); } S?.ui('support'); }
     else if (e === 'kill') this.killed(d, F, me); else if (e === 'hurt') { if (d.by && d.by === me && d.p !== me && d.how !== 'nuke') this.part = { t: ZONE[d.zone] ?? '', p: d.p, at: g.hud.t }; else if (d.p.slot?.wing && d.d > 25 && d.p.alive) this.talk(d.p.name, 'hurt', { every: 25, chance: 0.5 }); }
-    else if (e === 'launch' && d.p.team === 1 && d.m.goal?.slot?.wing) this.talk(d.m.goal.name, 'under', { every: 22, chance: 0.5 });
-    else if (e === 'ace') { const s = d.s, A = s.ace, o = { foe: true, rank: 3, loud: true }; if (d.what === 'in') { g.say(s.name, `Wanted ace in a ${type(s.id)}. ${A.bounty} points to whoever brings them down`, 4.2, true); S?.ui('ace'); this.tell(s.name, A.in, o); } else if (d.what === 'win') this.tell(s.name, A.win, o); else { this.tell(s.name, A.out, o); if (d.what === 'lost') g.hud.note(d.by ? `${s.name} was shot down by ${d.by.name}` : `${s.name} is down`); } }
-    else if (e === 'op') this.raid(d, C, type);
+    else if (e === 'launch' && d.p.team === 1 && d.m.goal?.slot?.wing) this.talk(d.m.goal.name, 'under', { every: 22, chance: 0.5 }); else if (e === 'launch' && d.p.team === 1 && d.m.goal?.slot?.vip) this.talk(d.m.goal.name, 'vip', { every: 20, chance: 0.7, rank: 2 });
+    else if (e === 'ace') { const s = d.s, A = s.ace, o = { foe: true, rank: 3, loud: true }; if (d.what === 'left') return; if (d.what === 'in') { if (b.mission) g.goals.words = [[s.name, type(s.id), 3.4]]; else g.say(s.name, `Wanted ace in a ${type(s.id)}. ${A.bounty} points to whoever brings them down`, 4.2, true); S?.ui('ace'); this.tell(s.name, A.in, o); } else if (d.what === 'win') this.tell(s.name, A.win, o); else { this.tell(s.name, A.out, o); if (d.what === 'lost') g.hud.note(d.by ? `${s.name} was shot down by ${d.by.name}` : `${s.name} is down`); } }
+    else if (e === 'op') { if (!b.mission) this.raid(d, C, type); else if (d.what === 'start') S?.ui('raid'); }
     else if (e === 'dropped') { if (d.p.team === 0) this.tell(d.p.name, pick(TALK.bombs), { rank: 2 }); }
     else if (e === 'order') { if (d.no) { g.hud.note(d.no, 1); S?.ui('deny'); } else if (d.off) this.talk(d.by?.name ?? '', 'off', { rank: 2 }); else if (d.done) { if (d.by) this.talk(d.by.name, 'done', { rank: 2 }); } else this.talk(d.by.name, d.k === 'ground' && b.naval ? 'sea' : d.k, { rank: 2, loud: true }); }
     else if (e === 'call') { S?.ui('call'); this.talk(C, d.k, { rank: 3, loud: true }); if (d.k === 'strike' || d.k === 'atom') { const m = d.l?.[0]; if (m) this.follow(m); g.hud.note(d.k === 'atom' ? `Nuclear missile on its way to ${d.site?.name ?? 'their base'}` : `Missiles on their way to the ${d.u.name}`); } else if (d.k === 'sweep') g.hud.note(d.n ? `${d.n} enemy aircraft on your scope` : 'No enemy aircraft in the air'); }
@@ -102,7 +108,7 @@ export class Extras {
   }
   /** Patches, freshly sewn on: they drop in with a little weight and fade away. */
   badges(H) {
-    const k = H.x, s = H.s, tc = this.g.input.touch?.on, up = tc && H.tall, sz = (up ? 50 : H.small ? 54 : 74) * s, x0 = up ? H.w / 2 - 40 * s : H.w / 2 + Math.min(H.w * 0.24, H.small ? 214 * s : 276 * s), y = up ? H.h * 0.4 : H.small ? H.h * 0.3 : H.h * 0.25; let x = x0; for (const q of this.pops) { if (q.at < 0) continue; const a = H.t - q.at, z = this.g.still ? 1 : a < 0.13 ? lerp(1.9, 0.92, a / 0.13) : a < 0.24 ? lerp(0.92, 1, (a - 0.13) / 0.11) : 1, o = clamp(a * 11) * clamp((2.7 - a) * 2.6), im = patch(q.id, sz * H.d[0]); k.globalAlpha = o; k.save(); k.translate(x, y); k.rotate(this.g.still ? 0 : (1 - clamp(a / 0.16)) * -0.16); k.drawImage(im, (-sz * z) / 2, (-sz * z) / 2, sz * z, sz * z); k.restore(); const t = y + sz * 0.5 + 10 * s; H.text(q.n, x, t, { c: W, s: 17, a: 'center', f: LAB, w: 700 }); H.text([q.pts ? `+${q.pts}` : '', q.sub].filter(Boolean).join('   '), x, t + 17 * s, { c: Y, s: 12.5, a: 'center', f: LAB, w: 500 }); k.globalAlpha = 1; x += 142 * s; if (H.small) break; }
+    const k = H.x, s = H.s, tc = this.g.input.touch?.on, up = tc && H.tall, sz = (up ? 50 : H.small ? 54 : 74) * s, x0 = up ? H.w / 2 - 40 * s : H.w / 2 + Math.min(H.w * 0.24, H.small ? 214 * s : 276 * s), y = up ? H.h * 0.4 : H.small ? H.h * 0.3 : H.h * 0.25; let x = x0; for (const q of this.pops) { if (q.at < 0) continue; const a = H.t - q.at, z = this.g.still ? 1 : a < 0.13 ? lerp(1.9, 0.92, a / 0.13) : a < 0.24 ? lerp(0.92, 1, (a - 0.13) / 0.11) : 1, o = clamp(a * 11) * clamp((2.7 - a) * 2.6), im = patch(q.id, sz * H.d[0]); k.globalAlpha = o; k.save(); k.translate(x, y); k.rotate(this.g.still ? 0 : (1 - clamp(a / 0.16)) * -0.16); k.drawImage(im, (-sz * z) / 2, (-sz * z) / 2, sz * z, sz * z); k.restore(); const t = y + sz * 0.5 + 10 * s; H.text(q.n, x, t, { c: W, s: 17, a: 'center', f: LAB, w: 700 }); H.text([q.pts ? H.worth(q.pts) : '', q.sub].filter(Boolean).join('   '), x, t + 17 * s, { c: Y, s: 12.5, a: 'center', f: LAB, w: 500 }); k.globalAlpha = 1; x += 142 * s; if (H.small) break; }
   }
   /** The line being said, with the speaker's name in the colour of their side. */
   speech(H) {

@@ -48,6 +48,8 @@ export const PILOTS = {
   kane: { n: 'Idris Kane', c: 'Weld', q: 'tough', k: 0.66, at: 6, cost: 32000, lid: ['#6a4a2f', '#f2c14e', 'bar'], d: 'Once landed a jet with no wheels and one opinion about it.' },
 };
 export const FIRST = ['aas', 'nassar'];
+/** What somebody is called on the radio. who: a key from the lists above, or a name as it is. */
+export const voice = (who) => (PEOPLE[who] ? (PEOPLE[who].foe ? PEOPLE[who].n : PEOPLE[who].n.split(' ')[0]) : PILOTS[who]?.c ?? who);
 
 /** Pilots of the Cordon with a price on their head, for the odd jobs. */
 export const WANTED = [

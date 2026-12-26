@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { JetView } from './jets.js';
 import { Deck } from './deck.js';
 import { storeGeo, storeMaterial } from '../aircraft/stores.js';
-import { buildJet, setGear } from '../aircraft/index.js';
+import { buildJet, paintTone, setGear } from '../aircraft/index.js';
 import { PLAN, fieldPoint } from '../world/scenery.js';
 import { SHARED } from '../aircraft/paint.js';
 import { DT } from '../sim/battle.js';
@@ -38,6 +38,8 @@ export class Stage {
   /** Brings every flight deck to life. */
   dock() { const F = this.w.fleet.all; for (const [u, d] of this.decks) if (!F.has(u)) { d.dispose(); this.decks.delete(u); } for (const [u, s] of F) if (s.D && !this.decks.has(u)) this.decks.set(u, new Deck(this, u, s)); }
   add(p) { if (!this.jets.has(p)) this.jets.set(p, new JetView(this, p)); return this.jets.get(p); }
+  /** Builds an aircraft anew, for when the player moves into it. */
+  redo(p) { this.jets.get(p)?.dispose(); this.jets.delete(p); return this.add(p); }
   clear() { for (const d of this.decks.values()) d.dispose(); this.decks.clear(); this.later.length = 0; for (const j of this.jets.values()) j.dispose(); this.jets.clear(); for (const s of this.shots.values()) { if (s.mesh) this.group.remove(s.mesh); s.trail?.stop(); } this.shots.clear(); this.bits.length = 0; for (const c of this.chutes) this.group.remove(c.m); this.chutes.length = 0; this.shards.count = 0; this.b = null; }
 
   /** Idle aircraft on the apron: light models that never move. */
@@ -110,7 +112,7 @@ export class Stage {
   // ---- things blowing up ---------------------------------------------------------------------
   on_boom({ pos, vel, size, kind, p, self }) { this.fx.burst(pos, size, vel, kind === 'plane' ? 0.95 : 0.35); this.sound?.boom(pos, size, kind); if (kind === 'plane') { this.scatter(pos, vel, p, 26); this.fx.burst(_c.copy(pos).addScaledVector(vel, 0.05).add(_a.set(rnd() * 5, rnd() * 4, rnd() * 5)), size * 0.6, vel, 1); this.fall(pos, vel); } }
   fall(pos, vel) { for (let i = 0; i < 3; i++) { const o = { pos: pos.clone(), vel: vel.clone().multiplyScalar(rr(0.4, 0.8)).add(_a.set(rnd() * 26, rnd() * 18 + 6, rnd() * 26)), t: 14, size: rr(1.2, 2.4), spin: _b.set(rnd(), rnd(), rnd()).normalize().clone(), rate: rr(3, 9), a: 0, col: '#26282a', burn: true }; o.trail = this.fx.trail({ color: [0.05, 0.047, 0.045], alpha: 0.8, w0: 0.5, grow: 1.9, life: 11, gap: 0.12, delay: 0.04, rise: 0.6 }); this.bits.push(o); } }
-  scatter(pos, vel, p, n) { const c = p ? (this.jets.get(p)?.def.schemes?.[p.scheme % this.jets.get(p).def.schemes.length]?.a ?? '#777a7c') : '#777a7c'; for (let i = 0; i < n; i++) this.bits.push({ pos: pos.clone(), vel: vel.clone().multiplyScalar(rr(0.35, 0.95)).add(_a.set(rnd() * 34, rnd() * 26 + 5, rnd() * 34)), t: rr(4, 9), size: rr(0.35, 1.7), spin: _b.set(rnd(), rnd(), rnd()).normalize().clone(), rate: rr(5, 18), a: Math.random() * 6, col: Math.random() < 0.55 ? c : '#3a3b3c', tw: Math.random() * 9 }); if (this.bits.length > 158) this.bits.splice(0, this.bits.length - 158).forEach((b) => b.trail?.stop()); }
+  scatter(pos, vel, p, n) { const c = p ? paintTone(p.id, p.scheme) : '#777a7c'; for (let i = 0; i < n; i++) this.bits.push({ pos: pos.clone(), vel: vel.clone().multiplyScalar(rr(0.35, 0.95)).add(_a.set(rnd() * 34, rnd() * 26 + 5, rnd() * 34)), t: rr(4, 9), size: rr(0.35, 1.7), spin: _b.set(rnd(), rnd(), rnd()).normalize().clone(), rate: rr(5, 18), a: Math.random() * 6, col: Math.random() < 0.55 ? c : '#3a3b3c', tw: Math.random() * 9 }); if (this.bits.length > 158) this.bits.splice(0, this.bits.length - 158).forEach((b) => b.trail?.stop()); }
   debris(dt) {
     const S = this.shards, T = this.b.ground; let n = 0; for (let i = this.bits.length - 1; i >= 0; i--) { const o = this.bits[i]; o.t -= dt; const sp = o.vel.length(); o.vel.multiplyScalar(1 - Math.min(0.5, dt * (o.burn ? 0.0016 : 0.006) * sp)); o.vel.y -= 9.8 * dt; o.pos.addScaledVector(o.vel, dt); o.a += o.rate * dt; if (o.trail) { o.trail.push(o.pos, clamp(o.t / 3)); if (Math.random() < dt * 24) this.fx.spawn(1, o.pos, o.vel.x * 0.8, o.vel.y * 0.8, o.vel.z * 0.8, 0.3, 0.6, 1.7, 1, 1, 1, 1, 1, 1, rnd()); } const g = T.surface(o.pos.x, o.pos.z, o.pos.y); if (o.t <= 0 || o.pos.y < g) { if (o.pos.y < g && this.fx.far(o.pos) < 6000) { this.fx.impact(o.pos.setY(g), o.burn ? 5 : 1.3, T.water(o.pos.x, o.pos.z, g)); if (o.burn && !T.water(o.pos.x, o.pos.z, g)) this.fx.fire(o.pos.clone(), 3, 14); } o.trail?.stop(); this.bits.splice(i, 1); continue; } if (n < 160) { S.setMatrixAt(n, _m.compose(o.pos, _q.setFromAxisAngle(o.spin, o.a), _s.setScalar(o.size))); S.setColorAt(n, _col.set(o.col)); n++; } }
     S.count = n; if (n) { S.instanceMatrix.needsUpdate = true; S.instanceColor.needsUpdate = true; }

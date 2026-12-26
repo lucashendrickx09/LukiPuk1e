@@ -17,6 +17,8 @@ export const TALK = {
   nice: ['Good shot.', 'Nicely done.', 'Where did you learn that?', 'Clean. Very clean.', 'Remind me never to annoy you.'],
   run: ['{n} in a row. Are you even trying?', 'That makes {n}. Somebody write this down.', '{n} now. They will start to worry.'],
   bombs: ['Bombs gone. Turning for home.', 'That was the whole load. Take us home.', 'Doors closed. Coming out.'],
+  retire: ['More holes than wing. I am taking her home.', 'She has had enough. See you at the hangar.', 'I am going home while there is still something to go home in.'],
+  vip: ['We have company back here!', 'Somebody is shooting at the freight!', 'Would one of you kindly look behind us?', 'This was not in the contract!'],
   // control, on the ground or on the ship
   sweep: ['Here is everything we have on them.', 'Sending you the whole picture.', 'All of them, on your scope now.'],
   rearm: ['The crew chief says this never happened.', 'Full load. Do not ask how.', 'You are full again. Go.'],

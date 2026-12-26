@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { clamp, rng, TAU } from '../lib/util.js';
 import { hex } from './kit.js';
+import { LIVERY_MARKS } from './livery.js';
 import { SKIN, drawSkin, grain, layout } from './skin.js';
 
 export const SHARED = { // uniforms every aircraft material shares
@@ -237,6 +238,7 @@ const star = (c, r, k = 0.382) => { c.beginPath(); for (let i = 0; i < 10; i++) 
 const disc = (c, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); };
 
 const MARKS = {
+  ...LIVERY_MARKS,
   // plain geometric renderings of the national markings
   usaf(c, { s = 0.5, low, ink }) {
     const blue = low ? ink : '#1c2f55', white = low ? 'rgba(0,0,0,0)' : '#e9ebec', red = low ? ink : '#a3232c';

@@ -47,7 +47,7 @@ const STEPS = {
   },
   /** Friends who only want to get somewhere. */
   escort: {
-    begin(M, c) { const s = c.s, W = s.route.map((q) => M.at(q)), id = s.who[0], n = s.who[1], v = Math.min(0.84, AIRCRAFT[id].vsl * (AIRCRAFT[id].ground ? 0.86 : 0.62) + 0.06) * (s.v ?? 300), a = W[0], b = W[1], h = Math.atan2(b.x - a.x, -(b.z - a.z)); c.vip = []; for (let i = 0; i < n; i++) { const w = (i - (n - 1) / 2) * Math.max(120, AIRCRAFT[id].span * 4), y = (s.route[0][2] ?? 3200) + i * 30, S = M.b.slot({ team: 0, id, load: s.load ?? loadFor(id, false), skill: 0.4, scheme: s.scheme ?? 0, lives: 1, i, extra: true, vip: s.name ?? 'Our people', name: n > 1 ? `${s.name ?? 'Flight'} ${i + 1}` : s.name, ups: { hp: s.hp ?? 3 }, run: { x: b.x, z: b.z, alt: y, left: 0, ferry: W.slice(1), site: null, v } }), q = M.b.spawn(S); M.b.flair.put(q, a.x + Math.cos(h) * w, a.z + Math.sin(h) * w, y, h, v); if (!s.armed) { q.groups.length = 0; q.fixed.length = 0; q.f.tankFuel = 0; q.weigh(); } c.vip.push(S); } c.need = s.need ?? n; },
+    begin(M, c) { const s = c.s, W = s.route.map((q) => M.at(q)), id = s.who[0], n = s.who[1], v = Math.min(0.84, AIRCRAFT[id].vsl * (AIRCRAFT[id].ground ? 0.86 : 0.62) + 0.06) * (s.v ?? 300), a = W[0], b = W[1], h = Math.atan2(b.x - a.x, -(b.z - a.z)); c.vip = []; for (let i = 0; i < n; i++) { const w = (i - (n - 1) / 2) * Math.max(120, AIRCRAFT[id].span * 4), y = (s.route[0][2] ?? 3200) + i * 30, S = M.b.slot({ team: 0, id, load: s.load ?? loadFor(id, false), skill: 0.4, scheme: s.scheme ?? 'freight', lives: 1, i, extra: true, vip: s.name ?? 'Our people', name: n > 1 ? `${s.name ?? 'Flight'} ${i + 1}` : s.name, ups: { hp: s.hp ?? 3 }, run: { x: b.x, z: b.z, alt: y, left: 0, ferry: W.slice(1), site: null, v } }), q = M.b.spawn(S); M.b.flair.put(q, a.x + Math.cos(h) * w, a.z + Math.sin(h) * w, y, h, v); if (!s.armed) { q.groups.length = 0; q.fixed.length = 0; q.f.tankFuel = 0; q.weigh(); } c.vip.push(S); } c.need = s.need ?? n; },
     step(M, c) { const home = c.vip.filter((s) => s.run.home).length, up = c.vip.filter((s) => alive(s) && !s.run.home).length; if (home + up < c.need) return M.fail(c.s.lost ?? `${c.s.name ?? 'The flight'} did not make it`); if (!up) M.next(); },
     view(M, c) { const l = c.vip.find((s) => alive(s) && !s.run.home), p = l?.plane, W = l?.run.ferry; let d = 0; if (p) { let q = p.pos; for (const w of W) { d += hyp(w.x - q.x, w.z - q.z); q = w; } } return { n: c.vip.filter((s) => s.run.home).length, of: c.all0 ?? c.vip.length, bar: p ? [clamp(p.hp / p.maxHp), c.s.name ?? 'Convoy'] : null, far: p ? d : null }; },
   },
@@ -148,6 +148,12 @@ export class Mission {
     Object.assign(this, { b, spec, squad, i: -1, cur: null, phase: 'on', wonAt: 1e9, why: '', gap: 0, landed: false, spot: null, smoke: null, path: null, gates: null, spare: [], worst: 0, skill: b.skill, log: { kills: [], ground: [], lost: [], fell: 0, guns: 0, dirt: 0, bombs: 0, vips: 0 }, extra: (spec.bonus ?? []).map((e) => ({ ...e, ok: null })), allies: [], T: b.terrain, tick: 0 }); b.on((e, d) => this[`on_${e}`]?.(d));
   }
   get p() { const p = this.b.me?.plane; return p?.alive && !p.out ? p : null; }
+  /** Everybody a mission brings along, so that they can be painted before they turn up: [{ id, scheme }] */
+  static cast(S) {
+    const l = [], add = (id, scheme) => { if (AIRCRAFT[id] && !l.some((q) => q.id === id && q.scheme === scheme)) l.push({ id, scheme }); }, group = (g) => { for (const [id, , o = {}] of g ?? []) add(id, o.scheme ?? 'cordon'); };
+    for (const [id, , q = {}] of S.allies ?? []) add(id, q.scheme ?? 0); if (S.covert) for (const id of S.pool ?? []) add(id, 'cordon');
+    for (const s of S.steps) { group(s.foes); for (const m of s.more ?? []) group(m.foes); for (const w of s.waves ?? []) group(w); if (s.bombers) add(s.bombers[0], 'cordon'); if (s.who) add(s.who[0], s.scheme ?? 'freight'); if (s.k === 'ace') add(s.id, s.scheme ?? 'cordon'); } return l;
+  }
   get steps() { return this.spec.steps; }
 
   // ---- places ------------------------------------------------------------------------------------
@@ -242,7 +248,7 @@ export class Mission {
   /** Keeps the people a goal is about on the scope, and lets those go who have had enough. */
   watch(c) {
     const b = this.b, tr = b.track[0]; for (const s of [...c.men, ...(c.a ? [c.a] : [])]) { const p = s.plane; if (!alive(s)) continue; if (!c.s.quiet) { const q = tr.get(p); if (q) q.t = b.time; else tr.set(p, { t: b.time, how: 2, by: this.p, t0: b.time }); } if (p.pilot?.mode === 'home') { s.idle = (s.idle ?? 0) + 0.25; if (s.idle > 6 && !s.run) this.leave(s); } else s.idle = 0; if (!s.run && !s.ace && FUEL[c.s.k] && (s.airT = (s.airT ?? 0) + 0.25) > (c.s.stay ?? FUEL[c.s.k])) this.leave(s); }
-    for (const s of b.slots) if (s.wing && s.mate && !s.run && alive(s) && s.plane.hp < s.plane.maxHp * 0.36 && !b.net) this.retire(s);
+    for (const s of b.slots) if (s.wing && s.mate && !s.run && alive(s) && s.plane.hp < s.plane.maxHp * (s.stay ?? 0.36) && !b.net) this.retire(s);
     for (const t of c.vip ?? []) if (alive(t)) { const e = b.track[1], q = e.get(t.plane); if (q) q.t = b.time; else e.set(t.plane, { t: b.time, how: 2, by: null, t0: b.time }); }
   }
   /** Which extra goals are settled already. */
@@ -279,7 +285,7 @@ export class Mission {
   on_unitdead({ u, by }) { if (u.team !== 1) return; const w = by?.kind === 'plane' ? this.who(by) : null; if (!w) return; this.log.ground.push({ by: w, type: u.type, pts: u.pts, craft: by.slot.craft }); if (w === 'me') this.log.dirt++; }
   on_dropped({ p }) { if (p.team === 1) this.log.bombs++; }
   on_escaped({ s }) { if (s.craft) { s.safe = { hp: clamp(s.plane.hp / s.plane.maxHp) }; return; } if (s.goalOf && !s.left) s.goalOf.away++; }
-  on_over({ win }) { if (!this.b.net || this.phase !== 'on') return; this.phase = win === 0 ? 'won' : 'lost'; this.wonAt = this.b.time; if (win) this.why = 'The mission failed'; for (const e of this.extra) e.ok = win === 0 ? !!EXTRAS[e.k].end(this, e) : false; this.stars = win === 0 ? 1 + this.extra.filter((e) => e.ok).length : 0; }
+  on_over({ win }) { if (!this.b.net || this.phase !== 'on') return; this.phase = win === 0 ? 'won' : 'lost'; this.wonAt = this.b.time; if (win) { this.why = this.b.me.out ? 'You were shot down' : 'Out of time'; this.b.ev('lost', { why: this.why }); } else { this.talk(this.spec.end); this.b.ev('won', { stay: false }); } for (const e of this.extra) e.ok = win === 0 ? !!EXTRAS[e.k].end(this, e) : false; this.stars = win === 0 ? 1 + this.extra.filter((e) => e.ok).length : 0; }
   /** What the campaign needs to know afterwards. */
   result() {
     const b = this.b, L = this.log, craft = {}; for (const s of b.slots) if (s.team === 0 && s.craft) craft[s.craft] = { hp: s.safe ? s.safe.hp : alive(s) ? clamp(s.plane.hp / s.plane.maxHp) : 0, lost: !alive(s) && !s.safe, mate: s.mate ?? null }; return { id: this.spec.id, win: b.over?.win === 0, why: this.why, stars: this.stars ?? 0, extra: this.extra.map((e) => ({ k: e.k, n: EXTRAS[e.k].n(e), ok: !!e.ok })), time: b.time, kills: L.kills, ground: L.ground, lost: L.lost, fell: L.fell, craft, landed: this.landed, took: this.took ?? 0, score: b.me?.score ?? 0, wing: b.slots.reduce((a, s) => a + (s.mate && !s.was ? (s.player ? s.own ?? 0 : s.score) : 0), 0) };

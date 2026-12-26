@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Kit } from './kit.js';
 import { SKIN } from './skin.js';
+import { liveryKey, measureFin, schemeOf, toneOf } from './livery.js';
 import { applyScheme, bindMaps, buildMarks, buildSkin, givePaint, glassMaterial, paintMaterial, paintSize } from './paint.js';
 import f5e from './types/f5e.js';
 import f15a from './types/f15a.js';
@@ -65,6 +66,7 @@ function geometry(id, lod, stand = false) {
     built.group.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(built.group);
     built.box = { z0: bb.min.z - 0.05, z1: bb.max.z + 0.05, x: Math.max(-bb.min.x, bb.max.x) + 0.05, y0: bb.min.y - 0.05, y1: bb.max.y + 0.05 };
+    if (!lod && !stand) built.fin = measureFin(built.group, built.box, built.anchors.eye, THREE);
     geoCache.set(key, built);
   }
   return geoCache.get(key);
@@ -79,10 +81,10 @@ export function setGear(jet, t) {
 
 /** Builds a jet. lod 0 has every moving part; lod 1 is a single light mesh; stand: a light one on its wheels, wings folded if they can be. */
 export function buildJet(id, { scheme = 0, stand = false, lod = stand ? 1 : 0, hi = lod === 0, tally = 0, folded = stand } = {}) {
-  const def = TYPES[id] ?? TYPES.f16c, full = geometry(id, 0), src = geometry(id, lod, stand), sc = def.schemes[scheme % def.schemes.length];
+  const def = TYPES[id] ?? TYPES.f16c, full = geometry(id, 0), src = geometry(id, lod, stand), sc = schemeOf(def, scheme, { box: full.box, eye: full.anchors.eye, fin: full.fin });
   const mat = paintMaterial(), gl = glassMaterial(sc.glass ?? def.glass ?? '#14181c', sc.glassA ?? def.glassA ?? 0.32);
   applyScheme(mat, sc, def.id, full.anchors.eye); { const e = full.anchors.exhaust?.[0]; if (e) mat.userData.u.uTail.value.set(Math.max(0, Math.abs(e.p[0]) - (e.r0 ?? e.r) * 1.12) || -1, Math.abs(e.p[0]) + (e.r0 ?? e.r) * 1.12, e.petals ?? 0); }
-  const S = hi ? big : small, M = hi ? marks : markS, sk = `${id}/${paintSize()}`, mk = `${sk}/${scheme}/${tally}`; let worn = true;
+  const S = hi ? big : small, M = hi ? marks : markS, sk = `${id}/${paintSize()}`, mk = `${sk}/${liveryKey(scheme)}/${tally}`; let worn = true;
   bindMaps(mat, S.take(sk, () => buildSkin(def, full.art, full.box, full.anchors, hi)), M.take(mk, () => buildMarks(def, full.box, sc, { hi, tally })));
   (full.anchors.bays ?? []).slice(0, 4).forEach((b, i) => mat.userData.u.uBay.value[i].set(...b));
   (full.anchors.bombs ?? []).slice(0, 6).forEach((b, i) => mat.userData.u.uBomb.value[i].set(b[0], b[1], b[2], b[3]));
@@ -105,6 +107,10 @@ export function buildJet(id, { scheme = 0, stand = false, lod = stand ? 1 : 0, h
   const free = () => { if (!worn) return; worn = false; S.give(sk); M.give(mk); givePaint(mat); gl.dispose(); };
   return { gearNodes, def: def2, group, nodes, mat, glass: gl, u: mat.userData.u, anchors: k.anchors, box: full.box, tris: src.tris, free };
 }
+
+/** The main colour of a paint, for pieces that fly off. */
+export const paintTone = (id, scheme) => toneOf(TYPES[id] ?? TYPES.f16c, scheme);
+export { liveryKey };
 
 const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), ax = new THREE.Vector3();
 function hinge(nd, obj) {

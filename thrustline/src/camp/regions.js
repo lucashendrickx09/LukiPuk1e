@@ -10,7 +10,9 @@ export const OPENING = [
   'Ines looked at the jets. Then she looked at you. “Chief,” she said, “we know how to fly them.”',
 ];
 
-const down = (t, foes, o = {}) => ({ k: 'down', t, foes, ...o }), ace = (t, id, A, o = {}) => ({ k: 'ace', t, id, ace: A, ...o });
+const down = (t, foes, o = {}) => ({ k: 'down', t, foes, ...o }), ace = (t, id, A, o = {}) => ({ k: 'ace', t, id, ace: A, scheme: `cordon/${PAINT[A.n] ?? 'w0'}`, ...o });
+/** What the Cordon's better known pilots have done to their aircraft. */
+const PAINT = { 'Grey Margrave': 'margrave', 'Twelve Bells': 'bells', 'Sister Ash': 'ash', 'The Locksmith': 'lock', 'Pale Harbour': 'harbour', 'The Harbourmaster': 'master' };
 const strike = (from) => ({ job: 'strike', from });
 
 export const REGIONS = [
@@ -263,7 +265,7 @@ export const REGIONS = [
         place: [['battery', 1, 0.46, -4200, { spare: 1 }]], bonus: [{ k: 'sites' }, { k: 'whole' }] },
       { id: 'em3', n: 'Everyone', when: 'day', kit: 'air', from: [0.16, 0, 5200], x: 1.4,
         brief: 'I made some telephone calls. The Grain Board has two crop pilots who used to fly something else. Luma sends its night watch. Meridian sends whoever is awake. They are all in the air, and they all want to buy you a drink. So is the rest of the Cordon.',
-        allies: [['gripen', 2, { name: 'Luma', skill: 0.62, from: [0.13, 2600, 5000] }], ['mirage2000', 2, { name: 'Grain Board', skill: 0.6, from: [0.13, -2600, 4800] }]],
+        allies: [['gripen', 2, { name: 'Luma', scheme: 'luma', skill: 0.62, from: [0.13, 2600, 5000] }], ['mirage2000', 2, { name: 'Grain Board', scheme: 'grain', skill: 0.6, from: [0.13, -2600, 4800] }]],
         steps: [down('Win the sky over the island', [['su35', 2], ['typhoon', 1]], { more: [{ left: 0, foes: [['f35a', 1], ['f15a', 2]], say: [['toll', 'All units. All of them. Now.', 1]] }, { left: 0, foes: [['su57', 2, { ir: 1 }]], say: [['Sister Ash', 'Two more behind the smoke, little company. No, do not thank me.', 0]] }], done: [['ines', 'The sky is ours. I have to hang up, there are nine people on the other lines and they are all singing.']] })],
         bonus: [{ k: 'kills', n: 4 }, { k: 'self' }] },
       { id: 'em4', n: 'Under the Mountain', when: 'night', kit: 'covert', covert: true, job: 'deep', watch: 0, guards: 0, ease: 0.6, pool: ['typhoon', 'su57'], loan: { id: 'b2a', load: 5 }, solo: 1, x: 1.4,
