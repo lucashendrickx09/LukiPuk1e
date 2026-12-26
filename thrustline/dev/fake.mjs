@@ -7,3 +7,5 @@ export const fakeTerrain = (tree = 'conifer') => {
   return T;
 };
 export const flat = () => ({ map: { tree: 'broad' }, bases: [{ x: 0, z: 40000, y: 0, heading: 0 }, { x: 0, z: -40000, y: 0, heading: 0 }], towns: [], base: () => 0, height: () => 0, surface: () => 0, water: () => false, normal: (x, z, o) => o.set(0, 1, 0), blocked: () => false });
+/** Open water with one airfield island far away on each side. */
+export const sea = () => { const T = flat(); T.map = { tree: 'palm' }; T.base = T.height = () => -60; T.surface = () => 0; T.water = () => true; return T; };

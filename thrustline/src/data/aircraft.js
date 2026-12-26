@@ -146,7 +146,7 @@ jet('rafale', { name: 'Rafale C', maker: 'Dassault', nation: 'eu', from: 'France
   text: 'Does everything on one sortie. Agile, well armed and very good at not being hit.' });
 
 // carrier fighter, then the bombers
-jet('superetendard', { name: 'Super Étendard', maker: 'Dassault', nation: 'eu', from: 'France', year: 1978, rank: 1, line: 'sea', role: 'Carrier strike', m: 6500, fuel: 2620, len: 14.31, S: 28.4, span: 9.6, k: 0.253, cla: 1.99, amax: 22, T: [49000, 49000], n: 1, eng: 'jet', vsl: 0.97, valt: 0.99, g: [7.5, -3], roll: 200, pit: 3.0, cv: 'cat', rcs: 6, hot: 0.9, cd0: 0.0185, mcrit: 0.9,
+jet('superetendard', { name: 'Super Étendard', maker: 'Dassault', nation: 'eu', from: 'France', year: 1978, rank: 1, line: 'sea', role: 'Carrier strike', m: 6500, fuel: 2620, len: 14.31, S: 28.4, span: 9.6, k: 0.253, cla: 1.99, amax: 22, T: [49000, 49000], n: 1, eng: 'jet', vsl: 0.97, valt: 0.99, g: [7.5, -3], roll: 200, pit: 3.0, hl: 1.05, cv: 'cat', rcs: 6, hot: 0.9, cd0: 0.0185, mcrit: 0.9,
   radar: { name: 'Agave', rng: 28, gim: 60, pd: 0 }, rwr: 2, cm: [48, 48], gun: { id: 'defa', n: 2, ammo: 250 },
   loads: [load('One Exocet', 1, [['magic1', ['w1']], ['am39', ['w2'], 1, 'other'], ['t800', ['w2'], 1, 'one']]), load('Bombs', 2, [['magic1', ['w1']], ['sc250', ['w2', 'c1']]]), load('Rockets', 2, [['magic1', ['w1']], ['sneb', ['w2']]]), load('Two Exocets', 3, [['magic2', ['w1']], ['am39', ['w2']]]), load('Laser bombs', 4, [['magic2', ['w1']], ['gbu12', ['w2', 'c1']]]), load('AN-52 (nuclear)', 5, [['magic2', ['w1']], ['an52', ['w2'], 1, 'other'], ['t800', ['w2'], 1, 'one']])],
   text: 'Small, tough and made for one thing: leave a carrier, stay under the radar, and send a sea-skimming missile at a ship from beyond the horizon.' });

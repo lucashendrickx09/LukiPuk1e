@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { DEG, clamp, lerp, rng, smooth } from '../lib/util.js';
 import { GUNS, WEAPONS } from '../data/weapons.js';
+import { SHIPS } from '../data/ships.js';
 import { lead } from './shots.js';
 import { rcsFrom } from './sensors.js';
 
@@ -21,12 +22,12 @@ const TINT = [['#6e7458', '#8a7d58', '#7b8068'], ['#5d6a4a', '#7a7048', '#66705a
 
 export class Unit {
   constructor(b, type, team, x, z, ry, o = {}) {
-    const k = KINDS[type]; Object.assign(this, { b, type, team, k, kind: 'unit', ry, dead: false, hp: k.hp, size: k.size, armor: k.armor, pts: k.pts, ship: k.ship, name: k.name, ...o }); const T = b.terrain, y = k.ship ? 0 : T.surface(x, z); this.pos = new V3(x, y, z); this.vel = new V3(); this.up = k.ship || k.upright ? undefined : T.normal(x, z, new V3()); this.tint = k.tint ? TINT[team][b.dry ? 1 : 0] : undefined; this.aimY = k.ship ? 5 : 1.4; this.mag = k.mag ?? 0; this.t = Math.random() * 3; this.rl = 0; this.gt = Math.random() * 2; this.lock = null; this.aim = new V3(0, 1, 0); this.alive = true;
+    const k = KINDS[type] ?? SHIPS[type]; Object.assign(this, { b, type, team, k, kind: 'unit', ry, dead: false, hp: k.hp, size: k.size, armor: k.armor, pts: k.pts, ship: k.ship, name: k.name, ...o }); const T = b.terrain, y = k.ship ? 0 : T.surface(x, z); this.pos = new V3(x, y, z); this.vel = new V3(); this.up = k.ship || k.upright ? undefined : T.normal(x, z, new V3()); this.tint = k.tint ? TINT[team][b.dry ? 1 : 0] : undefined; this.aimY = k.ship ? 5 : 1.4; this.mag = k.mag ?? 0; this.t = Math.random() * 3; this.rl = 0; this.gt = Math.random() * 2; this.lock = null; this.aim = new V3(0, 1, 0); this.alive = true;
   }
   hurt(d, by, how) { if (this.dead) return; const b = this.b; this.hp -= d; if (by) { this.lastHit = by; by.stats.dmg += d * 0.4; } if (this.hp <= 0) { this.dead = true; this.alive = false; this.lock = null; b.unitDied(this, by ?? this.lastHit, how); } }
 
   step(dt) {
-    if (this.dead) return; const k = this.k, b = this.b; if (k.ship && this.speed) { this.pos.x += Math.sin(this.ry) * -this.speed * dt; this.pos.z += -Math.cos(this.ry) * this.speed * dt; this.moved = true; }
+    if (this.dead) return; const k = this.k, b = this.b; if (k.ship && this.speed && !this.vessel) { this.pos.x += Math.sin(this.ry) * -this.speed * dt; this.pos.z += -Math.cos(this.ry) * this.speed * dt; this.moved = true; }
     if (!k.aa && !k.sam) return; if (b.peace) return; this.rl -= dt; if (this.mag <= 0 && this.rl <= 0) { this.mag = k.mag; } if ((this.t -= dt) <= 0) { this.t = 0.45; this.look(); } const t = this.tgt; if (!t) return; if (!t.alive || t.out) { this.tgt = this.lock = null; return; }
     const d = _a.subVectors(t.pos, this.pos).length(), alt = t.pos.y - this.pos.y; if (k.sam && this.sr <= 0 && this.mag > 0 && d < k.sreach && d > 900 && this.track > lerp(9, 4.5, b.skill) && b.shotsAt(t) < 1) { const w = WEAPONS[k.sam]; if (w.k !== 'ir' || d < b.irRange(w, t, this.pos)) { this.lock = t; this.aim.copy(_a).normalize().add(_b.set(0, k.sam === 'glr' ? 1.6 : 0.35, 0)).normalize(); const p = this.pos.clone().addScaledVector(this.aim, 4).setY(this.pos.y + (k.ship ? 14 : 4)); b.shots.launch(this, w, p, t, null); this.mag--; this.sr = w.k === 'ir' ? lerp(16, 9, b.skill) : lerp(28, 15, b.skill); if (this.mag <= 0) this.rl = k.reload; } } this.sr = (this.sr ?? 2) - dt;
     if (k.aa && d < k.reach && alt > 15) { const g = GUNS[k.aa]; this.gt -= dt; if (this.gt <= 0) { this.gt = 60 / g.rpm * (g.flak ? 1 : 3); if ((this.shot = (this.shot ?? 0) + 1) > k.burst / (g.flak ? 1 : 3)) { this.shot = 0; this.gt = lerp(3.4, 1.6, b.skill) * (0.7 + Math.random() * 0.6); this.off = _b.set(rnd(), rnd(), rnd()).multiplyScalar(lerp(0.034, 0.012, b.skill)).clone(); } const from = _c.copy(this.pos).setY(this.pos.y + (k.ship ? 12 : 3)).clone(), s = lead(from, _z, t, g.v * 0.84, _a, 1), sp = g.sp / 1000; if (s < 5.5) { _a.normalize().add(this.off ?? _z).add(_b.set(rnd() * sp, rnd() * sp, rnd() * sp)).normalize(); this.aim.copy(_a); const B = b.shots.shell(this, from, _a, g, g.flak ? 1 : 3); if (g.flak) B.life = Math.max(0.6, s * (0.96 + Math.random() * 0.08)); b.ev('aagun', { u: this, g }); } } }

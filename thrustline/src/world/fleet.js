@@ -4,7 +4,11 @@ import * as THREE from 'three';
 import { AIR_GLSL } from './atmo.js';
 import { DECKS, SHIPS } from '../data/ships.js';
 import { deckPicture, shipGeo } from './ships.js';
+import { swell } from '../sim/deck.js';
 import { clamp, lerp } from '../lib/util.js';
+
+/** The ship's own time between two steps of the simulation. */
+const clockOf = (u, k) => (u.clock ?? 0) - (u.p0 ? (1 - k) / 60 : 0);
 
 const DROP = 'vR.y-=dot(vR.xz,vR.xz)/12742000.;';
 const VS = `
@@ -87,11 +91,9 @@ export class Fleet {
   drop(u, s = this.all.get(u)) { if (!s) return; this.group.remove(s.g, s.w); s.m.material.dispose(); s.w.material.dispose(); s.w.geometry.dispose(); this.all.delete(u); }
   /** Where a ship is drawn between two steps of the simulation. */
   place(s, k) {
-    const u = s.u, a = u.p0 ?? u.pos; s.pos.lerpVectors(a, u.pos, k); const ry = u.ry0 != null ? lerp(u.ry0, u.ry, k) : u.ry, S = swell(u, this.w.time, s.y); s.quat.setFromEuler(_e.set(S.x + (u.trim ?? 0), ry, S.z + (u.list ?? 0), 'YXZ')); s.pos.y += S.y;
+    const u = s.u, a = u.p0 ?? u.pos; s.pos.lerpVectors(a, u.pos, k); const ry = u.ry0 != null ? lerp(u.ry0, u.ry, k) : u.ry, S = swell(u, clockOf(u, k), s.y); s.quat.setFromEuler(_e.set(S.x + (u.trim ?? 0), ry, S.z + (u.list ?? 0), 'YXZ')); s.pos.y += S.y;
     s.g.matrix.compose(s.pos, s.quat, _one); s.g.matrixWorldNeedsUpdate = true; s.w.matrix.compose(_v.set(s.pos.x, 0.22, s.pos.z), _q.setFromEuler(_e.set(0, ry, 0)), _one); s.w.matrixWorldNeedsUpdate = true; const v = u.speed != null ? clamp((u.now ?? u.speed) / 12) : 0; s.wu.go.value = v; s.w.visible = v > 0.03; s.un.burnt.value = u.dead ? 1 : clamp((u.char ?? 0)); s.g.visible = u.pos.y > -60;
   }
   update(k) { this.t = this.w.time; this.sh.time.value = this.t % 3600; const sm = this.w.atmo.sun.shadow.map; this.sh.tSh.value = sm?.depthTexture ?? null; this.sh.shOn.value = sm ? 1 : 0; for (const s of this.all.values()) this.place(s, k); }
   clear() { for (const [u, s] of [...this.all]) this.drop(u, s); }
 }
-/** Slow movement of a big ship in a calm sea: x pitch, z roll, y heave. The same for the picture and for aircraft on deck. */
-export function swell(u, t, out) { const K = SHIPS[u.type], q = clamp(150 / K.L, 0.4, 1.7), p = (u.seed ??= Math.abs(Math.sin(u.pos.x * 0.013 + u.pos.z * 0.007)) * 9); void t; const c = u.clock ?? 0; return out.set(Math.sin(c * 0.52 + p) * 0.0028 * q, Math.sin(c * 0.41 + p * 2) * 0.26 * q, Math.sin(c * 0.37 + p * 3) * 0.0036 * q); }

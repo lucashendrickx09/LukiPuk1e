@@ -144,6 +144,16 @@ rd('gsam', 'Medium-range SAM', 'sarh', { cd: 0.8, m: 600, mp: 260, tb: [3, 14, 0
 rd('glr', 'Long-range SAM', 'sarh', { cd: 0.8, m: 1500, mp: 850, tb: 10, d: 0.5, L: 7.2, g: 24, wh: 90, max: 48, cc: 0.5, look: 'glr', life: 70, loft: 0.5, ground: 1 });
 rd('gsea', 'Naval SAM', 'sarh', { cd: 0.8, m: 510, mp: 220, tb: [4, 14, 0.4], d: 0.34, L: 4.7, g: 24, wh: 60, max: 28, cc: 0.4, look: 'gsam', life: 45, ground: 1 });
 ir('gman', 'Short-range SAM', { m: 42, mp: 15, tb: 3.2, d: 0.12, L: 2.2, g: 26, wh: 3.5, rng: 6, asp: 2, cc: 0.15, max: 5.5, look: 'r60', life: 14, ground: 1 });
+// ships: missiles of their own and guns that also shoot at missiles
+rd('gess', 'Ship missile, short range', 'sarh', { cd: 0.8, m: 280, mp: 100, tb: [3, 6, 0.5], d: 0.254, L: 3.8, g: 34, wh: 39, max: 17, cc: 0.5, look: 'gsam', life: 30, ground: 1 });
+rd('gsm2', 'Ship missile, long range', 'sarh', { cd: 0.75, m: 700, mp: 370, tb: [5, 18, 0.45], d: 0.34, L: 4.7, g: 28, wh: 62, max: 60, cc: 0.55, look: 'gsam', life: 70, ground: 1 });
+rd('gkin', 'Ship missile, short range', 'sarh', { cd: 0.8, m: 165, mp: 75, tb: 6, d: 0.23, L: 2.9, g: 30, wh: 15, max: 12, cc: 0.45, look: 'gsam', life: 22, ground: 1 });
+rd('gfort', 'Ship missile, long range', 'sarh', { cd: 0.75, m: 1500, mp: 850, tb: [6, 14, 0.55], d: 0.5, L: 7.2, g: 25, wh: 130, max: 70, cc: 0.5, look: 'glr', life: 70, ground: 1 });
+rd('gaster', 'Ship missile, medium range', 'sarh', { cd: 0.7, m: 420, mp: 230, tb: [3, 12, 0.55], d: 0.22, L: 4.9, g: 46, wh: 15, max: 45, cc: 0.65, look: 'gsam', life: 60, ground: 1 });
+agm('p700', 'P-700 Granit', { m: 6900, mp: 520, tb: 160, isp: 1300, d: 0.85, L: 10, wh: 620, max: 300, look: 'kh55', sea: 1, low: 24, jet: 1, life: 230, cd: 0.3 });
+agm('p270', 'P-270 Moskit', { m: 3900, mp: 640, tb: 90, isp: 1100, d: 0.76, L: 9.4, wh: 300, max: 100, look: 'kh31', sea: 1, low: 15, jet: 1, life: 110, cd: 0.32 });
+G.aa30 = { id: 'aa30', name: '30 mm close-in gun', kind: 'gun', rpm: 4200, v: 1020, w: 390, dmg: 9, sp: 5, cal: 30 };
+G.aa76 = { id: 'aa76', name: '76 mm ship gun', kind: 'gun', rpm: 110, v: 920, w: 6300, dmg: 46, sp: 6, cal: 76, flak: 1 };
 G.aa23 = { id: 'aa23', name: '23 mm anti-aircraft gun', kind: 'gun', rpm: 1600, v: 960, w: 190, dmg: 9, sp: 7, cal: 23 };
 G.aa57 = { id: 'aa57', name: '57 mm anti-aircraft gun', kind: 'gun', rpm: 200, v: 1000, w: 2800, dmg: 34, sp: 8, cal: 57, flak: 1 };
 

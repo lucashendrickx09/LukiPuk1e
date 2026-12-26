@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AIRCRAFT } from '../data/aircraft.js';
 import { GUNS, WEAPONS } from '../data/weapons.js';
 import { DEG, approach, clamp, lerp, smooth } from '../lib/util.js';
+import { arrest, climbOut, ride } from './deck.js';
 import { Flight, G0 } from './flight.js';
 import { radarSees } from './sensors.js';
 
@@ -70,9 +71,11 @@ export class Plane {
   step(dt) {
     const f = this.f, b = this.b, T = this.trig; if (this.out) return;
     if (this.down) this.falling(dt);
-    f.step(dt, b.terrain);
+    const D = b.ground; D.under(this, dt); if (this.helpT > 0) climbOut(this, dt);
+    f.step(dt, D);
+    if (D.list.length) { if (this.rail) ride(this, dt); else arrest(this, dt); if ((this.shipT = (this.shipT ?? 0) - dt) < 0) { this.shipT = 0.04; if (!f.onGround && D.struck(this)) return this.crash('ship'); } }
     // hitting things
-    if (f.hit) { const h = f.hit; f.hit = null; if (h.scrape && f.speed < 45 && !this.down) { f.vel.multiplyScalar(1 - dt * 2); if (!this.belly) { this.belly = true; this.hurt(30, 'body', null, 'crash'); } f.vel.y = Math.max(0, f.vel.y); f.pos.y += 0.02; } else if (h.kind === 'gear' && h.v < 14 && !this.down) { this.hurt(45, 'body', null, 'crash'); f.vel.y *= -0.1; } else return this.crash(h.kind); }
+    if (f.hit) { const h = f.hit; f.hit = null; if (h.scrape && f.speed < 45 && !this.down) { f.vel.multiplyScalar(1 - dt * 2); if (!this.belly) { this.belly = true; this.hurt(30, 'body', null, 'crash'); } f.vel.y = Math.max(0, f.vel.y); f.pos.y += 0.02; } else if (h.kind === 'ship') return this.crash('ship'); else if (h.kind === 'gear' && h.v < 14 && !this.down) { this.hurt(45, 'body', null, 'crash'); f.vel.y *= -0.1; } else return this.crash(h.kind); }
     if (f.hard) { b.ev('thump', { p: this, v: f.hard }); if (f.hard > 7.5) this.hurt(12, 'body', null, 'crash'); f.hard = 0; }
     if (f.onGround !== this.ground) { this.ground = f.onGround; if (this.ground) b.ev('touch', { p: this }); }
     // fire spreads unless it blows out in a dive
@@ -157,6 +160,6 @@ export class Plane {
   falling(dt) { const f = this.f; this.downT += dt; f.ctl.pitch = approach(f.ctl.pitch, this.lostWing ? 0.7 : -0.25, dt); f.ctl.roll = 0; f.w.z += this.spinR * dt * (this.lostWing ? 1.4 : 0.35); f.hurt.eng[0] = f.hurt.eng[1] = Math.min(1, f.hurt.eng[0] + dt); if (this.downT > this.bail && !this.bailed) { this.bailed = true; this.b.ev('eject', { p: this }); } if (this.downT > this.blow) this.explode(); }
   eject() { if (this.bailed || this.out) return; this.bailed = true; if (this.alive) { this.kill('ejected'); this.bail = 1e9; this.blow = 12; } this.b.ev('eject', { p: this }); }
   explode() { if (this.out) return; this.out = true; this.b.ev('boom', { pos: this.pos.clone(), vel: this.f.vel.clone(), size: 15 + this.shape.len * 0.6, kind: 'plane', p: this }); this.b.gone(this); }
-  crash(kind) { if (this.out) return; if (this.alive) this.kill(kind === 'water' ? 'sea' : 'ground'); this.out = true; const g = this.b.terrain.surface(this.pos.x, this.pos.z); this.pos.y = Math.max(this.pos.y, g); this.b.ev('crash', { p: this, pos: this.pos.clone(), vel: this.f.vel.clone(), water: kind === 'water' }); this.b.gone(this); }
+  crash(kind) { if (this.out) return; if (this.alive) this.kill(kind === 'water' ? 'sea' : kind === 'ship' ? 'ship' : 'ground'); this.out = true; const G = this.b.ground, g = G.surface(this.pos.x, this.pos.z, this.pos.y), u = kind === 'ship' ? G.near(this.pos) : this.f.deck; this.pos.y = Math.max(this.pos.y, g); this.b.ev('crash', { p: this, pos: this.pos.clone(), vel: this.f.vel.clone(), water: kind === 'water', u }); this.b.gone(this); }
 }
 export { G0 };
