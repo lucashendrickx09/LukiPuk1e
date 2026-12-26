@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { DECKS, SHIPS, deckY, edgeAt, rampSlope } from '../data/ships.js';
 import { DEG, clamp, lerp, smooth, wrapPi } from '../lib/util.js';
-import { stallSpeed } from './flight.js';
+import { air, stallSpeed } from './flight.js';
 import { steer } from './steer.js';
 
 const V3 = THREE.Vector3, _v = new V3(), _h = new V3(), _q = new THREE.Quaternion(), Y = new V3(0, 1, 0), _s = { x: 0, z: 0 }, _w = { x: 0, z: 0 };
@@ -70,6 +70,12 @@ export function board(p, u, kind, i = 0, wait = 0) {
   const s = toWorld(u, c[0], c[1]), yaw = u.ry + a, y = lift(u, c[0], c[1], D.y) - Math.min(...w.map((q) => q.y)); f.set(_v.set(s.x - Math.sin(yaw) * R.off, y - 0.03, s.z - Math.cos(yaw) * R.off), -yaw, 0); f.vel.copy(u.vel); f.gear = f.gearT = 1; f.hook = f.hookT = 0; f.onGround = true; f.w.set(0, 0, 0); f.sweep = 0; f.deck = u; f.deckV.copy(u.vel); f.exit = false; f.aid = null; f.nozT = f.nozzle = 0; f.conv = 0; f.flap = f.ctl.flap = p.spec.vtol ? 0.6 : 0.8; f.ctl.wheel = 1; f.ctl.brake = 0; f.ctl.thr = 0; f.spool = 0.06; f.ab = 0; p.helpT = 0; p.trapped = null; p.ap = null; return R;
 }
 
+/** Stands a jump jet on a landing spot with its nozzle down, and with no more fuel than it can lift straight up. */
+export function stand(p, u) {
+  const D = u.D, f = p.f, free = D.spots.filter(([x, z]) => Math.abs(z) < D.L * 0.4 && !p.b.planes.some((o) => { if (o === p || o.out || o.f.deck !== u) return false; const w = toShip(u, o.f.pos.x, o.f.pos.z, { x: 0, z: 0 }); return Math.hypot(w.x - x, w.z - z) < 24; })), s = (free.length ? free : D.spots).reduce((a, q) => (Math.abs(q[1] - 14) < Math.abs(a[1] - 14) ? q : a)), keep = D.runs; D.runs = [[s[0], s[1], 0]]; board(p, u, 'run', 0); D.runs = keep; p.rail = null;
+  const top = (f.P.thrust(0.03, air(u.pos.y + D.y, {}), 1) * (1 + (p.spec.stovl || 0)) * 0.93) / 9.81; f.fuel = clamp(top - (f.mass - f.fuel), p.spec.fuel * 0.12, f.fuel); if (f.mass > top) f.tankFuel = 0; f.nozT = 90; f.aid = { vy: 0, vf: 0, vs: 0, yaw: 0 }; f.ctl.flap = 0.6; p.fresh = true;
+}
+
 /** Moves an aircraft that is held, thrown, guided along its line or caught by a wire. Runs after the flight model. */
 export function ride(p, dt) {
   const R = p.rail, u = R.u, f = p.f, b = p.b; if (u.dead || p.out) { p.rail = null; return; } const yaw = u.ry + R.a, dx = -Math.sin(yaw), dz = -Math.cos(yaw); R.t += dt;
@@ -101,31 +107,37 @@ export const appSpeed = (f) => stallSpeed(f, 1) * 1.24;
 
 /** Watches an aircraft coming in: wires, missed wires, and how well the approach was flown. */
 export function arrest(p, dt) {
-  const f = p.f, G = p.b.ground; if (!p.player && !p.lander) return; const u = G.near(f.pos, p.team, 5200); if (!u?.D.land || p.spec.vtol) { p.ap = null; return; } const o = glide(p, u, p.ap ??= { n: 0, eg: 0, el: 0 }), l = u.D.land, b = p.b; if (o.s0 === undefined) o.s0 = o.s;
+  const f = p.f, G = p.b.ground; if (!p.player && !p.lander) return; if (p.spec.vtol) { p.ap = null; setDown(p, dt); return; } const u = G.near(f.pos, p.team, 5200); if (!u?.D.land || p.spec.vtol) { p.ap = null; return; } const o = glide(p, u, p.ap ??= { n: 0, eg: 0, el: 0 }), l = u.D.land, b = p.b; if (o.s0 === undefined) o.s0 = o.s;
   if (o.d > 90 && o.d < 1300 && f.gear > 0.9 && !f.onGround) { o.n += dt; o.eg += Math.abs(o.gs - NOM) * dt; o.el += Math.abs(o.line) * dt; o.vs = f.vel.y; }
   if (o.d > 1500 || o.h > 130) { o.n = o.eg = o.el = 0; o.miss = false; o.down = false; }
   if (f.onGround && f.deck === u) o.down = true;
   if (f.hook > 0.85 && f.gear > 0.9 && !p.down) for (let i = 0; i < l.wires.length; i++) { const w = l.wires[i]; if (o.s0 >= w || o.s < w || Math.abs(o.lat) > l.w - 0.6 || o.hh > 0.6) continue; caught(p, u, i, o); return; }
   if (o.down && !o.miss && o.s > l.wires[l.wires.length - 1] + 14 && f.gspeed > 18) { o.miss = true; b.ev('deck', { p, u, what: 'bolter' }); } o.s0 = o.s;
 }
+/** A vertical landing: how near the middle of a spot, and how softly. */
+function setDown(p, dt) {
+  const f = p.f; if (!f.onGround) { p.airT = (p.airT ?? 0) + dt; p.sinkV = f.vel.y - f.deckV.y; return; } const t = p.airT ?? 0, u = f.deck; p.airT = 0; if (t < 5 || !u || u.team !== p.team || f.gspeed > 12) return; const q = toShip(u, f.pos.x, f.pos.z), off = Math.min(...u.D.spots.map(([x, z]) => Math.hypot(q.x - x, q.z - z))), v = Math.max(0, -(p.sinkV ?? 0)), pts = Math.round(clamp(102 - Math.max(0, off - 1) * 5.5 - Math.max(0, v - 2.2) * 14 - f.gspeed * 5, 12, 100));
+  p.trapped = { spot: true, off, pts, grade: rate(pts), t: p.b.time }; p.stats.land = (p.stats.land ?? 0) + 1; p.b.ev('deck', { p, u, what: 'vland', trap: p.trapped }); p.b.award(p, Math.round(40 + pts * 1.2), 'Deck landing');
+}
+const rate = (pts) => (pts >= 86 ? 'Perfect' : pts >= 68 ? 'Good' : pts >= 45 ? 'Fair' : 'Rough');
 function caught(p, u, i, o) {
   const f = p.f, l = u.D.land, b = p.b, a = l.a * DEG, v = Math.max(8, _v.subVectors(f.vel, u.vel).setY(0).length()), best = l.wires.length > 3 ? 2 : 1, eg = o.n > 1 ? o.eg / o.n : 1, el = o.n > 1 ? o.el / o.n : 1; const pts = Math.round(clamp(104 - Math.abs(i - best) * 11 - Math.max(0, eg - 0.18) * 34 - Math.max(0, el - 0.2) * 26 - Math.max(0, -(o.vs ?? -3) - 4.6) * 12 - Math.abs(o.lat) * 1.6, 12, 100));
   const o2 = toShip(u, f.pos.x, f.pos.z, { x: 0, z: 0 }), X = o2.x - l.x, Z = o2.z - l.z, s = -X * Math.sin(a) - Z * Math.cos(a), lat = X * Math.cos(a) - Z * Math.sin(a); p.rail = { u, kind: 'trap', i, x: l.x - Math.sin(a) * s, z: l.z - Math.cos(a) * s, a, s: 0, v, v0: v, off: 0, len: 92, lat, lat0: o.lat, phase: 'run', t: 0, pt: 0, hook: o.s };
-  p.trapped = { wire: i + 1, of: l.wires.length, pts, grade: pts >= 86 ? 'Perfect' : pts >= 68 ? 'Good' : pts >= 45 ? 'Fair' : 'Rough', high: eg > 0.5 ? (o.gs > NOM ? 'high' : 'low') : '', line: Math.abs(o.lat) > 3.5 ? (o.lat > 0 ? 'right' : 'left') : '', t: b.time }; p.stats.land = (p.stats.land ?? 0) + 1; b.ev('deck', { p, u, what: 'trap', R: p.rail, trap: p.trapped });
+  p.trapped = { wire: i + 1, of: l.wires.length, pts, grade: rate(pts), high: eg > 0.5 ? (o.gs > NOM ? 'high' : 'low') : '', line: Math.abs(o.lat) > 3.5 ? (o.lat > 0 ? 'right' : 'left') : '', t: b.time }; p.stats.land = (p.stats.land ?? 0) + 1; b.ev('deck', { p, u, what: 'trap', R: p.rail, trap: p.trapped }); b.award(p, Math.round(40 + pts * 1.2), 'Deck landing');
 }
 
 /** Flies an approach by itself: out to a point astern, onto the glide path, down to the wires. Returns the phase. */
 export class Lander {
   constructor(p, u) { this.p = p; this.u = u; this.phase = 'out'; this.i = 0; this.ih = 0; this.dir = new V3(); this.o = {}; }
   step(dt) {
-    const p = this.p, u = this.u, f = p.f, c = f.ctl, l = u.D.land, a = l.a * DEG, yaw = u.ry + a, dx = -Math.sin(yaw), dz = -Math.cos(yaw), rx = -dz, rz = dx, o = glide(p, u, this.o), Va = appSpeed(f), rel = Va - (u.now ?? u.speed ?? 0) * Math.cos(a), W = this.dir; let want = Va, g = 4, gain = 2.6, al = Math.max(0, f.alpha);
+    const p = this.p, u = this.u, f = p.f, c = f.ctl, l = u.D.land, a = l.a * DEG, yaw = u.ry + a, dx = -Math.sin(yaw), dz = -Math.cos(yaw), rx = -dz, rz = dx, o = glide(p, u, this.o), Va = appSpeed(f), rel = Va - (u.now ?? u.speed ?? 0) * Math.cos(a), W = this.dir; let want = Va, g = 4, gain = 2.6, al = clamp(f.alpha, -0.12, 0.5);
     if (this.phase === 'out') { // downwind on whichever side it is already, then round onto the centre line
       const side = (this.sd ??= o.lat < 0 ? -1 : 1), ga = l.x + Math.sin(a) * 6200 + Math.cos(a) * side * 1900, gz = l.z + Math.cos(a) * 6200 - Math.sin(a) * side * 1900, q = toWorld(u, ga, gz), ex = q.x - f.pos.x, ez = q.z - f.pos.z, d = Math.hypot(ex, ez), on = f.fwd.x * dx + f.fwd.z * dz; W.set(ex / d, clamp((u.pos.y + 330 - f.pos.y) / 900, -0.22, 0.24), ez / d); want = Math.max(Va * 1.35, d < 5000 ? 115 : 160); c.flap = f.ias < 125 ? 0.5 : 0; f.gearT = 0; f.hookT = 0; if (d < 1000 || (o.d > 3000 && on > 0.8 && Math.abs(o.lat) < o.d * 0.3)) { this.phase = 'in'; this.sd = null; this.lat0 = null; this.ih = 0; } if (this.up > 0) { this.up -= dt; W.set(dx, 0.22, dz); want = 130; }
     } else {
       const far = o.d > 2400, L = clamp(o.d * 0.36, 110, 900), chi = clamp(-o.lat / L, -0.95, 0.95) * (far ? 1 : 0.6), rate = this.lat0 == null ? 0 : (o.lat - this.lat0) / dt; this.lat0 = o.lat; const vs = rel * Math.sin(chi), sd = vs + clamp(vs - rate, -9, 9) * 0.35, al2 = rel * Math.cos(chi), tan = Math.tan(NOM * DEG), top = tan * Math.max(0, o.d), low = top < 290, eh = clamp(((low ? top : 290) - o.h) * 0.3, -6, 6); if (low) this.ih = clamp(this.ih + (top - o.h) * dt * 0.06, -1.8, 1.8); W.set(u.vel.x + dx * al2 + rx * sd, (low ? -rel * tan : 0) + eh + this.ih, u.vel.z + dz * al2 + rz * sd).normalize(); const turn = Math.abs(o.lat) > 160 && far; want = turn ? Va * 1.3 : o.d > 2200 ? Va * 1.1 : Va; f.gearT = 1; f.hookT = 1; c.flap = 1; g = turn ? 3.4 : 2.2; gain = 3.2;
       if (o.miss || (o.d < 750 && o.d > 60 && (Math.abs(o.lat) > 10 + o.d * 0.06 || Math.abs(o.gs - NOM) > 1.6))) { this.phase = 'out'; this.up = 9; this.ih = 0; }
     }
-    if (o.d < 90 && this.phase === 'in') al = Math.min(al, 0.24); W.y += al * Math.max(0.2, f.up.y); W.normalize(); steer(f, W, c, { level: true, g, gain }); const e = want - f.ias; this.i = clamp(this.i + e * dt * 0.02, -0.3, 0.6); c.thr = clamp(0.42 + this.i + e * 0.09, 0, 1.1); c.brake = e < -14 ? 0.7 : 0; if (this.up > 0 || (f.deck && f.onGround && !p.rail)) c.thr = 1.1; return this.phase;
+    if (o.d < 90 && this.phase === 'in') al = Math.min(al, 0.24); W.y += al * Math.max(0.2, f.up.y); W.normalize(); steer(f, W, c, { level: true, g, gain }); const e = want - f.ias; this.i = clamp(this.i + e * dt * 0.02, -0.3, 0.6); c.thr = clamp(0.42 + this.i + e * 0.09, 0, 1.1); c.brake = this.phase === 'in' && o.d < 4500 ? clamp((-e - 2.5) / 9, 0, 0.8) : e < -14 ? 0.7 : 0; if (this.up > 0 || (f.deck && f.onGround && !p.rail)) c.thr = 1.1; return this.phase;
   }
 }
 /** The same for jets that land straight down: up from astern beside the ship, across over a spot, then down. */
