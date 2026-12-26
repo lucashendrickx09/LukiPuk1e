@@ -19,14 +19,14 @@ export class Ship extends Unit {
   head() { this.vel.set(-Math.sin(this.ry) * this.now, 0, -Math.cos(this.ry) * this.now); }
   step(dt) {
     this.clock += dt; this.S0.copy(this.S); swell(this, this.clock, this.S); const K = this.k, h = clamp(this.hp / K.hp);
-    if (this.dead) return this.sinking(dt); this.now = approach(this.now, this.halt ? 0 : this.speed * (0.35 + 0.65 * smooth(0, 0.7, h)), dt * 0.3); this.head(); this.pos.addScaledVector(this.vel, dt); this.char = clamp(0.75 - h) * 0.9; if ((this.dryT = (this.dryT ?? 0) - dt) < 0) { this.dryT = 4; const T = this.b.terrain; if (T.base(this.pos.x + this.vel.x * 60, this.pos.z + this.vel.z * 60) > -9) this.halt = true; }
+    if (this.dead) return this.sinking(dt); this.now = approach(this.now, this.halt ? 0 : this.speed * (0.35 + 0.65 * smooth(0, 0.7, h)), dt * 0.3); this.head(); this.pos.addScaledVector(this.vel, dt); this.char = clamp(0.6 - h) * 0.3; if ((this.dryT = (this.dryT ?? 0) - dt) < 0) { this.dryT = 4; const T = this.b.terrain; if (T.base(this.pos.x + this.vel.x * 60, this.pos.z + this.vel.z * 60) > -9) this.halt = true; }
     super.step(dt); if (!this.b.peace) { this.defend(dt); if (this.volley) this.fireAsm(dt); }
   }
   /** Goes down over about two minutes: settles, leans, then slides under. */
   sinking(dt) {
-    const s = (this.fate ??= { t: 0, side: Math.random() < 0.5 ? -1 : 1, end: Math.random() < 0.5 ? -1 : 1, fast: 0.8 + Math.random() * 0.7 }); if (this.pos.y < -75) return; s.t += dt * s.fast; this.now = approach(this.now, 0, dt * 0.35); this.head(); this.pos.addScaledVector(this.vel, dt); const k = s.t; this.char = Math.min(1, this.char + dt * 0.1); this.list = s.side * (0.1 * smooth(2, 30, k) + 0.34 * smooth(25, 120, k)); this.trim = s.end * (0.02 * smooth(5, 40, k) + 0.2 * smooth(45, 130, k)); this.pos.y = -(this.k.H * 0.45 * smooth(4, 75, k) + (this.k.H * 0.9 + 26) * smooth(60, 150, k) ** 1.6 + Math.max(0, k - 150) * 1.4);
+    const s = (this.fate ??= { t: 0, side: Math.random() < 0.5 ? -1 : 1, end: Math.random() < 0.5 ? -1 : 1, fast: 0.8 + Math.random() * 0.7 }); if (this.pos.y < -75) return; s.t += dt * s.fast; this.now = approach(this.now, 0, dt * 0.35); this.head(); this.pos.addScaledVector(this.vel, dt); const k = s.t; this.char = Math.min(1, this.char + dt * 0.05); this.list = s.side * (0.1 * smooth(2, 30, k) + 0.34 * smooth(25, 120, k)); this.trim = s.end * (0.02 * smooth(5, 40, k) + 0.2 * smooth(45, 130, k)); this.pos.y = -(this.k.H * 0.45 * smooth(4, 75, k) + (this.k.H * 0.9 + 26) * smooth(60, 150, k) ** 1.6 + Math.max(0, k - 150) * 1.4);
   }
-  hurt(d, by, how) { super.hurt(d, by, how); if (this.dead && this.D) { const L = this.b.ground.list, i = L.indexOf(this); if (i >= 0) L.splice(i, 1); } }
+  hurt(d, by, how) { super.hurt(d, by, how); if (this.dead && how === 'nuke') this.char = 1; if (this.dead && this.D) { const L = this.b.ground.list, i = L.indexOf(this); if (i >= 0) L.splice(i, 1); } }
 
   /** Missiles coming in: long-range ships meet them with missiles, close-in guns do the rest. */
   defend(dt) {

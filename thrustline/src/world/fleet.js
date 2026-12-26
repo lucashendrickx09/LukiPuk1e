@@ -21,7 +21,7 @@ void main(){ vec3 P=position,Q=normal; if(aSpin.z!=0.){ float a=time*aSpin.z,c=c
  #include <logdepthbuf_vertex>
 }`;
 const FS = `
-varying vec3 vN,vC,vR,vU,vP,vS,vZ; uniform vec3 sunG; uniform sampler2D tAmb,tNz,tDk; uniform float night,burnt,time,hasDk; uniform sampler2D tCov; uniform vec4 cvA; uniform vec3 cvB; uniform vec4 isl[2]; uniform vec3 islH; uniform highp sampler2DShadow tSh; uniform mat4 shM; uniform float shOn;
+varying vec3 vN,vC,vR,vU,vP,vS,vZ; uniform vec3 sunG; uniform sampler2D tAmb,tNz,tDk; uniform float night,burnt,time,hasDk; uniform vec4 hits[8]; uniform float hot[8]; uniform sampler2D tCov; uniform vec4 cvA; uniform vec3 cvB; uniform vec4 isl[2]; uniform vec3 islH; uniform highp sampler2DShadow tSh; uniform mat4 shM; uniform float shOn;
 ${AIR_GLSL}
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float seam(float x,float w){ float f=fwidth(x)+1e-4, a=abs(fract(x+.5)-.5); return (1.-smoothstep(w,w+f,a))*min(1.,w*2.2/f); }
@@ -48,7 +48,12 @@ void main(){
  else if(st==5.){ float bar=max(seam(u.x/1.7,.05),0.); vec3 k=tlSkyAt(normalize(reflect(v,n)+vec3(0.,.05,0.))); alb=mix(vec3(.02,.03,.035),vC*.0+vec3(.24),bar); em+=(k*.32+night*vec3(1.,.5,.2)*.004)*(1.-bar)*(1.-burnt); gl=.5; }
  else if(st==7.){ alb*=.8+.24*a.b+.1*b.r; alb=mix(alb,alb*.72,smoothstep(.6,.8,b.g)*.6); }
  else alb*=.86+.24*a.g;
- if(burnt>0.){ float k=smoothstep(.75,.3,b.r*.6+a.g*.5-burnt*.45); alb=mix(alb,vec3(.016,.014,.013),k*burnt); }
+ // hits: a torn hole that glows for a while, soot drifting up and astern from it
+ float fire=burnt*.86, hole=0., ember=0.; if(hits[0].w>0.) for(int i=0;i<8;i++){ vec4 h=hits[i]; if(h.w<=0.) break; vec3 q=(vP-h.xyz)*vec3(.4,1.,1.); float l=length(q)/h.w+(a.b-.5)*.7+(b.g-.5)*.3; hole=max(hole,1.-smoothstep(.36,.46,l)); ember=max(ember,hot[i]*(1.-smoothstep(.12,.44,l))); q*=vec3(1.,q.y>0.?.4:1.1,q.z>0.?.5:1.05); fire=max(fire,min(1.,1.5-length(q)/h.w*.72)); }
+ if(fire>0.){ // soot, thickest high up and in streaks above openings, blistered paint and bare rust at its edges, the glow of what still burns inside
+  float q=b.r*.6+a.g*.5, s=texture2D(tNz,vec2((vP.z+vP.x*.6)/9.,vP.y/70.)).r, e=fire*mix(.13,.36,smoothstep(1.,17.,vP.y))+(s-.5)*.34*smoothstep(0.,.5,fire), k=smoothstep(.57,.33,q-e)*smoothstep(.04,.72,fire), r=4.*k*(1.-k);
+  alb=mix(alb,alb*vec3(.66,.47,.36)+vec3(.03,.012,.004),r*.75); alb=mix(alb,alb*.15+vec3(.012,.0105,.0095)*(.6+.9*a.b),k*.96); alb*=1.-.86*hole; gl*=1.-max(k*.8,hole); if(ember>.01){ vec2 w=vec2((vP.z+vP.x*.7)*.075,vP.y*.06); float g=texture2D(tNz,w-vec2(0.,time*.13)).r*.62+texture2D(tNz,w*2.7-vec2(.3,time*.34)).b*.5, m=smoothstep(.38,.8,g*(.55+.6*ember))*min(1.,ember*1.6); em+=mix(vec3(.55,.045,.004),vec3(1.,.62,.2),m*m)*m*(night>.5?1.1:3.4); }
+  float lit=smoothstep(.4,.9,burnt)*(st==5.?1.-max(seam(u.x/1.7,.05),0.):st==9.?step(abs(n.y),.5)*step(abs(fract(u.y/2.75)-.58),.09)*step(abs(fract(u.x/3.6)-.5),.13):0.); if(lit>0.){ float c=h12(vec2(floor(u.x/(st==5.?1.7:3.6)),floor(u.y/2.75))+7.); em+=vec3(1.,.31,.055)*lit*step(.34,c)*smoothstep(.5,.64,texture2D(tNz,vec2((vP.z+vP.x)/71.,vP.y/37.+.3)).g)*(.55+.45*sin(time*(5.+c*9.)+c*40.)*sin(time*3.1+c*17.))*(night>.5?.5:1.5); } }
  float cs=1.; { vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float c=texture2D(tCov,sp*cvA.x+cvA.zw).r; cs=1.-smoothstep(cvB.y,cvB.y+.2,c)*cvB.z; }
  float nl=max(dot(n,tlSun),0.); if(shOn>.5&&d<900.&&nl>0.){ vec4 sc=shM*vec4(wp+n*.07,1.); if(all(greaterThan(sc.xy,vec2(.004)))&&all(lessThan(sc.xy,vec2(.996)))&&sc.z<1.){ vec2 px=.75/vec2(textureSize(tSh,0)); float z=sc.z-.00025; sh=min(sh,.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+vec2(px.x,-px.y),z))+texture(tSh,vec3(sc.xy+vec2(-px.x,px.y),z)))); } }
  vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb, sd=texture2D(tAmb,vec2(.75,.5)).rgb; float ao=n.y<-.5?.45:st==9.&&n.y<.6?mix(.68,1.,clamp(u.y*.3,0.,1.)):1.; vec3 amb=mix(sd*.75,up,clamp(n.y*.5+.5,0.,1.))*ao+sunG*max(tlSun.y,0.)*.045*(1.-n.y);
@@ -81,7 +86,7 @@ export class Fleet {
   set(list) { for (const [u, s] of this.all) if (!list.includes(u)) this.drop(u, s); for (const u of list) if (!this.all.has(u)) this.add(u); }
   add(u) {
     const K = SHIPS[u.type], D = DECKS[K.deck], base = this.w.scenery.u, no = new THREE.Vector4(999, 0, 0, 0), I = D ? D.isl.map((q) => new THREE.Vector4(q[0], q[1], q[2], q[3])) : [];
-    const un = { ...base, ...this.sh, rel: { value: new THREE.Matrix4() }, burnt: { value: 0 }, hasDk: { value: D ? 1 : 0 }, tDk: { value: D ? deckOf(K.deck, this.w.gfx.q.shadow > 1024 ? 4096 : 2048) : null }, isl: { value: [I[0] ?? no, I[1] ?? no] }, islH: { value: new THREE.Vector3(D?.isl[0]?.[4] ?? 0, D?.isl[1]?.[4] ?? 0, 0) } };
+    const un = { ...base, ...this.sh, rel: { value: new THREE.Matrix4() }, burnt: { value: 0 }, hits: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, hot: { value: new Array(8).fill(0) }, hasDk: { value: D ? 1 : 0 }, tDk: { value: D ? deckOf(K.deck, this.w.gfx.q.shadow > 1024 ? 4096 : 2048) : null }, isl: { value: [I[0] ?? no, I[1] ?? no] }, islH: { value: new THREE.Vector3(D?.isl[0]?.[4] ?? 0, D?.isl[1]?.[4] ?? 0, 0) } };
     const mat = new THREE.ShaderMaterial({ uniforms: un, vertexShader: VS, fragmentShader: FS }), m = new THREE.Mesh(geoOf(u.type), mat); m.castShadow = true; m.matrixAutoUpdate = false; const g = new THREE.Group(); g.matrixAutoUpdate = false; this.group.add(g); g.add(m);
     const wg = new THREE.BufferGeometry(), s = { u, K, D, g, m, un, y: new THREE.Vector3(), pos: new THREE.Vector3(), quat: new THREE.Quaternion() }; m.onBeforeRender = (r, sc, cam) => { un.rel.value.copy(m.matrixWorld); const e = un.rel.value.elements; e[12] -= cam.position.x; e[13] -= cam.position.y; e[14] -= cam.position.z; mat.uniformsNeedUpdate = true; };
     wg.setAttribute('position', new THREE.Float32BufferAttribute(wakeGeo.map((v) => v * K.L), 3)); wg.computeBoundingSphere(); const wu = { ...base, ...this.sh, rel: { value: new THREE.Matrix4() }, fc: { value: 2 / Math.log2(260001) }, go: { value: 0 }, LW: { value: new THREE.Vector2(K.L, K.deck ? K.W * 0.68 : K.W) }, at: { value: new THREE.Vector2() } };
@@ -92,7 +97,7 @@ export class Fleet {
   /** Where a ship is drawn between two steps of the simulation. */
   place(s, k) {
     const u = s.u, a = u.p0 ?? u.pos; s.pos.lerpVectors(a, u.pos, k); const ry = u.ry0 != null ? lerp(u.ry0, u.ry, k) : u.ry, S = swell(u, clockOf(u, k), s.y); s.quat.setFromEuler(_e.set(S.x + (u.trim ?? 0), ry, S.z + (u.list ?? 0), 'YXZ')); s.pos.y += S.y;
-    s.g.matrix.compose(s.pos, s.quat, _one); s.g.matrixWorldNeedsUpdate = true; s.w.matrix.compose(_v.set(s.pos.x, 0.22, s.pos.z), _q.setFromEuler(_e.set(0, ry, 0)), _one); s.w.matrixWorldNeedsUpdate = true; const v = u.speed != null ? clamp((u.now ?? u.speed) / 12) : 0; s.wu.go.value = v; s.w.visible = v > 0.03; s.un.burnt.value = u.dead ? 1 : clamp((u.char ?? 0)); s.g.visible = u.pos.y > -60;
+    s.g.matrix.compose(s.pos, s.quat, _one); s.g.matrixWorldNeedsUpdate = true; s.w.matrix.compose(_v.set(s.pos.x, 0.22, s.pos.z), _q.setFromEuler(_e.set(0, ry, 0)), _one); s.w.matrixWorldNeedsUpdate = true; const v = u.speed != null ? clamp((u.now ?? u.speed) / 12) : 0; s.wu.go.value = v; s.w.visible = v > 0.03; s.un.burnt.value = clamp(u.char ?? 0); if (u.marks?.length) for (let i = 0; i < u.marks.length && i < 8; i++) { const h = u.marks[i]; s.un.hits.value[i].set(h.x, h.y, h.z, h.r); s.un.hot.value[i] = clamp(1.15 - (u.clock - h.t) / 75); } s.g.visible = u.pos.y > -60;
   }
   update(k) { this.t = this.w.time; this.sh.time.value = this.t % 3600; const sm = this.w.atmo.sun.shadow.map; this.sh.tSh.value = sm?.depthTexture ?? null; this.sh.shOn.value = sm ? 1 : 0; for (const s of this.all.values()) this.place(s, k); }
   clear() { for (const [u, s] of [...this.all]) this.drop(u, s); }
