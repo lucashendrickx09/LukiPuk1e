@@ -1,6 +1,6 @@
 // The F-35 airframe shared by the A and the B, which swaps fuel and a gun for a lift fan and a nozzle that turns down.
 import { MAT, tint } from './kit.js';
-import { lamp, pylon } from './parts.js';
+import { bolted, lamp, pylon } from './parts.js';
 
 export const LIGHTNING = {
   cg: [0, 0, 9.1], tally: [2.7, 0.15], top: 2.53, wing: [7.8, 12.2], tip: [5.32, 0.09, 2.4], glass: '#4a3b1c', glassA: 0.5, move: { flap: 24, flapRoll: 16, slat: 18, stab: 22, stabRoll: 6, rud: 25 }, bays: { bayA: 90, bayB: -90 },
@@ -9,7 +9,7 @@ export const LIGHTNING = {
 
 /** b: the jump-jet version. */
 export function lightning(k, b) {
-  const Z = 6.15, R = [0.3, 0.3, 0.3, 0.02, 0.3, 0.3, 0.3], Q = [0.4, 0.4, 0.4, 0.2, 0.3, 0.2, 0.3];
+  const Z = b ? 6.15 : 6.08, LB = b ? 3.72 : 4.0, R = [0.3, 0.3, 0.3, 0.02, 0.3, 0.3, 0.3], Q = [0.4, 0.4, 0.4, 0.2, 0.3, 0.2, 0.3];
   // hull with one sharp edge from the nose back to the intakes
   const L = k.poly([
     [0, [[0, -0.055], [0.004, -0.056], [0.008, -0.059], [0.012, -0.065], [0.008, -0.071], [0.004, -0.074], [0, -0.075]], 0.002],
@@ -58,9 +58,10 @@ export function lightning(k, b) {
     // wheel bay under the wing root
     k.loft([[7.6, 0.04, 0.05, -0.04, 0, 2, 2, 1.85], [8.4, 0.38, 0.1, -0.25, -0.02, 2.6, 3, 1.92], [9.2, 0.45, 0.1, -0.33, -0.02, 2.8, 3.2, 1.93], [10.4, 0.44, 0.1, -0.32, -0.02, 2.8, 3.2, 1.92], [11.4, 0.3, 0.1, -0.17, -0.02, 2.6, 3, 1.86], [12.1, 0.05, 0.08, -0.01, 0.03, 2, 2, 1.8]], { n: 14, dz: 0.4, lines: false });
     k.leg(`gear${S}`, { top: [1.76, -0.15, 9.5], foot: [2.12, -1.41, 9.75], r: 0.42, w: 0.3, strut: 0.075, up: 84, brace: [1.45, -0.5, 9.1], offset: 0.19, well: [8.45, 10.4, 1.62, 2.32], doors: [{ pts: [[2.34, -0.2, 8.5], [2.34, -0.2, 10.35], [1.64, -0.33, 10.35], [1.64, -0.33, 8.5]], open: 82 }] });
-    k.bay('bay1', L, { z0: Z, z1: Z + 3.72, x0: 0.2, x1: 1.17, roof: -0.3, y: -0.9, leaves: false });
-    k.node(`bayA${S}`, { pivot: [1.2, -0.915, Z], axis: [0, 0, 1] }); k.in(`bayA${S}`, () => k.plate([[0.74, -0.922, Z + 0.03], [1.2, -0.915, Z + 0.03], [1.2, -0.935, Z + 3.69], [0.74, -0.94, Z + 3.69]], 0.02));
-    k.node(`bayB${S}`, { pivot: [0.18, -0.925, Z], axis: [0, 0, 1] }); k.in(`bayB${S}`, () => k.plate([[0.18, -0.925, Z + 0.03], [0.73, -0.923, Z + 0.03], [0.73, -0.94, Z + 3.69], [0.18, -0.942, Z + 3.69]], 0.02));
+    k.bay('bay1', L, { z0: Z, z1: Z + LB, x0: 0.2, x1: 1.17, roof: -0.3, y: -0.9, leaves: false });
+    k.poly([[Z - 0.02, [[0.18, -0.27], [1.19, -0.27], [1.19, -0.57], [0.18, -0.57]], 0.004], [Z + 0.75, [[0.18, -0.27], [1.19, -0.27], [1.19, -0.39], [0.18, -0.39]], 0.004], [Z + 1.6, [[0.18, -0.27], [1.19, -0.27], [1.19, -0.31], [0.18, -0.31]], 0.004]], { closed: true, dz: 0.8, lines: false, m: tint(MAT.gear, '#9fab9b', 0.62) }); // the air duct climbing over the bay
+    k.node(`bayA${S}`, { pivot: [1.2, -0.915, Z], axis: [0, 0, 1] }); k.in(`bayA${S}`, () => k.plate([[0.74, -0.922, Z + 0.03], [1.2, -0.915, Z + 0.03], [1.2, -0.935, Z + LB - 0.03], [0.74, -0.94, Z + LB - 0.03]], 0.02));
+    k.node(`bayB${S}`, { pivot: [0.18, -0.925, Z], axis: [0, 0, 1] }); k.in(`bayB${S}`, () => k.plate([[0.18, -0.925, Z + 0.03], [0.73, -0.923, Z + 0.03], [0.73, -0.94, Z + LB - 0.03], [0.18, -0.942, Z + LB - 0.03]], 0.02));
     lamp(k, [5.31, 0.1, 10.7], s, 0.025, [1, 0.5, 2.4]); lamp(k, [1.655, 0.12, 5.05], s, 0.02, [0.5, 0.5, 2.4]);
     k.detail(() => { k.plate([[0.72, 0.36, 2.95], [0.755, 0.26, 3.0], [0.77, 0.26, 3.2], [0.735, 0.36, 3.15]], 0.012, MAT.lens); k.rod([0.46, 0.0, 1.32], [0.57, 0.0, 1.29], 0.018, 0.005, MAT.steel, 6); k.loft([[8.7, 0.02, 0.5, 0.44, 0.47, 2, 2, 1.2], [9.0, 0.1, 0.56, 0.4, 0.47, 2, 2, 1.2], [9.9, 0.02, 0.5, 0.42, 0.46, 2, 2, 1.18]], { n: 10, lines: false }); });
   });
@@ -72,7 +73,7 @@ export function lightning(k, b) {
   if (b) lift(k, L, H); else k.nozzle({ y: 0.04, z: 13.28, r0: 0.645, r1: 0.42, len: 0.74, petals: 15, open: 0.24, inner: 2.2, node: 'noz1', m: tint(MAT.petal, '#6a6c6d') });
   for (let i = 0; i < 15; i++) { const a = (i / 15) * Math.PI * 2, r = 0.42; k.in(b ? 'swvC' : 'noz1', () => k.plate([[Math.sin(a - 0.19) * r, 0.04 + Math.cos(a - 0.19) * r, 14.0], [Math.sin(a + 0.19) * r, 0.04 + Math.cos(a + 0.19) * r, 14.0], [Math.sin(a) * r * 0.94, 0.04 + Math.cos(a) * r * 0.94, 14.17]], 0.022, tint(MAT.petal, '#5d5f60'))); }
   k.leg('gearN', { top: [0, -0.6, 3.95], foot: [0, -1.54, 3.8], r: 0.29, w: 0.21, strut: 0.06, up: 88, fork: true, light: true, brace: [0, -0.66, 3.3], well: [2.7, 4.15, -0.26, 0.26], doors: [{ pts: [[0.26, -0.62, 2.75], [0.26, -0.69, 4.1], [0.01, -0.715, 4.1], [0.01, -0.65, 2.75]], open: 92 }, { pts: [[-0.26, -0.69, 4.1], [-0.26, -0.62, 2.75], [-0.01, -0.65, 2.75], [-0.01, -0.715, 4.1]], open: 92 }] });
-  k.both(() => { pylon(k, 4.55, 0.03, 9.4, 1.7, 0.12, 0.05); });
+  k.both((s, S) => { pylon(k, 4.55, 0.03, 9.4, 1.7, 0.12, 0.05); bolted(k, 'w2', S, 3.72, 0.03, 8.95, 2.2, 0.36, 0.06); bolted(k, 'w3', S, 2.6, 0.03, 8.65, 2.5, 0.36, 0.065); });
 }
 
 /** Everything the B opens and turns to stand still in the air. Doors are nodes named stv…, the nozzle is swvA to swvC. */

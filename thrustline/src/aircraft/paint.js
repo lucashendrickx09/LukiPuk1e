@@ -61,7 +61,7 @@ const FRAG_COLOR = /* glsl */`
 float tlMet=vM.x/255., tlRgh=vM.y/255.; int tlId=int(vM.z+.5), tlE=int(vM.w+.5);
 vec3 tlN1=normalize(vN0); vec3 tlEm=vec3(0.); float tlAoK=vAO.x, seamK=0.;
 diffuseColor.rgb=vColor.rgb;
-if(uOpen>.5&&tlId>0&&tlE!=8) for(int i=0;i<6;i++){ vec4 b=uBomb[i]; if(b.y<=b.x) break; float o=uBombOpen[i]; if(abs(o)<.5||vN0.y*o>-.3) continue; float ax=b.z<0.?vP.x:abs(vP.x); if(vP.z>b.x&&vP.z<b.y&&ax>b.z&&ax<b.w) discard; } // bays and wells: real holes while their doors are open (1: seen from below, -1: from above)
+if(uOpen>.5&&tlId>0&&tlE!=8) for(int i=0;i<6;i++){ vec4 b=uBomb[i]; if(b.y<=b.x) break; float o=uBombOpen[i]; if(abs(o)<.5||(vN0.y*sign(o)>-.3&&vP.y>o-100.02)) continue; float ax=b.z<0.?vP.x:abs(vP.x); if(vP.z>b.x&&vP.z<b.y&&ax>b.z&&ax<b.w) discard; } // bays and wells: real holes while their doors are open (over 0: seen from below, 100 + the height of the roof; -1: from above)
 float dk=1.; if(tlE!=9&&tlE!=10) for(int i=0;i<2;i++){ vec4 a=uDuct[i*4], b=uDuct[i*4+1], c=uDuct[i*4+2], d=uDuct[i*4+3]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y)+d.y*(abs(vP.x)-a.x), t=(vP.z-zf)/(b.z-zf);
   if(vP.z>zf+.06&&t>0.&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e); q.x-=d.x*(1.-e)*q.y; q=abs(q)/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(q.x,mix(b.w,2.,e))+pow(q.y,mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(1.-t,2.6); } } }
 vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)), W=uWear*uWearK;

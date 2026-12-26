@@ -236,8 +236,10 @@ export class Kit {
     // the right half as one line from top to bottom; angles run from 0 (top) to pi (bottom) along its length, as on a round hull
     const memo = new Map(), half = (zz) => { const key = Math.round(zz * 1000); let h = memo.get(key); if (h) return h; const C = all(zz), H = closed ? C : C.slice(0, n), s = [0]; for (let i = 1; i < H.length; i++) s.push(s[i - 1] + Math.hypot(H[i][0] - H[i - 1][0], H[i][1] - H[i - 1][1])); let w = 0; H.forEach((p, i) => { if (p[0] > H[w][0]) w = i; }); h = { H, s, w: (s[w] / s[s.length - 1]) * Math.PI }; memo.set(key, h); return h; };
     const pt = (zz, th) => { const { H, s } = half(zz), g = Math.sign(th) || 1, d = clamp(Math.abs(th) / Math.PI) * s[s.length - 1]; let i = 0; while (i < s.length - 2 && d > s[i + 1]) i++; const t = clamp((d - s[i]) / (s[i + 1] - s[i] || 1)); return [g * lerp(H[i][0], H[i + 1][0], t), lerp(H[i][1], H[i + 1][1], t), i]; };
-    const skin = (zz, th, out = 0) => { const q = pt(zz, th); if (!out) return [q[0], q[1], zz]; const { H } = half(zz), a = H[q[2]], b = H[q[2] + 1], g = Math.sign(th) || 1, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (g * (b[1] - a[1]) * out) / l, q[1] + ((b[0] - a[0]) * out) / l, zz]; };
-    const seek = (zz, a, b, ok) => { for (let k = 0; k < 30; k++) { const c = (a + b) / 2; if (ok(pt(zz, c))) a = c; else b = c; } return (a + b) / 2; };
+    // a slanted front slides every point along the hull: find the station that ends up at zz
+    const real = (zz, th) => { let u = zz, q = pt(u, th); if (shearF) for (let j = 0; j < 7; j++) { const A = (q[1] - (shearF.y ?? 0)) * (shearF.k ?? 0) + (Math.abs(q[0]) - (shearF.x ?? 0)) * (shearF.kx ?? 0), n = clamp(u + (zz - u - A * (1 - clamp((u - z0) / (shearF.len ?? 1)))) * 0.8, z0, z1); if (Math.abs(n - u) < 4e-4) break; u = n; q = pt(u, th); } return [q[0], q[1], q[2], u]; };
+    const skin = (zz, th, out = 0) => { const q = real(zz, th); if (!out) return [q[0], q[1], zz]; const { H } = half(q[3]), a = H[q[2]], b = H[q[2] + 1], g = Math.sign(th) || 1, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (g * (b[1] - a[1]) * out) / l, q[1] + ((b[0] - a[0]) * out) / l, zz]; };
+    const seek = (zz, a, b, ok) => { for (let k = 0; k < 30; k++) { const c = (a + b) / 2; if (ok(real(zz, c))) a = c; else b = c; } return (a + b) / 2; };
     return { f: (zz) => { const [hw, top, bot] = lim(zz); return [hw, top, bot, (top + bot) / 2, 2, 2, 0]; }, rings, z, skin, atY: (zz, y) => seek(zz, 0, Math.PI, (q) => q[1] > y), under: (zz, x) => Math.sign(x || 1) * seek(zz, half(zz).w, Math.PI, (q) => q[0] > Math.abs(x)), over: (zz, x) => Math.sign(x || 1) * seek(zz, 0, half(zz).w, (q) => q[0] < Math.abs(x)) };
   }
   /** A panel edge across the hull; with d > 0 it runs in teeth, as on aircraft that hide from radar. */
@@ -268,13 +270,14 @@ export class Kit {
    * Bomb bay: a box inside the hull. The paint shader cuts the skin away under it while the doors are open.
    * x0 = -x1 for one on the middle line, else it is mirrored. Doors follow the hull L and swing out by `open`.
    */
-  bay(name, L, { z0, z1, x0, x1, roof, y, open = 88, kind = 'bay', leaves = true, th = 0.05, out = 0.012, m = tint(MAT.gear, '#aab5a6', 0.62) }) {
-    const mid = x0 < 0; if (this.side > 0) this.hole([z0, z1, x0, x1], kind); if (this.lod) return;
+  bay(name, L, { z0, z1, x0, x1, roof, y, cham = 0, open = 88, kind = 'bay', leaves = true, th = 0.05, out = 0.012, m = tint(MAT.gear, '#aab5a6', 0.62) }) {
+    const mid = x0 < 0; if (this.side > 0) this.hole([z0, z1, x0, x1], kind, false, roof - cham); if (this.lod) return;
     const e = 0.02, A = [x0 - e, z0 - e], B = [x1 + e, z1 + e], hy = (x, z) => L.skin(z, L.under(z, x))[1] + 0.02, q = (a, b, c, d, mm = m) => this.add([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], mm, { crease: 10 });
+    const edge = (x, z) => (typeof y === 'function' ? y(z) : y), top = (x) => roof - Math.max(0, (mid ? Math.abs(x) : x) - (x1 - cham)); // cham: the outer edge of the roof slopes down by this much, for thin shoulders
     // each wall ends on the skin, so nothing sticks out of a closed belly and no light shows past an open door
-    const wall = (x, z, u, w) => { const N = Math.max(4, Math.ceil(Math.hypot(u - x, w - z) / 0.45)), pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = lerp(x, u, i / N), b = lerp(z, w, i / N); pos.push(a, y ?? Math.min(roof - 0.02, hy(a, b)), b, a, roof, b); if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); } this.add(pos, idx, m, { crease: 10 }); };
-    q([A[0], roof, A[1]], [B[0], roof, A[1]], [B[0], roof, B[1]], [A[0], roof, B[1]]); wall(A[0], A[1], A[0], B[1]); wall(B[0], B[1], B[0], A[1]); wall(B[0], A[1], A[0], A[1]); wall(A[0], B[1], B[0], B[1]);
-    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = y ?? hy(x, z) + 0.06; this.box([x, (roof + b) / 2, z], [0.07, roof - b, 0.06], tint(m, '#8d988a')); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
+    const wall = (x, z, u, w) => { const N = Math.max(cham ? 8 : 4, Math.ceil(Math.hypot(u - x, w - z) / 0.45)), pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = lerp(x, u, i / N), b = lerp(z, w, i / N); pos.push(a, edge(a, b) ?? Math.min(top(a) - 0.02, hy(a, b)), b, a, top(a), b); if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); } this.add(pos, idx, m, { crease: 10 }); };
+    { const xs = cham ? [A[0], ...(mid ? [-(x1 - cham)] : []), x1 - cham, B[0]] : [A[0], B[0]]; for (let i = 1; i < xs.length; i++) { const a = xs[i - 1], b = xs[i]; q([a, top(a), A[1]], [b, top(b), A[1]], [b, top(b), B[1]], [a, top(a), B[1]]); } } wall(A[0], A[1], A[0], B[1]); wall(B[0], B[1], B[0], A[1]); wall(B[0], A[1], A[0], A[1]); wall(A[0], B[1], B[0], B[1]);
+    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = edge(x, z) ?? hy(x, z) + 0.06; this.box([x, (roof + b) / 2, z], [0.07, roof - b, 0.06], tint(m, '#8d988a')); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
     if (!leaves) return;
     const c = (x0 + x1) / 2, leaf = (nm, a, b, w) => {
       const g = L.skin(z0 + 0.02, L.under(z0 + 0.02, a), out), k = L.skin(z1 - 0.02, L.under(z1 - 0.02, a), out);
@@ -723,7 +726,8 @@ export class Kit {
   }
 
   /** A stretch of skin, [z0, z1, x0, x1], that vanishes while its doors are open; kind 'bay' or 'stv', up: seen from above. */
-  hole(r, kind = 'bay', up = false) { (this.anchors.bombs ||= []).push(Object.assign([...r], { kind, up })); }
+  /** roof: how high the space behind it reaches; whatever skin runs through that space is cut as well. */
+  hole(r, kind = 'bay', up = false, roof = null) { (this.anchors.bombs ||= []).push(Object.assign([...r], { kind, up, roof })); }
 
   /** Gear bay seen from below: [z0, z1, x0, x1]; the paint shader opens it while the gear is out. */
   well(r) { if (this.side > 0) (this.anchors.bays ||= []).push(r); }
@@ -798,7 +802,7 @@ export class Kit {
 
   shift(cg) {
     const s = (p) => p.map((v, i) => v - cg[i]), o = {};
-    for (const [k, v] of Object.entries(this.anchors)) if (k === 'bays' || k === 'bombs') o[k] = v.map((r) => [r[0] - cg[2], r[1] - cg[2], r[2], r[3]]); else if (k === 'ducts') o[k] = v.map((d) => ({ ...d, p: s(d.p), to: s(d.to) })); else o[k] = typeof v[0] === 'number' ? s(v) : v.map((a) => ({ ...a, p: s(a.p) }));
+    for (const [k, v] of Object.entries(this.anchors)) if (k === 'bays' || k === 'bombs') o[k] = v.map((r) => Object.assign([r[0] - cg[2], r[1] - cg[2], r[2], r[3]], { kind: r.kind, up: r.up, roof: r.roof == null ? null : r.roof - cg[1] })); else if (k === 'ducts') o[k] = v.map((d) => ({ ...d, p: s(d.p), to: s(d.to) })); else o[k] = typeof v[0] === 'number' ? s(v) : v.map((a) => ({ ...a, p: s(a.p) }));
     return o;
   }
 }

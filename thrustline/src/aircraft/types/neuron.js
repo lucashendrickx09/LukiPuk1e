@@ -30,7 +30,7 @@ export default {
       const on = (x, z, up = 1, out = 0.01) => { const S0 = W.at(x), p = W.P(S0, Math.max(0, Math.min(1, (z - S0.z) / S0.c)), up); return [p[0], p[1] + out * up, z]; };
       // split brake: thin plates above and below the outer elevon
       for (const [n, up] of [['brakeU', 1], ['brakeD', -1]]) { const h = (x) => te(x) - (0.53 + (x - 3.86) * 0.1) + 0.06, a = on(4.2, h(4.2), up), b = on(5.0, h(5.0), up); k.node(`${n}${S}`, { pivot: a, axis: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] }); k.in(`${n}${S}`, () => { const q = [a, b, on(5.0, te(5.0) - 0.05, up, 0.005), on(4.2, te(4.2) - 0.05, up, 0.005)]; k.plate(up > 0 ? q : q.slice().reverse(), 0.01); }); }
-      k.bay('bay1', F, { z0: 3.2, z1: 6.6, x0: 0.4, x1: 1.18, roof: 0.42, th: 0.03 });
+      k.bay('bay1', F, { z0: 3.2, z1: 6.6, x0: 0.4, x1: 1.18, roof: 0.42, th: 0.03 }); k.poly([[3.17, [[0.37, 0.45], [1.21, 0.45], [1.21, 0.17], [0.37, 0.17]], 0.004], [3.9, [[0.37, 0.45], [1.21, 0.45], [1.21, 0.38], [0.37, 0.38]], 0.004]], { closed: true, dz: 0.8, lines: false, m: tint(MAT.gear, '#9fab9b', 0.62) }); // under the air duct
       k.leg(`gear${S}`, { top: [1.52, -0.08, 5.22], foot: [1.56, -1.0, 5.08], r: 0.27, w: 0.16, strut: 0.055, axis: [1, 0, 0], up: 88, brace: [1.52, -0.12, 4.6], well: [3.95, 5.4, 1.27, 1.82], doors: [{ pts: [[1.8, -0.2, 4.0], [1.8, -0.235, 5.35], [1.28, -0.28, 5.35], [1.28, -0.268, 4.0]], open: 88 }] });
       // flat exhaust: a dark slot along the rear edge, wide and low so that it shows little heat
       k.plate([[0.02, 0.0, 9.19], [0.98, 0.0, 8.485], [0.93, 0.03, 8.52], [0.02, 0.112, 9.19]].reverse(), 0.02, MAT.hot);

@@ -1,7 +1,7 @@
 // Draws one aircraft: picks the model detail, moves its control surfaces,
 // hangs its weapons and makes its flames, vapour, trails and smoke.
 import * as THREE from 'three';
-import { buildJet, setGear, TYPES } from '../aircraft/index.js';
+import { buildJet, openHoles, setGear, TYPES } from '../aircraft/index.js';
 import { storeGeo, storeMaterial, shoe } from '../aircraft/stores.js';
 import { glassMaterial } from '../aircraft/paint.js';
 import { Panel } from './panel.js';
@@ -22,10 +22,10 @@ export class JetView {
   snap() { this.p0.copy(this.p.pos); this.q0.copy(this.p.f.quat); }
 
   want(lod) {
-    if (lod === this.lod) return; if (!this.models[lod]) { const p = this.p, j = buildJet(this.id, { scheme: p.scheme ?? 0, lod, hi: lod === 0 && p.player, tally: p.player ? this.v.tally ?? 0 : 0 }); j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); if (lod === 0) this.nodes = this.sort(j.nodes); if (j.anchors.props) this.discs(j); this.models[lod] = j; this.root.add(j.group); }
+    if (lod === this.lod) return; if (!this.models[lod]) { const p = this.p, j = buildJet(this.id, { scheme: p.scheme ?? 0, lod, hi: lod === 0 && p.player, tally: p.player ? this.v.tally ?? 0 : 0 }); j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); if (lod === 0) { this.nodes = this.sort(j.nodes); this.exts(); } if (j.anchors.props) this.discs(j); this.models[lod] = j; this.root.add(j.group); }
     this.lod = lod; this.models.forEach((m, i) => { if (m) m.group.visible = i === lod; }); this.jet = this.models[lod];
   }
-  sort(nodes) { const o = {}; for (const n of Object.values(nodes)) { const k = /^(slat|flap|ail|elv|stab|can|rud|spoil|swing|pyl|brake|bay|hatch|noz|intake|hook|fold|flex|prop|stv|swv|lfan|pilot|hoopOut|hoopIn|stick|throt)/.exec(n.name)?.[1]; if (k) (o[k] ??= []).push({ n, s: /L$|L\d*$/.test(n.name) ? -1 : 1 }); } return o; }
+  sort(nodes) { const o = {}; for (const n of Object.values(nodes)) { const k = /^(slat|flap|ail|elv|stab|can|rud|spoil|swing|pyl|brake|bay|hatch|noz|intake|hook|fold|flex|prop|stv|swv|lfan|pilot|hoopOut|hoopIn|stick|throt|ext)/.exec(n.name)?.[1]; if (k) (o[k] ??= []).push({ n, s: /L$|L\d*$/.test(n.name) ? -1 : 1 }); } return o; }
 
   /** Whirling propellers: the blades turn at a speed the eye can follow, a thin disc of light stands for the rest. */
   discs(j) {
@@ -40,7 +40,15 @@ export class JetView {
   /** Weapon models under the wings, rebuilt when the loadout object changes. */
   hang() {
     const p = this.p; if (this.rigOf === p.groups && this.fixedOf === p.fixed) return; for (const s of this.stores) this.root.remove(s.m); this.stores = []; this.rigOf = p.groups; this.fixedOf = p.fixed; const mat = storeMaterial();
-    for (const it of [...p.groups.flatMap((g) => g.items), ...p.fixed]) { const g = new THREE.Group(), m = new THREE.Mesh(storeGeo(it.w.id), mat); m.castShadow = true; g.position.copy(it.pos); if (it.per > 1 && !it.inside && it.k === 0) { const r = new THREE.Mesh(shoe(), mat); r.position.set(-it.side * 0 + (it.per === 2 ? 0.17 * it.side * 0 : 0), 0.2, 0); g.add(r); } g.add(m); g.traverse((o) => { o.frustumCulled = false; }); this.root.add(g); this.stores.push({ it, m: g }); }
+    for (const it of [...p.groups.flatMap((g) => g.items), ...p.fixed]) { const g = new THREE.Group(), m = new THREE.Mesh(storeGeo(it.w.id), mat); m.castShadow = true; g.position.copy(it.pos); if (it.per > 1 && !it.inside && it.k === 0) { const r = new THREE.Mesh(shoe(), mat); r.position.set(it.per === 2 ? Math.max(0.17, it.w.d * 0.6) : 0, it.up - 0.05, 0); g.add(r); } g.add(m); g.traverse((o) => { o.frustumCulled = false; }); this.root.add(g); this.stores.push({ it, m: g }); }
+    this.exts();
+  }
+  /** Pylons that are only bolted on when something hangs from them. */
+  exts() { const on = new Set(this.stores.map((s) => s.it.st)); for (const { n } of this.nodes?.ext ?? []) { const st = n.name.slice(4, -1); n.obj.visible = on.has(st) && (st[0] !== 'b' || this.p.bayOpen > 0.3); } }
+  /** Bomb bay drums turn the next one to the bottom after every drop. */
+  drums(dt) {
+    const out = new Map(); for (const { it } of this.stores) if (it.drum) { const k = it.st + it.side; out.set(k, (out.get(k) ?? 0) + (it.gone ? 1 : 0)); } if (!out.size) return;
+    for (const x of this.stores) { const q = x.it.drum; if (!q) continue; x.turn ??= 0; x.turn += ((out.get(x.it.st + x.it.side) / q.n) * TAU - x.turn) * (1 - Math.exp(-dt * 9)); const a = q.a - x.turn; x.m.position.set(q.x + Math.sin(a) * q.R, q.y - Math.cos(a) * q.R, x.it.pos.z); x.m.rotation.z = a; }
   }
 
   update(dt, k) {
@@ -51,7 +59,7 @@ export class JetView {
     if (d < 9000 && (j.discs || this.def.flex)) this.moving(dt, j, f); if (this.lod === 0) { this.surfaces(s, f, dt); setGear(j, f.gear); }
     j.u.uBurn.value = f.ab * v.flame + (f.spool > 0.6 ? (f.spool - 0.6) * 0.12 : 0) * (p.alive ? 1 : 0.3); j.u.uNoz.value = Math.max(f.ab, smooth(0.35, 0.0, f.spool) * 0.8) * (j.anchors.exhaust?.[0]?.open ?? 0.2);
     if (p.burnMarks.length !== this.marks) { this.marks = p.burnMarks.length; for (let i = 0; i < 8; i++) { const h = p.burnMarks[i]; for (const m of this.models) m?.u.uHits.value[i].set(h?.x ?? 0, h?.y ?? 0, h?.z ?? 0, h ? h.r : 0); } }
-    const st = d < 900 || (p.player && d < 3000); this.hang(); for (const x of this.stores) x.m.visible = st && !x.it.gone && (x.it.w.kind !== 'rocket' || true) && (!x.it.inside || p.bayOpen > 0.02);
+    const st = d < 900 || (p.player && d < 3000); this.hang(); for (const x of this.stores) x.m.visible = st && !x.it.gone && (x.it.w.kind !== 'rocket' || true) && (!x.it.inside || p.bayOpen > 0.02); if (st && p.bayOpen > 0.02) this.drums(dt); if (this.lod === 0 && this.nodes.ext) this.exts();
     if (p.shape.piv) for (const x of this.stores) if (x.it.st[0] === 'w') x.m.position.copy(this.lod ? x.it.home ?? x.it.pos : x.it.pos); // pylons on a swinging wing; far away the wing stays out
     if (this.lod === 0 && this.nodes.hoopOut) { const me = v.camera.userData.inside && p === v.eyeOf; for (const q of this.nodes.hoopOut) q.n.obj.visible = !me; for (const q of this.nodes.hoopIn) q.n.obj.visible = !!me; }
     if (this.lod === 0) this.cockpit(dt, s, f, v.camera.userData.inside && p === v.eyeOf);
@@ -77,8 +85,7 @@ export class JetView {
 
   /** Holes in the skin for open bays, and the many doors of the F-35B, which open one after the other. */
   doors(f, dt, set) {
-    const j = this.jet, u = j.u, c = f.conv ?? 0, bay = this.p.bayOpen > 0.02 || (this.def.stovl && c > 0.06); let any = 0;
-    (j.anchors.bombs ?? []).forEach((b, i) => { if (i > 5) return; const on = b.kind === 'stv' ? c > 0.01 : bay; u.uBombOpen.value[i] = on ? (b.up ? -1 : 1) : 0; if (on) any = 1; }); u.uOpen.value = any; if (!this.def.stovl) return;
+    const c = f.conv ?? 0, bay = this.p.bayOpen > 0.02 || (this.def.stovl && c > 0.06); openHoles(this.jet, bay, c > 0.01); if (!this.def.stovl) return;
     set('stv', (q, nm, n) => { const w = nm[3] === 'U' ? [0, 0.34] : nm[3] === 'D' ? [0.06, 0.36] : nm[3] === 'N' ? [0.04, 0.38] : nm[3] === 'A' ? [0.14, 0.46] : [0.2, 0.5]; return smooth(w[0], w[1], c) * n.open; });
     this.fan = ((this.fan ?? 0) + dt * smooth(0.3, 1, c) * (6 + 26 * f.spool)) % TAU; for (const { n } of this.nodes.lfan ?? []) n.set(this.fan);
   }

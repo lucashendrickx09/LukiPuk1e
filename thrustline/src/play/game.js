@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { World } from '../world/world.js';
 import { Stage } from '../view/stage.js';
 import { Battle, DT } from '../sim/battle.js';
-import { SHAPES } from '../sim/plane.js';
-import { SIZES } from '../data/shapes.js';
+import { SEATS, SHAPES } from '../sim/plane.js';
+import { SEAT, SIZES } from '../data/shapes.js';
 import { AIRCRAFT } from '../data/aircraft.js';
 import { KINDS } from '../sim/ground.js';
 import { buildJet, liveryKey } from '../aircraft/index.js';
@@ -23,7 +23,7 @@ import { Mission } from '../sim/mission.js';
 import { SHIPS } from '../data/ships.js';
 import { clamp, nextFrame } from '../lib/util.js';
 
-Object.assign(SHAPES, SIZES);
+Object.assign(SHAPES, SIZES); Object.assign(SEATS, SEAT);
 const _a = new THREE.Vector3();
 
 export class Game {

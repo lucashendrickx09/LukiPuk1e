@@ -3,6 +3,8 @@ import { MAT, tint } from './kit.js';
 import { TAU, lerp } from '../lib/util.js';
 
 /** Pylon hanging from a wing or belly: x station, y of the skin, z of its nose, length, depth. */
+/** A pylon that is only there when its station carries something. st: the station's name, S: R or L. */
+export const bolted = (k, st, S, ...a) => { if (k.lod) return; k.node(`ext_${st}${S}`, { pivot: [a[0], a[1], a[2]], ao: false }); k.in(`ext_${st}${S}`, () => pylon(k, ...a)); };
 export const pylon = (k, x, y, z, l, h = 0.3, w = 0.055, o = {}) => k.loft([[z, 0.018, y, y - h * 0.5, y - h * 0.2, 3, 3, x], [z + Math.min(0.45, l * 0.28), w, y + 0.03, y - h, y - h * 0.4, 3, 4, x], [z + l - Math.min(0.4, l * 0.2), w, y + 0.03, y - h, y - h * 0.4, 3, 4, x], [z + l, 0.014, y, y - h * 0.55, y - h * 0.2, 3, 3, x]], { n: 7, lines: false, dz: 0.8, ...o });
 /** Missile rail on a wing tip. */
 export const rail = (k, x, y, z, l, w = 0.05, h = 0.075, o = {}) => k.loft([[z, 0.015, y + 0.02, y - 0.02, y, 3, 3, x], [z + 0.24, w, y + h, y - h, y, 3, 3, x], [z + l - 0.2, w, y + h, y - h, y, 3, 3, x], [z + l, w * 0.5, y + h * 0.5, y - h * 0.5, y, 3, 3, x]], { n: 8, lines: false, capB: true, dz: 0.8, ...o });

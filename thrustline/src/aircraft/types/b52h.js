@@ -27,7 +27,7 @@ export default {
     // spine: refuelling slipway, satellite dome, antennas; more antennas ahead of the front wheels
     k.detail(() => { k.plate([[-0.42, 2.135, 6.7], [-0.42, 2.145, 8.0], [0.42, 2.145, 8.0], [0.42, 2.135, 6.7]], 0.012, tint(MAT.black, '#3b4043')); k.plate([[-0.16, 2.155, 7.0], [-0.16, 2.155, 7.95], [0.16, 2.155, 7.95], [0.16, 2.155, 7.0]], 0.012, MAT.dark); for (const [z, h] of [[9.0, 0.16], [9.45, 0.2], [10.0, 0.2], [10.4, 0.34]]) k.box([0, -1.78 - h / 2, z], [0.05, h, 0.16], MAT.dielectric); });
     k.loft([[9.0, 0.03, 2.15, 2.05, 2.1], [9.2, 0.26, 2.27, 1.95, 2.05], [9.6, 0.24, 2.24, 1.95, 2.05], [10.1, 0.03, 2.15, 2.05, 2.1]], { n: 10, lines: false, m: MAT.dielectric }); k.blade([0, 2.12, 7.3], 0.3, 0.3, { sweep: 0.2 }); k.blade([0, 1.95, 33.5], 0.44, 0.24, { sweep: 0.1 }); k.blade([0, 2.0, 25.2], 0.36, 0.34, { sweep: 0.6 }); k.blade([0, -1.9, 32.6], 0.3, 0.3, { sweep: 0.6, down: true });
-    k.bay('bay1', L, { z0: 15.9, z1: 24.5, x0: -0.95, x1: 0.95, roof: 0.72 });
+    k.bay('bay1', L, { z0: 15.9, z1: 24.5, x0: -1.0, x1: 1.0, roof: 0.72 });
     k.both((s, S) => {
       const A = `flexA${S}`, B = `flexB${S}`, X = 11.9;
       k.node(A, { pivot: [1.3, 1.2, 17], axis: [0, 0, 1] }); k.node(B, { parent: A, pivot: [X, Y(X), 23], axis: [0, 0, 1] });

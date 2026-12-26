@@ -10,7 +10,7 @@ export default {
   id: 'b2a', cg: [0, 0, 9.7], tally: [5.2, 0.5], top: 1.8, r: 1.8, wing: [3, 18], tip: [26.0, 0, 8.6], glass: '#2c2a1c', glassA: 0.5,
   move: { elv: 22, elvRoll: 18, flap: 0 }, brakes: { brakeU: -48, brakeD: 48 }, pods: [],
   hull: [[0, -0.2, 1], [0, -1.34, 7], [0, -0.1, 20], [26, 0, 18.1], [-26, 0, 18.1]],
-  st: { b1: [[0.92, -0.5, 9.35]] },
+  st: { b1: [[0.91, -0.2, 9.35]] },
   build(k) {
     // the hump: a sharp shelf of a nose, then a deep belly, flowing out into the wing all round
     const sill = [[1.46, 0.7], [2.4, 0.7], [3.3, 0.7], [4.15, 0.7]];
@@ -35,7 +35,7 @@ export default {
       k.detail(() => { for (const x of [3.2, 3.65, 4.55, 5.0]) k.plate([on(x - 0.03, 15.5, 1, 0.024), on(x + 0.03, 15.5, 1, 0.024), on(x + 0.03, te(x) - 0.55, 1, 0.024), on(x - 0.03, te(x) - 0.55, 1, 0.024)].reverse(), 0.012, MAT.dark); });
       k.plate([[2.95, 0.0, 15.11], [5.25, 0.0, 15.11], [4.95, 0.3, 15.11], [3.25, 0.3, 15.11]], 0.05, MAT.hot);
       (k.anchors.exhaust ||= []).push({ p: [X * s, 0.28, 15.3], r: 0.36, r0: 1.2, len: 0.4, petals: 0, open: 0.02, node: 'hull', flat: 3 });
-      k.bay('bay1', L, { z0: 6.2, z1: 12.5, x0: 0.12, x1: 1.7, roof: 0.36 });
+      k.bay('bay1', L, { z0: 6.2, z1: 12.5, x0: 0.12, x1: 1.7, roof: 0.66, cham: 0.34 });
       k.leg(`gear${S}`, { top: [6.1, -0.22, 11.0], foot: [6.1, -2.81, 11.1], r: 0.56, w: 0.34, twin: 0.72, tandem: 1.24, strut: 0.15, axis: [1, 0, 0], up: 88, brace: [6.1, -0.25, 9.7], well: [7.3, 11.9, 5.45, 6.8], doors: [{ pts: [[6.84, -0.74, 7.35], [6.84, -0.66, 11.85], [5.42, -0.76, 11.85], [5.42, -0.86, 7.35]], open: 88 }] });
       lamp(k, [25.6, 0.02, 17.9], s, 0.045); k.detail(() => { for (const [x, z] of [[0.55, 1.0], [1.0, 1.6]]) k.ball(on(x, z, -1, 0), 0.035, MAT.black, 8); });
     });

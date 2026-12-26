@@ -101,12 +101,16 @@ export function buildJet(id, { scheme = 0, stand = false, lod = stand ? 1 : 0, h
     return c;
   };
   for (const ch of k.group.children) { if (ch.isMesh) { const g = ch.renderOrder === 5; const me = new THREE.Mesh(ch.geometry, g ? gl : mat); me.renderOrder = ch.renderOrder; me.layers.mask = ch.layers.mask; me.castShadow = !g; me.receiveShadow = !g; group.add(me); } else clone(ch, group); }
+  for (const n of Object.values(nodes)) if (n.name.startsWith('ext_')) n.obj.visible = false;
   const gearNodes = Object.values(nodes).filter((n) => n.gear || n.door || n.fold);
   if (folded) for (const n of Object.values(nodes)) { if (/^fold[RL]$/.test(n.name)) n.set((def.folds ?? 100) * (Math.PI / 180)); else if (/^swing[RL]$/.test(n.name) && def.sweep) n.set((def.sweep[2] - def.sweep[1] - (def.over ?? 0)) * (Math.PI / 180)); }
   /** Call when the jet leaves the scene, so its maps can be reused or let go. */
   const free = () => { if (!worn) return; worn = false; S.give(sk); M.give(mk); givePaint(mat); gl.dispose(); };
   return { gearNodes, def: def2, group, nodes, mat, glass: gl, u: mat.userData.u, anchors: k.anchors, box: full.box, tris: src.tris, free };
 }
+
+/** Opens or shuts the holes behind bomb doors and, on the F-35B, behind the doors for hovering. */
+export function openHoles(jet, bay, hover = false) { let any = 0; (jet.anchors.bombs ?? []).slice(0, 6).forEach((b, i) => { const on = b.kind === 'stv' ? hover : bay; jet.u.uBombOpen.value[i] = on ? (b.up ? -1 : 100 + (b.roof ?? -99)) : 0; if (on) any = 1; }); jet.u.uOpen.value = any; }
 
 /** The main colour of a paint, for pieces that fly off. */
 export const paintTone = (id, scheme) => toneOf(TYPES[id] ?? TYPES.f16c, scheme);

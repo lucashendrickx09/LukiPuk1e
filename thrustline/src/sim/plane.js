@@ -10,6 +10,8 @@ import { makeTail, tailGun } from './tail.js';
 
 /** Dimensions taken from the finished models; tests without models use the generic shape. */
 export const SHAPES = {};
+/** How far above its middle each store is held, measured too. */
+export const SEATS = {};
 export function shapeOf(id) {
   if (SHAPES[id]) return SHAPES[id]; const s = AIRCRAFT[id], L = s.len, h = s.span / 2, st = { tip: [[h, 0, 0.5]], c1: [[0, -1, 0]], n1: [[1.1, -1.1, 0]], f1: [[0.9, -0.9, -2]], f2: [[0.9, -0.9, 2]] };
   for (let i = 1; i <= 5; i++) st['w' + i] = [[h * (0.85 - i * 0.13), -0.5, 0.5]]; for (let i = 1; i <= 4; i++) st['b' + i] = [[0.35 + 0.2 * i, -0.7, 0]];
@@ -19,14 +21,14 @@ export function shapeOf(id) {
 const cdaOf = (w) => (w.kind === 'aam' ? 0.008 + 0.012 * (w.d / 0.127) ** 2 * (w.clean ? 0.75 : 1) : w.kind === 'tank' ? 0.05 + w.d * w.d * 0.16 : w.kind === 'rocket' ? 0.07 : 0.03 + w.d * w.d * 0.34);
 
 /** Where each store of a rack hangs, relative to its station: [right, up, back]. */
-export function rack(w, n, inside) {
+export function rack(w, n, inside, room = 9) {
   const d = w.d, L = w.L ?? 3, row = (k, m, gap) => (k - (m - 1) / 2) * gap; if (n === 1) return [[0, 0, 0]];
   if (!inside) {
-    const g = Math.max(1, d / 0.32); if (n === 2) return [-1, 1].map((s) => [s * Math.max(0.17, d * 0.6), -0.18, 0]); if (n === 4) return [[0, -0.3, 0], [-0.2, -0.12, 0], [0.2, -0.12, 0], [0, 0, 0]].map(([x, y]) => [x * g, y * g, 0]);
+    const g = Math.max(1, d / 0.32); if (n === 2) return [-1, 1].map((s) => [s * Math.max(0.17, d * 0.6), -Math.max(0.18, d / 2 + 0.03), 0]); if (n === 4) return [[0, -0.3, 0], [-0.2, -0.12, 0], [0.2, -0.12, 0], [0, 0, 0]].map(([x, y]) => [x * g, y * g, 0]);
     const rows = Math.ceil(n / 3), o = []; for (let r = 0; r < rows; r++) for (const [x, y] of [[0, -0.3], [-0.2, -0.12], [0.2, -0.12]]) if (o.length < n) o.push([x * g, y * g, row(r, rows, L + 0.3)]); return o;
   }
   if (n === 2) return [-1, 1].map((s) => [s * (d / 2 + 0.05), 0, 0]);
-  if (n <= 8) { const R = Math.max(d * 0.5 + 0.12, (d * 0.5 + 0.03) / Math.sin(Math.PI / n)); return Array.from({ length: n }, (_, i) => { const a = ((i + (n % 2 ? 0 : 0.5)) / n) * Math.PI * 2; return [Math.sin(a) * R, -Math.cos(a) * R, 0]; }); } // a drum that turns, lowest one first
+  if (n <= 8) { const R = Math.max(d * 0.3 + 0.1, Math.min(Math.max(d * 0.5 + 0.12, (d * 0.5 + 0.03) / Math.sin(Math.PI / n)), room - d / 2)); return Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return Object.assign([Math.sin(a) * R, -Math.cos(a) * R, 0], { a, R }); }); } // a drum that turns, lowest one first, as wide as the bay allows
   const cols = d > 0.38 ? 3 : 4, rows = Math.ceil(n / (cols * 3)), o = []; for (let y = 0; y < 3; y++) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (o.length < n) o.push([row(c, cols, d + 0.09), (y - 1) * (d + 0.06), row(r, rows, L + 0.12)]); return o;
 }
 
@@ -36,7 +38,7 @@ export function rig(id, li, shape = shapeOf(id)) {
   for (const [wid, sts, per = 1, side] of L.it) {
     const w = WEAPONS[wid], items = [];
     for (const s of sts) for (const p of shape.st[s] ?? [[0, -1, 0]]) { const both = Math.abs(p[0]) > 0.05, sg = !both ? [1] : side === 'one' ? [-1] : side === 'other' ? [1] : [1, -1];
-      const inside = s[0] === 'b', R = rack(w, per, inside); for (let k = 0; k < per; k++) for (const q of sg) { const off = R[k]; items.push({ w, st: s, k, per, pos: new THREE.Vector3(p[0] * q + off[0], p[1] + off[1], p[2] + off[2]), side: q, inside, rounds: w.kind === 'rocket' ? w.pod : 1, m: w.kind === 'rocket' ? w.podm : w.m, cda: inside ? 0 : cdaOf(w) }); } }
+      const inside = s[0] === 'b', R = rack(w, per, inside, p[3]), y = p[3] == null || inside ? p[1] : p[3] - (per > 1 ? 0.01 : 0.015 + (SEATS[wid] ?? w.d / 2)); for (let k = 0; k < per; k++) for (const q of sg) { const off = R[k]; items.push({ w, st: s, k, per, ...(off.R && { drum: { a: off.a, R: off.R, n: per, x: p[0] * q, y }, out: new THREE.Vector3(p[0] * q, y - off.R, p[2]) }), up: -off[1], pos: new THREE.Vector3(p[0] * q + off[0], y + off[1], p[2] + off[2]), side: q, inside, rounds: w.kind === 'rocket' ? w.pod : 1, m: w.kind === 'rocket' ? w.podm : w.m, cda: inside ? 0 : cdaOf(w) }); } }
     if (w.kind === 'tank' || w.kind === 'pod') fixed.push(...items); else groups.push({ w, items, n: items.reduce((a, i) => a + i.rounds, 0), max: items.reduce((a, i) => a + i.rounds, 0) });
   }
   return { groups, fixed, name: L.n };
@@ -133,7 +135,7 @@ export class Plane {
     const w = A.w, it = A.items.find((i) => i.rounds > 0); if (!it) return null; if (this.f.onGround && w.kind !== 'gun') return null;
     if (it.inside && this.bayOpen < 0.75) { this.bayT = 1.6; return null; } if (it.inside) this.bayT = 1.3;
     let tgt = null; if (w.kind === 'aam') { if (w.k === 'ir') { tgt = this.seek.ok ? this.seek.tgt : null; if (!tgt && w.dl && this.lock) tgt = this.lock; if (!tgt && !this.maddog) { this.refuse('No lock'); return null; } } else { tgt = this.lock ?? (w.k === 'arh' ? this.soft : null); if (!tgt?.alive) { this.refuse('No radar lock'); return null; } } } else if (w.kind === 'agm' || w.kind === 'gbu') { tgt = this.gtgt; if (!tgt) { this.refuse('No ground target'); return null; } if (this.b.net && w.kind === 'agm' && this.pos.distanceTo(tgt.pos) > this.b.net.sight) { this.refuse('Too far: come within 25 km of the target'); return null; } if (_a.subVectors(tgt.pos, this.pos).normalize().dot(this.f.fwd) < Math.cos((w.fov + 12) * DEG)) { this.refuse('Target outside seeker view'); return null; } }
-    it.rounds--; if (w.kind !== 'rocket') it.gone = true; A.n--; const p = this.at(it.pos, new THREE.Vector3()); b.shots.launch(this, w, p, tgt, it); this.stats.msl++; this.fireT = w.kind === 'rocket' ? 0.07 : w.kind === 'bomb' ? 0.16 : 0.55; if (w.kind !== 'rocket') this.weigh();
+    it.rounds--; if (w.kind !== 'rocket') it.gone = true; A.n--; const p = this.at(it.out ?? it.pos, new THREE.Vector3()); b.shots.launch(this, w, p, tgt, it); this.stats.msl++; this.fireT = w.kind === 'rocket' ? 0.07 : w.kind === 'bomb' ? 0.16 : 0.55; if (w.kind !== 'rocket') this.weigh();
     if (b.endless && this.player && A.n <= 0) { for (const i of A.items) { i.rounds = w.kind === 'rocket' ? w.pod : 1; i.gone = false; } A.n = A.max; this.weigh(); }
     if (w.kind !== 'rocket' && w.kind !== 'bomb') this.trig.fire = false; if (A.n <= 0 && !this.player) this.next(); return w;
   }

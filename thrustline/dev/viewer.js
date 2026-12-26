@@ -1,6 +1,6 @@
 // Developer page: renders one airframe from preset angles for checking shapes.
 import * as THREE from 'three';
-import { buildJet, setGear, TYPES } from '../src/aircraft/index.js';
+import { buildJet, openHoles, setGear, TYPES } from '../src/aircraft/index.js';
 import { storeGeo, storeMaterial } from '../src/aircraft/stores.js'; import { WEAPONS } from '../src/data/weapons.js'; import { SHARED, setPaintSize } from '../src/aircraft/paint.js';
 
 const W = 1280, H = 720;
@@ -14,8 +14,11 @@ const pm = new THREE.PMREMGenerator(r); scene.environment = pm.fromScene(es, 0, 
 const sun = new THREE.DirectionalLight('#fff3e0', 3.2); sun.position.set(22, 25, -18); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; scene.add(sun);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200, 40, 40), new THREE.MeshStandardMaterial({ color: '#7d8082', roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-import { rig } from '../src/sim/plane.js';
+import { SEATS, SHAPES, rig } from '../src/sim/plane.js'; import { SEAT, SIZES } from '../src/data/shapes.js'; Object.assign(SHAPES, SIZES); Object.assign(SEATS, SEAT);
 const hung = []; let jet = null;
+/** Small pictures without shadows, for checks that need many. */
+window.small = () => { r.setPixelRatio(0.5); r.shadowMap.enabled = false; sun.castShadow = false; };
+window.withBays = Object.keys(TYPES).filter((id) => { const g = buildJet(id, { lod: 1 }), y = !!g.anchors.bombs?.length; g.free?.(); return y; });
 window.ready = (async () => { await document.fonts.load('700 20px "Barlow Condensed"'); await document.fonts.ready; return true; })();
 window.show = (id, o = {}) => {
   if (jet) { scene.remove(jet.group); jet.free?.(); } SHARED.uWearK.value = o.wear ?? 1; if (o.px) setPaintSize(o.px);
@@ -23,12 +26,16 @@ window.show = (id, o = {}) => {
   jet = buildJet(id, { scheme: o.scheme ?? 0, lod: o.lod ?? 0, ...(o.stand ? { stand: true, lod: 1 } : {}) }); scene.add(jet.group);
   const t1 = performance.now();
   const D = Math.PI / 180, gearDown = o.gear ?? true;
-  setGear(jet, typeof gearDown === 'number' ? gearDown : gearDown ? 1 : 0); for (const g of hung) scene.remove(g); hung.length = 0; if (o.load != null) { const def = TYPES[id], sh = { st: Object.fromEntries(Object.entries(def.st ?? {}).map(([n, l]) => [n, l.map((p) => p.map((v, i) => v - def.cg[i]))])) }, R = rig(id, o.load, sh); for (const it of [...R.groups.flatMap((x) => x.items), ...R.fixed]) { const m = new THREE.Mesh(storeGeo(it.w.id), storeMaterial()); m.position.copy(it.pos); m.castShadow = true; scene.add(m); hung.push(m); } } for (const n of Object.values(jet.nodes)) if (o.hide && n.name.startsWith(o.hide)) n.obj.visible = false;
+  setGear(jet, typeof gearDown === 'number' ? gearDown : gearDown ? 1 : 0); for (const g of hung) scene.remove(g); hung.length = 0; if (o.load != null) { const R = rig(id, o.load), used = new Set([...R.groups.flatMap((x) => x.items), ...R.fixed].map((x) => x.st)); for (const n of Object.values(jet.nodes)) if (n.name.startsWith('ext_')) n.obj.visible = used.has(n.name.slice(4, -1)) && (n.name[4] !== 'b' || !!o.set?.bay); for (const it of [...R.groups.flatMap((x) => x.items), ...R.fixed]) { const m = new THREE.Mesh(storeGeo(it.w.id), storeMaterial()); m.position.copy(it.pos); m.rotation.z = it.drum?.a ?? 0; m.castShadow = true; scene.add(m); hung.push(m); } } for (const n of Object.values(jet.nodes)) if (o.hide && n.name.startsWith(o.hide)) n.obj.visible = false;
   for (const [k, v] of Object.entries(o.set ?? {})) for (const n of Object.values(jet.nodes)) if (n.name.startsWith(k)) n.set(v * D);
   jet.u.uBurn.value = o.burn ?? 0; jet.u.uNoz.value = o.burn ? (jet.anchors.exhaust?.[0].open ?? 0.2) : 0;
   for (const h of o.hits ?? []) jet.u.uHits.value[(o.hits).indexOf(h)].set(...h);
-  { const bay = Object.keys(o.set ?? {}).some((k) => k.startsWith('bay')), c = o.conv ?? 0; let any = 0; (jet.anchors.bombs ?? []).forEach((b, i) => { const on = b.kind === 'stv' ? c > 0 : bay || c > 0; jet.u.uBombOpen.value[i] = on ? (b.up ? -1 : 1) : 0; if (on) any = 1; }); jet.u.uOpen.value = any; if (c) for (const n of Object.values(jet.nodes)) { if (n.name.startsWith('stv')) n.set(n.open * c * D); if (n.name.startsWith('swv')) n.set((c * 92 / 3) * D, n.name === 'swvC' ? 1 - 0.45 * c : 1); if (n.name.startsWith('bayB')) n.set(-90 * c * D); } } { const h = Math.max(13, jet.box.x * 1.1, (jet.box.z1 - jet.box.z0) * 0.6); Object.assign(sun.shadow.camera, { left: -h, right: h, top: h, bottom: -h, far: 60 + h * 2 }); sun.position.set(22, 25, -18).multiplyScalar(h / 13); sun.shadow.camera.updateProjectionMatrix(); }
-  ground.visible = o.ground ?? true; ground.position.y = jet.box.y0 + 0.05;
+  { const bay = Object.keys(o.set ?? {}).some((k) => k.startsWith('bay')), c = o.conv ?? 0; openHoles(jet, bay || c > 0, c > 0); if (c) for (const n of Object.values(jet.nodes)) { if (n.name.startsWith('stv')) n.set(n.open * c * D); if (n.name.startsWith('swv')) n.set((c * 92 / 3) * D, n.name === 'swvC' ? 1 - 0.45 * c : 1); if (n.name.startsWith('bayB')) n.set(-90 * c * D); } } { const h = Math.max(13, jet.box.x * 1.1, (jet.box.z1 - jet.box.z0) * 0.6); Object.assign(sun.shadow.camera, { left: -h, right: h, top: h, bottom: -h, far: 60 + h * 2 }); sun.position.set(22, 25, -18).multiplyScalar(h / 13); sun.shadow.camera.updateProjectionMatrix(); }
+  const V = window.aim(o); return { build: Math.round(t1 - t0), ...V, tris: jet.tris, calls: r.info.render.calls, box: jet.box };
+};
+/** Draws the jet that is there from another place. */
+window.aim = (o) => {
+  const D = Math.PI / 180; ground.visible = o.ground ?? true; ground.position.y = jet.box.y0 + 0.05;
   const L = jet.box.z1 - jet.box.z0, c = new THREE.Vector3(0, (o.cy ?? 0), (o.cz ?? (jet.box.z0 + jet.box.z1) / 2));
   let cam;
   if (o.ortho) { const h = (o.size ?? Math.max(L, Math.abs(o.el ?? 0) > 80 ? jet.box.x * 3.4 : 0) * 1.06) / 2; cam = new THREE.OrthographicCamera(-h, h, h * H / W, -h * H / W, 0.1, 200); } else cam = new THREE.PerspectiveCamera(o.fov ?? 28, W / H, 0.05, 1000);
@@ -37,8 +44,7 @@ window.show = (id, o = {}) => {
   if (o.duct != null) { const q = jet.anchors.ducts?.[o.duct]; if (!q) return { none: true }; c.set(...q.p); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); }
   if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
   cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
-  cam.layers.enableAll(); r.render(scene, cam); const t2 = performance.now(); r.render(scene, cam);
-  return { build: Math.round(t1 - t0), render: Math.round(t2 - t1), tris: jet.tris, calls: r.info.render.calls, box: jet.box, L };
+  cam.layers.enableAll(); const t1 = performance.now(); r.render(scene, cam); const t2 = performance.now(); if (!o.once) r.render(scene, cam); return { render: Math.round(t2 - t1), L };
 };
 /** Shows part of a map on its own. which: uLines, uZones, uDecals or uGrain; ch: 0..3 for one channel, 4 for colour. */
 window.atlas = ({ which = 'uLines', x = 0.5, y = 0.5, w = 1, ch = 4 } = {}) => { const t = jet.mat.userData.u[which].value, im = t.image, k = (w * (im.width / im.height) * H) / W; const m = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: t }, c: { value: new THREE.Vector4(x - w / 2, y - k / 2, w, k) }, ch: { value: ch } }, vertexShader: 'varying vec2 u; void main(){ u=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform vec4 c; uniform int ch; void main(){ vec2 p=c.xy+vec2(u.x,1.-u.y)*c.zw; vec4 v=texture2D(t,p); gl_FragColor=vec4(ch>3?v.rgb:vec3(v[ch]),1.); }' }), s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m)); s.children[0].frustumCulled = false; const tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.render(s, new THREE.Camera()); r.toneMapping = tm; return { size: [im.width, im.height] }; };
