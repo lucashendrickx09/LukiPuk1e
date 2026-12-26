@@ -31,7 +31,19 @@ export const flatNozzle = (k, { x, y, z, w, h, len, node, m = tint(MAT.petal, '#
   (k.anchors.exhaust ||= []).push({ p: [x * k.side, y, z + len], r: Math.sqrt(w * h * 0.8), r0: w, open: 0.1, node, flat: w / h });
 };
 /** Mudguard behind a nose wheel, as on jets meant for rough strips. */
-export const guard = (k, x, y, z, r, w) => { const P = []; for (let i = 0; i <= 7; i++) { const a = (0.95 + i * 0.16) * Math.PI * 0.62 - 0.4; P.push([y + Math.cos(a) * (r + 0.05), z + Math.sin(a) * (r + 0.05)]); } for (let i = 0; i < 7; i++) k.plate([[x - w / 2, P[i][0], P[i][1]], [x + w / 2, P[i][0], P[i][1]], [x + w / 2, P[i + 1][0], P[i + 1][1]], [x - w / 2, P[i + 1][0], P[i + 1][1]]], 0.012, MAT.gearGrey); };
+export const guard = (k, x, y, z, r, w) => { if (k.lod && !k.stand) return; const P = []; for (let i = 0; i <= 7; i++) { const a = (0.95 + i * 0.16) * Math.PI * 0.62 - 0.4; P.push([y + Math.cos(a) * (r + 0.05), z + Math.sin(a) * (r + 0.05)]); } for (let i = 0; i < 7; i++) k.plate([[x - w / 2, P[i][0], P[i][1]], [x + w / 2, P[i][0], P[i][1]], [x + w / 2, P[i + 1][0], P[i + 1][1]], [x - w / 2, P[i + 1][0], P[i + 1][1]]], 0.012, MAT.gearGrey); };
+/** Two pilots side by side behind a wide windscreen, with engine dials, throttles and radios between them. */
+export const crew = (k, L, { x, z, y, w, panelZ, engines = 4, teal = false, ...o }) => {
+  const lim = (zz, yy) => Math.abs(L.skin(zz, L.atY(zz, yy))[0]) - 0.05; for (const s of [-1, 1]) k.aside(s * x, () => k.cockpit({ z, y, w, panelZ, teal, hud: false, ...o, lim, second: s > 0 }));
+  k.detail(() => {
+    const p = z + panelZ, gap = 2 * x - w * 1.75, c = Math.min(0.32, 2 * (x - w) - 0.02), face = tint(MAT.black, teal ? '#2f5452' : '#1a1c1e'); // from panel to panel, and between the seats
+    if (gap > 0.04) { k.box([0, y - 0.2, p + 0.004], [gap + 0.02, 0.5, 0.05], face, { rx: -12 }); k.box([0, y + 0.02, p + 0.02], [gap + 0.05, 0.03, 0.2], tint(MAT.black, '#212427', 0.94)); }
+    const d = Math.min(0.075, gap / (engines + 0.6)); for (let r = 0; r < 4; r++) for (let i = 0; i < engines; i++) k.box([(i - (engines - 1) / 2) * d * 1.08, y - 0.06 - r * 0.085, p + 0.034 + r * 0.018], [d * 0.86, 0.066, 0.012], MAT.screen, { rx: -12 });
+    if (c < 0.1) return; k.box([0, y - 0.46, p + 0.46], [c, 0.3, 0.86], tint(MAT.black, '#17191b')); k.box([0, y - 0.33, p + 0.24], [c * 0.92, 0.06, 0.34], tint(MAT.black, '#24282a'), { rx: 10 });
+    for (let i = 0; i < engines; i++) { const q = (i - (engines - 1) / 2) * Math.min(0.055, (c * 0.8) / engines); k.rod([q, y - 0.32, p + 0.34], [q, y - 0.17, p + 0.3], 0.008, 0.008, MAT.steel, 5); k.box([q, y - 0.16, p + 0.3], [Math.min(0.042, (c * 0.7) / engines), 0.035, 0.05], MAT.black); }
+    for (let r = 0; r < 4; r++) k.box([0, y - 0.305, p + 0.5 + r * 0.095], [c * 0.8, 0.012, 0.07], tint(MAT.black, '#2b2e31'));
+  });
+};
 /** Rounds off the hump behind a cockpit in dark anti-glare. */
 export const deck = (k, st, o = {}) => k.loft(st, { n: 12, m: MAT.black, lines: false, capF: true, ...o });
 export const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * TAU));

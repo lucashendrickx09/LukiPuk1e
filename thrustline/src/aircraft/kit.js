@@ -199,19 +199,21 @@ export class Kit {
   /** A piece of a hull's skin as a thin plate. L: what loft() gave back; range(z): the two angles from the top it runs between. */
   patch(L, z0, z1, range, { m = MAT.paint, th = 0.045, out = 0.003, n = 12, dz = 0.3, crease = 40, rake = 0 } = {}) {
     const K = Math.max(1, Math.ceil(((z1 - z0) / dz) * this.q)), N = Math.max(2, Math.round(n * this.q)), rs = [];
-    for (let i = 0; i <= K; i++) { const z = lerp(z0, z1, i / K), [a, b] = range(z), o = [], q = []; for (let j = 0; j <= N; j++) { const t = lerp(a, b, j / N), zz = z + rake * (L.skin(z, t)[1] - L.skin(z, 0)[1]); o.push(L.skin(zz, t, out)); q.push(L.skin(zz, t, out - th)); } rs.push([...o, ...q.reverse()]); }
-    this.rings(rs, { m, crease, capF: true, capB: true });
+    for (let i = 0; i <= K; i++) { const z = lerp(z0, z1, i / K), [a, b] = range(z), o = [], q = []; for (let j = 0; j <= N; j++) { const t = lerp(a, b, j / N), zz = typeof rake === 'function' ? rake(t) + z : z + rake * (L.skin(z, t)[1] - L.skin(z, 0)[1]); o.push(L.skin(zz, t, out)); q.push(L.skin(zz, t, out - th)); } rs.push([...o, ...q.reverse()]); }
+    this.rings(rs, { m, crease, capF: true, capB: true, band: true });
   }
 
   /**
    * Flight-deck windows. The hull above its `cut` becomes glass, except where solid patches cover it:
    * solid: [z0, z1, t0, t1], posts: [z, width, rake, t0, t1]; t runs from -1 at the left sill over the top to 1.
+   * lean: [z, t, z, t, width] is a pair of posts, left and right, straight from one point of the skin to another.
    */
-  glazing(L, { z0, z1, sill, solid = [], posts = [], m = MAT.paint, n = 30, dz = 0.2, th = 0.05 }) {
+  glazing(L, { z0, z1, sill, solid = [], posts = [], lean = [], m = MAT.paint, n = 30, dz = 0.2, th = 0.05 }) {
     const y = pchip(sill.length > 1 ? sill : [sill[0], [sill[0][0] + 1, sill[0][1]]]), lim = (z) => L.atY(z, y(z)[0]), N = Math.max(8, Math.round(n * this.q)), K = Math.max(3, Math.ceil(((z1 - z0) / dz) * this.q)), rs = [];
     for (let i = 0; i <= K; i++) { const z = lerp(z0, z1, i / K), a = lim(z), r = []; for (let j = 0; j <= N; j++) r.push(L.skin(z, lerp(-a, a, j / N), -0.02)); rs.push(r); }
     this.rings(rs, { m: MAT.lens, crease: 80, open: true, glass: true });
     for (const [a, b, t0, t1, mm] of solid) this.patch(L, a, b, (z) => [lim(z) * t0, lim(z) * t1], { m: mm ?? m, th, n: Math.max(2, Math.round((t1 - t0) * 14)), dz: 0.25 });
+    for (const [za, ta, zb, tb, w] of lean) for (const s of [-1, 1]) { const a = lim(za) * ta, b = lim(zb) * tb; this.patch(L, -w / 2, w / 2, () => (s > 0 ? [b, a] : [-a, -b]), { m, th, n: Math.max(3, Math.round(Math.abs(ta - tb) * 14)), dz: 1, rake: (t) => lerp(zb, za, (Math.abs(t) - b) / (a - b)) }); }
     for (const [z, w, rake = 0, t0 = -1, t1 = 1] of posts) this.patch(L, z - w / 2, z + w / 2, (q) => [lim(q) * t0, lim(q) * t1], { m, th, n: Math.max(3, Math.round((t1 - t0) * 14)), dz: 1, rake });
   }
 
@@ -220,10 +222,12 @@ export class Kit {
    * x0 = -x1 for one on the middle line, else it is mirrored. Doors follow the hull L and swing out by `open`.
    */
   bay(name, L, { z0, z1, x0, x1, roof, y, open = 88, kind = 'bay', leaves = true, th = 0.05, out = 0.012, m = tint(MAT.gear, '#aab5a6', 0.62) }) {
-    const mid = x0 < 0, lo = y ?? L.f((z0 + z1) / 2)[2]; if (this.side > 0) this.hole([z0, z1, x0, x1], kind); if (this.lod) return;
-    const e = 0.02, A = [x0 - e, z0 - e], B = [x1 + e, z1 + e], hy = (x, z) => L.skin(z, L.under(z, x))[1] + 0.05, ya = y ?? Math.max(hy(A[0], z0), hy(A[0], z1)), yb = y ?? Math.max(hy(B[0], z0), hy(B[0], z1)), q = (a, b, c, d, mm = m) => this.add([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], mm, { crease: 10 }), Y = lo + 0.03;
-    q([A[0], roof, A[1]], [B[0], roof, A[1]], [B[0], roof, B[1]], [A[0], roof, B[1]]); q([A[0], ya, A[1]], [A[0], roof, A[1]], [A[0], roof, B[1]], [A[0], ya, B[1]]); q([B[0], yb, B[1]], [B[0], roof, B[1]], [B[0], roof, A[1]], [B[0], yb, A[1]]); q([B[0], Y, A[1]], [B[0], roof, A[1]], [A[0], roof, A[1]], [A[0], Y, A[1]]); q([A[0], Y, B[1]], [A[0], roof, B[1]], [B[0], roof, B[1]], [B[0], Y, B[1]]);
-    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = y ?? hy(x, z) + 0.03; this.box([x, (roof + b) / 2, z], [0.07, roof - b, 0.06], tint(m, '#8d988a')); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
+    const mid = x0 < 0; if (this.side > 0) this.hole([z0, z1, x0, x1], kind); if (this.lod) return;
+    const e = 0.02, A = [x0 - e, z0 - e], B = [x1 + e, z1 + e], hy = (x, z) => L.skin(z, L.under(z, x))[1] + 0.02, q = (a, b, c, d, mm = m) => this.add([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], mm, { crease: 10 });
+    // each wall ends on the skin, so nothing sticks out of a closed belly and no light shows past an open door
+    const wall = (x, z, u, w) => { const N = Math.max(4, Math.ceil(Math.hypot(u - x, w - z) / 0.45)), pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = lerp(x, u, i / N), b = lerp(z, w, i / N); pos.push(a, y ?? Math.min(roof - 0.02, hy(a, b)), b, a, roof, b); if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); } this.add(pos, idx, m, { crease: 10 }); };
+    q([A[0], roof, A[1]], [B[0], roof, A[1]], [B[0], roof, B[1]], [A[0], roof, B[1]]); wall(A[0], A[1], A[0], B[1]); wall(B[0], B[1], B[0], A[1]); wall(B[0], A[1], A[0], A[1]); wall(A[0], B[1], B[0], B[1]);
+    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = y ?? hy(x, z) + 0.06; this.box([x, (roof + b) / 2, z], [0.07, roof - b, 0.06], tint(m, '#8d988a')); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
     if (!leaves) return;
     const c = (x0 + x1) / 2, leaf = (nm, a, b, w) => {
       const g = L.skin(z0 + 0.02, L.under(z0 + 0.02, a), out), k = L.skin(z1 - 0.02, L.under(z1 - 0.02, a), out);
@@ -234,7 +238,7 @@ export class Kit {
   }
 
   /** Skins a list of closed rings (front to back). */
-  rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null } = {}) {
+  rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false } = {}) {
     const n = rings[0].length, pos = [], idx = [], c = col ? [] : null, w = noz ? [] : null;
     rings.forEach((r, i) => { for (const p of r) { pos.push(p[0], p[1], p[2]); if (c) c.push(...col(p, i, rings.length)); if (w) w.push(noz.w(i, rings.length)); } });
     const lim = open ? n - 1 : n;
@@ -244,6 +248,10 @@ export class Kit {
     }
     const cap = (i, flip) => {
       const r = rings[i], k = pos.length / 3; let x = 0, y = 0, z = 0;
+      if (band) { // an arch: out along one edge, back along the other. Its end is the strip between them, not what it spans
+        for (const p of r) { pos.push(p[0], p[1], p[2]); if (c) c.push(...col(p, i, rings.length)); if (w) w.push(noz.w(i, rings.length)); }
+        for (let j = 0; j < n / 2 - 1; j++) { const a = k + j, b = a + 1, d = k + n - 1 - j, e = d - 1; if (flip) idx.push(e, b, a, d, e, a); else idx.push(a, b, e, a, e, d); } return;
+      }
       for (const p of r) { x += p[0] / n; y += p[1] / n; z += p[2] / n; pos.push(p[0], p[1], p[2]); if (c) c.push(...col(p, i, rings.length)); if (w) w.push(noz.w(i, rings.length)); }
       pos.push(x, y, z); if (c) c.push(...col([x, y, z], i, rings.length)); if (w) w.push(noz.w(i, rings.length));
       for (let j = 0; j < n; j++) { const a = k + j, b = k + ((j + 1) % n); if (flip) idx.push(k + n, b, a); else idx.push(k + n, a, b); }
@@ -519,19 +527,21 @@ export class Kit {
   }
 
   /** Seat, pilot, panel and head-up display. y is the sill height at z (pilot's hips). */
-  cockpit({ z, y, w = 0.36, floor = -0.75, pilot = true, hud = true, panelZ = -0.78, seat = 'aces', teal = false, screens = 3, head = 0.36, coaming = 0.1, second = false }) {
+  cockpit({ z, y, w = 0.36, floor = -0.75, pilot = true, hud = true, panelZ = -0.78, seat = 'aces', teal = false, screens = 3, head = 0.36, coaming = 0.1, hood = 0.42, second = false, lim = null }) {
     if (this.lod > 0 && !pilot) return;
+    // beside another seat: how wide something may be, and where its middle is, so that it stays inside the hull
+    const off = Math.abs(this.dx ?? 0), S = (this.dx ?? 0) < 0 ? -1 : 1, fit = (q, zz, yy) => { if (!lim) return [q, 0]; const a = off - q, h = Math.max(0.04, (Math.min(off + q, lim(zz, yy)) - a) / 2); return [h, S * (a + h - off)]; };
     const tub = teal ? MAT.tubTeal : MAT.tub, by = y + floor;
     if (!this.lod) {
       // side consoles
-      for (const s of [-1, 1]) { this.box([s * (w + 0.02), y - 0.32, z - 0.12], [0.16, 0.24, 1.15], tub); this.box([s * (w + 0.02), y - 0.195, z - 0.2], [0.13, 0.02, 0.85], MAT.black); for (let i = 0; i < 4; i++) this.box([s * (w + 0.02), y - 0.18, z - 0.5 + i * 0.2], [0.09, 0.018, 0.1], tint(MAT.black, '#2b2e31')); }
+      for (const s of [-1, 1]) { const cx = s * (w + 0.02 + (lim && s === S ? Math.min(0, lim(z - 0.69, y - 0.2) - off - w - 0.1) : 0)); this.box([cx, y - 0.32, z - 0.12], [0.16, 0.24, 1.15], tub); this.box([cx, y - 0.195, z - 0.2], [0.13, 0.02, 0.85], MAT.black); for (let i = 0; i < 4; i++) this.box([cx, y - 0.18, z - 0.5 + i * 0.2], [0.09, 0.018, 0.1], tint(MAT.black, '#2b2e31')); }
       // instrument panel and coaming
       const pz = z + panelZ;
-      this.box([0, y - 0.2, pz], [w * 1.75, 0.5, 0.05], tint(MAT.black, teal ? '#2f5452' : '#1a1c1e'), { rx: -12 });
-      const sw = (w * 1.6) / Math.max(1, screens);
-      for (let i = 0; i < screens; i++) this.box([(i - (screens - 1) / 2) * sw, y - 0.12, pz + 0.035], [sw * 0.82, sw * 0.82, 0.02], MAT.screen, { rx: -12 });
-      const lip = y + coaming * 0.93, cm = tint(MAT.black, '#212427', 0.94); this.loft([[pz - 0.42, w * 0.7, y + coaming * 0.55, y - 0.12, null, 2.4], [pz - 0.1, w * 0.92, y + coaming, y + coaming * 0.3, null, 2.6], [pz + 0.06, w * 1.02, y + coaming * 0.985, lip - 0.05, null, 2.8], [pz + 0.125, w * 1.04, lip, lip - 0.022, null, 2.8]].map((s) => s.map((v) => v ?? undefined)), { m: cm, capB: true, lines: false, dz: 0.07, n: 22 });
-      if (!second) this.anchors.panel = [{ p: [this.dx ?? 0, y, pz], w: w * 2.12, h: Math.max(0.005, coaming * 0.93 - 0.06) }];
+      const [ph, pc] = fit(w * 0.875, pz - 0.05, y + 0.05); this.box([pc, y - 0.2, pz], [ph * 2, 0.5, 0.05], tint(MAT.black, teal ? '#2f5452' : '#1a1c1e'), { rx: -12 });
+      const sw = Math.min(0.3, (ph * 1.83) / Math.max(1, screens));
+      for (let i = 0; i < screens; i++) this.box([pc + (i - (screens - 1) / 2) * sw, y - 0.12, pz + 0.035], [sw * 0.82, sw * 0.82, 0.02], MAT.screen, { rx: -12 });
+      const lip = y + coaming * 0.93, cm = tint(MAT.black, '#212427', 0.94); this.loft([[pz - hood, w * 0.7, y + coaming * 0.55, y - 0.12, null, 2.4], [pz - 0.1 * (hood / 0.42), w * 0.92, y + coaming, y + coaming * 0.3, null, 2.6], [pz + 0.06, w * 1.02, y + coaming * 0.985, lip - 0.05, null, 2.8], [pz + 0.125, w * 1.04, lip, lip - 0.022, null, 2.8]].map((s) => { const [h, c] = fit(s[1], s[0], s[2]), o = [s[0], h, s[2], s[3], undefined, s[5]]; if (lim) { o[6] = undefined; o[7] = c; } return o; }), { m: cm, capB: true, lines: false, dz: 0.07, n: 22 });
+      if (!second) this.anchors.panel = [{ p: [(this.dx ?? 0) + pc, y, pz], w: ph * 2.423, h: Math.max(0.005, coaming * 0.93 - 0.06) }];
       if (hud) {
         this.box([0, y + coaming + 0.02, pz - 0.06], [0.16, 0.07, 0.24], MAT.black);
         for (const s of [-1, 1]) this.plate([[s * 0.085, y + coaming + 0.03, pz - 0.02], [s * 0.085, y + coaming + 0.03, pz + 0.03], [s * 0.085, y + coaming + 0.24, pz - 0.05], [s * 0.085, y + coaming + 0.24, pz - 0.09]], 0.008, MAT.black);
@@ -608,11 +618,12 @@ export class Kit {
   prop(name, { x, y, z, r, n = 4, c = 0.4, hub, root = 0.3, spin = 1, m = tint(MAT.gear, '#8f9496', 0.4, 0.3), tipc = '#c9a326' }) {
     this.node(name, { pivot: [x, y, z], axis: [0, 0, 1], ao: false }); this.nodes[name].hidden = false;
     this.in(name, () => {
-      this.rev(hub, { at: [x, y, z], m: MAT.paint, seg: 22 }); if (this.lod) return;
+      this.rev(hub, { at: [x, y, z], m: MAT.paint, seg: this.lod ? 12 : 22 });
       const R = [root, 0.2, 0.36, 0.55, 0.74, 0.9, 0.975, 1].map((v, i) => (i ? v * r : v)), C = [0.42, 0.72, 0.98, 1, 0.94, 0.8, 0.62, 0.3], T = [0.16, 0.09, 0.05, 0.035, 0.026, 0.02, 0.018, 0.016], B = [68, 60, 50, 42, 36, 32, 30, 30];
       for (let b = 0; b < n; b++) {
-        const a = (b / n) * TAU, rs = [], sa = Math.sin(a), ca = Math.cos(a);
-        R.forEach((q, i) => { const k = B[i] * DEG, cx = Math.cos(k) * c * C[i] * 0.5, cz = Math.sin(k) * c * C[i] * 0.5 * spin, tx = -Math.sin(k) * c * T[i] * spin, tz = Math.cos(k) * c * T[i], ring = []; for (const [u, v] of [[-1, 0], [-0.55, 0.75], [0, 1], [0.6, 0.6], [1, 0], [0.6, -0.6], [0, -1], [-0.55, -0.75]]) { const t = u * cx + v * tx, w = u * cz + v * tz; ring.push([x + sa * q + ca * t, y + ca * q - sa * t, z + (hub[0][0] + hub[hub.length - 1][0]) / 2 + w]); } rs.push(ring); });
+        const a = (b / n) * TAU, rs = [], sa = Math.sin(a), ca = Math.cos(a), far = !!this.lod;
+        R.forEach((q, i) => { if (far && i % 2 && i < 7) return; const k = B[i] * DEG, cx = Math.cos(k) * c * C[i] * 0.5, cz = Math.sin(k) * c * C[i] * 0.5 * spin, tx = -Math.sin(k) * c * T[i] * spin, tz = Math.cos(k) * c * T[i], ring = []; for (const [u, v] of far ? [[-1, 0], [0, 1], [1, 0], [0, -1]] : [[-1, 0], [-0.55, 0.75], [0, 1], [0.6, 0.6], [1, 0], [0.6, -0.6], [0, -1], [-0.55, -0.75]]) { const t = u * cx + v * tx, w = u * cz + v * tz; ring.push([x + sa * q + ca * t, y + ca * q - sa * t, z + (hub[0][0] + hub[hub.length - 1][0]) / 2 + w]); } rs.push(ring); });
+        if (far) { this.rings(rs, { m, crease: 50, capB: true, inside: spin < 0 }); continue; }
         this.rings(rs.slice(0, 7), { m, crease: 50, inside: spin < 0 }); this.rings(rs.slice(6), { m: tint(m, tipc), crease: 50, capB: true, inside: spin < 0 });
       }
     });

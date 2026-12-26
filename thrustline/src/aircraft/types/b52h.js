@@ -1,5 +1,5 @@
 import { MAT, tint } from '../kit.js';
-import { lamp, pod, pylon, wicks } from '../parts.js';
+import { lamp, pod, pylon, wicks, crew } from '../parts.js';
 
 // B-52H: 48.5 m long, 56.4 m span, 12.4 m tall; eight turbofans in four pods. y = 0 is the middle of the fuselage side.
 const LE = (x) => 10.9 + 0.751 * x, C = (x) => 9.4 - 0.1986 * x, Y = (x) => 1.32 - 0.004 * x; // wing: leading edge, chord, height
@@ -13,9 +13,7 @@ export default {
     const L = k.loft([[0, 0.02, -0.42, -0.46, -0.44], [0.13, 0.36, -0.08, -0.86, -0.47], [0.45, 0.67, 0.17, -1.22, -0.5], [1.0, 0.96, 0.43, -1.48, -0.45, 2.1, 2.2], [1.7, 1.18, 0.65, -1.62, -0.35, 2.2, 2.4], [2.5, 1.32, 0.88, -1.69, -0.2, 2.3, 2.6], [2.95, 1.37, 1.24, -1.71, -0.12, 2.3, 2.8], [3.5, 1.42, 1.63, -1.73, -0.05, 2.4, 3], [4.3, 1.46, 1.8, -1.74, 0, 2.7, 3.4], [6.5, 1.48, 1.87, -1.75, 0.02, 3.3, 3.8], [12, 1.48, 1.87, -1.75, 0.04, 3.6, 4], [30, 1.48, 1.87, -1.75, 0.04, 3.6, 4], [34, 1.41, 1.87, -1.55, 0.12, 3.3, 3.6], [38.5, 1.24, 1.86, -1.12, 0.3, 3, 3.2], [43, 1.02, 1.78, -0.6, 0.5, 2.8, 3], [46.5, 0.84, 1.56, -0.18, 0.62, 2.8, 3], [47.6, 0.76, 1.42, -0.04, 0.66, 2.8, 3]], { n: 24, dz: 0.55, nose: 1.95, capB: true, crease: 34, cut: { z0: 2.52, z1: 5.0, sill: [[2.52, 0.9], [3.1, 1.02], [4.0, 1.1], [5.0, 1.12]], floor: -0.1, wall: 0.06, half: 1.25 }, lineStep: 1.7, lineOff: 3.2, longS: [0.24, 0.5, 0.76], longT: [-0.6, 0, 0.6] });
     // flight deck: two windscreens, two side windows and a brow window each side
     k.glazing(L, { z0: 2.52, z1: 5.0, sill: [[2.52, 0.9], [3.1, 1.02], [4.0, 1.1], [5.0, 1.12]], solid: [[2.52, 3.62, -0.035, 0.035], [3.62, 5.0, -0.62, 0.62], [4.78, 5.0, -1, 1]], posts: [[3.36, 0.09, 0.35], [4.12, 0.08], [2.56, 0.1]] });
-    k.aside(-0.56, () => k.cockpit({ z: 4.05, y: 1.0, w: 0.4, floor: -1.0, panelZ: -0.72, screens: 4, head: 0.34, coaming: 0.06, hud: false }));
-    k.aside(0.56, () => k.cockpit({ z: 4.05, y: 1.0, w: 0.4, floor: -1.0, panelZ: -0.72, screens: 4, head: 0.34, coaming: 0.06, hud: false, second: true }));
-    k.detail(() => { k.box([0, 0.62, 3.5], [0.3, 0.5, 0.9], MAT.black); for (const x of [-0.12, -0.04, 0.04, 0.12]) k.rod([x, 0.86, 3.6], [x, 0.97, 3.62], 0.012, 0.016, MAT.steel, 5); k.box([0, 1.0, 3.2], [1.7, 0.07, 0.3], tint(MAT.black, '#1c1f21')); });
+    crew(k, L, { x: 0.56, z: 3.66, y: 0.95, w: 0.4, floor: -1.0, panelZ: -0.62, hood: 0.2, screens: 4, head: 0.34, coaming: 0.06, engines: 8 });
     // low-light and infrared turrets under the nose, jammer blisters round it
     k.both((s) => {
       k.loft([[1.25, 0.05, -1.34, -1.46, -1.4, 2, 2, 0.52], [1.4, 0.27, -1.2, -1.72, -1.45, 2, 2, 0.52], [1.75, 0.34, -1.2, -1.84, -1.5, 2, 2, 0.52], [2.2, 0.33, -1.3, -1.86, -1.55, 2, 2, 0.52], [3.4, 0.2, -1.6, -1.8, -1.7, 2, 2, 0.52]], { n: 11, lines: false, capF: true, dz: 0.3 }); k.ball([0.52, -1.5, 1.38], 0.17, MAT.lens, 12, [1, 1, 0.5]);

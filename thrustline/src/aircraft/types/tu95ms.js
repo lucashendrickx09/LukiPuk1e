@@ -1,5 +1,5 @@
 import { MAT, tint } from '../kit.js';
-import { lamp, pod, pylon, wicks } from '../parts.js';
+import { lamp, pod, pylon, wicks, crew } from '../parts.js';
 
 // Tu-95MS: 49.1 m long, 50.0 m span, 13.3 m tall; four turboprops, each driving two 5.6 m propellers that turn against each other.
 const LE = (x) => 12.6 + 0.745 * x, C = (x) => 9.2 - 0.264 * x, Y = (x) => 0.55 - 0.044 * x;
@@ -12,9 +12,8 @@ export default {
   build(k) {
     const sill = [[2.95, 0.98], [3.8, 1.12], [5.4, 1.16]];
     const L = k.loft([[0, 0.02, -0.58, -0.62, -0.6], [0.16, 0.42, -0.18, -1.06, -0.62], [0.6, 0.8, 0.2, -1.42, -0.6], [1.4, 1.1, 0.54, -1.67, -0.52], [2.5, 1.3, 0.86, -1.75, -0.4], [3.0, 1.35, 1.0, -1.74, -0.32], [3.6, 1.39, 1.42, -1.7, -0.25], [4.4, 1.42, 1.78, -1.64, -0.16], [5.4, 1.44, 1.86, -1.56, -0.08], [7.4, 1.45, 1.7, -1.48, -0.02], [10, 1.45, 1.5, -1.45, 0], [30, 1.45, 1.47, -1.45, 0], [36, 1.35, 1.46, -1.26, 0.08], [41, 1.12, 1.38, -0.9, 0.2], [45, 0.92, 1.28, -0.54, 0.34], [46.4, 0.86, 1.24, -0.44, 0.38], [47.6, 0.74, 1.1, -0.34, 0.38], [48.5, 0.5, 0.86, -0.12, 0.38]], { n: 24, dz: 0.55, nose: 2.35, capB: true, cut: { z0: 2.97, z1: 5.4, sill, floor: -0.05, wall: 0.06, half: 1.2 }, lineStep: 1.7, lineOff: 3.2, longS: [0.26, 0.52, 0.78], longT: [-0.6, 0, 0.6] });
-    k.glazing(L, { z0: 2.97, z1: 5.4, sill, solid: [[2.97, 4.15, -0.03, 0.03], [4.15, 5.4, -0.6, 0.6], [5.12, 5.4, -1, 1], [2.97, 4.0, 0.5, 0.56], [2.97, 4.0, -0.56, -0.5]], posts: [[3.92, 0.09, 0.35], [4.62, 0.08], [3.0, 0.09]] });
-    k.aside(-0.54, () => k.cockpit({ z: 4.45, y: 1.06, w: 0.38, floor: -1.0, panelZ: -0.72, screens: 1, seat: 'k36', teal: true, head: 0.32, coaming: 0.06, hud: false }));
-    k.aside(0.54, () => k.cockpit({ z: 4.45, y: 1.06, w: 0.38, floor: -1.0, panelZ: -0.72, screens: 1, seat: 'k36', teal: true, head: 0.32, coaming: 0.06, hud: false, second: true }));
+    k.glazing(L, { z0: 2.97, z1: 5.4, sill, solid: [[2.97, 4.15, -0.03, 0.03], [4.15, 5.4, -0.6, 0.6], [5.12, 5.4, -1, 1], [2.97, 4.0, 0.93, 0.99], [2.97, 4.0, -0.99, -0.93]], lean: [[3.72, 1, 4.2, 0.55, 0.1]], posts: [[4.62, 0.08], [3.0, 0.09]] });
+    crew(k, L, { x: 0.54, z: 4.06, y: 1.03, w: 0.38, floor: -1.0, panelZ: -0.62, hood: 0.2, screens: 1, seat: 'k36', teal: true, head: 0.32, coaming: 0.06, engines: 4 });
     // refuelling probe over the nose, with its pipe along the right side
     k.rod([0, 0.95, 2.5], [0, 1.24, 0.9], 0.09, 0.075, MAT.paint, 10); k.rod([0, 1.24, 0.9], [0, 1.26, 0.25], 0.05, 0.075, MAT.steel, 10); k.detail(() => k.tube([[0.9, 0.95, 2.9], [1.42, 0.5, 4.2], [1.5, 0.36, 8], [1.5, 0.3, 14.5]], 0.05, MAT.paint, 8));
     k.bay('bay1', L, { z0: 18.55, z1: 25.85, x0: -1.12, x1: 1.12, roof: 0.5 });

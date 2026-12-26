@@ -1,5 +1,5 @@
 import { MAT, tint } from '../kit.js';
-import { lamp } from '../parts.js';
+import { lamp, crew } from '../parts.js';
 
 // B-2A: a flying wing, 21.0 m long, 52.4 m span, 5.2 m tall. Every edge lies in one of two directions, swept 33 degrees.
 const T = 0.6494, le = (x) => T * x;
@@ -14,10 +14,8 @@ export default {
   build(k) {
     const sill = [[2.25, 0.86], [3.2, 1.05], [4.2, 1.22], [5.0, 1.32]];
     const L = k.loft([[0.04, 0.1, -0.1, -0.16, -0.13], [0.5, 0.62, 0.22, -0.4, -0.13], [1.2, 1.15, 0.58, -0.7, -0.12], [2.2, 1.75, 0.94, -0.98, -0.1], [3.0, 2.15, 1.36, -1.14, -0.08], [3.9, 2.55, 1.75, -1.28, -0.06], [5.0, 2.95, 1.96, -1.4, -0.05], [6.6, 3.25, 2.02, -1.46, -0.04], [9, 3.4, 1.96, -1.47, -0.03], [11.5, 3.35, 1.68, -1.4, -0.03], [14, 3.0, 1.24, -1.16, -0.03], [17, 2.2, 0.7, -0.74, -0.03], [19.6, 1.05, 0.25, -0.3, -0.03], [20.9, 0.1, 0, -0.05, -0.03]], { n: 26, dz: 0.4, bell: [2.3, 1.75], bellB: [3.2, 1.7], cut: { z0: 2.27, z1: 5.0, sill, floor: 0.1, wall: 0.06, half: 1.3 }, lineStep: 2.4, lineOff: 5.2, longS: [0.5], longT: [-0.5, 0.5] });
-    k.glazing(L, { z0: 2.27, z1: 5.0, sill, solid: [[2.27, 3.9, -0.028, 0.028], [4.02, 5.0, -0.5, 0.5], [4.72, 5.0, -1, 1]], posts: [[3.86, 0.1, 0.3], [2.31, 0.09]] });
-    k.aside(-0.62, () => k.cockpit({ z: 4.05, y: 1.12, w: 0.42, floor: -0.92, panelZ: -0.74, screens: 4, head: 0.3, coaming: 0.05, hud: false }));
-    k.aside(0.62, () => k.cockpit({ z: 4.05, y: 1.12, w: 0.42, floor: -0.92, panelZ: -0.74, screens: 4, head: 0.3, coaming: 0.05, hud: false, second: true }));
-    k.detail(() => k.box([0, 0.72, 3.6], [0.4, 0.45, 0.9], MAT.black));
+    k.glazing(L, { z0: 2.27, z1: 5.0, sill, solid: [[2.27, 3.9, -0.028, 0.028], [4.02, 5.0, -0.5, 0.5], [4.72, 5.0, -1, 1]], lean: [[3.62, 1, 4.06, 0.45, 0.11]], posts: [[2.31, 0.09]] });
+    crew(k, L, { x: 0.62, z: 3.86, y: 1.09, w: 0.42, floor: -0.92, panelZ: -0.7, hood: 0.3, screens: 4, head: 0.3, coaming: 0.05, engines: 4 });
     k.both((s, S) => {
       const w = k.wing([st(0, 0.088, -0.1), st(2.4, 0.095, -0.08), st(4.9, 0.115, -0.04), st(7.9, 0.1, 0), st(11.9, 0.112, 0), st(15.96, 0.15, 0, 1), st(22.97, 0.115, 0, 0.4), { x: 26.2, y: 0, z: le(26.2), c: 0.06, t: 0.1 }], { sub: 3, foilA: 0.62, foilB: 1.0, dev: [{ n: `elvA${S}`, a: 0.25, b: 2.2, h: 0.93, h2: 0.92 }, { n: `elvB${S}`, a: 8.6, b: 15.2, h: 0.885, h2: 0.72 }, { n: `elvC${S}`, a: 16.6, b: 19.2, h: 0.68 }] });
       const on = (x, z, up = 1, out = 0.012) => { const S0 = w.at(x), p = w.P(S0, Math.max(0, Math.min(1, (z - S0.z) / S0.c)), up); return [p[0], p[1] + out * up, z]; };

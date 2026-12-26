@@ -1,5 +1,5 @@
 import { MAT, tint } from '../kit.js';
-import { lamp } from '../parts.js';
+import { lamp, crew } from '../parts.js';
 
 // PAK DA: never shown in public. A flying wing of our own design: 23 m long, 53.4 m span, one notch in each half of the trailing edge.
 const T = 0.6745, X1 = 14.1, X2 = 24.4, X3 = 26.7, LC = 22.6, le = (x) => T * x, te = (x) => (x < X1 ? LC - T * x : x < X2 ? LC - T * X1 + T * (x - X1) : LC - T * X1 + T * (X2 - X1) - (x - X2) * 0.9);
@@ -12,9 +12,8 @@ export default {
   build(k) {
     const sill = [[2.6, 0.9], [3.6, 1.1], [5.3, 1.32]];
     const L = k.loft([[0.05, 0.1, -0.08, -0.16, -0.12], [0.6, 0.7, 0.24, -0.44, -0.12], [1.5, 1.35, 0.62, -0.8, -0.11], [2.55, 1.95, 0.98, -1.1, -0.1], [3.4, 2.35, 1.42, -1.28, -0.08], [4.4, 2.75, 1.84, -1.42, -0.06], [5.8, 3.15, 2.1, -1.54, -0.05], [8, 3.5, 2.18, -1.62, -0.04], [11, 3.6, 2.02, -1.62, -0.03], [14, 3.4, 1.62, -1.46, -0.03], [17, 2.7, 1.08, -1.1, -0.03], [20, 1.5, 0.5, -0.56, -0.03], [22.4, 0.12, 0.02, -0.08, -0.03]], { n: 26, dz: 0.45, bell: [2.6, 1.5], bellB: [3, 1.6], cut: { z0: 2.62, z1: 5.3, sill, floor: 0.12, wall: 0.06, half: 1.35 }, lineStep: 2.6, lineOff: 5.6, longS: [0.5], longT: [-0.5, 0.5] });
-    k.glazing(L, { z0: 2.62, z1: 5.3, sill, solid: [[2.62, 4.0, -0.42, -0.37], [2.62, 4.0, 0.37, 0.42], [4.1, 5.3, -0.62, 0.62], [5.02, 5.3, -1, 1]], posts: [[3.98, 0.12, 0.3], [2.66, 0.09]] });
-    k.aside(-0.64, () => k.cockpit({ z: 4.35, y: 1.12, w: 0.42, floor: -0.92, panelZ: -0.74, screens: 4, seat: 'k36', teal: false, head: 0.3, coaming: 0.05, hud: false }));
-    k.aside(0.64, () => k.cockpit({ z: 4.35, y: 1.12, w: 0.42, floor: -0.92, panelZ: -0.74, screens: 4, seat: 'k36', teal: false, head: 0.3, coaming: 0.05, hud: false, second: true }));
+    k.glazing(L, { z0: 2.62, z1: 5.3, sill, solid: [[2.62, 4.0, -0.42, -0.37], [2.62, 4.0, 0.37, 0.42], [4.1, 5.3, -0.62, 0.62], [5.02, 5.3, -1, 1]], lean: [[3.7, 1, 4.16, 0.57, 0.13]], posts: [[2.66, 0.09]] });
+    crew(k, L, { x: 0.64, z: 4.06, y: 1.08, w: 0.42, floor: -0.92, panelZ: -0.68, hood: 0.28, screens: 4, seat: 'k36', head: 0.3, coaming: 0.05, engines: 2 });
     k.both((s, S) => {
       const w = k.wing([st(0, 0.085, -0.1), st(2.8, 0.1, -0.08), st(6, 0.115, -0.03), st(10, 0.12), st(X1, 0.15), st(X2, 0.12, 0, 0.4), { x: X3, y: 0, z: le(X3), c: te(X3) - le(X3), t: 0.08 }], { sub: 3, foilA: 0.62, foilB: 1.0, dev: [{ n: `elvA${S}`, a: 0.3, b: 3.6, h: 0.93, h2: 0.915 }, { n: `elvB${S}`, a: 8.2, b: 13.4, h: 0.85, h2: 0.72 }, { n: `elvC${S}`, a: 14.8, b: 19.3, h: 0.72 }] });
       const on = (x, z, up = 1, out = 0.012) => { const S0 = w.at(x), p = w.P(S0, Math.max(0, Math.min(1, (z - S0.z) / S0.c)), up); return [p[0], p[1] + out * up, z]; };
