@@ -20,12 +20,13 @@ export class Pilot {
   }
   takeoff(c) { const f = this.p.f, R = this.p.rail; if (R) { const go = R.t > R.wait; c.thr = go ? 1.1 : 0.08; c.pitch = c.roll = c.yaw = c.brake = 0; c.flap = this.p.spec.vtol ? 0.6 : 0.8; if (this.p.spec.vtol && go) f.nozT = 50; return; } c.thr = 1.1; c.brake = 0; c.wheel = 0; c.flap = 0.4; c.roll = 0; c.yaw = 0; c.pitch = f.ias > 70 ? 0.24 : 0; if (this.p.spec.vtol && !this.p.spec.stovl) { f.nozT = f.ias > 45 && f.onGround ? 50 : f.nozT; } if (this.head == null) this.head = Math.atan2(f.fwd.x, -f.fwd.z); const e = Math.atan2(f.fwd.x, -f.fwd.z) - this.head; c.yaw = clamp(-e * 4, -1, 1); }
 
-  /** Looks along the flight path and overrides everything if the ground is in the way. */
+  /** Flies the way out in the mind: a moment to roll, then a pull as hard as the wing allows, straight on or turning. Overrides everything once that only just clears the ground. */
   avoid() {
-    const p = this.p, f = p.f, T = this.b.terrain, V = f.speed, v = f.vel; this.go = null; const n = Math.max(2.5, (f.nMax ?? 7) * 0.72 * clamp(f.ias / 130, 0.35, 1)), R = (V * V) / (G0 * (n - 0.9)), dive = Math.max(0, -v.y / Math.max(V, 1)), need = R * (1 - Math.sqrt(1 - Math.min(0.999, dive * dive))) + V * dive * (0.55 + Math.abs(f.bank) * 0.32), low = this.mode === 'attack' ? 60 : 130; let worst = 1e9;
-    for (const s of [0.6, 1.4, 2.6, 4.2, 6.5]) { const h = f.pos.y + v.y * Math.min(s, 1.2) - T.surface(f.pos.x + v.x * s, f.pos.z + v.z * s); worst = Math.min(worst, h - (s < 2 ? need : need * 0.6) - low * (s > 3 ? 0.6 : 1)); if (f.pos.y - T.surface(f.pos.x, f.pos.z) > 4500) break; }
-    if (f.pos.y - T.surface(f.pos.x, f.pos.z) > 4500 && dive * V * 9 < f.pos.y - 1500) return false; if (worst > 0) return false;
-    this.go = _l.set(v.x, 0, v.z); if (this.go.lengthSq() < 1) this.go.copy(f.fwd).setY(0); this.go.normalize(); this.go.y = 0.35 + clamp(-worst / 260) * 0.9; this.go.normalize(); this.thr = Math.max(this.thr, 1); this.brk = 0; return true;
+    const p = this.p, f = p.f, T = this.b.terrain, V = Math.max(f.speed, 60), v = f.vel, P = f.pos, agl = P.y - T.surface(P.x, P.z), dive = Math.max(0, -v.y / V); this.go = null; if (agl > 4500 && dive * V * 9 < P.y - 1500) return false;
+    const n = clamp(0.8 * (f.ias / stallSpeed(f, 0)) ** 2, 1.3, (f.nMax ?? 7) * 0.52), w = (G0 * (n - 0.9)) / V, lag = 0.55 + Math.abs(f.bank) * 0.3, hd = Math.atan2(v.x, v.z), g0 = Math.asin(clamp(v.y / V, -1, 1)), top = clamp(0.12 + (V - 100) / 300, 0.12, 0.47), low = (this.mode === 'attack' ? 70 : 190) * (this.b.time < (this.saveT ?? 0) ? 1.5 : 1), h = 0.55;
+    const out = (turn) => { const k = turn ? 0.72 : 1; let x = P.x, y = P.y, z = P.z, g = g0, a = hd, m = 1e9; for (let i = 1; i < 14; i++) { if (i * h > lag) { if (g < top) g = Math.min(top, g + w * k * h); if (turn) a = hd + clamp((i * h - lag) * w * k / Math.max(0.5, Math.cos(g)), 0, Math.abs(turn)) * Math.sign(turn); } const c = Math.cos(g) * V * h; x += Math.sin(a) * c; z += Math.cos(a) * c; y += Math.sin(g) * V * h; m = Math.min(m, y - T.surface(x, z)); } return m; };
+    let best = out(0), turn = 0; if (best > low) return false; if (best < low * 0.4) for (const t of [0.7, -0.7, 1.4, -1.4]) { const m = out(t); if (m > best + 40) { best = m; turn = t; } }
+    this.saveT = this.b.time + 0.8; this.go = _l.set(Math.sin(hd + turn), 1.2 + clamp((low - best) / 260) * 0.7, Math.cos(hd + turn)).normalize(); this.thr = Math.max(this.thr, 1.1); this.brk = 0; return true;
   }
 
   /** Nearest missile coming this way that the pilot could know about. */
@@ -35,7 +36,7 @@ export class Pilot {
 
   /** O: what the player has told this pilot to do, if anything. */
   pickTarget(O) {
-    const p = this.p, b = this.b, tr = b.track[p.team], S = p.slot ?? NONE, me = O && b.me.plane; let best = null, bs = 1e9; for (const [t, s] of tr) { if (!t.alive || t.out || b.time - s.t > 6) continue; _a.subVectors(t.pos, p.pos); const d = _a.length(), off = _a.angleTo(p.f.fwd), mine = O?.k === 'attack' && t === O.t; if (O?.k === 'form' && !(t.tgtOf === p && d < 7000)) continue; let sc = d / 1000 + off * 2.2 + (mine ? -45 : b.hunters(t, p) * 3.2); if (O?.k === 'cover') sc += Math.max(0, t.pos.distanceTo(me.pos) / 1000 - 4) * 0.8 - (t.tgtOf === me ? 15 : 0); if ((S.ace || (b.mode === 'waves' && p.team)) && t.player) sc -= 9; if (t.slot?.run) sc -= 2.5; if (S.guard && t.tgtOf?.slot?.op === S.guard) sc -= 10; if (t === this.tgt) sc -= 3.5; if (t.tgtOf === p) sc -= 3; if (t.f.onGround) sc += 25; if (b.net && t === b.net.p) sc += b.net.guard; if (d < 2500 && tailCos(t, p.pos) > 0.6) sc -= 4; if (sc < bs) { bs = sc; best = t; } } return best;
+    const p = this.p, b = this.b, tr = b.track[p.team], S = p.slot ?? NONE, me = O && b.me.plane; let best = null, bs = 1e9; for (const [t, s] of tr) { if (!t.alive || t.out || b.time - s.t > 6) continue; _a.subVectors(t.pos, p.pos); const d = _a.length(), off = _a.angleTo(p.f.fwd), mine = O?.k === 'attack' && t === O.t; if (O?.k === 'form' && !(t.tgtOf === p && d < 7000)) continue; let sc = d / 1000 + off * 2.2 + (mine ? -45 : b.hunters(t, p) * 3.2); if (O?.k === 'cover') sc += Math.max(0, t.pos.distanceTo(me.pos) / 1000 - 4) * 0.8 - (t.tgtOf === me ? 15 : 0); if (t.slot?.run?.home) continue; if (t.slot?.run?.flee && t.slot.craft) sc += 11; if (S.prey === 'vip' && t.slot?.vip) sc -= 16; if ((S.ace || (b.mode === 'waves' && p.team)) && t.player) sc -= 9; if (t.slot?.run) sc -= 2.5; if (S.guard && t.tgtOf?.slot?.op === S.guard) sc -= 10; if (t === this.tgt) sc -= 3.5; if (t.tgtOf === p) sc -= 3; if (t.f.onGround) sc += 25; if (b.net && t === b.net.p) sc += b.net.guard; if (d < 2500 && tailCos(t, p.pos) > 0.6) sc -= 4; if (sc < bs) { bs = sc; best = t; } } return best;
   }
 
   /** Now and then a pilot loses sight of the other jet and eases off. */
@@ -49,12 +50,12 @@ export class Pilot {
     // someone on the tail with guns
     const foe = this.gunner(); if (foe && !(t && d < 700 && _a.subVectors(t.pos, p.pos).normalize().dot(f.fwd) > 0.985)) return this.breakFrom(foe);
     const ag = p.groups.find((g) => g.n > 0 && g.w.kind !== 'aam'), hunter = p.spec.ground, armed = p.has((w) => w.kind === 'aam') || p.gun.ammo > 20;
-    if (O && !t && O.k === 'form') return this.formUp(0); if (O && (!t || d > 3500) && !this.support?.alive) { const u = O.k === 'attack' && O.t.kind === 'unit' ? O.t : O.k === 'ground' ? this.pickGround(b.me.plane?.gtgt) : null; if (u && ag) return this.attack(u, ag); if (u && p.gun.ammo > 60 && !u.k.hard && !u.armor && !u.vessel) return this.strafe(u); }
+    if (O && !t && O.k === 'form') return this.formUp(0); if (O && (!t || d > 3500) && !this.support?.alive) { const u = O.k === 'attack' && O.t.kind === 'unit' ? O.t : O.k === 'ground' ? this.pickGround(b.me.plane?.gtgt, true) : null; if (u && ag) return this.attack(u, ag); if (u && p.gun.ammo > 60 && !u.k.hard && !u.armor && !u.vessel) return this.strafe(u); }
     if (ag && b.units.length && (!t || d > (hunter || this.striker ? 4200 : 9000)) && !(this.support?.alive)) { const u = this.pickGround(); if (u) return this.attack(u, ag); }
     if (hunter && !ag && p.gun.ammo > 60 && b.units.length && (!t || d > 4000)) { const u = this.pickGround(); if (u) return this.strafe(u); }
     // a strike jet that has let go of its missiles fetches new ones, unless someone is close
     if (b.naval && this.striker && !ag && !p.slot?.raid && (!t || d > 13000) && p.groups.some((g) => g.w.sea)) return this.home();
-    if (!armed) return this.home(); if (!t) { if (O?.k === 'cover') return this.formUp(1); this.patrol(); return this.skirt(); } const off = _a.subVectors(t.pos, p.pos).normalize().angleTo(f.fwd);
+    if (!armed) return this.home(); if (!t) { if (O?.k === 'cover' || (b.mission && p.slot?.wing)) return this.formUp(1); this.patrol(); return this.skirt(); } const off = _a.subVectors(t.pos, p.pos).normalize().angleTo(f.fwd);
     const rad = p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir' && g.w.max > 25) ?? p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir'); if (rad && d > lerp(6500, 3600, H) && f.pos.y > 800) { this.bvr(t, d, off, rad); return this.skirt(); } if (d > 9000) { this.close(t, d, off, rad); return this.skirt(); } return this.fight(t, d, off, rad);
   }
 
@@ -118,7 +119,7 @@ export class Pilot {
 
   // ---- ground attack ------------------------------------------------------------------------
   /** by: something the player has picked; what stands near it comes first. */
-  pickGround(by = null) { const p = this.p, b = this.b; if (this.gt && !this.gt.dead && b.time - (this.gtT ?? 0) < (by ? 12 : 60)) return this.gt; let best = null, bs = 1e9; for (const u of b.units) { if (u.dead || u.team === p.team || (u.base && !b.freeBase)) continue; const s = u.pos.distanceTo(p.pos) / 1000 + b.hunters(u, p) * 2.5 - u.pts * 0.03 + Math.random() * 3 - (u.goal ? 9 : 0) - (by && u.pos.distanceToSquared(by.pos) < 9e6 ? 30 : 0); if (s < bs) { bs = s; best = u; } } this.gt = best; this.gtT = b.time; p.tgtOf = best; return best; }
+  pickGround(by = null, any = false) { const p = this.p, b = this.b, M = any ? null : b.mission; if (this.gt && !this.gt.dead && b.time - (this.gtT ?? 0) < (by ? 12 : 60)) return this.gt; let best = null, bs = 1e9; for (const u of b.units) { if (u.dead || u.team === p.team || (u.base && !b.freeBase) || (M && !M.may(p, u))) continue; const s = u.pos.distanceTo(p.pos) / 1000 + b.hunters(u, p) * 2.5 - u.pts * 0.03 + Math.random() * 3 - (u.goal ? 9 : 0) - (by && u.pos.distanceToSquared(by.pos) < 9e6 ? 30 : 0); if (s < bs) { bs = s; best = u; } } this.gt = best; this.gtT = b.time; p.tgtOf = best; return best; }
   attack(u, g) {
     const p = this.p, f = p.f, b = this.b, w = g.w; this.mode = 'attack'; this.sel(g); p.gtgt = u; p.tgtOf = u; _a.subVectors(u.pos, f.pos); const flat = Math.hypot(_a.x, _a.z), d = _a.length(), los = _b.copy(_a).normalize(), off = los.angleTo(f.fwd), up = f.pos.y - u.pos.y; this.thr = f.speed > 235 ? 0.8 : 1;
     if (this.out) { if (b.time < this.out) { this.dir.set(this.outD.x, 0.16, this.outD.z).normalize(); this.thr = 1.1; if (Math.random() < 0.08 && up < 2500) p.trig.flare = true; return; } this.out = 0; }
@@ -147,6 +148,7 @@ export class Pilot {
   // ---- heavy bombers ----------------------------------------------------------------------------
   /** Straight and level to the target, everything out, then home. R: the run, set by whoever sent them. */
   haul(R) {
+    if (R.ferry) return this.ferry(R);
     const p = this.p, f = p.f, b = this.b, m = this.threat(); this.mode = 'haul'; p.tgtOf = null; if (m && this.inT < 9) this.decoy(m.w.k === 'ir' ? 'flare' : 'chaff'); R.v ??= f.speed; const back = R.done && b.time > R.turn, x = back ? R.hx : R.x, z = back ? R.hz : R.z, dx = x - f.pos.x, dz = z - f.pos.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
     if (back && d < 4000) { p.slot.lives = 0; R.gone = true; p.out = true; b.gone(p); return; } if (R.done && !back) this.dir.copy(f.vel).setY(0).normalize(); else this.dir.set(ux, 0, uz); this.dir.y = clamp((R.alt - f.pos.y) / 3000 - f.vel.y / 400, -0.1, 0.12) + Math.sin(f.alpha); this.dir.normalize(); this.thr = clamp(0.8 + (R.v - f.speed) * 0.04, 0.3, 1.1); this.g = 2; if (R.done) return;
     const g = p.arms?.n > 0 ? p.arms : p.groups.find((q) => q.n > 0); if (!g) { R.done = true; R.turn = b.time; return; } this.sel(g); if (!R.on) {
@@ -154,12 +156,19 @@ export class Pilot {
     if (g.w.kind !== 'bomb') { const l = R.site.units.filter((u) => !u.dead); p.gtgt = l[R.left % Math.max(1, l.length)] ?? R.site.units[0]; } if (p.fireT <= 0 && p.release()) { if (!R.hot) { R.hot = true; b.ev('dropped', { p }); } if (--R.left <= 0) { R.done = true; R.turn = b.time + (R.kt ? 27 : 3); } } else if (b.time - (R.since ??= b.time) > 30) { R.done = true; R.turn = b.time; }
   }
 
+  /** Along a row of points and out of the picture: people who want to get somewhere, or away. */
+  ferry(R) {
+    const p = this.p, f = p.f, b = this.b, m = this.threat(), W = R.ferry, q = W[0], dx = q.x - f.pos.x, dz = q.z - f.pos.z, d = Math.hypot(dx, dz) || 1; this.mode = 'haul'; p.tgtOf = null; if (m && this.inT < 7 && R.flee) return this.defend(m); if (m && this.inT < 9) this.decoy(m.w.k === 'ir' ? 'flare' : 'chaff');
+    if (d < 2400 && !R.home) { if (W.length > 1) W.shift(); else { R.home = b.time; b.ev('escaped', { s: p.slot }); } } if (R.home) { const me = b.me?.plane; if (b.time - R.home > 100 || !me || me.pos.distanceTo(f.pos) > 9000) { p.slot.lives = 0; p.out = true; b.gone(p); return; } this.dir.copy(f.vel).setY(0).normalize(); } else this.dir.set(dx / d, 0, dz / d);
+    this.dir.y = clamp((R.alt - f.pos.y) / 3000 - f.vel.y / 400, -0.12, 0.14) + Math.sin(f.alpha); this.dir.normalize(); this.thr = clamp(0.8 + (R.v - f.speed) * 0.04, 0.3, 1.1); this.g = R.flee ? 4 : 2.2;
+  }
+
   // ---- flying with the player ----------------------------------------------------------------------
   /** Keeps a place beside the player; wide: loosely, for cover, instead of close in. */
   formUp(wide) {
     const p = this.p, f = p.f, q = this.b.me.plane, F = q.f, i = p.slot.fi ?? 1, s = i % 2 ? 1 : -1, row = Math.ceil(i / 2); this.mode = 'form'; p.tgtOf = null; if (F.onGround || this.b.ground.surface(F.pos.x, F.pos.z, F.pos.y) > F.pos.y - 120) { this.patrol(); return; }
-    const V = Math.max(F.speed, 90), vx = F.vel.x / V, vz = F.vel.z / V, h = Math.hypot(vx, vz) || 1, w = wide ? 620 * row : 14 + (q.spec.span + p.spec.span) * 0.75 * row, back = wide ? 500 : q.spec.len * 0.9 * row; _a.set(F.pos.x - (vx / h) * back - (vz / h) * w * s, F.pos.y + (wide ? 260 : 3 * row), F.pos.z - (vz / h) * back + (vx / h) * w * s).sub(f.pos); const d = _a.length(), top = clamp((f.ias / stallSpeed(f, 0) - 1.55) * 0.5, 0.01, 0.7), cap = () => { this.dir.y = Math.min(this.dir.y, top); this.dir.normalize(); };
-    if (d > 2600) { this.dir.copy(_a).addScaledVector(F.vel, Math.min(12, d / Math.max(120, f.speed * 1.1))).normalize(); cap(); this.thr = 1.1; return; } const along = (_a.x * F.vel.x + _a.y * F.vel.y + _a.z * F.vel.z) / V, look = clamp(d / 90, 2.2, 5); this.dir.copy(F.vel).multiplyScalar(look).add(_a).normalize(); this.dir.y += Math.sin(f.alpha) * 0.85; cap(); const v = V + clamp(along * 0.16, -45, 90), e = v - f.speed; this.thr = clamp(0.72 + e * 0.05, 0, 1.1); this.brk = e < -14 ? 1 : 0;
+    const V = Math.max(F.speed, 90), vx = F.vel.x / V, vz = F.vel.z / V, h = Math.hypot(vx, vz) || 1, w = wide ? 620 * row : 14 + (q.spec.span + p.spec.span) * 0.75 * row, back = wide ? 500 : q.spec.len * 0.9 * row; _a.set(F.pos.x - (vx / h) * back - (vz / h) * w * s, F.pos.y + (wide ? 260 : 3 * row), F.pos.z - (vz / h) * back + (vx / h) * w * s).sub(f.pos); if (wide) { let g = -1e9; for (let k = 0; k < 10; k += 2) g = Math.max(g, this.b.terrain.surface(f.pos.x + f.vel.x * k, f.pos.z + f.vel.z * k)); _a.y = Math.max(_a.y, g + 480 - f.pos.y); } const d = _a.length(), top = clamp((f.ias / stallSpeed(f, 0) - 1.55) * 0.5, 0.01, 0.7), cap = () => { this.dir.y = Math.min(this.dir.y, top); this.dir.normalize(); };
+    if (d > 2600) { this.dir.copy(_a).addScaledVector(F.vel, Math.min(12, d / Math.max(120, f.speed * 1.1))).normalize(); cap(); this.thr = 1.1; return; } const along = (_a.x * F.vel.x + _a.y * F.vel.y + _a.z * F.vel.z) / V, look = clamp(d / 90, 2.2, 5); this.dir.copy(F.vel).multiplyScalar(look).add(_a).normalize(); this.dir.y += Math.sin(f.alpha) * 0.85; cap(); const v = V + clamp(along * 0.16, -45, 90), e = v - f.speed; this.thr = clamp(0.72 + e * 0.05, 0, 1.1); this.brk = e < -14 ? 1 : 0; if (f.ias < stallSpeed(f, 0) * 1.65) { this.brk = 0; this.thr = Math.max(this.thr, 1); }
   }
 
   // ---- between fights --------------------------------------------------------------------------

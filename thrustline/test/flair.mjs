@@ -64,7 +64,7 @@ for (const [kind, team, what] of [['raid', 1, 'stopped'], ['raid', 1, 'through']
 }
 
 part('Every mode');
-for (const m of Object.keys(MODES)) { const naval = MODES[m].naval, b = start({ mode: m, id: naval ? 'fa18e' : m === 'stealth' ? 'b2a' : 'f15a', load: m === 'stealth' ? 1 : 0, sea: naval }), f = b.flair; ok(`${m}: ${f.on ? 'with' : 'without'} extras`, f.on === !['free', 'school'].includes(m)); ok(`${m}: support only where it belongs`, !!f.cfg.calls === ['battle', 'strike', 'waves', 'fleet', 'guard', 'hunt'].includes(m)); run(b, 25); ok(`${m}: runs`, b.planes.every((p) => Number.isFinite(p.pos.x + p.pos.y + p.pos.z))); }
+for (const m of Object.keys(MODES).filter((k) => !MODES[k].camp)) { const naval = MODES[m].naval, b = start({ mode: m, id: naval ? 'fa18e' : m === 'stealth' ? 'b2a' : 'f15a', load: m === 'stealth' ? 1 : 0, sea: naval }), f = b.flair; ok(`${m}: ${f.on ? 'with' : 'without'} extras`, f.on === !['free', 'school'].includes(m)); ok(`${m}: support only where it belongs`, !!f.cfg.calls === ['battle', 'strike', 'waves', 'fleet', 'guard', 'hunt'].includes(m)); run(b, 25); ok(`${m}: runs`, b.planes.every((p) => Number.isFinite(p.pos.x + p.pos.y + p.pos.z))); }
 { const b = start({ mode: 'duel' }), f = b.flair; down(b, b.planes.find((p) => p.team), b.me.plane); ok('a duel gives no patch for the first one down', feat(b, 'first') === 0); }
 
 part('Waves');

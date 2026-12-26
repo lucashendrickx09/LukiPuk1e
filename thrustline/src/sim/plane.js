@@ -143,7 +143,7 @@ export class Plane {
   }
 
   hurt(d, zone, by, how, at = null) {
-    if (!this.alive || this.b.over) return; if (this.player && this.b.invincible) return; const z = this.zones, f = this.f, h = f.hurt, k = 1 / (this.spec.tough ?? 1); d *= this.b.dmgScale?.(this, by) ?? 1; z[zone] = (z[zone] ?? 0) + d; this.hp -= d; const D = z[zone] * k, b = this.b;
+    if (!this.alive || this.b.over) return; if (this.player && this.b.invincible) return; const z = this.zones, f = this.f, h = f.hurt, k = 1 / (this.spec.tough ?? 1); d *= this.b.dmgScale?.(this, by, d) ?? 1; z[zone] = (z[zone] ?? 0) + d; this.hp -= d; const D = z[zone] * k, b = this.b;
     if (by && by !== this) { this.lastHit = by; this.lastHow = how; this.lastHitT = b.time; const o = this.hurtBy.get(by) ?? 0; this.hurtBy.set(by, o + d); if (by.stats) by.stats.dmg += d; } if (at && this.burnMarks.length < 8) this.burnMarks.push({ x: at.x, y: at.y, z: at.z, r: how === 'gun' ? 0.28 + d * 0.008 : 0.9 + d * 0.006 });
     const r = Math.random(); if (zone === 'engine') { const e = this.spec.n > 1 ? (at ? (at.x > 0 ? 1 : 0) : r > 0.5 ? 1 : 0) : 0; if (D > 14) h.eng[e] = clamp(h.eng[e] + d * k * 0.02 * (0.5 + r)); if (D > 34 && r < 0.4) this.burn(); }
     if (zone === 'body') { if (r < 0.35) f.leak = Math.min(9, f.leak + d * 0.05); if (D > 38 && Math.random() < 0.3) this.burn(); if (Math.random() < 0.2) h.ctl = clamp(h.ctl + d * k * 0.008); }

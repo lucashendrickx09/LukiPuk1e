@@ -116,6 +116,8 @@ function duel(b, dt, teams) {
   if ((b.duelT -= dt) > 0) return; b.duelT = (teams.length > 1 ? 60 : 75) + b.R() * 45; const F = b.fleets;
   for (const t of teams) { const S = F[t].ships.filter((u) => !u.dead && u.asm > 0 && !u.volley), E = F[1 - t].ships.filter((u) => !u.dead && (teams.length > 1 || u.goal)); if (!S.length || !E.length) continue; const s = S[Math.floor(b.R() * S.length)], w = E.filter((u) => s.pos.distanceTo(u.pos) < 52000), q = w.sort((x, y) => (y.flag ? 1 : 0) * b.R() - (x.flag ? 1 : 0) * b.R())[Math.floor(b.R() * w.length * 0.6)]; if (q && s.salvo(q, 2 + Math.floor(b.R() * 3))) b.ev('salvo', { u: s, t: q, team: t }); }
 }
+/** The same for a mission of the campaign, as long as there are two fleets. */
+export const duelShips = (b, dt, teams = [0]) => { if (b.fleets?.[0] && b.fleets[1]) duel(b, dt, teams); };
 function attackers(b) {
   const k = b.skill, w = b.wave, n = Math.min(7, 2 + Math.round(w * 0.7 + k * 1.6)), e = Math.min(4, Math.floor(w * 0.7 + k)), nat = b.nations[1], pool = N(nat).filter((id) => seaLoads(id).length && AIRCRAFT[id].rank <= Math.max(1, b.rank + (w > 3 ? 1 : 0))), hit = pool.length ? pool : N(nat).filter((id) => seaLoads(id).length), side = (b.R() - 0.5) * 1.5, id = hit[Math.floor(b.R() * hit.length)]; for (let i = 0; i < n + e; i++) { const st = i < n, j = st ? (w > 2 && i > n / 2 ? hit[Math.floor(b.R() * hit.length)] : id) : b.pickJet(1, i, b.rank, false), L = seaLoads(j), s = b.slot({ team: 1, id: j, load: st ? L[Math.floor(b.R() * L.length)] : b.bestLoad(j, k, false), skill: clamp(k + (b.R() - 0.5) * 0.3, 0.05, 1), scheme: Math.floor(b.R() * 3), lives: 1, i, striker: st, raid: { side, i, n, st, w } }); b.spawn(s); } b.ev('wave', { n: w, of: b.waves, count: n, id, side });
 }

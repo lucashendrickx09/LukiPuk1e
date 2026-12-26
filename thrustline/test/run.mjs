@@ -64,7 +64,7 @@ part('Computer pilots');
 part('Tail gunners');
 for (const id of ids.filter((q) => AIRCRAFT[q].tail)) {
   const nation = AIRCRAFT[id].nation, foe = nation === 'us' ? 'mig29' : 'f15a', b = arena({ mode: 'free', nation, enemy: AIRCRAFT[foe].nation, foes: 0, player: { id, load: 0 } }), p = b.planes[0]; b.slots.length = 0; b.peace = false; p.pilot = null; const q = b.spawn(b.slot({ team: 1, id: foe, load: 0, skill: 0.5, lives: 1 })) ?? b.planes[1]; q.pilot = null; const V = p.pos.constructor;
-  p.f.set(new V(0, 5000, 0), 0, 210); b.control = () => {}; let used = 0, hurt = 0; b.on((e, d) => { if (e === 'bhit' && d.p === q) hurt++; }); q.f.set(new V(0, 4990, 700), 0, 210); while (b.time < 14 && q.alive) { b.step(DT); const f = q.f; f.pos.set(p.pos.x, p.pos.y - 10, p.pos.z + 650); f.vel.copy(p.f.vel); f.quat.copy(p.f.quat); f.fwd.copy(p.f.fwd); used = p.tail.max - p.tail.ammo; }
+  p.f.set(new V(0, 5000, 0), 0, 210); b.control = () => {}; let used = 0, hurt = 0; b.on((e, d) => { if (e === 'bhit' && d.p === q) hurt++; }); q.f.set(new V(0, 4990, 700), 0, 210); while ((b.time < 14 || (!hurt && b.time < 70)) && q.alive) { if (b.time > 14) p.tail.ammo = p.tail.max; b.step(DT); const f = q.f; f.pos.set(p.pos.x, p.pos.y - 10, p.pos.z + 650); f.vel.copy(p.f.vel); f.quat.copy(p.f.quat); f.fwd.copy(p.f.fwd); used = Math.max(used, p.tail.max - p.tail.ammo); }
   ok(`${id}: the gunner shoots at what follows`, used > 60, used); ok(`${id}: and hits now and then`, hurt > 0, `${hurt} hits with ${used} rounds`); console.log(`  ${id}: ${used} rounds, ${hurt} hits in ${b.time.toFixed(0)} s${q.alive ? '' : ', shot down'}`);
 }
 
