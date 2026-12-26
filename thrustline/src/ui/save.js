@@ -1,6 +1,7 @@
 // Everything that is remembered between visits, and the rules of progression.
 import { AIRCRAFT, COST, NATIONS, parentOf, treeOf } from '../data/aircraft.js';
 import { CLASS_MAX, FLEETS, FLEET_MAX, FORMS, costOf } from '../data/ships.js';
+import { FEATS } from '../data/feats.js';
 import { WEAPONS } from '../data/weapons.js';
 import { TYPES } from '../aircraft/index.js';
 import { MODES } from '../sim/battle.js';
@@ -14,7 +15,7 @@ export const SKILLS = [{ v: 0, n: 'Rookie', k: 0.2, pay: 0.8, d: 'Slow to react,
 
 /** A fleet that keeps to the rules, whatever was asked for. */
 export function sound(n, f) { const D = FLEETS[n], o = f && typeof f === 'object' ? f : {}, given = o.ships && typeof o.ships === 'object' ? o.ships : D.std, ships = {}; let left = FLEET_MAX; for (const id of D.ships) { const c = Math.max(0, Math.min(CLASS_MAX, Math.floor(Number(given[id])) || 0)), k = costOf({ [id]: 1 }); ships[id] = Math.min(c, Math.floor(left / k)); left -= ships[id] * k; } return { carrier: D.carriers.includes(o.carrier) ? o.carrier : D.carriers[0], ships, form: FORMS[o.form] ? o.form : 'ring' }; }
-const fresh = () => ({ v: 1, at: 0, era: 0, nation: 'us', jet: { us: 'f5e', ru: 'mig23ml', eu: 'miragef1' }, own: ['f5e', 'mig23ml', 'miragef1'], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: 'f15a', ru: 'mig29', eu: 'mirage2000' }, air: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: 'battle', map: 'skarnvik', when: 'evening', enemy: 'ru', skill: 1, size: 8, start: 'air', launch: 'deck', foe: null, guns: false }, fleet: Object.fromEntries(Object.keys(NATIONS).map((n) => [n, sound(n)])), deck: {}, raid: {}, set: { quality: 'auto', res: 'auto', wear: 1, units: 'metric', sens: 1, invert: false, shake: 1, strain: true, voice: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: 'right', landing: 'guide', fps: false } });
+const fresh = () => ({ v: 1, at: 0, era: 0, nation: 'us', jet: { us: 'f5e', ru: 'mig23ml', eu: 'miragef1' }, own: ['f5e', 'mig23ml', 'miragef1'], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: 'f15a', ru: 'mig29', eu: 'mirage2000' }, air: {}, feats: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: 'battle', map: 'skarnvik', when: 'evening', enemy: 'ru', skill: 1, size: 8, start: 'air', launch: 'deck', foe: null, guns: false }, fleet: Object.fromEntries(Object.keys(NATIONS).map((n) => [n, sound(n)])), deck: {}, raid: {}, set: { quality: 'auto', res: 'auto', wear: 1, units: 'metric', sens: 1, invert: false, shake: 1, strain: true, slowmo: true, voice: true, chatter: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: 'right', landing: 'guide', fps: false } });
 
 const known = (id) => !!AIRCRAFT[id];
 const AIR = { xp: 0, load: 0, raid: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 }, obj = (o) => (o && typeof o === 'object' ? o : {});
@@ -23,18 +24,18 @@ const nums = (a, b, ok = () => true) => { const o = { ...a }; for (const k in ob
 
 /** Accepts anything and returns a usable save. */
 export function clean(d) {
-  const f = fresh(); if (!d || typeof d !== 'object' || d.v !== 1) return f; const o = { ...f, ...d, jet: { ...f.jet, ...obj(d.jet) }, bank: nums(f.bank, d.bank), next: { ...f.next, ...obj(d.next) }, total: nums(f.total, d.total), sortie: { ...f.sortie, ...obj(d.sortie) }, set: { ...f.set, ...obj(d.set), vol: nums(f.set.vol, d.set?.vol), keys: { ...obj(d.set?.keys) } }, prog: nums({}, d.prog, known), air: Object.fromEntries(Object.entries(obj(d.air)).filter(([id]) => known(id)).map(([id, a]) => [id, nums(AIR, a)])), seen: { ...obj(d.seen) } };
+  const f = fresh(); if (!d || typeof d !== 'object' || d.v !== 1) return f; const o = { ...f, ...d, jet: { ...f.jet, ...obj(d.jet) }, bank: nums(f.bank, d.bank), next: { ...f.next, ...obj(d.next) }, total: nums(f.total, d.total), sortie: { ...f.sortie, ...obj(d.sortie) }, set: { ...f.set, ...obj(d.set), vol: nums(f.set.vol, d.set?.vol), keys: { ...obj(d.set?.keys) } }, prog: nums({}, d.prog, known), air: Object.fromEntries(Object.entries(obj(d.air)).filter(([id]) => known(id)).map(([id, a]) => [id, nums(AIR, a)])), feats: nums({}, d.feats, (k) => !!FEATS[k]), seen: { ...obj(d.seen) } };
   for (const k of ['at', 'era']) if (!Number.isFinite(o[k])) o[k] = 0; o.own = [...new Set([...f.own, ...(Array.isArray(d.own) ? d.own.filter(known) : [])])]; if (!NATIONS[o.nation]) o.nation = 'us'; if (!NATIONS[o.sortie.enemy] || (o.sortie.enemy === o.nation && o.sortie.mode !== 'duel')) o.sortie.enemy = o.nation === 'ru' ? 'us' : 'ru'; for (const n in NATIONS) { if (!o.own.includes(o.jet[n]) || AIRCRAFT[o.jet[n]].nation !== n) o.jet[n] = NATIONS[n].start; if (o.next[n] && (!known(o.next[n]) || o.own.includes(o.next[n]))) o.next[n] = null; } for (const id of o.own) delete o.prog[id]; o.fleet = Object.fromEntries(Object.keys(NATIONS).map((n) => [n, sound(n, obj(d.fleet)[n])])); o.deck = Object.fromEntries(Object.entries(obj(d.deck)).filter(([n, id]) => NATIONS[n] && AIRCRAFT[id]?.cv && AIRCRAFT[id].nation === n)); o.raid = Object.fromEntries(Object.entries(obj(d.raid)).filter(([n, id]) => NATIONS[n] && AIRCRAFT[id]?.nation === n)); if (!MODES[o.sortie.mode]) o.sortie.mode = f.sortie.mode; if (!MAPS[o.sortie.map]) o.sortie.map = f.sortie.map; return o;
 }
 
 /** Everything earned, written so that two copies with the same progress read the same. */
-export function gains(d) { const o = clean(d), row = (x, ks) => ks.map((k) => x[k]), sorted = (x) => Object.keys(x).filter((k) => x[k]).sort().map((k) => [k, x[k]]); return JSON.stringify([o.era, [...o.own].sort(), sorted(o.prog), sorted(o.bank), sorted(o.total), Object.keys(o.air).sort().map((id) => [id, ...row(o.air[id], ['xp', 'kills', 'ground', 'deaths', 'sorties'])]).filter((a) => a.slice(1).some(Boolean))]); }
+export function gains(d) { const o = clean(d), row = (x, ks) => ks.map((k) => x[k]), sorted = (x) => Object.keys(x).filter((k) => x[k]).sort().map((k) => [k, x[k]]); return JSON.stringify([o.era, [...o.own].sort(), sorted(o.prog), sorted(o.bank), sorted(o.total), sorted(o.feats), Object.keys(o.air).sort().map((id) => [id, ...row(o.air[id], ['xp', 'kills', 'ground', 'deaths', 'sorties'])]).filter((a) => a.slice(1).some(Boolean))]); }
 const most = (a, b) => { const r = { ...a }; for (const k in b) r[k] = Math.max(r[k] ?? 0, b[k]); return r; };
 
 /** Two records of one player as one: every aircraft either of them has, and the further of the two for each score. If one of them started again from 1975, that one counts. */
 function both(m, o) {
   if (o.era !== m.era) return o.era > m.era ? o : m; const air = { ...m.air }; for (const id in o.air) { const a = m.air[id], b = o.air[id]; air[id] = a ? { ...most(a, b), load: a.load, raid: a.raid, scheme: a.scheme } : b; }
-  return { ...m, own: [...new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), seen: { ...o.seen, ...m.seen }, air };
+  return { ...m, own: [...new Set([...m.own, ...o.own])], prog: most(m.prog, o.prog), bank: most(m.bank, o.bank), total: most(m.total, o.total), feats: most(m.feats, o.feats), seen: { ...o.seen, ...m.seen }, air };
 }
 
 export class Save {
@@ -45,7 +46,7 @@ export class Save {
   /** The browser's copy, unless it is the one this window read or wrote last. */
   stored() { try { const t = localStorage.getItem(KEY); if (!t || t === this.raw) return null; this.raw = t; return JSON.parse(t); } catch { return null; } }
   /** If another window of the game has saved since, what was flown there counts as well. Changes the record in place, because open pages hold on to its parts. */
-  sync() { const o = this.stored(); if (!o) return; const m = this.d, n = clean(both(m, clean(o))); if (gains(n) === gains(m)) return; for (const k of ['era', 'own', 'prog', 'bank', 'next', 'total', 'seen', 'air']) m[k] = n[k]; Object.assign(m.jet, n.jet); for (const q in NATIONS) this.course(q); }
+  sync() { const o = this.stored(); if (!o) return; const m = this.d, n = clean(both(m, clean(o))); if (gains(n) === gains(m)) return; for (const k of ['era', 'own', 'prog', 'bank', 'next', 'total', 'feats', 'seen', 'air']) m[k] = n[k]; Object.assign(m.jet, n.jet); for (const q in NATIONS) this.course(q); }
   /** Takes over everything another window has just saved; true if there was something. */
   reread() { const o = this.stored(), d = o && clean(o); if (!d || d.era < this.d.era) return false; this.d = d; for (const q in NATIONS) this.course(q); return true; }
   /** Joins in what was flown on another device. Answers 2 if progress changed, 1 if only choices did, 0 if nothing. */
@@ -77,8 +78,8 @@ export class Save {
   }
 
   /** Books a finished flight and reports what changed, for the log page. */
-  book({ nation, jets, score, win, mode, skill, time, stats, traps = [], ghost = false }) {
-    this.sync(); const d = this.d, k = SKILLS[skill].pay * (win === 0 ? 1.3 : 1) * (mode === 'free' ? 0.25 : mode === 'school' ? 0.5 : 1), pts = Math.round(score * k), r = { pts, k, jets: [], before: null, got: [] }; r.before = d.next[nation] ? { id: d.next[nation], p: d.prog[d.next[nation]] ?? 0 } : null;
+  book({ nation, jets, score, win, mode, skill, time, stats, traps = [], ghost = false, feats = {}, wave = 0, run = 0, far = 0 }) {
+    this.sync(); const d = this.d, k = SKILLS[skill].pay * (win === 0 ? 1.3 : 1) * (mode === 'free' ? 0.25 : mode === 'school' ? 0.5 : 1), pts = Math.round(score * k), r = { pts, k, jets: [], before: null, got: [], first: Object.keys(feats).filter((q) => !d.feats[q]), best: {} }; for (const q in feats) d.feats[q] = (d.feats[q] ?? 0) + feats[q]; for (const [q, v] of [['wave', wave], ['run', run], ['far', far]]) if (v > (d.total[q] ?? 0)) { r.best[q] = !!d.total[q]; d.total[q] = v; } r.before = d.next[nation] ? { id: d.next[nation], p: d.prog[d.next[nation]] ?? 0 } : null;
     for (const [id, j] of Object.entries(jets)) { const a = this.air(id), l0 = this.level(id), x = Math.round(j.score * k); a.xp += x; a.kills += j.kills; a.ground += j.ground; a.deaths += j.deaths; a.sorties += j.sorties; const l1 = this.level(id); r.jets.push({ id, x, l0, l1, news: l1 > l0 ? this.news(id, l0, l1) : [] }); } d.bank[nation] += pts; r.got = this.course(nation); const t = d.total; t.traps = (t.traps ?? 0) + traps.length; if (mode === 'stealth' && win === 0) t.raids = (t.raids ?? 0) + 1; if (ghost) t.ghost = (t.ghost ?? 0) + 1; t.perfect = (t.perfect ?? 0) + traps.filter((q) => q.pts >= 86).length; if (mode !== 'free' && mode !== 'school') { t.battles++; if (win === 0) t.wins++; } t.kills += stats.air; t.ground += stats.ground; t.deaths += stats.dead; t.time += time; this.keep(); return r;
   }
   /** What a jet gains between two levels. */

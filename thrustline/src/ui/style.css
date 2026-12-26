@@ -59,7 +59,7 @@ p.purse{display:block}
 #left{grid-area:2/1;min-height:0}
 #right{grid-area:2/2/4/3;min-height:0}
 #foot{grid-area:3/1;display:flex;justify-content:center}
-#ui[data-tab=book] #left,#ui[data-tab=set] #left{grid-area:2/1/4/3}
+#ui[data-tab=book] #left,#ui[data-tab=set] #left,#ui[data-tab=record] #left{grid-area:2/1/4/3}
 
 /* hangar */
 .roster{width:236px;height:100%;display:flex;flex-direction:column;gap:9px;justify-content:center;pointer-events:none!important}
@@ -327,6 +327,23 @@ input[type=range]{width:150px;height:44px;accent-color:var(--blue);background:no
 .keycap.wait{background:var(--sun)}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .setbox .note+.btn{margin-top:10px}
+.patches{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.patches figure{width:84px;display:grid;justify-items:center;text-align:center}
+.patches figcaption{font:700 14px/1.1 var(--disp);margin-top:2px}
+.patches small{color:var(--soft);font-weight:500;font-size:14px}
+.patches em{display:block;font-style:normal;color:var(--mag)}
+.leaf.all,.leaf.flown{grid-column:1/-1}
+.flown{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 22px}
+.flown h2{grid-column:1/-1;margin:0}
+.flown svg{width:100%;height:46px}
+.flown b{display:block;font:700 18px/1.1 var(--disp);margin-top:4px}
+.flown span{font-size:13.5px;color:var(--soft)}
+.sewn{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:12px 20px;margin-top:14px}
+.sewn figure{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.sewn b{display:block;font:700 18px/1.1 var(--disp)}
+.sewn small{color:var(--soft);font-weight:500;font-size:15px}
+.sewn span{display:block;font-size:13.5px;line-height:1.35;color:var(--soft);margin-top:2px}
+.not b{color:var(--soft);font-weight:500}
 .leaf p{font-size:16px;line-height:1.55;margin-top:9px;max-width:66ch}
 
 /* in flight */
@@ -373,6 +390,20 @@ body[data-side=left] .gate{left:auto;right:calc(12px + var(--sr))}
 body[data-side=left] .fight{right:auto;left:calc(12px + var(--sl));transform:scaleX(-1)}
 body[data-side=left] .fight .tb>*{transform:scaleX(-1)}
 
+/* the radio, as buttons */
+.tb.open{background:#8fd0ff;color:#17222c}
+.tb.open span{text-shadow:none}
+.radiobox{left:50%;top:calc(52px + var(--safe-top));transform:translateX(-50%);width:min(500px,calc(100% - 340px - var(--sl) - var(--sr)));display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:9px;background:rgba(9,20,26,.8);border-radius:8px;color:#fff}
+.radiobox p{grid-column:1/-1;display:flex;justify-content:space-between;font:700 16px/1 var(--disp);padding:0 2px 2px}
+.radiobox p span{color:#ffd36b}
+.radiobox button{min-height:46px;padding:5px 9px;border:1.5px solid rgba(255,255,255,.5);border-radius:6px;background:rgba(23,34,44,.55);color:#fff;font:700 15px/1.05 var(--disp);display:grid;justify-items:start;align-content:center;gap:5px;text-align:left;touch-action:none}
+.radiobox button[aria-pressed=true]{background:#8fd0ff;border-color:#8fd0ff;color:#17222c}
+.radiobox button:disabled{opacity:.45}
+.radiobox i{display:flex;gap:3px}
+.radiobox i b{width:7px;height:7px;background:rgba(255,211,107,.3)}
+.radiobox i b.on{background:#ffd36b}
+.radiobox small{font:500 13px/1 var(--disp)}
+
 /* start-up */
 #boot{--k:0;position:fixed;inset:0;display:grid;place-items:center;background:var(--paper);transition:opacity .6s;z-index:20;padding:24px}
 #boot>div{width:min(430px,100%)}
@@ -411,7 +442,7 @@ body[data-side=left] .fight .tb>*{transform:scaleX(-1)}
 .plan em{display:none}
 #fly{min-width:84px;font-size:25px;padding:6px 14px}
 #school{font-size:17px;padding:6px 10px}
-#left.chart,#left.book,#left.set{padding:10px}
+#left.chart,#left.record,#left.book,#left.set{padding:10px}
 #left.fleet{padding:calc(44vh) 10px 10px}
 .armada{width:100%;max-height:none;overflow:visible}
 .sheet{height:auto;overflow:visible;padding:14px 12px}
@@ -438,6 +469,11 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 #lesson h2{font-size:21px}
 #lesson p{font-size:14px;line-height:1.35;margin:4px 0 8px}
 .zone{width:46%;height:44%}
+.radiobox{left:10px;top:calc(286px + var(--safe-top));transform:none;width:min(300px,calc(100% - 134px));grid-template-columns:1fr 1fr}
+.sewn{grid-template-columns:minmax(0,1fr)}
+.flown{grid-template-columns:1fr 1fr}
+.patches{gap:6px 6px}
+.patches figure{width:80px}
 .keygrid{grid-template-columns:minmax(0,1fr)}
 }
 /* phones on their side */
@@ -451,7 +487,7 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 .purse{width:auto;min-height:40px;border:0;border-radius:0 0 4px 4px;font-size:15px;padding:5px 10px}
 .purse .fig{display:none}
 #left.hangar{height:auto;min-height:0;padding:0}
-#left.chart,#left.book,#left.set,#left.fleet{padding:0}
+#left.chart,#left.record,#left.book,#left.set,#left.fleet{padding:0}
 .armada{max-height:100%;overflow:auto}
 .sheet,.plate,.settings,.book{height:100%;overflow:auto}
 .settings,.book{grid-template-columns:1fr 1fr}
@@ -480,6 +516,9 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 #lesson .note{grid-area:1/2;margin:0;white-space:nowrap}
 .extra{grid-template-columns:repeat(3,44px)}
 .extra .tb{width:44px;height:44px}
+.radiobox{left:50%;top:calc(46px + var(--safe-top));transform:translateX(-50%);width:min(440px,calc(100% - 340px - var(--sl) - var(--sr)));grid-template-columns:repeat(3,1fr);padding:7px}
+.radiobox button{min-height:42px;font-size:14px}
+.sewn{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 claude-share:not([hidden]){display:block}

@@ -11,8 +11,15 @@ export class Cam {
   next() { this.view = (this.view + 1) % VIEWS.length; this.flyT = 0; this.g.hud.note(`${VIEWS[this.view]} view`); this.snap = true; }
   get inside() { return this.view === 1 && this.live; }
 
+  /** Behind a weapon on its way, then back from the place where it went off. */
+  along(r, dt) {
+    const g = this.g, c = this.c, L = r.w.L ?? 3, v = (r.v ??= r.dir.clone()); this.live = false; this.t += dt; g.stage.camHides = false; c.userData.inside = false; r.a = (r.a ?? 0) + dt; let far = (L * 1.6 + 3.2) * (1 + 1.4 * Math.max(0, 1 - r.a * 1.5) ** 2), up = L * 0.3 + 0.8; if (r.dead > 0) { const k = 1 - Math.max(0, 1 - r.dead / 0.55) ** 3, d = 45 + Math.sqrt(r.w.wh ?? 20) * 7; far = lerp(far, d, k); up = lerp(up, d * 0.34, k); } else v.lerp(r.dir, 1 - Math.exp(-dt * 6)).normalize();
+    this.pos.copy(r.pos).addScaledVector(v, -far); this.pos.y += up; const gy = g.battle.ground.surface(this.pos.x, this.pos.z, this.pos.y + 3) + 2; if (this.pos.y < gy) this.pos.y = gy; _a.copy(r.pos).addScaledVector(v, r.dead > 0 ? 0 : 16).sub(this.pos).normalize(); _m.lookAt(_c.set(0, 0, 0), _a, Math.abs(_a.y) > 0.98 ? _b.copy(Y).applyQuaternion(this.q) : Y); this.q.setFromRotationMatrix(_m); c.quaternion.copy(this.q); const a = g.still ? 0 : g.world.fx.shake * 0.02 * (g.settings.shake ?? 1), t = this.t; if (a > 1e-5) c.quaternion.multiply(_q.setFromAxisAngle(X, a * Math.sin(t * 71))).multiply(_q.setFromAxisAngle(Y, a * Math.sin(t * 83 + 2)));
+    c.position.copy(this.pos); const nf = 60 * (c.aspect < 1 ? 1.18 : 1); if (Math.abs(nf - c.fov) > 0.01 || c.near !== 0.1) { c.fov = nf; c.near = 0.1; c.updateProjectionMatrix(); }
+  }
+
   update(dt) {
-    const g = this.g, c = this.c, P = g.player, p = g.focus, st = g.stage; if (!p) return; const j = st.jets.get(p), pos = j ? j.pos : p.pos, quat = j ? j.quat : p.f.quat, f = p.f, L = p.shape.len, mine = p === P.p && p.alive && !p.out; this.live = mine; this.t += dt; const view = mine ? this.view : 0; let fov = this.fov, near = 0.1; st.eyeOf = p; st.camHides = false; c.userData.inside = false;
+    const g = this.g, c = this.c, P = g.player, p = g.focus, st = g.stage; if (!p) return; if (g.extras.ride) { st.eyeOf = p; this.along(g.extras.ride, dt); return; } const j = st.jets.get(p), pos = j ? j.pos : p.pos, quat = j ? j.quat : p.f.quat, f = p.f, L = p.shape.len, mine = p === P.p && p.alive && !p.out; this.live = mine; this.t += dt; const view = mine ? this.view : 0; let fov = this.fov, near = 0.1; st.eyeOf = p; st.camHides = false; c.userData.inside = false;
     const zoom = mine ? P.zoom : 0; if (this.snap) { this.snap = false; this.fresh = true; }
     if (!mine) { // watching the wreck or another jet
       this.orbit += dt * 0.16; _a.copy(FWD).applyQuaternion(this.q); _q.setFromAxisAngle(Y, this.orbit + P.look.x).multiply(_r.setFromAxisAngle(X, -0.2 + P.look.y * 0.6)); this.q.slerp(_q, 1 - Math.exp(-dt * 2.2)); const d = L * 1.9 + 12; this.pos.copy(Z).applyQuaternion(this.q).multiplyScalar(d).add(pos);

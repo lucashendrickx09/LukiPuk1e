@@ -28,7 +28,7 @@ export class Player {
     if (this.free) { if (I.pad) { this.look.x = lerp(this.look.x, -I.pad.lx * 2.6, 1 - Math.exp(-dt * 6)); this.look.y = lerp(this.look.y, -I.pad.ly * 1.1, 1 - Math.exp(-dt * 6)); } else if (I.touch?.looking) { this.look.x -= I.touch.dx * 0.008; this.look.y -= I.touch.dy * 0.006; I.touch.dx = I.touch.dy = 0; } else if (m === 'mouse') { this.look.x -= dx * 1.4; this.look.y -= dy * 1.4; } else { this.look.x = -I.cx * 3; this.look.y = -I.cy * 1.2; } this.look.y = clamp(this.look.y, -1.35, 1.35); dx = dy = 0; } else { const k = Math.exp(-dt * 9); this.look.x = Math.abs(this.look.x) > Math.PI ? this.look.x - Math.sign(this.look.x) * Math.PI * 2 : this.look.x; this.look.x *= k; this.look.y *= k; }
     if (!p || p.out || !p.alive) return; const f = p.f;
     // a level frame that follows the nose, used when there is no captured mouse
-    _a.copy(FWD).applyQuaternion(this.baseQ); this.baseQ.premultiply(_q.setFromUnitVectors(_a, f.fwd)); level(this.baseQ, dt * 2.6);
+    _a.copy(FWD).applyQuaternion(this.baseQ); this.baseQ.premultiply(_q.setFromUnitVectors(_a, f.fwd)); level(this.baseQ, dt * 2.6); if (this.g.extras.riding && this.cruise) { this.hands(); this.actions(dt); return; }
     if (m === 'mouse') { this.aimQ.multiply(_q.setFromAxisAngle(Y, -dx)).multiply(_q.setFromAxisAngle(X, -dy)); level(this.aimQ, dt * 2.2); this.aim.copy(FWD).applyQuaternion(this.aimQ); // the aim point may not run away behind the tail
       const a = this.aim.angleTo(f.fwd), top = 1.75; if (a > top) { this.aimQ.slerp(this.baseQ, clamp((a - top) / a)); this.aim.copy(FWD).applyQuaternion(this.aimQ); } } else {
       let x = 0, y = 0; if (m === 'cursor') { this.ease = I.seenMouse ? Math.min(1, (this.ease ?? 0) + dt * 0.7) : 0; x = I.cx * this.ease; y = I.cy * this.ease; if (this.free) x = y = 0; } else if (m === 'touch') { x = I.touch.x; y = I.touch.y; } y *= inv; const r = Math.hypot(x, y), dead = m === 'touch' ? 0.08 : 0.05, k = r < dead ? 0 : ((r - dead) / (1 - dead)) / r, ang = 0.62 * (0.55 + 0.45 * r) * z; this.aimQ.copy(this.baseQ).multiply(_q.setFromAxisAngle(Y, -x * k * ang * 1.15)).multiply(_q.setFromAxisAngle(X, -y * k * ang)); this.aim.copy(FWD).applyQuaternion(this.aimQ); }
@@ -36,12 +36,17 @@ export class Player {
   }
 
   actions(dt) {
-    const I = this.in, p = this.p, f = p.f, g = this.g, b = g.battle, say = (t) => g.hud.note(t); const d = I.digit(); if (d && p.groups[d - 1]) { p.pick(d - 1); g.sound?.ui('select'); } if (I.pressed('next') || I.wheel) { p.next(I.wheel < 0 ? -1 : 1); g.sound?.ui('select'); }
+    const I = this.in, p = this.p, f = p.f, g = this.g, b = g.battle, say = (t) => g.hud.note(t); const d = g.extras.open ? 0 : I.digit(); if (d && p.groups[d - 1]) { p.pick(d - 1); g.sound?.ui('select'); } if (I.pressed('next') || I.wheel) { p.next(I.wheel < 0 ? -1 : 1); g.sound?.ui('select'); }
     if (I.pressed('gear') && !(f.onGround && f.speed < 5)) { if (!f.onGround) { this.gearDown = !this.gearDown; f.gearT = this.gearDown ? 1 : 0; const hk = this.hooked(p, b); if (hk) f.hookT = this.gearDown ? 1 : 0; say(`Gear ${hk ? 'and hook ' : ''}${this.gearDown ? 'down' : 'up'}`); g.sound?.gear(); } } if (I.pressed('flap')) { this.flap = this.flap < 0.1 ? 0.5 : this.flap < 0.7 ? 1 : 0; say(['Flaps up', 'Flaps take-off', 'Flaps landing'][Math.round(this.flap * 2)]); g.sound?.ui('switch'); }
     if (I.pressed('radar') && p.spec.radar) { p.radarOn = !p.radarOn; if (!p.radarOn) p.unlock('off'); say(p.radarOn ? 'Radar on' : 'Radar silent'); g.sound?.ui('switch'); } if (I.pressed('tanks') && p.fixed.some((i) => i.w.kind === 'tank')) { p.dropTanks(); say('Tanks away'); } if (I.pressed('nozzle')) { if (p.spec.vtol) this.nozzles(p, say); else if (p.spec.cv && !f.onGround) { f.hookT = f.hookT > 0.5 ? 0 : 1; say(f.hookT ? 'Hook down' : 'Hook up'); g.sound?.ui('switch'); } } if (I.pressed('auto') && b.ground.list.length) g.carrier.toggle();
     if (I.pressed('lock')) this.lock(); if (I.held('eject')) { this.ejectT += dt; if (this.ejectT > 0.9) { this.ejectT = 0; p.eject(); } } else this.ejectT = 0; if (I.pressed('cam')) g.cam.next(); if (I.pressed('padlock')) g.cam.padlock = !g.cam.padlock;
     this.solve(p, b, dt);
   }
+
+  /** While the player looks at something else, the jet goes straight on and keeps clear of the ground. */
+  steady() { const f = this.p.f, l = Math.hypot(f.fwd.x, f.fwd.z) || 1; this.cruise = { x: f.fwd.x / l, z: f.fwd.z / l, y: this.p.pos.y }; }
+  hands() { const c = this.cruise, q = this.p.pos, T = this.g.battle.ground; let top = 0; for (let d = 0; d <= 6000; d += 750) top = Math.max(top, T.surface(q.x + c.x * d, q.z + c.z * d, 1e5) - d * 0.12); this.aim.set(c.x, clamp((Math.max(c.y, top + 350) - q.y) / 1800, -0.1, 0.55), c.z).normalize(); }
+  settle() { const f = this.p?.f; if (!f) return; this.cruise = null; this.aimQ.copy(f.quat); level(this.aimQ, 1); this.baseQ.copy(this.aimQ); this.aim.copy(FWD).applyQuaternion(this.aimQ); }
 
   /** The hook goes down with the wheels when a friendly deck with wires is near. */
   hooked(p, b) { if (!p.spec.cv || p.spec.vtol || !b.ground.list.length) return false; const u = b.ground.near(p.pos, p.team, 16000); return !!u?.D.land; }
@@ -81,11 +86,11 @@ export class Player {
     if (I.pressed('brake') && !this.bq) { this.brake = this.brake ? 0 : 1; this.bq = true; this.g.sound?.ui('switch'); } else if (!I.pressed('brake')) this.bq = false; c.brake = this.brake; c.flap = this.flap; f.gearT = this.gearDown ? 1 : 0;
     // on the ground the throttle-down key works the wheel brakes
     if (f.onGround) { if (up || this.thr > 0.12) this.wheel = 0; if (dn && this.thr <= 0.02) this.wheel = 1; } else this.wheel = 0; c.wheel = this.wheel;
-    const roll = I.axis('rollL', 'rollR', 'ArrowLeft', 'ArrowRight'), yaw = I.axis('yawL', 'yawR'), pit = (I.held('pitchUp') ? 1 : 0) - (I.held('pitchDn') ? 1 : 0); this.keyPitch = approach(this.keyPitch, pit, dt * 5);
-    if (I.pad) { const y = I.pad.y * (this.invert ? -1 : 1); c.pitch = Math.sign(y) * Math.abs(y) ** 1.4 * (y > 0 ? 1 : 0.7); c.roll = Math.sign(I.pad.x) * Math.abs(I.pad.x) ** 1.4; c.yaw = yaw; } else {
+    const roll = I.axis('rollL', 'rollR', 'ArrowLeft', 'ArrowRight'), yaw = I.axis('yawL', 'yawR'), pit = (I.held('pitchUp') ? 1 : 0) - (I.held('pitchDn') ? 1 : 0); this.keyPitch = approach(this.keyPitch, pit, dt * 5); const away = this.g.extras.riding;
+    if (I.pad && !away) { const y = I.pad.y * (this.invert ? -1 : 1); c.pitch = Math.sign(y) * Math.abs(y) ** 1.4 * (y > 0 ? 1 : 0.7); c.roll = Math.sign(I.pad.x) * Math.abs(I.pad.x) ** 1.4; c.yaw = yaw; } else {
       steer(f, this.aim, c, { level: 1, soft: 1, gain: 3 }); if (f.onGround) { c.roll = 0; const L = _a.copy(this.aim).applyQuaternion(_q.copy(f.quat).conjugate()); c.yaw = clamp(Math.atan2(L.x, -L.z) * 2.2, -1, 1); this.vr = clamp(stallSpeed(f, this.flap) * 0.98, 56, 96); c.pitch = f.ias > this.vr ? clamp(L.y * 2.2, -0.2, 0.55) : 0; }
       if (roll) { c.roll = roll; if (!pit) c.pitch *= 0.35; } if (yaw) c.yaw = yaw; if (this.keyPitch) { c.pitch = this.keyPitch > 0 ? this.keyPitch : this.keyPitch * 0.8; } }
-    c.over = I.held('brake') && c.pitch > 0.9 && p.spec.tvc; const T = p.trig; T.gun = I.held('gun') && !(f.onGround && f.speed < 1 && false); if (I.held('fire')) { if (p.arms && (p.arms.w.kind === 'rocket' || p.arms.w.kind === 'bomb') ? true : !this.fq) { T.fire = true; this.fq = true; } } else { this.fq = false; T.fire = false; } if (I.held('flare')) { T.flare = true; if (I.touch?.on) T.chaff = true; } if (I.held('chaff')) T.chaff = true;
+    c.over = I.held('brake') && c.pitch > 0.9 && p.spec.tvc; const T = p.trig; T.gun = I.held('gun') && !away; if (I.held('fire') && !away) { if (p.arms && (p.arms.w.kind === 'rocket' || p.arms.w.kind === 'bomb') ? true : !this.fq) { T.fire = true; this.fq = true; } } else { this.fq = false; T.fire = false; } if (I.held('flare')) { T.flare = true; if (I.touch?.on) T.chaff = true; } if (I.held('chaff')) T.chaff = true;
     p.look = this.aim; const t = this.target; if (t && (!t.alive || t.out)) this.target = null; if (this.target && !p.lock && p.spec.radar && p.radarOn && !p.radarOut && (this.rt = (this.rt ?? 0) - dt) < 0) { this.rt = 0.35; if (radarSees(p, this.target, this.g.battle.terrain)) p.lockOn(this.target); } p.aimAt = this.target; p.soft = this.target && this.g.battle.tracked(p.team, this.target) ? this.target : null; p.tgtOf = this.target; if (p.gtgt?.dead) p.gtgt = null;
   }
 

@@ -15,12 +15,13 @@ import { SKILLS } from './save.js';
 import { plan, plate, side } from './plate.js';
 import { settings } from './settings.js';
 import { handbook } from './handbook.js';
+import { logbook } from './logbook.js';
 import { fleetPage, shipCard } from './fleet.js';
 
 /** A Share button that claude.ai brings to life when the page is opened there; everywhere else it stays hidden. */
 export const shareable = (id, cls, t = 'Share') => h('claude-share', { hidden: true }, h('button', { id, class: cls }, t));
 
-export const TABS = [['hangar', 'Hangar'], ['chart', 'Aircraft'], ['fleet', 'Fleet'], ['book', 'Handbook'], ['set', 'Settings']];
+export const TABS = [['hangar', 'Hangar'], ['chart', 'Aircraft'], ['fleet', 'Fleet'], ['record', 'Logbook'], ['book', 'Handbook'], ['set', 'Settings']], WIDE = ['record', 'book', 'set'];
 const AGAINST = { us: 'the United States', eu: 'Europe', ru: 'Russia' }, SEAS = Object.keys(MAPS).filter((k) => MAPS[k].sea);
 /** Loadouts with nuclear weapons are kept for flights that are about them. */
 export const nuclear = (L) => L.it.some(([w]) => WEAPONS[w].kt);
@@ -57,11 +58,11 @@ export class App {
 
   draw() {
     const ui = $('ui'), t = this.tab; ui.dataset.tab = document.body.dataset.tab = t; show($('bar'), h('p', { class: 'mark' }, 'Thrustline'), h('nav', { 'aria-label': 'Pages' }, TABS.map(([k, n]) => h('button', { id: `tab-${k}`, class: 'tab', 'aria-current': t === k ? 'page' : null, onclick: () => { this.sel = this.id; this.go(k); } }, n))), this.narrow ? null : shareable('share', 'tab'), this.purse());
-    const L = $('left'), R = $('right'), F = $('foot'), wide = t === 'book' || t === 'set'; R.hidden = wide || (t === 'chart' && this.narrow && !this.sel); F.hidden = wide;
-    if (t === 'hangar') show(L, this.roster()); else if (t === 'chart') show(L, this.tree()); else if (t === 'fleet') show(L, fleetPage(this)); else if (t === 'book') show(L, handbook(this)); else show(L, settings(this));
+    const L = $('left'), R = $('right'), F = $('foot'), wide = WIDE.includes(t); R.hidden = wide || (t === 'chart' && this.narrow && !this.sel); F.hidden = wide;
+    if (t === 'hangar') show(L, this.roster()); else if (t === 'chart') show(L, this.tree()); else if (t === 'fleet') show(L, fleetPage(this)); else if (t === 'record') show(L, logbook(this)); else if (t === 'book') show(L, handbook(this)); else show(L, settings(this));
     if (!wide) { show(R, t === 'fleet' ? shipCard(this) : this.card()); show(F, this.strip()); } L.className = t; this.layout(); const on = L.querySelector('.strips [aria-checked=true]'), box = on?.parentNode; if (box && box.scrollWidth > box.clientWidth + 2) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2; if (!wide && this.hangar.on && this.want().key !== this.shown) this.scene();
   }
-  go(tab) { this.tab = tab; if (tab === 'fleet') this.ship = null; if (this.hangar.on && this.want().key === this.shown && !['book', 'set'].includes(tab)) this.dress(); this.draw(); $('ui').scrollTop = 0; if (tab === 'chart') { const b = $(`band-${this.d.nation}`), w = b?.closest('.sheet'); if (w && w.scrollHeight > w.clientHeight) w.scrollTop = Math.max(0, b.offsetTop - w.clientHeight * 0.3); } }
+  go(tab) { this.tab = tab; if (tab === 'fleet') this.ship = null; if (this.hangar.on && this.want().key === this.shown && !WIDE.includes(tab)) this.dress(); this.draw(); $('ui').scrollTop = 0; if (tab === 'chart') { const b = $(`band-${this.d.nation}`), w = b?.closest('.sheet'); if (w && w.scrollHeight > w.clientHeight) w.scrollTop = Math.max(0, b.offsetTop - w.clientHeight * 0.3); } }
 
   /** What the points are going towards, for the current country. */
   purse() { const n = this.d.nation, id = this.d.next[n]; if (!id) return h('p', { class: 'purse' }, `${NATIONS[n].short}: every aircraft is in your hangar`); const p = this.d.prog[id] ?? 0, c = this.save.cost(id); return h('button', { class: 'purse', id: 'purse', onclick: () => { this.sel = id; this.go('chart'); } }, h('span', {}, 'Next: ', h('b', {}, AIRCRAFT[id].name)), h('span', { class: 'fig' }, `${num(p)} / ${num(c)}`), h('span', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${(p / c) * 100}%` }))); }
@@ -131,7 +132,7 @@ export class App {
 
   // ---- the 3D scene behind the menus ----------------------------------------------------------------
   /** What it should show now: the flight line of a place, or the fleet at sea. */
-  want() { const S = this.d.sortie, sea = this.tab === 'fleet' || (this.naval && !!AIRCRAFT[this.sel].cv), map = sea && !MAPS[S.map].sea ? SEAS[0] : S.map; if ((this.tab === 'book' || this.tab === 'set') && this.shown) return { key: this.shown }; return { sea, map, key: [map, S.when, sea ? this.d.nation : ''].join('/') }; }
+  want() { const S = this.d.sortie, sea = this.tab === 'fleet' || (this.naval && !!AIRCRAFT[this.sel].cv), map = sea && !MAPS[S.map].sea ? SEAS[0] : S.map; if (WIDE.includes(this.tab) && this.shown) return { key: this.shown }; return { sea, map, key: [map, S.when, sea ? this.d.nation : ''].join('/') }; }
   async scene() {
     let W = this.want(); if (!W.map) { const t = this.tab; this.tab = 'hangar'; W = this.want(); this.tab = t; } const S = this.d.sortie, id = this.sel, r = this.save.air(id), my = (this.sceneN = (this.sceneN ?? 0) + 1); this.loadingScene = true; this.shown = W.key; document.body.dataset.scene = 'wait'; $('backdrop').style.backgroundImage = `url(${CHARTS[W.map]})`; const say = (f, t) => { $('wait').textContent = t ? `${t}…` : ''; $('wait').style.setProperty('--k', f); };
     try { const ok = await this.hangar.open({ map: W.map, when: S.when, id, scheme: r.scheme, load: this.loadOf(id), tally: r.kills, sea: W.sea ? { nation: this.d.nation, fleet: this.fleetNow(), look: this.tab === 'fleet' ? this.ship ?? 'fleet' : null } : null }, say); if (ok) { this.layout(); this.hangar.place(0, true); document.body.dataset.scene = 'on'; } } finally { if (my === this.sceneN) this.loadingScene = false; } if (my !== this.sceneN) return; if (this.up && this.want().key !== this.shown) this.scene(); else this.dress();
