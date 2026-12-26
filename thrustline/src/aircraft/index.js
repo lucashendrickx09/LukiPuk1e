@@ -112,6 +112,9 @@ export function buildJet(id, { scheme = 0, stand = false, lod = stand ? 1 : 0, h
 /** Opens or shuts the holes behind bomb doors and, on the F-35B, behind the doors for hovering. */
 export function openHoles(jet, bay, hover = false) { let any = 0; (jet.anchors.bombs ?? []).slice(0, 6).forEach((b, i) => { const on = b.kind === 'stv' ? hover : bay; jet.u.uBombOpen.value[i] = on ? (b.up ? -1 : 100 + (b.roof ?? -99)) : 0; if (on) any = 1; }); jet.u.uOpen.value = any; }
 
+/** The light model without paint, for the shadow it throws on the ground. */
+export const plainModel = (id, stand) => geometry(TYPES[id] ? id : 'f16c', 1, stand).group;
+
 /** The main colour of a paint, for pieces that fly off. */
 export const paintTone = (id, scheme) => toneOf(TYPES[id] ?? TYPES.f16c, scheme);
 export { liveryKey };

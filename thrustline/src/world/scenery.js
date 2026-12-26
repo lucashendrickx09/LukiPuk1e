@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { AIR, AIR_GLSL } from './atmo.js';
 import { GROUND_GLSL } from './terrain.js';
+import { DARKEN, PUT_GLSL } from './shade.js';
 import { AIRFIELD, STYLES, UNITS, makeGeo, townSet } from './props.js';
 import { SHIPS } from '../data/ships.js';
-import { TAU, clamp, rng } from '../lib/util.js';
+import { TAU, clamp, lerp, rng } from '../lib/util.js';
 
 const DROP = 'vR.y-=dot(vR.xz,vR.xz)/12742000.;'; // same curvature the ground uses
 
@@ -49,6 +50,12 @@ void main(){
 }`;
 
 // ---- trees -------------------------------------------------------------------
+/** Where the tree of a cell stands (p) and how well it grows there (k). Its picture and its shadow both ask. */
+const SPOT = (org) => `vec2 g=floor(${org}/sp+cell+.5); g=mod(g,8192.); float a=hh(g),b=hh(g+17.3),c=hh(g+41.7); vec2 p=${org}+(cell+vec2(a,b))*sp;
+ vec4 nm=textureLod(tN,p/131072.+.5+.5/2048.,0.); vec4 ld=textureLod(tL,p/131072.+.5+.5/1024.,0.); vec4 nb=textureLod(tNz,p/1130.+textureLod(tNz,p/7300.,0.).rg*.06,0.); float den=smoothstep(.42,.6,nm.a+(nb.b-.5)*.45)*.96+.012*step(ld.a,.05); den*=1.-smoothstep(.05,.2,ld.g)*.85;
+ vec3 rel0=vec3(p.x,0.,p.y)-cameraPosition; float dd=length(rel0.xz); float k=step(c,den)*(1.-smoothstep(rad*.86,rad,dd));`;
+const HH = 'float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }';
+const GROWN = 'float bk=tlSc[0].z>0.?tlScorch(p,nb.r):0.; k*=1.-bk*(.45+.5*fract(c*37.)); if(k<.06) return;\n float s=mix(hgt.x,hgt.y,fract(b*7.3+c*3.1))*k, w=mix(.85,1.2,a);';
 const TREE_VS = `
 ${GROUND_GLSL}
 ${SCORCH}
@@ -56,14 +63,11 @@ attribute vec2 cell; attribute vec3 color; uniform sampler2D tN; uniform float s
 varying vec3 vN,vC,vR; varying float vY,vL;
 #include <common>
 #include <logdepthbuf_pars_vertex>
-float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-void main(){ vec2 g=modelMatrix[3].xz/sp+cell; g=mod(g,8192.); float a=hh(g),b=hh(g+17.3),c=hh(g+41.7); vec2 p=modelMatrix[3].xz+(cell+vec2(a,b))*sp;
- vec4 nm=textureLod(tN,p/131072.+.5+.5/2048.,0.); vec4 ld=textureLod(tL,p/131072.+.5+.5/1024.,0.); vec4 nb=textureLod(tNz,p/1130.+textureLod(tNz,p/7300.,0.).rg*.06,0.); float den=smoothstep(.42,.6,nm.a+(nb.b-.5)*.45)*.96+.012*step(ld.a,.05); den*=1.-smoothstep(.05,.2,ld.g)*.85;
- vec3 rel0=vec3(p.x,0.,p.y)-cameraPosition; float dd=length(rel0.xz); float k=step(c,den)*(1.-smoothstep(rad*.86,rad,dd)); 
+${HH}
+void main(){ ${SPOT('modelMatrix[3].xz')}
  gl_Position=vec4(2.,2.,2.,1.); vR=vec3(0.); vN=vec3(0.,1.,0.); vC=vec3(0.); vY=0.; vL=0.; if(k<.02) return;
  float h=hCR(p)+hDet(p); if(h<2.5) return;
- float bk=tlSc[0].z>0.?tlScorch(p,nb.r):0.; k*=1.-bk*(.45+.5*fract(c*37.)); if(k<.06) return;
- float s=mix(hgt.x,hgt.y,fract(b*7.3+c*3.1))*k, w=mix(.85,1.2,a), r=a*6.283; mat2 R=mat2(cos(r),-sin(r),sin(r),cos(r)); vec3 q=position; q.xz=R*(q.xz*w); vN=normal; vN.xz=R*vN.xz; vec3 wpos=vec3(p.x,h-.3,p.y)+q*s; vR=wpos-cameraPosition; ${DROP} vY=position.y;
+ ${GROWN} float r=a*6.283; mat2 R=mat2(cos(r),-sin(r),sin(r),cos(r)); vec3 q=position; q.xz=R*(q.xz*w); vN=normal; vN.xz=R*vN.xz; vec3 wpos=vec3(p.x,h-.3,p.y)+q*s; vR=wpos-cameraPosition; ${DROP} vY=position.y;
  float leaf=color.g; vL=leaf; vec3 L=mix(leafA,leafB,fract(c*11.3))*(.62+.62*hh(g+3.))*(.5+.62*position.y); L=mix(L,vec3(.8,.84,.88),smoothstep(snow-260.,snow+60.,h)*.75*step(.5,leaf)*max(0.,normal.y+.3)); vC=mix(mix(bark,L,step(.5,leaf)),vec3(.012,.011,.010),smoothstep(0.,.35,bk));
  gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.);
  #include <logdepthbuf_vertex>
@@ -73,9 +77,38 @@ varying vec3 vN,vC,vR; varying float vY,vL; uniform vec3 sunG; uniform sampler2D
 ${AIR_GLSL}
 void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=.5;
  // up close the crowns break up into leaves: ragged edges, gaps and dappled light
- if(vL>.5&&d<420.){ vec3 an=abs(n); vec2 q=an.y>.62?wp.xz:an.x>an.z?wp.zy:wp.xy; vec4 a=texture2D(tNz,q/7.5), b=texture2D(tNz,q.yx/2.6); lf=a.a*.45+b.g*.55; float e=abs(dot(n,vR))/d, fd=smoothstep(420.,160.,d); if(LEAFY>.5&&lf<mix(.6,.31,smoothstep(.05,.62,e))*fd) discard; n=normalize(n+vec3(a.r-.5,b.r-.5,a.b-.5)*1.1*fd); lf=mix(.5,lf,fd); }
- vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float cs=1.-smoothstep(cvB.y,cvB.y+.2,texture2D(tCov,sp*cvA.x+cvA.zw).r)*cvB.z; float nl=dot(n,tlSun); nl=max(0.,nl*.62+.38)*max(0.,nl*.62+.38); vec3 amb=mix(texture2D(tAmb,vec2(.75,.5)).rgb,texture2D(tAmb,vec2(.25,.5)).rgb,n.y*.5+.5)*mix(.45,1.,vY);
+ if(vL>.5&&d<420.){ vec3 an=abs(n); vec2 q=(an.y>.62?wp.xz:an.x>an.z?wp.zy:wp.xy)*LEAFS; vec4 a=texture2D(tNz,q/7.5), b=texture2D(tNz,q.yx/2.6); lf=a.a*.45+b.g*.55; float e=abs(dot(n,vR))/d, fd=smoothstep(420.,160.,d); if(LEAFY>.5&&lf<mix(.6,.31,smoothstep(.05,.62,e))*fd) discard; n=normalize(n+vec3(a.r-.5,b.r-.5,a.b-.5)*1.1*fd); lf=mix(.5,lf,fd); }
+ vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float cs=1.-smoothstep(cvB.y,cvB.y+.2,texture2D(tCov,sp*cvA.x+cvA.zw).r)*cvB.z; float nl=dot(n,tlSun); nl=max(0.,nl*.62+.38)*max(0.,nl*.62+.38); vec3 amb=mix(texture2D(tAmb,vec2(.75,.5)).rgb,texture2D(tAmb,vec2(.25,.5)).rgb,n.y*.5+.5)*mix(.66,1.,vY);
  vec3 v=vR/d; float bl=pow(max(dot(v,tlSun),0.),3.)*.35; vec3 col=vC*(.45+1.1*lf)*(sunG*(nl+bl)*cs+amb)/3.14159; gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.); }`;
+
+// A tree's shadow is a flat strip lying along the sunlight, as wide at each place as the widest part of the tree that shades it.
+const SHED_VS = `
+${GROUND_GLSL}
+${SCORCH}
+${PUT_GLSL}
+attribute vec2 cell; uniform sampler2D tN; uniform float sp,rad; uniform vec2 hgt,tile; varying float vE; varying vec2 vP;
+${HH}
+float wood(vec2 q){ return texelFetch(tN,ivec2(floor((q/131072.+.5)*2048.+.5))&2047,0).a; }
+void main(){ ${SPOT('tile')}
+ gl_Position=vec4(2.,2.,2.,1.); vE=0.; vP=p; if(k<.02) return; if(hBi(tHa,p,szA)<2.5) return;
+ float ts=sp*16.; vec2 t=floor((tile+(cell+.5)*sp)/ts)*ts; if(max(max(wood(t),wood(t+ts)),max(max(wood(t+vec2(ts,0.)),wood(t+vec2(0.,ts))),wood(t+ts*.5)))<.237) return; // tiles without a wood are not drawn (see update)
+ ${GROWN}
+ vec2 q=nm.rg*2.-1., dir=normalize(fall); float lie=1./clamp(1.-dot(q,dir)/sqrt(max(.04,1.-dot(q,q)))*length(fall),.45,3.); // shorter uphill, longer downhill
+ vP=p+dir*position.y*s*lie+vec2(-dir.y,dir.x)*position.x*s*w; vE=position.z; gl_Position=tlPut(vP);
+}`;
+const SHED_FS = 'varying float vE; varying vec2 vP; uniform sampler2D tNz; void main(){ float n=texture2D(tNz,vP/7.).g*.55+texture2D(tNz,vP/2.3).r*.45; gl_FragColor=vec4(.9*smoothstep(0.,.32,1.-abs(vE)+(n-.5)*.55),0.,0.,0.); }';
+/** How far a tree reaches from its trunk at each height, both in parts of the tree's height. */
+const REACH = {
+  conifer: (y) => Math.max(y < 0.2 ? 0.022 : 0, ...[[0.12, 0.52, 0.2, 0.05], [0.34, 0.76, 0.155, 0.03], [0.6, 1, 0.105, 0]].map(([a, b, r, q]) => (y >= a && y <= b ? lerp(r, q, (y - a) / (b - a)) : 0))),
+  broad: (y) => Math.max(y < 0.35 ? 0.033 : 0, 0.42 * Math.sqrt(Math.max(0, 1 - ((y - 0.58) / 0.36) ** 2))), palm: (y) => (y < 0.92 ? 0.018 : 0),
+  scrub: (y) => 0.62 * Math.sqrt(Math.max(0, 1 - ((y - 0.16) / 0.55) ** 2)),
+};
+function shedGeo(kind, cot, n) {
+  const D = [], P = [], I = [], N = 16; for (let i = 0; i <= 60; i++) { const r = REACH[kind](i / 60); if (r > 0) D.push([(i / 60) * cot, r]); } const a = Math.min(...D.map(([c, r]) => c - r)), b = Math.max(...D.map(([c, r]) => c + r));
+  for (let i = 0; i <= N; i++) { const v = lerp(a, b, i / N); let w = 0.004; D.forEach(([c, r], j) => { w = Math.max(w, Math.sqrt(Math.max(0, r * r - (v - c) ** 2))); const q = D[j + 1]; if (q && v >= c && v <= q[0]) w = Math.max(w, lerp(r, q[1], (v - c) / (q[0] - c))); }); P.push(-w, v, -1, w, v, 1); if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k, k - 1, k + 1); } }
+  if (kind === 'palm') { const c = P.length / 3; P.push(0, 0.92 * cot, 0); for (let i = 0; i <= 18; i++) { const g = (i / 18) * TAU, r = i % 2 ? 0.1 : 0.42; P.push(Math.sin(g) * r, 0.92 * cot + Math.cos(g) * r, 0.7); if (i) I.push(c, c + i, c + i + 1); } }
+  const g = new THREE.InstancedBufferGeometry(), C = new Float32Array(n * n * 2); for (let i = 0; i < n * n; i++) { C[i * 2] = i % n; C[i * 2 + 1] = (i / n) | 0; } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('cell', new THREE.InstancedBufferAttribute(C, 2)); g.setIndex(I); g.instanceCount = n * n; return g;
+}
 
 function treeGeo(kind, far) {
   const P = [], N = [], C = [], tri = (a, b, c, leaf, na, nb, nc) => { P.push(...a, ...b, ...c); const f = new THREE.Vector3().subVectors(new THREE.Vector3(...b), new THREE.Vector3(...a)).cross(new THREE.Vector3().subVectors(new THREE.Vector3(...c), new THREE.Vector3(...a))).normalize().toArray(); N.push(...(na ?? f), ...(nb ?? f), ...(nc ?? f)); for (let i = 0; i < 3; i++) C.push(0, leaf, 0); };
@@ -83,7 +116,7 @@ function treeGeo(kind, far) {
   const blob = (c, r, sy, n, m) => { const pt = (i, j) => { const e = -0.9 + (j / m) * (Math.PI / 2 + 0.9), g = (i / n) * TAU + j * 0.4, q = [Math.cos(g) * Math.cos(e), Math.sin(e), Math.sin(g) * Math.cos(e)], w = 1 + 0.16 * Math.sin(i * 2.3 + j * 4.1); return [[c[0] + q[0] * r * w, c[1] + q[1] * r * sy * w, c[2] + q[2] * r * w], [q[0], q[1] + 0.2, q[2]]]; }; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = pt(i, j), b = pt(i + 1, j), d = pt(i, j + 1), e = pt(i + 1, j + 1); tri(a[0], d[0], b[0], 1, a[1], d[1], b[1]); if (j < m - 1) tri(b[0], d[0], e[0], 1, b[1], d[1], e[1]); } };
   if (kind === 'conifer') { if (far) { cone(0.06, 1, 0.2, 0, 4, 1); } else { cone(0, 0.2, 0.022, 0.018, 4, 0); cone(0.12, 0.52, 0.2, 0.05, 7, 1); cone(0.34, 0.76, 0.155, 0.03, 7, 1, 0.5); cone(0.6, 1, 0.105, 0, 6, 1, 0.2); } }
   else if (kind === 'broad') { if (far) blob([0, 0.58, 0], 0.4, 0.95, 5, 2); else { cone(0, 0.35, 0.035, 0.025, 5, 0); blob([0, 0.6, 0], 0.34, 0.98, 7, 4); blob([0.2, 0.48, 0.1], 0.21, 0.9, 6, 3); blob([-0.17, 0.5, -0.13], 0.22, 0.9, 6, 3); } }
-  else if (kind === 'scrub') { blob([0, 0.42, 0], 0.62, 0.7, far ? 4 : 6, far ? 2 : 3); if (!far) blob([0.5, 0.25, 0.3], 0.36, 0.7, 5, 2); }
+  else if (kind === 'scrub') { if (far) blob([0, 0.18, 0], 0.6, 0.9, 5, 2); else { blob([0, 0.2, 0], 0.5, 0.98, 8, 4); blob([0.44, 0.12, 0.26], 0.36, 0.95, 7, 3); blob([-0.36, 0.1, 0.32], 0.33, 1, 7, 3); blob([-0.08, 0.1, -0.44], 0.3, 0.9, 6, 3); } } // widest at the ground, so it grows out of it
   else { cone(0, 0.9, 0.022, 0.014, 5, 0); const n = far ? 5 : 9; for (let i = 0; i < n; i++) { const g = (i / n) * TAU + (i % 2) * 0.2, c = Math.cos(g), s = Math.sin(g), w = 0.05, p = (r, y, k) => [c * r - s * w * k, y, s * r + c * w * k], up = [c * 0.3, 0.95, s * 0.3], y1 = 0.98 + (i % 3) * 0.03; for (const [a, b] of [[p(0, 0.9, 0), null]]) { const m0 = p(0.2, y1, 1), m1 = p(0.2, y1, -1), e = p(0.42, y1 - 0.2, 0); tri(a, m0, m1, 1, up, up, up); tri(m0, e, m1, 1, up, up, up); tri(m1, m0, a, 1, up, up, up); tri(m1, e, m0, 1, up, up, up); } } }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
 }
@@ -97,14 +130,19 @@ class Forest {
     const mk = (far) => { const g = treeGeo(kind, far); g.setAttribute('cell', ia); g.instanceCount = M * M; return g; };
     this.geo = [mk(false), mk(true)]; const f = P.forest, up = (k, r = 1, b = 1) => new THREE.Color(f[0] * k * r, f[1] * k, f[2] * k * b);
     const u = { ...base, ...terrain.u, tHa: { value: terrain.tH[0] }, szA: { value: 2048 }, sp: { value: T.sp }, rad: { value: rad }, hgt: { value: new THREE.Vector2(...T.h) }, leafA: { value: up(1.35) }, leafB: { value: up(1.75, 1.25, 0.9) }, bark: { value: new THREE.Color(0.07, 0.05, 0.035) } };
-    this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: TREE_VS, fragmentShader: TREE_FS, side: kind === 'palm' ? THREE.DoubleSide : THREE.FrontSide, defines: { LEAFY: kind === 'palm' ? '0.' : '1.' } }); this.tiles = [];
+    this.mat = new THREE.ShaderMaterial({ uniforms: u, vertexShader: TREE_VS, fragmentShader: TREE_FS, side: kind === 'palm' ? THREE.DoubleSide : THREE.FrontSide, defines: { LEAFY: kind === 'palm' ? '0.' : '1.', LEAFS: kind === 'scrub' ? '2.3' : '1.' } }); this.tiles = []; this.kind = kind; this.T = T;
     for (let i = 0; i < side * side; i++) { const m = new THREE.Mesh(this.geo[1], this.mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.group.add(m); this.tiles.push(m); }
+  }
+  /** The shadows of all trees around a place, for the picture the ground reads. */
+  shed(u) {
+    if (!this.tiles) return null; const { sp } = this.T, n = Math.ceil((this.rad * 2) / sp) + 2, tile = { value: new THREE.Vector2() }; const m = new THREE.Mesh(shedGeo(this.kind, Math.hypot(u.fall.value.x, u.fall.value.y), n), new THREE.ShaderMaterial({ uniforms: { ...this.mat.uniforms, ...u, tile }, vertexShader: SHED_VS, fragmentShader: SHED_FS, ...DARKEN })); m.frustumCulled = false;
+    m.userData.place = (p) => { m.visible = this.group.visible; tile.value.set((Math.round(p.x / sp) - (n >> 1)) * sp, (Math.round(p.z / sp) - (n >> 1)) * sp); }; return m;
   }
   dense(x, z) { const t = this.t, i = Math.round((x / 131072 + 0.5) * 2048) & 2047, j = Math.round((z / 131072 + 0.5) * 2048) & 2047; return t.nrm[(j * 2048 + i) * 4 + 3]; }
   update(cam, frustum) {
-    if (!this.tiles) return; const s = this.ts, n = this.side, agl = cam.y - Math.max(0, this.t.base(cam.x, cam.z)); if (agl > this.rad * 1.6) { this.group.visible = false; return; } this.group.visible = true;
+    if (!this.tiles) return; const s = this.ts, n = this.side, agl = cam.y - Math.max(0, this.t.base(cam.x, cam.z)); const R = (this.mat.uniforms.rad.value = this.t.u.nearTrees.value = this.rad * clamp((1.6 - agl / this.rad) * 2)); this.group.visible = R > 1; if (R <= 1) return; // from higher up the ring of real trees draws in and the painted wood takes over
     const cx = Math.floor(cam.x / s) - n / 2 + 1, cz = Math.floor(cam.z / s) - n / 2 + 1; let k = 0;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const m = this.tiles[k++], x = (cx + i - (n & 1 ? 0.5 : 0)) * s, z = (cz + j - (n & 1 ? 0.5 : 0)) * s, X = Math.round(x / s) * s, Z = Math.round(z / s) * s, mx = X + s / 2, mz = Z + s / 2, d = Math.hypot(mx - cam.x, mz - cam.z); let vis = d < this.rad + s * 0.7 && Math.max(this.dense(mx, mz), this.dense(X, Z), this.dense(X + s, Z), this.dense(X, Z + s), this.dense(X + s, Z + s)) > 60; if (vis) { const y = this.t.base(mx, mz); _s.center.set(mx, y + 10, mz); _s.radius = s * 0.8 + 90; vis = frustum.intersectsSphere(_s); } m.visible = vis; if (vis) { m.matrix.makeTranslation(X, 0, Z); m.matrixWorldNeedsUpdate = true; m.geometry = this.geo[d < 260 + s ? 0 : 1]; } }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const m = this.tiles[k++], x = (cx + i - (n & 1 ? 0.5 : 0)) * s, z = (cz + j - (n & 1 ? 0.5 : 0)) * s, X = Math.round(x / s) * s, Z = Math.round(z / s) * s, mx = X + s / 2, mz = Z + s / 2, d = Math.hypot(mx - cam.x, mz - cam.z); let vis = d < R + s * 0.7 && Math.max(this.dense(mx, mz), this.dense(X, Z), this.dense(X + s, Z), this.dense(X, Z + s), this.dense(X + s, Z + s)) > 60; if (vis) { const y = this.t.base(mx, mz); _s.center.set(mx, y + 10, mz); _s.radius = s * 0.8 + 90; vis = frustum.intersectsSphere(_s); } m.visible = vis; if (vis) { m.matrix.makeTranslation(X, 0, Z); m.matrixWorldNeedsUpdate = true; m.geometry = this.geo[d < 260 + s ? 0 : 1]; } }
   }
   dispose() { this.geo?.forEach((g) => g.dispose()); this.mat?.dispose(); }
 }
@@ -187,7 +225,7 @@ export class Scenery {
   /** Draws all living and wrecked ground units; list items are {type,pos,ry,dead,tint}. */
   setUnits(all) {
     const list = all.filter((u) => !SHIPS[u.type]); this.w.fleet?.set(all.filter((u) => SHIPS[u.type])); const by = new Map(); for (const u of list) { let a = by.get(u.type); if (!a) by.set(u.type, (a = [])); a.push(u); }
-    for (const [k, a] of by) { let m = this.units.get(k); if (!m || m.instanceMatrix.count < a.length) { if (m) { this.group.remove(m); m.dispose(); } m = new THREE.InstancedMesh(this.unitGeo(k), this.unitMat, a.length + 4); m.setColorAt(0, _c.set('#fff')); m.frustumCulled = false; this.units.set(k, m); this.group.add(m); } m.userData.list = a; a.forEach((u, i) => { u.inst = i; u.mesh = m; this.placeUnit(u); }); m.count = a.length; }
+    for (const [k, a] of by) { let m = this.units.get(k); if (!m || m.instanceMatrix.count < a.length) { if (m) { this.group.remove(m); m.dispose(); m.gone = true; } m = new THREE.InstancedMesh(this.unitGeo(k), this.unitMat, a.length + 4); m.setColorAt(0, _c.set('#fff')); m.frustumCulled = false; this.units.set(k, m); this.group.add(m); } m.userData.list = a; a.forEach((u, i) => { u.inst = i; u.mesh = m; this.placeUnit(u); }); m.count = a.length; }
     for (const [k, m] of this.units) if (!by.has(k)) m.count = 0;
   }
   unitGeo(k) { const c = (geoCache[k] ??= makeGeo(UNITS[k])); return c; }

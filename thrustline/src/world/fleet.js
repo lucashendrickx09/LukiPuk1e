@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { AIR_GLSL } from './atmo.js';
 import { DECKS, SHIPS } from '../data/ships.js';
 import { deckPicture, shipGeo } from './ships.js';
+import { SHADE, SHADE_GLSL } from './shade.js';
 import { swell } from '../sim/deck.js';
 import { clamp, lerp } from '../lib/util.js';
 
@@ -24,6 +25,7 @@ const FS = `
 varying vec3 vN,vC,vR,vU,vP,vS,vZ; uniform vec3 sunG; uniform sampler2D tAmb,tNz,tDk; uniform float night,burnt,time,hasDk; uniform vec4 hits[8]; uniform float hot[8]; uniform sampler2D tCov; uniform vec4 cvA; uniform vec3 cvB; uniform vec4 isl[2]; uniform vec3 islH; uniform highp sampler2DShadow tSh; uniform mat4 shM; uniform float shOn;
 ${AIR_GLSL}
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+${SHADE_GLSL}
 float seam(float x,float w){ float f=fwidth(x)+1e-4, a=abs(fract(x+.5)-.5); return (1.-smoothstep(w,w+f,a))*min(1.,w*2.2/f); }
 float rect(vec2 p,vec2 c,vec2 h,vec2 f){ vec2 q=(h-abs(p-c))/f+.5; q=clamp(q,0.,1.); return q.x*q.y; }
 float inShade(vec3 p,vec4 b,float top){ vec2 iv=1./(vS.xz+vec2(1e-5)), a=(b.xy-p.xz)*iv, c=(b.zw-p.xz)*iv, lo=min(a,c), hi=max(a,c); float n=max(max(lo.x,lo.y),0.), f=min(hi.x,hi.y); float w=.25+n*.03; return smoothstep(-w,w,f-n)*smoothstep(-w,w,top-(p.y+vS.y*n)); }
@@ -56,6 +58,7 @@ void main(){
   float lit=smoothstep(.4,.9,burnt)*(st==5.?1.-max(seam(u.x/1.7,.05),0.):st==9.?step(abs(n.y),.5)*step(abs(fract(u.y/2.75)-.58),.09)*step(abs(fract(u.x/3.6)-.5),.13):0.); if(lit>0.){ float c=h12(vec2(floor(u.x/(st==5.?1.7:3.6)),floor(u.y/2.75))+7.); em+=vec3(1.,.31,.055)*lit*step(.34,c)*smoothstep(.5,.64,texture2D(tNz,vec2((vP.z+vP.x)/71.,vP.y/37.+.3)).g)*(.55+.45*sin(time*(5.+c*9.)+c*40.)*sin(time*3.1+c*17.))*(night>.5?.5:1.5); } }
  float cs=1.; { vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float c=texture2D(tCov,sp*cvA.x+cvA.zw).r; cs=1.-smoothstep(cvB.y,cvB.y+.2,c)*cvB.z; }
  float nl=max(dot(n,tlSun),0.); if(shOn>.5&&d<900.&&nl>0.){ vec4 sc=shM*vec4(wp+n*(.03+.07*(1.-nl)),1.); if(all(greaterThan(sc.xy,vec2(.004)))&&all(lessThan(sc.xy,vec2(.996)))&&sc.z<1.){ vec2 px=.75/vec2(textureSize(tSh,0)); float z=sc.z-.00005; sh=min(sh,.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+vec2(px.x,-px.y),z))+texture(tSh,vec3(sc.xy+vec2(-px.x,px.y),z)))); } }
+ float gs=tlShades(wp.xz).g; if(st==10.) sh=min(sh,1.-gs);
  vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb, sd=texture2D(tAmb,vec2(.75,.5)).rgb; float ao=n.y<-.5?.45:st==9.&&n.y<.6?mix(.68,1.,clamp(u.y*.3,0.,1.)):1.; vec3 amb=mix(sd*.75,up,clamp(n.y*.5+.5,0.,1.))*ao+sunG*max(tlSun.y,0.)*.045*(1.-n.y);
  vec3 r=reflect(v,n), col=alb*(sunG*nl*cs*sh+amb)/3.14159; float fr=pow(1.-max(dot(-v,n),0.),5.); col+=tlSkyAt(normalize(vec3(r.x,abs(r.y)+.02,r.z)))*(.015+.35*fr)*gl; col+=sunG*cs*sh*step(0.,nl-.001)*pow(max(dot(r,tlSun),0.),28.)*.16*gl; col+=em;
  gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.);
@@ -64,13 +67,14 @@ void main(){
 const WAKE_VS = `uniform mat4 rel; varying vec3 vR,vP; varying float vW; void main(){ vP=position; vR=(rel*vec4(position,1.)).xyz; ${DROP} gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
 const WAKE_FS = `varying vec3 vR,vP; varying float vW; uniform vec3 sunG; uniform sampler2D tAmb,tNz; uniform float fc,go,time; uniform vec2 LW; uniform sampler2D tCov; uniform vec4 cvA; uniform vec3 cvB; uniform vec2 at;
 ${AIR_GLSL}
+${SHADE_GLSL}
 void main(){
  float L=LW.x,W=LW.y, s=vP.z+L*.5, x=abs(vP.x); vec2 w=mod(at,2048.)+(cameraPosition.xz-at)+vR.xz; float n1=texture2D(tNz,w/43.).g, n2=texture2D(tNz,w.yx/13.+time*.004).b, n3=texture2D(tNz,w/137.).r, n4=texture2D(tNz,w/4.7).r, mx=n1*.45+n2*.35+n4*.2; float aft=s-L;
  float hw=W*.5*(1.-pow(clamp(1.-s/(L*.42),0.,1.),1.8))*(1.-.16*smoothstep(L*.7,L,s)); float side=smoothstep(0.,.03,s/L)*(1.-smoothstep(L*.97,L*1.03,s))*exp(-max(0.,x-hw)/(1.6+s*.018))*(.35+.65*exp(-s/(L*.3)));
  float arm=W*.18+s*.27, aw=1.4+s*.022, bow=exp(-pow((x-arm)/aw,2.))*smoothstep(0.,14.,s)*exp(-s/(L*1.5)); float in2=smoothstep(arm,arm*.6,x)*.07*exp(-s/(L*2.2))*smoothstep(.40,.70,n3)*smoothstep(.3,.6,mx);
  float str=texture2D(tNz,vec2(vP.x/9.,s/140.-time*.09)).g*.6+texture2D(tNz,vec2(vP.x/3.1,s/61.-time*.2)).r*.4; float tw=W*.36+max(0.,aft)*.04, turb=(.42+.9*smoothstep(.36,.62,str))*smoothstep(-6.,8.,aft)*smoothstep(tw,tw*.5,x+(n3-.5)*W*.5+(n1-.5)*W*.3)*(.8*exp(-aft/(L*.55))+.3*exp(-aft/(L*3.2)));
  float k=side*smoothstep(.36,.6,mx)*1.1+bow*smoothstep(.4,.62,mx)*.75+in2+turb*smoothstep(mix(.24,.44,smoothstep(0.,L*2.,aft)),.68,mx+.12*exp(-aft/(L*.3))); k=clamp(k*go,0.,.93)*smoothstep(5.2*L,3.4*L,aft); if(k<.004) discard;
- float cs=1.; { vec2 wp=cameraPosition.xz+vR.xz; float c=texture2D(tCov,(wp+tlSun.xz/max(tlSun.y,.08)*cvB.x)*cvA.x+cvA.zw).r; cs=1.-smoothstep(cvB.y,cvB.y+.2,c)*cvB.z; }
+ float cs=1.; { vec2 wp=cameraPosition.xz+vR.xz; float c=texture2D(tCov,(wp+tlSun.xz/max(tlSun.y,.08)*cvB.x)*cvA.x+cvA.zw).r; cs=(1.-smoothstep(cvB.y,cvB.y+.2,c)*cvB.z)*(1.-tlShades(wp).b); }
  vec3 col=vec3(.62,.68,.7)*(sunG*max(tlSun.y,0.)*cs+texture2D(tAmb,vec2(.25,.5)).rgb)/3.14159; gl_FragDepth=clamp((log2(1.+vW)*fc)*.5-1.4e-5,0.,1.); gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),k*smoothstep(26000.,9000.,length(vR)));
 }`;
 
@@ -81,7 +85,7 @@ const deckOf = (id, px) => { let t = decks.get(id); if (!t) decks.set(id, (t = d
 const wakeGeo = (() => { const P = [], n = 18, z = (i) => -0.52 + 5.7 * (i / n) ** 1.5, w = (i) => 0.12 + (z(i) + 0.52) * 0.33; for (let i = 0; i < n; i++) { const a = z(i), b = z(i + 1), p = w(i), q = w(i + 1); P.push(-q, 0, b, q, 0, b, p, 0, a, -q, 0, b, p, 0, a, -p, 0, a); } return P; })();
 
 export class Fleet {
-  constructor(world) { this.w = world; this.group = new THREE.Group(); world.scene.add(this.group); this.all = new Map(); this.sh = { tSh: { value: null }, shM: { value: world.atmo.sun.shadow.matrix }, shOn: { value: 0 }, time: { value: 0 } }; this.t = 0; }
+  constructor(world) { this.w = world; this.group = new THREE.Group(); world.scene.add(this.group); this.all = new Map(); this.sh = { tSh: { value: null }, shM: { value: world.atmo.sun.shadow.matrix }, shOn: { value: 0 }, time: { value: 0 }, ...SHADE }; this.t = 0; }
   /** Shows these ships and forgets all others. */
   set(list) { for (const [u, s] of this.all) if (!list.includes(u)) this.drop(u, s); for (const u of list) if (!this.all.has(u)) this.add(u); }
   add(u) {

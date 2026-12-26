@@ -40,12 +40,13 @@ export class Blocks {
     return this;
   }
   /** Gable or hip roof on walls. */
-  house([x, y, z], [w, h, d], roof, col, roofCol, o = {}) {
+  /** A house with a pitched roof. The walls end a little under it, behind the eaves, so they can never show through. */
+  house([x, y, z], [w, H, d], roof, col, roofCol, o = {}) {
     return this.at(x, y, z, o.ry ?? 0, () => {
-      const a = w / 2, b = d / 2, e = o.eave ?? 0.45, hip = o.hip ?? 0, f = o.f ?? F.house; this.poly([[-a, 0, b], [a, 0, b], [a, h, b], ...(hip ? [] : [[0, h + roof, b]]), [-a, h, b]], col, f, [[0, 0], [w, 0], [w, h], ...(hip ? [] : [[a, h + roof]]), [0, h]]); this.poly([[a, 0, -b], [-a, 0, -b], [-a, h, -b], ...(hip ? [] : [[0, h + roof, -b]]), [a, h, -b]], col, f, [[0, 0], [w, 0], [w, h], ...(hip ? [] : [[a, h + roof]]), [0, h]]);
+      const a = w / 2, b = d / 2, e = o.eave ?? 0.45, hip = o.hip ?? 0, f = o.f ?? F.house, k = roof / a, h = H - Math.min(0.28, e * k * 0.85); this.poly([[-a, 0, b], [a, 0, b], [a, h, b], ...(hip ? [] : [[0, h + roof, b]]), [-a, h, b]], col, f, [[0, 0], [w, 0], [w, h], ...(hip ? [] : [[a, h + roof]]), [0, h]]); this.poly([[a, 0, -b], [-a, 0, -b], [-a, h, -b], ...(hip ? [] : [[0, h + roof, -b]]), [a, h, -b]], col, f, [[0, 0], [w, 0], [w, h], ...(hip ? [] : [[a, h + roof]]), [0, h]]);
       this.poly([[a, 0, b], [a, 0, -b], [a, h, -b], [a, h, b]], col, f, [[0, 0], [d, 0], [d, h], [0, h]]); this.poly([[-a, 0, -b], [-a, 0, b], [-a, h, b], [-a, h, -b]], col, f, [[0, 0], [d, 0], [d, h], [0, h]]);
-      const k = roof / a, y0 = h - e * k, B = b + e, A = a + e, R = b - hip * a + (hip ? 0 : e); this.poly([[A, y0, B], [A, y0, -B], [0, h + roof, -R], [0, h + roof, R]], roofCol); this.poly([[-A, y0, -B], [-A, y0, B], [0, h + roof, R], [0, h + roof, -R]], roofCol);
-      if (hip) { this.poly([[-A, y0, B], [A, y0, B], [0, h + roof, R]], roofCol); this.poly([[A, y0, -B], [-A, y0, -B], [0, h + roof, -R]], roofCol); }
+      const y0 = H - e * k, B = b + e, A = a + e, R = b - hip * a + (hip ? 0 : e), t = H + roof; this.poly([[A, y0, B], [A, y0, -B], [0, t, -R], [0, t, R]], roofCol); this.poly([[-A, y0, -B], [-A, y0, B], [0, t, R], [0, t, -R]], roofCol);
+      if (hip) { this.poly([[-A, y0, B], [A, y0, B], [0, t, R]], roofCol); this.poly([[A, y0, -B], [-A, y0, -B], [0, t, -R]], roofCol); }
     });
   }
   /** Half-barrel vault: hangars and aircraft shelters. */

@@ -6,10 +6,10 @@ export const FAR = 260000;
 
 // mp: how many million pixels Automatic draws at most; it goes lower by itself when frames come late
 export const PRESETS = {
-  low: { label: 'Low', scale: 0.8, mp: 2, samples: 0, clouds: 0, cloudSteps: 0, grid: 64, trees: 0, shadow: 1024, bloom: 3, atlas: 1024, town: 0.4, parts: 2500, plume: 7, heat: 0, ao: 0, fine: 0 },
-  medium: { label: 'Medium', scale: 1, mp: 2.4, samples: 2, clouds: 0.25, cloudSteps: 26, grid: 96, trees: 96, shadow: 2048, bloom: 4, atlas: 2048, town: 0.7, parts: 5000, plume: 12, heat: 1, ao: 0, fine: 1 },
-  high: { label: 'High', scale: 1, mp: 4.2, samples: 4, clouds: 0.34, cloudSteps: 38, grid: 128, trees: 144, shadow: 2048, bloom: 5, atlas: 3072, town: 1, parts: 9000, plume: 20, heat: 1, ao: 1, fine: 2 },
-  ultra: { label: 'Ultra', scale: 1, mp: 9, samples: 4, clouds: 0.5, cloudSteps: 60, grid: 160, trees: 200, shadow: 4096, bloom: 5, atlas: 4096, town: 1, parts: 14000, plume: 28, heat: 1, ao: 1, fine: 2 },
+  low: { label: 'Low', scale: 0.8, mp: 2, samples: 0, clouds: 0, cloudSteps: 0, grid: 64, trees: 0, shade: 0, shadow: 1024, bloom: 3, atlas: 1024, town: 0.4, parts: 2500, plume: 7, heat: 0, ao: 0, fine: 0 },
+  medium: { label: 'Medium', scale: 1, mp: 2.4, samples: 2, clouds: 0.25, cloudSteps: 26, grid: 96, trees: 96, shade: 1024, shadow: 2048, bloom: 4, atlas: 2048, town: 0.7, parts: 5000, plume: 12, heat: 1, ao: 0, fine: 1 },
+  high: { label: 'High', scale: 1, mp: 4.2, samples: 4, clouds: 0.34, cloudSteps: 38, grid: 128, trees: 144, shade: 2048, shadow: 2048, bloom: 5, atlas: 3072, town: 1, parts: 9000, plume: 20, heat: 1, ao: 1, fine: 2 },
+  ultra: { label: 'Ultra', scale: 1, mp: 9, samples: 4, clouds: 0.5, cloudSteps: 60, grid: 160, trees: 200, shade: 3072, shadow: 4096, bloom: 5, atlas: 4096, town: 1, parts: 14000, plume: 28, heat: 1, ao: 1, fine: 2 },
 };
 /** How many pixels to draw: as many as the device manages, exactly the screen's own, or more than that. */
 export const RES = { auto: 'Automatic', native: 'Native', super: 'Beyond native' };

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { JetView } from './jets.js';
 import { Deck } from './deck.js';
 import { storeGeo, storeMaterial } from '../aircraft/stores.js';
-import { buildJet, liveryKey, paintTone, setGear } from '../aircraft/index.js';
+import { buildJet, liveryKey, paintTone, plainModel, setGear } from '../aircraft/index.js';
 import { PLAN, fieldPoint } from '../world/scenery.js';
 import { SHARED } from '../aircraft/paint.js';
 import { DT } from '../sim/battle.js';
@@ -14,7 +14,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _q = new 
 const TRACER = { us: [1, 0.34, 0.1], ru: [0.45, 1, 0.32], eu: [1, 0.62, 0.22] };
 
 export class Stage {
-  constructor(world) { this.w = world; this.scene = world.scene; this.fx = world.fx; this.camera = world.camera; this.group = new THREE.Group(); this.scene.add(this.group); this.jets = new Map(); this.shots = new Map(); this.bits = []; this.chutes = []; this.parked = []; this.k = 0; this.sound = null; this.eyeOf = null; this.camHides = false; this.k0 = 0; this.decks = new Map(); this.later = []; this.makeShared(); }
+  constructor(world) { this.w = world; this.scene = world.scene; this.fx = world.fx; this.camera = world.camera; this.group = new THREE.Group(); this.scene.add(this.group); this.jets = new Map(); this.shots = new Map(); this.bits = []; this.chutes = []; this.parked = []; this.k = 0; this.sound = null; this.eyeOf = null; this.camHides = false; this.k0 = 0; this.decks = new Map(); this.later = []; this.makeShared(); world.casters = (put) => this.cast(put); }
   makeShared() {
     this.mat = storeMaterial(); const g = new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8, 1); g.rotateX(Math.PI / 2); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.3), 3)); { const a = new Uint8Array(g.attributes.position.count * 4); for (let i = 0; i < a.length; i += 4) { a[i] = 80; a[i + 1] = 130; } g.setAttribute('aMat', new THREE.BufferAttribute(a, 4)); } this.rocketGeo = g;
     // torn panels: a bent plate, coloured per piece
@@ -43,7 +43,15 @@ export class Stage {
   clear() { for (const d of this.decks.values()) d.dispose(); this.decks.clear(); this.later.length = 0; for (const j of this.jets.values()) j.dispose(); this.jets.clear(); for (const s of this.shots.values()) { if (s.mesh) this.group.remove(s.mesh); s.trail?.stop(); } this.shots.clear(); this.bits.length = 0; for (const c of this.chutes) this.group.remove(c.m); this.chutes.length = 0; this.shards.count = 0; this.b = null; }
 
   /** Idle aircraft on the apron: light models that never move. */
-  park(list) { const name = (q) => `${q.id}/${liveryKey(q.scheme ?? 0)}/${q.tally ?? 0}/${q.base ?? 0}/${q.spot ?? `${q.u},${q.v}`}`, want = new Map(list.map((q) => [name(q), q])), T = this.w.terrain; this.parked = this.parked.filter((j) => { if (want.delete(j.name)) return true; this.scene.remove(j.group); j.free(); return false; }); want.forEach(({ id, base = 0, spot, scheme = 0, tally = 0, u: U0, v: V0 }, key) => { const j = buildJet(id, { scheme, stand: true, folded: false, tally }), b = T.bases[base], [u, v] = spot === undefined ? [U0, V0] : PLAN.park[spot]; j.name = key; fieldPoint(b, u, v, j.group.position); j.group.position.y = b.y - j.box.y0 + 0.02; j.group.rotation.y = -b.heading + Math.PI / 2; j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.scene.add(j.group); this.parked.push(j); }); }
+  park(list) { const name = (q) => `${q.id}/${liveryKey(q.scheme ?? 0)}/${q.tally ?? 0}/${q.base ?? 0}/${q.spot ?? `${q.u},${q.v}`}`, want = new Map(list.map((q) => [name(q), q])), T = this.w.terrain; this.parked = this.parked.filter((j) => { if (want.delete(j.name)) return true; this.scene.remove(j.group); j.free(); return false; }); want.forEach(({ id, base = 0, spot, scheme = 0, tally = 0, u: U0, v: V0 }, key) => { const j = buildJet(id, { scheme, stand: true, folded: false, tally }), b = T.bases[base], [u, v] = spot === undefined ? [U0, V0] : PLAN.park[spot]; j.name = key; fieldPoint(b, u, v, j.group.position); j.group.position.y = b.y - j.box.y0 + 0.02; j.group.rotation.y = -b.heading + Math.PI / 2; j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.scene.add(j.group); j.group.updateMatrixWorld(true); this.parked.push(j); }); }
+
+  /** Lists the aircraft that throw a shadow on the ground picture: what is parked, what waits on a ship's deck, what flies low. The jet inside the sharp shadow map has its own. */
+  cast(put) {
+    for (const j of this.parked) put(true, `${j.def.id}/stand`, j.group, j.group.matrixWorld, j.group.position.y + j.box.y0);
+    for (const d of this.decks.values()) if (d.group.visible) for (const j of d.parked) put(false, `${j.def.id}/deck`, j.group, j.group.matrixWorld, j.group.matrixWorld.elements[13] + j.box.y0);
+    const { shade: S, atmo } = this.w, sun = atmo.sun.target.position, cam = this.camera.position; for (const [p, j] of this.jets) {
+      if (p.out || !j.jet || j.pos.y > 3000 || Math.abs(j.pos.x - cam.x) > S.reach || Math.abs(j.pos.z - cam.z) > S.reach) continue; const on = p.f.onGround, g = on ? j.pos.y + j.jet.box.y0 : S.ground(j.pos), away = Math.max(0, j.pos.y - g) * S.steep; if (away > 1300 || (j.root.visible && away < 820 && j.pos.distanceToSquared(sun) < 9)) continue; put(false, `${p.id}/${on ? 'stand' : 'fly'}`, plainModel(p.id, on), j.root.matrix, g, 1 - 0.8 * smooth(60, 1100, away)); }
+  }
 
   // ---- stepping ------------------------------------------------------------------------
   /** Call before every simulation step, so frames can be drawn between steps. */
