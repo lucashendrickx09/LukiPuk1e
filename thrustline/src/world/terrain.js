@@ -258,7 +258,8 @@ void main(){
   vec3 hv=normalize(tlSun-v); float ro=mix(.09,.2,smoothstep(300.,9000.,d)), a2=ro*ro*ro*ro, nh=max(dot(wn,hv),0.), dn=nh*nh*(a2-1.)+1.; col+=sunG*vis*min(a2/(3.14159*dn*dn),160.)*F*.55;
   if(sea){ float sh=sin(dep*3.4+time*.8+nc.r*7.)*.5+.5; float fo=smoothstep(1.5,.05,dep)*(.3+.7*sh)*smoothstep(.42,.66,ne.b+nc.b*.3)*smoothstep(5200.,1200.,d); 
 #ifdef FINE
-    fo+=smoothstep(.65,.90,crest+w2.b*.14)*smoothstep(.36,.64,na.r*.6+nb.g*.4)*(.3+.7*smoothstep(.44,.6,ne.r))*smoothstep(6000.,1500.,d)*.75;
+    { // broken crests: small, torn and lacy, with a paler trail where one has just collapsed
+     float cr=smoothstep(.60,.86,crest+w2.b*.16)*smoothstep(.34,.62,na.r*.6+nb.g*.4), l1=texture2D(tNz,vec2(p.x*.9+p.y*.4,p.y*.9-p.x*.4)/5.3+ws*.06).r, l2=texture2D(tNz,p/1.7-ws*.1).b, lace=l1*.6+l2*.4, fz=smoothstep(430.,170.,d); lace=mix(ne.r*.7+nc.b*.3,mix(l1*.6+ne.r*.4,lace,smoothstep(170.,45.,d)),fz); fo+=(smoothstep(.70-cr*.34,.80-cr*.22,lace)*min(1.,cr*1.5)*.85+cr*.10*smoothstep(.4,.6,ne.g))*smoothstep(7000.,1800.,d); }
 #else
     fo+=smoothstep(.77,.84,w1.b+.5+w2.g*.55)*smoothstep(.45,.62,na.r)*.5*near;
 #endif

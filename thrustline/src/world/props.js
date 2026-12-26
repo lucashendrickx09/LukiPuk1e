@@ -7,7 +7,7 @@ const rgb = (h) => { let v = cache.get(h); if (!v) { _c.set(h); v = [_c.r, _c.g,
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(a[0], a[1], a[2]) || 1, unit = (a) => { const l = len(a); return [a[0] / l, a[1] / l, a[2] / l]; };
 
 /** Wall finishes understood by the scenery shader. */
-export const F = { plain: 0, house: 1, office: 2, ribbed: 3, lamp: 4, glass: 5, camo: 6, deck: 7 };
+export const F = { plain: 0, house: 1, office: 2, ribbed: 3, lamp: 4, glass: 5, camo: 6, deck: 7, hull: 8, steel: 9, fdeck: 10 }; // the last three belong to ships
 
 export class Blocks {
   constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.stack = [[0, 0, 0, 0, 1]]; this.hulls = []; }

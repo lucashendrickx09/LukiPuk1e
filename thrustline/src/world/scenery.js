@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AIR, AIR_GLSL } from './atmo.js';
 import { GROUND_GLSL } from './terrain.js';
 import { AIRFIELD, STYLES, UNITS, makeGeo, townSet } from './props.js';
+import { SHIPS } from '../data/ships.js';
 import { TAU, clamp, rng } from '../lib/util.js';
 
 const DROP = 'vR.y-=dot(vR.xz,vR.xz)/12742000.;'; // same curvature the ground uses
@@ -170,8 +171,8 @@ export class Scenery {
   }
 
   /** Draws all living and wrecked ground units; list items are {type,pos,ry,dead,tint}. */
-  setUnits(list) {
-    const by = new Map(); for (const u of list) { let a = by.get(u.type); if (!a) by.set(u.type, (a = [])); a.push(u); }
+  setUnits(all) {
+    const list = all.filter((u) => !SHIPS[u.type]); this.w.fleet?.set(all.filter((u) => SHIPS[u.type])); const by = new Map(); for (const u of list) { let a = by.get(u.type); if (!a) by.set(u.type, (a = [])); a.push(u); }
     for (const [k, a] of by) { let m = this.units.get(k); if (!m || m.instanceMatrix.count < a.length) { if (m) { this.group.remove(m); m.dispose(); } m = new THREE.InstancedMesh(this.unitGeo(k), this.unitMat, a.length + 4); m.setColorAt(0, _c.set('#fff')); m.frustumCulled = false; this.units.set(k, m); this.group.add(m); } m.userData.list = a; a.forEach((u, i) => { u.inst = i; u.mesh = m; this.placeUnit(u); }); m.count = a.length; }
     for (const [k, m] of this.units) if (!by.has(k)) m.count = 0;
   }
