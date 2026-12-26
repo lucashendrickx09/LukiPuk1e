@@ -61,8 +61,8 @@ const foil = (x, a = 0.56, b = 0.94) => {
 const sup = (v, e) => (v < 0 ? -Math.pow(-v, e) : Math.pow(v, e));
 
 export class Kit {
-  constructor({ lod = 0 } = {}) {
-    this.lod = lod;
+  constructor({ lod = 0, stand = false } = {}) {
+    this.lod = lod; this.stand = stand;
     this.q = lod ? 0.45 : 1;
     this.nodes = { hull: { name: 'hull', parent: null, pivot: [0, 0, 0], axis: [1, 0, 0], solid: [], glass: [] } };
     this.cur = this.nodes.hull;
@@ -632,7 +632,13 @@ export class Kit {
    * swing: axis and degrees turned from down to stowed.
    */
   leg(name, { top, foot, r, w, twin = 0, tandem = 0, m = MAT.gear, strut = 0.06, axles: count = tandem ? 2 : 1, dual = 0, axis = [1, 0, 0], up = 90, brace = null, fork = false, light = false, doors = [], well = null, offset = 0, parent = 'hull' }) {
-    if (this.lod) { this.node(name, { pivot: top, axis }); return; }
+    if (this.lod) {
+      this.node(name, { pivot: top, axis }); if (!this.stand) return;
+      // a plain leg for aircraft that only ever stand about
+      const [fx, fy, fz] = foot, end = [fx - offset, fy, fz]; this.rod(top, end, strut, strut * 0.7, m, 6); if (brace) this.rod(brace, [lerp(top[0], fx, 0.42), lerp(top[1], fy, 0.42), lerp(top[2], fz, 0.42)], strut * 0.42, strut * 0.42, m, 5);
+      const wide = (x, z) => this.rev([[-w / 2, 0.002], [-w / 2, r * 0.6], [-w / 2, r * 0.86], [-w * 0.3, r], [w * 0.3, r], [w / 2, r * 0.86], [w / 2, r * 0.6], [w / 2, 0.002]], { at: [x, fy, z], ax: 'x', m: MAT.rubber, seg: 22, crease: 40 }), xs = twin ? [fx - twin / 2, fx + twin / 2] : [fx]; for (let i = 0; i < (tandem ? count : 1); i++) for (const x of xs) for (const q of dual ? [-dual / 2, dual / 2] : [0]) wide(x + q, fz + (tandem ? -tandem / 2 + (tandem * i) / (count - 1) : 0)); if (offset || twin) this.rod(end, [xs[xs.length - 1], fy, fz], strut * 0.5, strut * 0.5, m, 5);
+      return;
+    }
     this.node(name, { parent, pivot: top, axis, ao: false });
     this.nodes[name].up = up; this.nodes[name].gear = true;
     this.in(name, () => {
@@ -684,7 +690,8 @@ export class Kit {
   }
 
   // ---- assembly --------------------------------------------------------------------
-  finish(cg, { material, glass, ao = true, merge = false }) {
+  /** merge: one mesh for everything, apart from nodes whose name fits `keep`, which stay hinged. */
+  finish(cg, { material, glass, ao = true, merge = false, keep = null }) {
     const group = new THREE.Group(), out = {}, list = Object.values(this.nodes);
     const built = new Map();
     for (const nd of list) built.set(nd, weldParts(nd.solid));
@@ -705,10 +712,12 @@ export class Kit {
     };
     let tris = 0;
     if (merge) {
-      const all = joinGeo([...built.entries()].filter(([nd]) => !nd.gear && !nd.door && !nd.bay && !nd.hidden).map(([, g]) => g));
+      const root = (nd) => { let q = nd; while (q) { if (keep?.test(q.name)) return q; q = q.parent && this.nodes[q.parent]; } return null; }, solid = [...built.entries()].filter(([nd]) => !nd.gear && !nd.door && !nd.bay && !nd.hidden);
+      const all = joinGeo(solid.filter(([nd]) => !root(nd)).map(([, g]) => g));
       const mesh = new THREE.Mesh(geo(all), material); mesh.name = 'body'; tris = all.idx.length / 3; group.add(mesh);
       const gl = list.flatMap((nd) => nd.glass); if (gl.length) { const g = weldParts(gl); const me = new THREE.Mesh(geo(g), glass); me.renderOrder = 5; me.layers.set(1); group.add(me); }
-      return { group, nodes: {}, tris, art: this.art, anchors: this.shift(cg) };
+      for (const nd of keep ? list.filter((q) => root(q) === q) : []) { const g = joinGeo(solid.filter(([q]) => root(q) === nd).map(([, x]) => x)), o = new THREE.Group(); if (!g.idx.length) continue; o.name = nd.name; o.matrixAutoUpdate = false; o.add(new THREE.Mesh(geo(g), material)); tris += g.idx.length / 3; group.add(o); out[nd.name] = { ...nd, obj: o, solid: undefined, glass: undefined, pivot: nd.pivot.map((v, i) => v - cg[i]), angle: 0 }; }
+      return { group, nodes: out, tris, art: this.art, anchors: this.shift(cg) };
     }
     const m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), ax = new THREE.Vector3();
     for (const nd of list) {

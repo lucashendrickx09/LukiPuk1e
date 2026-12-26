@@ -6,6 +6,7 @@ import { DEG, approach, clamp, lerp, smooth } from '../lib/util.js';
 import { arrest, climbOut, ride } from './deck.js';
 import { Flight, G0 } from './flight.js';
 import { radarSees } from './sensors.js';
+import { makeTail, tailGun } from './tail.js';
 
 /** Dimensions taken from the finished models; tests without models use the generic shape. */
 export const SHAPES = {};
@@ -56,7 +57,7 @@ export class Plane {
   arm(load = this.loadIndex, fuel = 0.65) {
     const old = this.f, R = rig(this.id, load, this.shape); this.loadIndex = load; this.groups = R.groups; this.fixed = R.fixed; const stores = [...R.groups.flatMap((g) => g.items), ...R.fixed];
     const f = (this.f = new Flight(this.id, { fuel, stores, wheels: this.shape.wheels, len: this.shape.len, hull: this.shape.hull })); if (old) { f.pos.copy(old.pos); f.quat.copy(old.quat); f.vel.copy(old.vel); f.gear = old.gear; f.gearT = old.gearT; f.spool = old.spool; f.ctl = old.ctl; }
-    f.tankFuel = R.fixed.reduce((a, i) => a + (i.w.fuel ?? 0), 0); const g = this.spec.gun; this.gun = { g: GUNS[g.id], n: g.n, ammo: g.ammo, max: g.ammo, t: 0, spin: 0, side: 0, heat: 0 }; this.cm = { flare: this.spec.cm[0], chaff: this.spec.cm[1], t: 0 };
+    f.tankFuel = R.fixed.reduce((a, i) => a + (i.w.fuel ?? 0), 0); const g = this.spec.gun; this.gun = { g: GUNS[g.id], n: g.n, ammo: g.ammo, max: g.ammo, t: 0, spin: 0, side: 0, heat: 0 }; this.tail = this.spec.tail ? makeTail(this.spec.tail) : null; this.cm = { flare: this.spec.cm[0], chaff: this.spec.cm[1], t: 0 };
     this.maxHp = 100 * (this.spec.tough ?? 1) * (this.ups.hp ?? 1); this.hp = this.maxHp; this.alive = true; this.down = false; this.out = false; this.fire = 0; this.gunOut = false; this.belly = false; this.lostWing = null; this.zones = {}; this.radarOut = false; this.radarOn = !!this.spec.radar; this.pilotHurt = 0; this.burnMarks = []; this.lastHit = null; this.hurtBy = new Map(); this.sel = 0; this.lock = null; this.lockT = 0; this.seek = { on: false, t: 0, tgt: null, dir: new THREE.Vector3(0, 0, -1) }; this.trig = { gun: false, fire: false, flare: false, chaff: false }; this.fireT = 0; this.bayOpen = 0; this.bayT = 0; this.gl = 0; this.warn = []; this.lastSpot = 0; this.extRcs = 0; this.weigh(); this.dir = f.fwd;
   }
   weigh() { const l = []; for (const g of this.groups) for (const i of g.items) if (i.rounds > 0 || i.w.kind === 'rocket') l.push(i); for (const i of this.fixed) l.push(i); this.f.stores = l; this.f.tally(); let e = 0; for (const i of l) if (!i.inside) e += i.w.kind === 'aam' ? 0.12 : 0.35; this.extRcs = e; }
@@ -87,6 +88,7 @@ export class Plane {
     const G = this.gun, g = G.g, want = T.gun && G.ammo > 0 && !this.down && !this.gunOut && !b.hold; G.spin = approach(G.spin, want ? 1 : 0, dt / Math.max(0.05, g.spin ?? 0.05)); G.on = want && G.spin >= 1; G.heat = Math.max(0, G.heat - dt * 0.25);
     if (G.on) { const rate = (g.rpm / 60) * G.n, group = Math.max(1, Math.round(rate / 34)); G.t += dt * (rate / group); while (G.t >= 1 && G.ammo > 0) { G.t -= 1; const k = Math.min(group, G.ammo); G.ammo -= k; if (b.endless && this.player) G.ammo = G.max; const m = this.shape.guns, s = m[G.side++ % m.length]; b.shots.bullet(this, this.at(s, _v), g, k); this.stats.shots += k; } } else G.t = Math.min(G.t, 0.99);
     if (want !== G.was) { G.was = want; b.ev(want ? 'gunon' : 'gunoff', { p: this }); if (T.gun && G.ammo <= 0) b.ev('empty', { p: this }); }
+    if (this.tail) tailGun(this, dt);
     // countermeasures
     this.cm.t -= dt; if ((T.flare || T.chaff) && this.cm.t <= 0 && !this.down) { if (T.flare && this.cm.flare > 0) { this.cm.flare -= b.endless && this.player ? 0 : 2; b.shots.decoy(this, 'flare'); this.cm.t = 0.28; } if (T.chaff && this.cm.chaff > 0) { this.cm.chaff -= b.endless && this.player ? 0 : 2; b.shots.decoy(this, 'chaff'); this.cm.t = 0.28; } T.flare = T.chaff = false; }
     this.fireT = Math.max(0, this.fireT - dt); this.bayT = Math.max(0, this.bayT - dt); this.bayOpen = approach(this.bayOpen, this.bayT > 0 ? 1 : 0, dt * 3.5);
@@ -113,9 +115,9 @@ export class Plane {
   }
 
   /** Anything worth going home for? */
-  wants(park) { return this.groups.some((g) => g.n < g.max) || this.gun.ammo < this.gun.max * 0.7 || this.cm.flare < this.spec.cm[0] * 0.6 || this.cm.chaff < this.spec.cm[1] * 0.6 || this.f.fuel < this.spec.fuel * 0.35 || (park && (this.hp < this.maxHp * 0.97 || this.radarOut || this.gunOut)); }
+  wants(park) { return this.groups.some((g) => g.n < g.max) || this.gun.ammo < this.gun.max * 0.7 || (this.tail && this.tail.ammo < this.tail.max * 0.5) || this.cm.flare < this.spec.cm[0] * 0.6 || this.cm.chaff < this.spec.cm[1] * 0.6 || this.f.fuel < this.spec.fuel * 0.35 || (park && (this.hp < this.maxHp * 0.97 || this.radarOut || this.gunOut)); }
   /** New weapons, rounds and fuel without repairs. */
-  restock() { for (const g of this.groups) { for (const i of g.items) { i.rounds = i.w.kind === 'rocket' ? i.w.pod : 1; i.gone = false; } g.n = g.max; } this.gun.ammo = this.gun.max; this.cm.flare = this.spec.cm[0]; this.cm.chaff = this.spec.cm[1]; this.f.fuel = Math.max(this.f.fuel, this.spec.fuel * 0.6); this.weigh(); }
+  restock() { for (const g of this.groups) { for (const i of g.items) { i.rounds = i.w.kind === 'rocket' ? i.w.pod : 1; i.gone = false; } g.n = g.max; } this.gun.ammo = this.gun.max; if (this.tail) this.tail.ammo = this.tail.max; this.cm.flare = this.spec.cm[0]; this.cm.chaff = this.spec.cm[1]; this.f.fuel = Math.max(this.f.fuel, this.spec.fuel * 0.6); this.weigh(); }
 
   // ---- weapons release -------------------------------------------------------------
   release() {

@@ -21,6 +21,9 @@ for (const id of ids) {
 }
 for (const id of ids) for (const lod of [0, 1]) { const k = new Kit({ lod }), add = k.add; let holes = 0; k.add = function (pos, ...r) { if (Array.prototype.some.call(pos, (v) => !Number.isFinite(v))) holes++; return add.call(this, pos, ...r); }; TYPES[id].build(k); ok(`${id} model at detail ${lod}`, holes === 0, `${holes} broken parts`); }
 
+part('Library');
+{ const { readFileSync, readdirSync } = await import('node:fs'), root = new URL('../src/', import.meta.url), lib = readFileSync(new URL('lib/three-lib.js', root), 'utf8'), miss = new Set(); for (const f of readdirSync(root, { recursive: true })) if (f.endsWith('.js') && !f.endsWith('three-lib.js')) for (const m of readFileSync(new URL(f, root), 'utf8').matchAll(/THREE\.([A-Za-z0-9_]+)/g)) if (!new RegExp(`\\b${m[1]}\\b`).test(lib)) miss.add(m[1]); ok('everything used from three.js is on board', miss.size === 0, [...miss].join(' ')); }
+
 part('Progress and saving');
 {
   const s = new Save({}); ok('a new player owns the three starters', s.d.own.length === 3); ok('nonsense is not loaded', [null, 7, 'x', { v: 9 }, { v: 1, own: 'all', jet: { us: 'zeppelin' } }].every((x) => { const d = clean(x); return d.own.length === 3 && d.jet.us === 'f5e'; }));
@@ -57,6 +60,13 @@ for (const id of ids) { const b = arena({ mode: 'free', nation: AIRCRAFT[id].nat
 
 part('Computer pilots');
 { const b = arena({ mode: 'free', foes: 0, player: { id: 'f16c', load: 0 } }); let nuke = 0; for (const id of ids) for (let i = 0; i < 60; i++) { const L = AIRCRAFT[id].loads[b.bestLoad(id, (i % 10) / 9, i % 2 === 0)]; if (L.it.some(([w]) => WEAPONS[w].kt) && AIRCRAFT[id].loads.some((l) => !l.it.some(([w]) => WEAPONS[w].kt))) nuke++; } ok('they never choose nuclear weapons', nuke === 0, nuke); }
+
+part('Tail gunners');
+for (const id of ids.filter((q) => AIRCRAFT[q].tail)) {
+  const nation = AIRCRAFT[id].nation, foe = nation === 'us' ? 'mig29' : 'f15a', b = arena({ mode: 'free', nation, enemy: AIRCRAFT[foe].nation, foes: 0, player: { id, load: 0 } }), p = b.planes[0]; b.slots.length = 0; b.peace = false; p.pilot = null; const q = b.spawn(b.slot({ team: 1, id: foe, load: 0, skill: 0.5, lives: 1 })) ?? b.planes[1]; q.pilot = null; const V = p.pos.constructor;
+  p.f.set(new V(0, 5000, 0), 0, 210); b.control = () => {}; let used = 0, hurt = 0; b.on((e, d) => { if (e === 'bhit' && d.p === q) hurt++; }); q.f.set(new V(0, 4990, 700), 0, 210); while (b.time < 14 && q.alive) { b.step(DT); const f = q.f; f.pos.set(p.pos.x, p.pos.y - 10, p.pos.z + 650); f.vel.copy(p.f.vel); f.quat.copy(p.f.quat); f.fwd.copy(p.f.fwd); used = p.tail.max - p.tail.ammo; }
+  ok(`${id}: the gunner shoots at what follows`, used > 60, used); ok(`${id}: and hits now and then`, hurt > 0, `${hurt} hits with ${used} rounds`); console.log(`  ${id}: ${used} rounds, ${hurt} hits in ${b.time.toFixed(0)} s${q.alive ? '' : ', shot down'}`);
+}
 
 part('Battles');
 for (const o of [{ mode: 'battle', size: 4 }, { mode: 'strike', size: 4 }, { mode: 'duel', foe: { id: 'mig29' } }]) {

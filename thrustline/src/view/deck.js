@@ -102,7 +102,7 @@ export class Deck {
   /** Aircraft waiting their turn, wings folded where they can be. */
   park(on) {
     if (on === this.shown) return; this.shown = on; if (!on) { for (const j of this.parked) { this.group.remove(j.group); j.free(); } this.parked = []; return; }
-    const b = this.v.b, D = this.D, n = b.nations[this.u.team], ids = ({ cvn: ['fa18e', 'f14d', 'fa18e'], lha: ['f35b'], kuz: ['su33'], cdg: ['rafale', 'superetendard', 'rafale'], qe: ['f35b'], inv: ['seaharrier'] })[this.u.type] ?? NATIONS[n].sea; D.park.forEach(([x, z, a], i) => { const id = ids[i % ids.length]; if (!AIRCRAFT[id]) return; const j = buildJet(id, { scheme: 0, lod: 1 }); j.group.position.set(x, D.y - j.box.y0 + 0.02, z); j.group.rotation.y = -a * DEG; j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.group.add(j.group); this.parked.push(j); });
+    const b = this.v.b, D = this.D, n = b.nations[this.u.team], ids = ({ cvn: ['fa18e', 'f14d', 'fa18e'], lha: ['f35b'], kuz: ['su33'], cdg: ['rafale', 'superetendard', 'rafale'], qe: ['f35b'], inv: ['seaharrier'] })[this.u.type] ?? NATIONS[n].sea; D.park.forEach(([x, z, a], i) => { const id = ids[i % ids.length]; if (!AIRCRAFT[id]) return; const j = buildJet(id, { scheme: 0, stand: true }); j.group.position.set(x, D.y - j.box.y0 + 0.02, z); j.group.rotation.y = -a * DEG; j.group.traverse((o) => { if (o.isMesh) o.frustumCulled = false; }); this.group.add(j.group); this.parked.push(j); });
   }
 
   // ---- every frame -----------------------------------------------------------------------------
@@ -144,7 +144,7 @@ export class Deck {
   /** The landing light as seen from here: an amber ball between two green rows, high when you are high, red when far too low. */
   ball(d) {
     const D = this.D, [x, z] = D.ols, fx = this.v.fx, k = this.v.flame, cam = this.local(this.v.camera.position, VA).clone(), a = (D.land?.a ?? 0) * DEG, ox = x, oy = D.y + 1.15, oz = z + 0.4, dx = cam.x - ox, dy = cam.y - oy, dz = cam.z - oz, back = dx * Math.sin(a) + dz * Math.cos(a); if (back < 20) return; const across = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) / back; if (across > 0.42) return; const gs = Math.atan2(dy, back) / DEG, b = (gs - 3.5) / 0.75, px = 2.1, spot = (sx, sy, r, g, bl, i, sz = 0.2) => { this.world(ox + sx, oy + sy, oz, _c); fx.glow(_c, sz + d * 0.00042, r, g, bl, i * k, px, 0); };
-    const far = 1 + d / 1400, w = 1 + d * 0.0011; for (let i = 1; i < 5; i++) for (const s of [1, -1]) spot(s * (0.5 + i * 0.42) * w, 0, 0.12, 1, 0.36, 5 * far); const wave = this.wave && this.t % 0.5 < 0.25; if (this.wave) { if (wave) for (const s of [1, -1]) for (const h of [-0.7, 0.7]) spot(s * 0.9 * w, h * w, 1, 0.08, 0.05, 11 * far); return; } if (Math.abs(b) < 2.4) { const h = clamp(b, -1.7, 1.7) * 0.72 * w, low = b < -1.05; spot(0, h, 1, low ? 0.1 : 0.62, low ? 0.06 : 0.12, 12 * far, 0.26); }
+    const far = 1 + d / 1400, w = 1 + d * 0.0011; for (let i = 1; i < 5; i++) for (const s of [1, -1]) spot(s * (0.5 + i * 0.42) * w, 0, 0.12, 1, 0.36, 5 * far); const C = this.v.game?.carrier, on = C?.waved && C.u === this.u, wave = on && this.t % 0.5 < 0.25; if (on) { if (wave) for (const s of [1, -1]) for (const h of [-0.7, 0.7]) spot(s * 0.9 * w, h * w, 1, 0.08, 0.05, 11 * far); return; } if (Math.abs(b) < 2.4) { const h = clamp(b, -1.7, 1.7) * 0.72 * w, low = b < -1.05; spot(0, h, 1, low ? 0.1 : 0.62, low ? 0.06 : 0.12, 12 * far, 0.26); }
   }
   dispose() { this.park(false); this.s.g.remove(this.group); this.crew.dispose(); }
 }

@@ -20,7 +20,7 @@ window.ready = (async () => { await document.fonts.load('700 20px "Barlow Conden
 window.show = (id, o = {}) => {
   if (jet) { scene.remove(jet.group); jet.free?.(); } SHARED.uWearK.value = o.wear ?? 1; if (o.px) setPaintSize(o.px);
   const t0 = performance.now();
-  jet = buildJet(id, { scheme: o.scheme ?? 0, lod: o.lod ?? 0 }); scene.add(jet.group);
+  jet = buildJet(id, { scheme: o.scheme ?? 0, lod: o.lod ?? 0, ...(o.stand ? { stand: true, lod: 1 } : {}) }); scene.add(jet.group);
   const t1 = performance.now();
   const D = Math.PI / 180, gearDown = o.gear ?? true;
   setGear(jet, typeof gearDown === 'number' ? gearDown : gearDown ? 1 : 0); for (const g of hung) scene.remove(g); hung.length = 0; if (o.load != null) { const def = TYPES[id], sh = { st: Object.fromEntries(Object.entries(def.st ?? {}).map(([n, l]) => [n, l.map((p) => p.map((v, i) => v - def.cg[i]))])) }, R = rig(id, o.load, sh); for (const it of [...R.groups.flatMap((x) => x.items), ...R.fixed]) { const m = new THREE.Mesh(storeGeo(it.w.id), storeMaterial()); m.position.copy(it.pos); m.castShadow = true; scene.add(m); hung.push(m); } } for (const n of Object.values(jet.nodes)) if (o.hide && n.name.startsWith(o.hide)) n.obj.visible = false;

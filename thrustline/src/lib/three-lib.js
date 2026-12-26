@@ -4,7 +4,7 @@ export {
   WebGLRenderer, WebGLRenderTarget, WebGLArrayRenderTarget, WebGLCubeRenderTarget, Scene, Group, Object3D, Mesh, InstancedMesh, Points, Sprite, SpriteMaterial,
   PerspectiveCamera, OrthographicCamera, CubeCamera, Camera,
   BufferGeometry, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute, Float32BufferAttribute, Uint16BufferAttribute, Uint32BufferAttribute,
-  BoxGeometry, SphereGeometry, CylinderGeometry, PlaneGeometry, ConeGeometry, CircleGeometry, LatheGeometry,
+  BoxGeometry, SphereGeometry, CylinderGeometry, PlaneGeometry, ConeGeometry, CircleGeometry, RingGeometry, LatheGeometry,
   MeshStandardMaterial, MeshBasicMaterial, MeshPhysicalMaterial, ShaderMaterial, RawShaderMaterial,
   DirectionalLight, HemisphereLight, AmbientLight, PointLight, SpotLight,
   Vector2, Vector3, Vector4, Matrix3, Matrix4, Quaternion, Euler, Color, Box3, Sphere, Frustum, Plane, Ray, Raycaster,

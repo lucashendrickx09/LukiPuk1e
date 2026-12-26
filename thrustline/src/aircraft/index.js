@@ -56,12 +56,12 @@ class Maps {
 }
 const big = new Maps(2), small = new Maps(24), marks = new Maps(3), markS = new Maps(24);
 
-function geometry(id, lod) {
-  const key = `${id}/${lod}`;
+function geometry(id, lod, stand = false) {
+  const key = `${id}/${lod}${stand ? '/stand' : ''}`;
   if (!geoCache.has(key)) {
-    const def = TYPES[id] ?? TYPES.f16c, k = new Kit({ lod });
+    const def = TYPES[id] ?? TYPES.f16c, k = new Kit({ lod, stand });
     def.build(k);
-    const m = new THREE.MeshBasicMaterial(), built = k.finish(def.cg, { material: m, glass: m, merge: lod > 0 });
+    const m = new THREE.MeshBasicMaterial(), built = k.finish(def.cg, { material: m, glass: m, merge: lod > 0, keep: stand ? /^(fold|swing)[RL]$/ : null });
     built.group.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(built.group);
     built.box = { z0: bb.min.z - 0.05, z1: bb.max.z + 0.05, x: Math.max(-bb.min.x, bb.max.x) + 0.05, y0: bb.min.y - 0.05, y1: bb.max.y + 0.05 };
@@ -77,9 +77,9 @@ export function setGear(jet, t) {
   jet.u.uBayOpen.value = door;
 }
 
-/** Builds a jet. lod 0 has every moving part; lod 1 is a single light mesh. */
-export function buildJet(id, { scheme = 0, lod = 0, hi = lod === 0, tally = 0 } = {}) {
-  const def = TYPES[id] ?? TYPES.f16c, full = geometry(id, 0), src = geometry(id, lod), sc = def.schemes[scheme % def.schemes.length];
+/** Builds a jet. lod 0 has every moving part; lod 1 is a single light mesh; stand: a light one on its wheels, wings folded if they can be. */
+export function buildJet(id, { scheme = 0, stand = false, lod = stand ? 1 : 0, hi = lod === 0, tally = 0, folded = stand } = {}) {
+  const def = TYPES[id] ?? TYPES.f16c, full = geometry(id, 0), src = geometry(id, lod, stand), sc = def.schemes[scheme % def.schemes.length];
   const mat = paintMaterial(), gl = glassMaterial(sc.glass ?? def.glass ?? '#14181c', sc.glassA ?? def.glassA ?? 0.32);
   applyScheme(mat, sc, def.id, full.anchors.eye); { const e = full.anchors.exhaust?.[0]; if (e) mat.userData.u.uTail.value.set(Math.max(0, Math.abs(e.p[0]) - (e.r0 ?? e.r) * 1.12) || -1, Math.abs(e.p[0]) + (e.r0 ?? e.r) * 1.12, e.petals ?? 0); }
   const S = hi ? big : small, M = hi ? marks : markS, sk = `${id}/${paintSize()}`, mk = `${sk}/${scheme}/${tally}`; let worn = true;
@@ -100,6 +100,7 @@ export function buildJet(id, { scheme = 0, lod = 0, hi = lod === 0, tally = 0 } 
   };
   for (const ch of k.group.children) { if (ch.isMesh) { const g = ch.renderOrder === 5; const me = new THREE.Mesh(ch.geometry, g ? gl : mat); me.renderOrder = ch.renderOrder; me.layers.mask = ch.layers.mask; me.castShadow = !g; me.receiveShadow = !g; group.add(me); } else clone(ch, group); }
   const gearNodes = Object.values(nodes).filter((n) => n.gear || n.door || n.fold);
+  if (folded) for (const n of Object.values(nodes)) { if (/^fold[RL]$/.test(n.name)) n.set((def.folds ?? 100) * (Math.PI / 180)); else if (/^swing[RL]$/.test(n.name) && def.sweep) n.set((def.sweep[2] - def.sweep[1] - (def.over ?? 0)) * (Math.PI / 180)); }
   /** Call when the jet leaves the scene, so its maps can be reused or let go. */
   const free = () => { if (!worn) return; worn = false; S.give(sk); M.give(mk); givePaint(mat); gl.dispose(); };
   return { gearNodes, def: def2, group, nodes, mat, glass: gl, u: mat.userData.u, anchors: k.anchors, box: full.box, tris: src.tris, free };
