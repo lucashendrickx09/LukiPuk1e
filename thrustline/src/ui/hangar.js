@@ -1,7 +1,7 @@
 // The live flight line behind the menus: the chosen jet on the apron, armed as
 // selected, with a camera that drifts round it and can be dragged.
 import * as THREE from 'three';
-import { AIRCRAFT, treeOf } from '../data/aircraft.js';
+import { AIRCRAFT, fightersOf } from '../data/aircraft.js';
 import { PLAN, fieldPoint } from '../world/scenery.js';
 import { Plane } from '../sim/plane.js';
 import { JetView } from '../view/jets.js';
@@ -29,7 +29,7 @@ export class Hangar {
   light() { const d = this.g.world.atmo.dir, f = this.p.f.fwd, r = wrapPi(Math.atan2(d.x, -d.z) - Math.atan2(f.x, -f.z)), s = r < 0 ? -1 : 1; this.az = s * clamp(Math.abs(r) + 0.35, 0.6, 1.2); this.el = 0.11; this.zoom = 1; }
   /** Fills the rest of the line with other jets, one at a time so the page stays smooth. */
   async friends(id, job) {
-    const n = AIRCRAFT[id].nation, few = this.g.world.gfx.name === 'low', list = treeOf(n).filter((q) => q !== id).slice(0, few ? 1 : 4), spots = [4, 6, 3, 7], out = []; this.g.stage.park([]); for (const [i, q] of list.entries()) { await new Promise((r) => setTimeout(r, 140)); if (job !== this.job || !this.on) return; out.push({ id: q, base: 0, spot: spots[i], scheme: 0 }); this.g.stage.park(out); }
+    const n = AIRCRAFT[id].nation, few = this.g.world.gfx.name === 'low', big = this.p.shape.span > 22, list = big ? [] : fightersOf(n).filter((q) => q !== id).slice(0, few ? 1 : 4), spots = [4, 6, 3, 7], out = []; this.g.stage.park([]); for (const [i, q] of list.entries()) { await new Promise((r) => setTimeout(r, 140)); if (job !== this.job || !this.on) return; out.push({ id: q, base: 0, spot: spots[i], scheme: 0 }); this.g.stage.park(out); }
   }
 
   drag(dx, dy) { this.az -= dx * 0.0055; this.vaz = -dx * 0.0055 * 20; this.el = clamp(this.el + dy * 0.004, 0.015, 0.95); this.touched = performance.now(); }
@@ -42,7 +42,7 @@ export class Hangar {
   /** Puts the camera so the jet sits in the part of the screen the menus leave free. */
   place(dt, snap) {
     const g = this.g, c = g.world.camera, p = this.p, F = this.free, L = Math.max(p.shape.len, p.shape.span * 0.95), fov = 36, tan = Math.tan((fov * DEG) / 2), asp = c.aspect, fit = Math.max((L * 0.56) / (tan * asp * F.w), (L * 0.36) / (tan * F.h)); const want = fit * 1.04 * this.zoom; this.dist = snap ? want : damp(this.dist, want, 6, dt); const ce = Math.cos(this.el), hd = p.f.quat; _a.set(Math.sin(this.az) * ce, Math.sin(this.el), -Math.cos(this.az) * ce).applyQuaternion(hd); c.position.copy(this.home).addScaledVector(_a, this.dist); const gy = g.world.terrain.surface(c.position.x, c.position.z) + 0.55; if (c.position.y < gy) c.position.y = gy;
-    _m.lookAt(c.position, this.home, UP); c.quaternion.setFromRotationMatrix(_m); const ox = (F.x - 0.5) * 2 * tan * asp, oy = (0.5 - F.y) * 2 * tan; _b.set(-ox, -oy, -1).normalize(); c.quaternion.multiply(_q.setFromUnitVectors(_f, _b)); if (c.fov !== fov || c.near !== 0.1) { c.fov = fov; c.near = 0.1; c.updateProjectionMatrix(); } c.userData.inside = false; g.world.atmo.shadowAt(p.pos, 17);
+    _m.lookAt(c.position, this.home, UP); c.quaternion.setFromRotationMatrix(_m); const ox = (F.x - 0.5) * 2 * tan * asp, oy = (0.5 - F.y) * 2 * tan; _b.set(-ox, -oy, -1).normalize(); c.quaternion.multiply(_q.setFromUnitVectors(_f, _b)); if (c.fov !== fov || c.near !== 0.1) { c.fov = fov; c.near = 0.1; c.updateProjectionMatrix(); } c.userData.inside = false; g.world.atmo.shadowAt(p.pos, Math.max(17, p.shape.span * 0.62, p.shape.len * 0.62));
   }
 }
 const _q = new THREE.Quaternion(), _f = new THREE.Vector3(0, 0, -1);

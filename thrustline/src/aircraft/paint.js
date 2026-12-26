@@ -36,7 +36,7 @@ uniform vec4 uCamo;                  // type, scale, seed, edge softness
 uniform vec4 uZone;                  // saddle start/end, underside height, side fade
 uniform float uNight, uTime, uBurn, uGloss, uWear;
 uniform vec3 uTail;                  // unpainted skin: nearest and furthest from the middle; petals per nozzle
-uniform vec4 uHits[8]; uniform vec4 uBay[4]; uniform float uBayOpen;
+uniform vec4 uHits[8]; uniform vec4 uBay[4]; uniform float uBayOpen; uniform vec4 uBomb[6]; uniform float uBombOpen[6]; uniform float uOpen;
 uniform vec4 uDuct[6];               // two intakes: mouth, front plane + end + corner, fan + how far in things may show
 uniform mat3 normalMatrix;
 ${COMMON}
@@ -60,6 +60,7 @@ const FRAG_COLOR = /* glsl */`
 float tlMet=vM.x/255., tlRgh=vM.y/255.; int tlId=int(vM.z+.5), tlE=int(vM.w+.5);
 vec3 tlN1=normalize(vN0); vec3 tlEm=vec3(0.); float tlAoK=vAO.x, seamK=0.;
 diffuseColor.rgb=vColor.rgb;
+if(uOpen>.5&&tlId>0&&tlE!=8) for(int i=0;i<6;i++){ vec4 b=uBomb[i]; if(b.y<=b.x) break; float o=uBombOpen[i]; if(abs(o)<.5||vN0.y*o>-.3) continue; float ax=b.z<0.?vP.x:abs(vP.x); if(vP.z>b.x&&vP.z<b.y&&ax>b.z&&ax<b.w) discard; } // bays and wells: real holes while their doors are open (1: seen from below, -1: from above)
 float dk=1.; if(tlE!=9) for(int i=0;i<2;i++){ vec4 a=uDuct[i*3], b=uDuct[i*3+1], c=uDuct[i*3+2]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y), t=(vP.z-zf)/(b.z-zf);
   if(vP.z>zf+.06&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=abs(vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e))/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(q.x,mix(b.w,2.,e))+pow(q.y,mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(1.-t,2.6); } } }
 vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)), W=uWear*uWearK;
@@ -139,7 +140,7 @@ export const setPaintSize = (w) => { size = w; }, paintSize = () => size;
 
 const pool = [];
 /** A compiled material is worth keeping, so jets that leave hand theirs to the next. */
-export function givePaint(m) { const u = m.userData.u; u.uLines.value = u.uZones.value = u.uDecals.value = null; for (const h of u.uHits.value) h.set(0, 0, 0, 0); for (const b of [...u.uBay.value, ...u.uDuct.value]) b.set(0, 0, 0, 0); u.uBurn.value = u.uNoz.value = u.uBayOpen.value = 0; pool.push(m); }
+export function givePaint(m) { const u = m.userData.u; u.uLines.value = u.uZones.value = u.uDecals.value = null; for (const h of u.uHits.value) h.set(0, 0, 0, 0); for (const b of [...u.uBay.value, ...u.uDuct.value, ...u.uBomb.value]) b.set(0, 0, 0, 0); u.uBurn.value = u.uNoz.value = u.uBayOpen.value = u.uOpen.value = 0; u.uBombOpen.value.fill(0); pool.push(m); }
 export function paintMaterial() {
   if (pool.length) return pool.pop();
   const c = () => ({ value: new THREE.Color() }), v = (n = 0) => ({ value: n }), v4 = () => ({ value: new THREE.Vector4() });
@@ -147,7 +148,7 @@ export function paintMaterial() {
   const u = {
     uLines: v(null), uZones: v(null), uDecals: v(null), uAt: v4(), uRow: v4(), uRowD: v4(), uA: c(), uB: c(), uC: c(), uU: c(), uRad: c(), uAcc: c(), uDie: c(), uPrim: c(), uBare: v4(),
     uCamo: v4(), uZone: v4(), uTail: { value: new THREE.Vector3(0, 99, 0) }, uBurn: v(), uGloss: v(0.5), uWear: v(1), uNoz: v(),
-    uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBay: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uDuct: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBayOpen: v(), uNight: SHARED.uNight, uTime: SHARED.uTime, uWearK: SHARED.uWearK, uGrain: SHARED.uGrain,
+    uHits: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBay: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uDuct: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBomb: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uBombOpen: { value: new Float32Array(6) }, uOpen: v(), uBayOpen: v(), uNight: SHARED.uNight, uTime: SHARED.uTime, uWearK: SHARED.uWearK, uGrain: SHARED.uGrain,
   };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true });
   m.userData.u = u;
@@ -204,7 +205,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 /** The skin and zone maps of one type. hi: the player's own aircraft. */
 export function buildSkin(def, art, box, anchors, hi) {
   const r = SHARED.r, most = Math.min(r.capabilities.maxTextureSize, 8192); let W = hi ? size : Math.min(1024, size >> 1); while (layout(box, W, W >> 1).H > most) W -= 256;
-  const cg = def.cg, hot = (anchors.exhaust ?? []).map((e) => ({ z0: e.p[2] + cg[2] - 2.6, z1: e.p[2] + cg[2] + 0.4, x: Math.abs(e.p[0] + cg[0]), y: e.p[1] + cg[1], r: (e.r0 ?? e.r) * 1.2, len: (e.len ?? 0.6) + 0.4 })), eye = anchors.eye;
+  const cg = def.cg, hot = (anchors.exhaust ?? []).map((e) => ({ z0: e.p[2] + cg[2] - 2.6, z1: e.p[2] + cg[2] + 0.4, x: Math.abs(e.p[0] + cg[0]), y: e.p[1] + cg[1], r: (e.r0 ?? e.r) * 1.2, len: (e.len ?? 0.6) + 0.4, under: e.under })), eye = anchors.eye;
   return drawSkin(r, def, art, box, W, { hot, tail: SKIN[def.id]?.tail ?? 0, sill: eye && { y: eye[1] + cg[1] - 0.36, z: eye[2] + cg[2] } });
 }
 

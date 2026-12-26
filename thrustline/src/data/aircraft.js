@@ -46,6 +46,10 @@ jet('fa18e', { name: 'F/A-18E Super Hornet', maker: 'Boeing', nation: 'us', year
   radar: { name: 'APG-79', rng: 170, gim: 60, pd: 1, tws: 8, aesa: 1 }, rwr: 3, cm: [120, 120], gun: { id: 'm61', n: 1, ammo: 412 }, hmd: 1,
   loads: [load('Fleet air defence', 1, [['aim9m', ['tip']], ['aim120b', ['f1', 'w1', 'w2']]]), load('Harpoon', 2, [['aim9m', ['tip']], ['aim120c', ['f1']], ['agm84', ['w2', 'w3']]]), load('Laser bombs', 3, [['aim9x', ['tip']], ['aim120c', ['f1']], ['gbu12', ['w1', 'w2', 'w3']]]), load('AGM-158C anti-ship', 4, [['aim9x', ['tip']], ['aim120c', ['f1', 'w1']], ['lrasm', ['w3']]]), load('Bunker busters', 4, [['aim9x', ['tip']], ['aim120c', ['f1']], ['blu109', ['w2', 'w3']]]), load('Ten AMRAAM', 5, [['aim9x', ['tip']], ['aim120d', ['f1', 'c1']], ['aim120d', ['w1', 'w2'], 2]])],
   text: 'The jet that fills American carrier decks. Not the fastest, but it points its nose well, carries anything, and lands slowly enough for a moving ship.' });
+jet('f35b', { name: 'F-35B Lightning II', maker: 'Lockheed Martin', nation: 'us', year: 2015, rank: 3, line: 'sea', role: 'Stealth jump jet', m: 14650, fuel: 6045, len: 15.6, S: 42.7, span: 10.7, k: 0.198, cla: 2.89, amax: 50, T: [125000, 182000], n: 1, vsl: 1.05, valt: 1.6, g: [7, -3], roll: 225, pit: 3.7, cv: 'stovl', vtol: 1, stovl: 0.52, rcs: 0.02, hot: 1.0, cd0: 0.0215, fbw: 1,
+  radar: { name: 'APG-81', rng: 200, gim: 60, pd: 1, tws: 10, aesa: 1, irst: 90 }, rwr: 3, cm: [80, 60], gun: { id: 'gau22', n: 1, ammo: 220 }, hmd: 1,
+  loads: [load('Clean fighter', 1, [['aim120c', ['b1', 'b2']]]), load('Clean strike', 2, [['gbu32', ['b2']], ['aim120c', ['b1']]]), load('Close combat', 3, [['aim120c', ['b1', 'b2']], ['aim9x', ['w1']]]), load('Laser bombs', 4, [['gbu12', ['w2', 'w3']], ['aim120c', ['b1', 'b2']], ['aim9x', ['w1']]]), load('AGM-158C anti-ship (planned)', 5, [['lrasm', ['w3']], ['aim120d', ['b1', 'b2']], ['aim9x', ['w1']]])],
+  text: 'Takes off from a short deck, stops in the air and lands straight down. A fan behind the pilot and a nozzle that turns towards the ground do the lifting.' });
 jet('b52h', { name: 'B-52H Stratofortress', maker: 'Boeing', nation: 'us', year: 1982, rank: 1, line: 'bomb', role: 'Heavy bomber', m: 83250, fuel: 141600, len: 48.5, S: 370, span: 56.4, k: 0.047, cla: 4.5, amax: 15, T: [76000, 76000], n: 8, eng: 'bypass', vsl: 0.6, valt: 0.86, vmo: 201, g: [2.2, -0.5], roll: 24, pit: 0.9, rcs: 100, hot: 1.7, cd0: 0.0145, mcrit: 0.79, tough: 5.2,
   radar: null, rwr: 3, cm: [192, 240], gun: { id: 'none', n: 1, ammo: 0 }, tail: { id: 'm61', n: 1, ammo: 1242 }, ground: 1,
   loads: [load('Fifty-one bombs', 1, [['mk82', ['b1'], 27], ['mk82', ['w1'], 12]]), load('Twelve Harpoons', 2, [['agm84', ['w1'], 6]]), load('Cruise missiles', 3, [['agm86c', ['b1'], 8], ['agm86c', ['w1'], 6]]), load('B83 (nuclear)', 4, [['b83', ['b1'], 4]]), load('Twelve JDAM', 4, [['gbu31', ['w1'], 6]]), load('AGM-129 stealth missiles (nuclear)', 5, [['agm129', ['w1'], 6]])],
@@ -162,7 +166,7 @@ jet('neuron', { name: 'nEUROn', maker: 'Dassault and partners', nation: 'eu', fr
 export const AIRCRAFT = A;
 
 export const NATIONS = {
-  us: { name: 'United States', short: 'USA', start: 'f5e', air: ['f15a', 'f14d', 'f22a'], multi: ['a10a', 'f16c', 'f35a'], bomb: ['b52h', 'b1b', 'b2a'], sea: ['fa18e'] },
+  us: { name: 'United States', short: 'USA', start: 'f5e', air: ['f15a', 'f14d', 'f22a'], multi: ['a10a', 'f16c', 'f35a'], bomb: ['b52h', 'b1b', 'b2a'], sea: ['fa18e', 'f35b'] },
   ru: { name: 'Russia', short: 'Russia', start: 'mig23ml', air: ['mig29', 'su27', 'su57'], multi: ['su25', 'mig31', 'su35'], bomb: ['tu95ms', 'tu160', 'pakda'], sea: ['su33'] },
   eu: { name: 'Europe', short: 'Europe', start: 'miragef1', air: ['mirage2000', 'gripen', 'typhoon'], multi: ['seaharrier', 'tornado', 'rafale'], bomb: ['vulcan', 'mirage4p', 'neuron'], sea: ['superetendard'] },
 };

@@ -17,7 +17,7 @@ export class Pilot {
     if ((this.t -= dt) <= 0) { this.t = lerp(0.16, 0.07, this.k); this.think(); }
     p.trig.gun = false; if (this.hose > 0) { this.hose -= dt; p.trig.gun = this.mode === 'strafe'; } if (p.f.onGround) return this.takeoff(c); if (this.mode === 'gun') this.gunAim(dt); if (this.mode !== 'attack' && this.mode !== 'strafe') this.diving = false; if (this.diving && this.mode === 'attack') this.toss(); else { this.alongP = undefined; this.salvo = 0; } if (this.mode !== 'land') { p.f.gearT = 0; c.flap = 0; } const o = { g: this.g ?? undefined, soft: this.mode === 'patrol' ? 0.6 : 1, level: this.mode === 'patrol' }; if (this.avoid()) { o.g = undefined; o.soft = 1; o.level = false; p.trig.gun = false; } c.over = !!this.over && p.f.speed < 230; steer(p.f, this.go ?? this.dir, c, o); c.thr = this.thr; c.brake = this.brk; c.wheel = 0;
   }
-  takeoff(c) { const f = this.p.f; c.thr = 1.1; c.brake = 0; c.wheel = 0; c.flap = 0.4; c.roll = 0; c.yaw = 0; c.pitch = f.ias > 70 ? 0.24 : 0; if (this.p.spec.vtol) { f.nozT = f.ias > 45 ? 50 : 0; } if (this.head == null) this.head = Math.atan2(f.fwd.x, -f.fwd.z); const e = Math.atan2(f.fwd.x, -f.fwd.z) - this.head; c.yaw = clamp(-e * 4, -1, 1); }
+  takeoff(c) { const f = this.p.f; c.thr = 1.1; c.brake = 0; c.wheel = 0; c.flap = 0.4; c.roll = 0; c.yaw = 0; c.pitch = f.ias > 70 ? 0.24 : 0; if (this.p.spec.vtol && !this.p.spec.stovl) { f.nozT = f.ias > 45 && f.onGround ? 50 : f.nozT; } if (this.head == null) this.head = Math.atan2(f.fwd.x, -f.fwd.z); const e = Math.atan2(f.fwd.x, -f.fwd.z) - this.head; c.yaw = clamp(-e * 4, -1, 1); }
 
   /** Looks along the flight path and overrides everything if the ground is in the way. */
   avoid() {

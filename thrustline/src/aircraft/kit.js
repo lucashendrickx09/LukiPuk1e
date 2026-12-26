@@ -80,7 +80,7 @@ export class Kit {
     const a = axis.map((v) => v / l);
     this.nodes[name] = {
       name, parent, ao, solid: [], glass: [],
-      pivot: [pivot[0] * s, pivot[1], pivot[2]],
+      pivot: [(pivot[0] + (this.dx ?? 0)) * s, pivot[1], pivot[2]],
       axis: s > 0 ? a : [a[0], -a[1], -a[2]],
     };
     return name;
@@ -97,6 +97,7 @@ export class Kit {
   add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null } = {}) {
     if (!idx.length) return;
     const s = this.side;
+    if (this.dx) { pos = pos.slice(); for (let i = 0; i < pos.length; i += 3) pos[i] += this.dx; }
     if (s < 0) {
       pos = pos.slice(); for (let i = 0; i < pos.length; i += 3) pos[i] = -pos[i];
       const k = idx.slice(); for (let i = 0; i < k.length; i += 3) { k[i + 1] = idx[i + 2]; k[i + 2] = idx[i + 1]; }
@@ -124,7 +125,7 @@ export class Kit {
    * Station: [z, halfWidth, top, bottom, yMid?, nTop?, nBottom?, xCentre?]
    */
   loft(st, o = {}) {
-    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null } = o;
+    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null, bell = null, bellB = null } = o;
     const N = Math.max(5, Math.round(n * this.q));
     const f = pchip(st.map((s) => [s[0], s[1], s[2], s[3], s[4] ?? (s[2] + s[3]) / 2, s[5] ?? 2, s[6] ?? 2, s[7] ?? 0]));
     // sample positions along the body
@@ -143,7 +144,8 @@ export class Kit {
     for (const zz of z) {
       const [hw, top, bot, ym, nt, nb, xc] = f(zz);
       const at = (th) => {
-        const s = Math.sin(th), c = Math.cos(th), e = 2 / (c >= 0 ? nt : nb);
+        const s = Math.sin(th), c = Math.cos(th), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB;
+        if (be) { const t = clamp((c >= 0 ? th : Math.PI - th) / (Math.PI / 2)), B = Math.pow(1 - Math.pow(t, be[0]), be[1]); return [xc + hw * t, ym + ((c >= 0 ? top : bot) - ym) * B]; }
         return [xc + hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)];
       };
       let half = [];
@@ -163,7 +165,7 @@ export class Kit {
       const ring = [];
       for (const [x, y] of half) ring.push([x, y, zz]);
       for (let j = half.length - 2; j > 0; j--) ring.push([2 * xc - half[j][0], half[j][1], zz]);
-      const sh = (s, k) => { if (!s || k <= 0) return; for (const p of ring) p[2] += ((p[1] - (s.y ?? 0)) * (s.k ?? 0) + Math.abs(p[0] - (s.x ?? xc)) * (s.kx ?? 0)) * k; };
+      const sh = (s, k) => { if (!s || k <= 0) return; if (s.f) { for (const p of ring) p[2] += s.f(p[0] - xc, p[1]) * k; return; } for (const p of ring) p[2] += ((p[1] - (s.y ?? 0)) * (s.k ?? 0) + Math.abs(p[0] - (s.x ?? xc)) * (s.kx ?? 0)) * k; };
       if (shearF) sh(shearF, 1 - clamp((zz - z0) / (shearF.len ?? 1)));
       if (shearB) sh(shearB, 1 - clamp((z1 - zz) / (shearB.len ?? 1)));
       rings.push(ring);
@@ -188,7 +190,7 @@ export class Kit {
       for (let i = 0; i < cuts.length - 1; i++) { const a = f(cuts[i]), b = f(cuts[i + 1]), za = cuts[i], zb = cuts[i + 1], q = (g, u, w) => [[za, g(a, u)], [zb, g(b, u)], [zb, g(b, w)], [za, g(a, w)]], sh = (k) => { const h = Math.sin(za * 12.9898 + k * 78.233 + zb * 3.1) * 43758.5453; return h - Math.floor(h); }, S = (p, k) => lerp(p[2], p[1], k), T = (p, k) => p[6] + p[0] * k; for (let k = 0; k < FS.length - 1; k++) this.tintPanel('S', q(S, FS[k], FS[k + 1]), sh(k)); for (let k = 0; k < FT.length - 1; k++) { this.tintPanel('T', q(T, FT[k], FT[k + 1]), sh(k + 9)); this.tintPanel('B', q(T, FT[k], FT[k + 1]), sh(k + 17)); } }
     }
     /** Point on the skin at z, th radians round from the top (right positive), `out` metres proud of it. */
-    const half = (zz, th) => { const [hw, top, bot, ym, nt, nb, xc] = f(zz), g = Math.sign(th) || 1, a = Math.min(Math.abs(th), Math.PI), s = Math.sin(a), c = Math.cos(a), e = 2 / (c >= 0 ? nt : nb); return [xc + g * hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)]; };
+    const half = (zz, th) => { const [hw, top, bot, ym, nt, nb, xc] = f(zz), g = Math.sign(th) || 1, a = Math.min(Math.abs(th), Math.PI), s = Math.sin(a), c = Math.cos(a), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB; if (be) { const t = clamp((c >= 0 ? a : Math.PI - a) / (Math.PI / 2)), B = Math.pow(1 - Math.pow(t, be[0]), be[1]); return [xc + g * hw * t, ym + ((c >= 0 ? top : bot) - ym) * B]; } return [xc + g * hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)]; };
     const skin = (zz, th, out = 0) => { const q = half(zz, th); if (!out) return [q[0], q[1], zz]; const a = half(zz, th - 0.02), b = half(zz, th + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - ((b[1] - a[1]) / l) * out, q[1] + ((b[0] - a[0]) / l) * out, zz]; };
     const seek = (zz, lo, hi, ok) => { for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (ok(half(zz, m))) lo = m; else hi = m; } return (lo + hi) / 2; };
     return { f, rings, z, skin, atY: (zz, y) => seek(zz, 0, Math.PI, (q) => q[1] > y), under: (zz, x) => Math.sign(x || 1) * seek(zz, Math.PI / 2, Math.PI, (q) => q[0] > Math.abs(x)), over: (zz, x) => Math.sign(x || 1) * seek(zz, 0, Math.PI / 2, (q) => q[0] < Math.abs(x)) };
@@ -217,13 +219,18 @@ export class Kit {
    * Bomb bay: a box inside the hull. The paint shader cuts the skin away under it while the doors are open.
    * x0 = -x1 for one on the middle line, else it is mirrored. Doors follow the hull L and swing out by `open`.
    */
-  bay(name, L, { z0, z1, x0, x1, roof, y, open = 88, th = 0.05, m = tint(MAT.gear, '#aab5a6', 0.62) }) {
-    const mid = x0 < 0, lo = y ?? L.f((z0 + z1) / 2)[2]; if (this.side > 0) (this.anchors.bombs ||= []).push([z0, z1, x0, x1]); if (this.lod) return;
-    const e = 0.02, A = [x0 - e, z0 - e], B = [x1 + e, z1 + e], q = (a, b, c, d, mm = m) => this.add([...a, ...b, ...c, ...d], this.side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2, 0, 2, 3], mm, { crease: 10 }), Y = lo - 0.05;
-    q([A[0], roof, A[1]], [B[0], roof, A[1]], [B[0], roof, B[1]], [A[0], roof, B[1]]); q([A[0], Y, A[1]], [A[0], roof, A[1]], [A[0], roof, B[1]], [A[0], Y, B[1]]); q([B[0], Y, B[1]], [B[0], roof, B[1]], [B[0], roof, A[1]], [B[0], Y, A[1]]); q([B[0], Y, A[1]], [B[0], roof, A[1]], [A[0], roof, A[1]], [A[0], Y, A[1]]); q([A[0], Y, B[1]], [A[0], roof, B[1]], [B[0], roof, B[1]], [B[0], Y, B[1]]);
-    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) this.box([x, (roof + lo) / 2, z], [0.07, roof - lo, 0.06], tint(m, '#8d988a')); } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
-    const c = (x0 + x1) / 2, leaf = (nm, a, b, s) => { const h = L.skin((z0 + z1) / 2, L.under((z0 + z1) / 2, a), 0.01), g = L.skin(z0 + 0.02, L.under(z0 + 0.02, a), 0.01), k = L.skin(z1 - 0.02, L.under(z1 - 0.02, a), 0.01); void h; this.node(nm, { pivot: g, axis: [k[0] - g[0], k[1] - g[1], k[2] - g[2]], ao: false }); this.nodes[nm].bay = true; this.in(nm, () => this.patch(L, z0 + 0.015, z1 - 0.015, (z) => { const p = L.under(z, a), r = L.under(z, b); return s > 0 ? [Math.min(p, r), Math.max(p, r)] : [Math.min(p, r), Math.max(p, r)]; }, { m: { ...MAT.paint, e: 8 }, th, out: 0.012, n: 7, dz: 1.2 })); };
-    if (mid) { leaf(`${name}R`, x1, 0.004, 1); leaf(`${name}L`, x0, -0.004, -1); } else { leaf(`${name}A${this.side > 0 ? 'R' : 'L'}`, x1, c, 1); leaf(`${name}B${this.side > 0 ? 'R' : 'L'}`, x0, c, 1); } void open;
+  bay(name, L, { z0, z1, x0, x1, roof, y, open = 88, kind = 'bay', leaves = true, th = 0.05, out = 0.012, m = tint(MAT.gear, '#aab5a6', 0.62) }) {
+    const mid = x0 < 0, lo = y ?? L.f((z0 + z1) / 2)[2]; if (this.side > 0) this.hole([z0, z1, x0, x1], kind); if (this.lod) return;
+    const e = 0.02, A = [x0 - e, z0 - e], B = [x1 + e, z1 + e], hy = (x, z) => L.skin(z, L.under(z, x))[1] + 0.05, ya = y ?? Math.max(hy(A[0], z0), hy(A[0], z1)), yb = y ?? Math.max(hy(B[0], z0), hy(B[0], z1)), q = (a, b, c, d, mm = m) => this.add([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], mm, { crease: 10 }), Y = lo + 0.03;
+    q([A[0], roof, A[1]], [B[0], roof, A[1]], [B[0], roof, B[1]], [A[0], roof, B[1]]); q([A[0], ya, A[1]], [A[0], roof, A[1]], [A[0], roof, B[1]], [A[0], ya, B[1]]); q([B[0], yb, B[1]], [B[0], roof, B[1]], [B[0], roof, A[1]], [B[0], yb, A[1]]); q([B[0], Y, A[1]], [B[0], roof, A[1]], [A[0], roof, A[1]], [A[0], Y, A[1]]); q([A[0], Y, B[1]], [A[0], roof, B[1]], [B[0], roof, B[1]], [B[0], Y, B[1]]);
+    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, '#8d988a')); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = y ?? hy(x, z) + 0.03; this.box([x, (roof + b) / 2, z], [0.07, roof - b, 0.06], tint(m, '#8d988a')); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
+    if (!leaves) return;
+    const c = (x0 + x1) / 2, leaf = (nm, a, b, w) => {
+      const g = L.skin(z0 + 0.02, L.under(z0 + 0.02, a), out), k = L.skin(z1 - 0.02, L.under(z1 - 0.02, a), out);
+      this.node(nm, { pivot: g, axis: k.map((v, i) => (v - g[i]) * w), ao: false }); this.nodes[nm].bay = true; this.nodes[nm].open = open;
+      this.in(nm, () => this.patch(L, z0 + 0.015, z1 - 0.015, (z) => { const p = L.under(z, a), r = L.under(z, b); return [Math.min(p, r), Math.max(p, r)]; }, { m: { ...MAT.paint, e: 8 }, th, out, n: 7, dz: 1.2 }));
+    };
+    if (mid) { leaf(`${name}R`, x1, 0.004, 1); leaf(`${name}L`, x0, -0.004, -1); } else { const S = this.side > 0 ? 'R' : 'L'; leaf(`${name}A${S}`, x1, c + 0.004, 1); leaf(`${name}B${S}`, x0, c - 0.004, -1); }
   }
 
   /** Skins a list of closed rings (front to back). */
@@ -524,7 +531,7 @@ export class Kit {
       const sw = (w * 1.6) / Math.max(1, screens);
       for (let i = 0; i < screens; i++) this.box([(i - (screens - 1) / 2) * sw, y - 0.12, pz + 0.035], [sw * 0.82, sw * 0.82, 0.02], MAT.screen, { rx: -12 });
       const lip = y + coaming * 0.93, cm = tint(MAT.black, '#212427', 0.94); this.loft([[pz - 0.42, w * 0.7, y + coaming * 0.55, y - 0.12, null, 2.4], [pz - 0.1, w * 0.92, y + coaming, y + coaming * 0.3, null, 2.6], [pz + 0.06, w * 1.02, y + coaming * 0.985, lip - 0.05, null, 2.8], [pz + 0.125, w * 1.04, lip, lip - 0.022, null, 2.8]].map((s) => s.map((v) => v ?? undefined)), { m: cm, capB: true, lines: false, dz: 0.07, n: 22 });
-      if (!second) this.anchors.panel = [{ p: [0, y, pz], w: w * 2.12, h: Math.max(0.005, coaming * 0.93 - 0.06) }];
+      if (!second) this.anchors.panel = [{ p: [this.dx ?? 0, y, pz], w: w * 2.12, h: Math.max(0.005, coaming * 0.93 - 0.06) }];
       if (hud) {
         this.box([0, y + coaming + 0.02, pz - 0.06], [0.16, 0.07, 0.24], MAT.black);
         for (const s of [-1, 1]) this.plate([[s * 0.085, y + coaming + 0.03, pz - 0.02], [s * 0.085, y + coaming + 0.03, pz + 0.03], [s * 0.085, y + coaming + 0.24, pz - 0.05], [s * 0.085, y + coaming + 0.24, pz - 0.09]], 0.008, MAT.black);
@@ -547,7 +554,7 @@ export class Kit {
       this.tube(h, 0.012, tint(MAT.black, '#e0b400', 0.5), 6);
     });
     if (pilot) { const nm = second ? 'pilot2' : 'pilot'; this.node(nm); this.in(nm, () => this.pilot([0, y, z], w, head, rec)); }
-    if (!second) this.anchors.eye = [0, y + head + 0.02, z + 0.1];
+    if (!second) this.anchors.eye = [this.dx ?? 0, y + head + 0.02, z + 0.1];
   }
 
   pilot([x, y, z], w, head) {
@@ -571,7 +578,7 @@ export class Kit {
 
   // ---- engine nozzles -----------------------------------------------------------
   /** Variable nozzle: r0 at the body, r1 at the exit when closed; opens by `open` in reheat. */
-  nozzle({ x = 0, y = 0, z, r0, r1, len, petals = 16, m = MAT.petal, node = null, open = 0.28, inner = 1.4, ridge = 0.014, step = 0, tvc = null }) {
+  nozzle({ x = 0, y = 0, z, r0, r1, len, petals = 16, m = MAT.petal, node = null, open = 0.28, inner = 1.4, ridge = 0.014, step = 0, tvc = null, under = false }) {
     const N = petals * (this.lod ? 1 : 3), c = [x, y];
     const go = () => {
       const ring = (d, r, rid, off = 0) => { const o = []; for (let j = 0; j < N; j++) { const a = ((j + off) / N) * TAU, k = this.lod ? 0 : j % 3 === 0 ? -rid : rid * 0.35; o.push([x + Math.sin(a) * (r + k), y + Math.cos(a) * (r + k), z + d]); } return o; };
@@ -594,7 +601,22 @@ export class Kit {
     };
     const s = this.side;
     if (node) { this.node(node, { pivot: [x, y, z], axis: tvc ?? [1, 0, 0] }); this.in(node, go); } else go();
-    (this.anchors.exhaust ||= []).push({ p: [x * s, y, z + len], r: r1, r0, len, petals, open, node: node ?? 'hull' });
+    (this.anchors.exhaust ||= []).push({ p: [x * s, y, z + len], r: r1, r0, len, petals, open, under, node: node ?? 'hull' });
+  }
+
+  /** Propeller with its slice of the spinner. hub: [[z, radius], ...] about the shaft; spin 1 or -1. */
+  prop(name, { x, y, z, r, n = 4, c = 0.4, hub, root = 0.3, spin = 1, m = tint(MAT.gear, '#8f9496', 0.4, 0.3), tipc = '#c9a326' }) {
+    this.node(name, { pivot: [x, y, z], axis: [0, 0, 1], ao: false }); this.nodes[name].hidden = false;
+    this.in(name, () => {
+      this.rev(hub, { at: [x, y, z], m: MAT.paint, seg: 22 }); if (this.lod) return;
+      const R = [root, 0.2, 0.36, 0.55, 0.74, 0.9, 0.975, 1].map((v, i) => (i ? v * r : v)), C = [0.42, 0.72, 0.98, 1, 0.94, 0.8, 0.62, 0.3], T = [0.16, 0.09, 0.05, 0.035, 0.026, 0.02, 0.018, 0.016], B = [68, 60, 50, 42, 36, 32, 30, 30];
+      for (let b = 0; b < n; b++) {
+        const a = (b / n) * TAU, rs = [], sa = Math.sin(a), ca = Math.cos(a);
+        R.forEach((q, i) => { const k = B[i] * DEG, cx = Math.cos(k) * c * C[i] * 0.5, cz = Math.sin(k) * c * C[i] * 0.5 * spin, tx = -Math.sin(k) * c * T[i] * spin, tz = Math.cos(k) * c * T[i], ring = []; for (const [u, v] of [[-1, 0], [-0.55, 0.75], [0, 1], [0.6, 0.6], [1, 0], [0.6, -0.6], [0, -1], [-0.55, -0.75]]) { const t = u * cx + v * tx, w = u * cz + v * tz; ring.push([x + sa * q + ca * t, y + ca * q - sa * t, z + (hub[0][0] + hub[hub.length - 1][0]) / 2 + w]); } rs.push(ring); });
+        this.rings(rs.slice(0, 7), { m, crease: 50, inside: spin < 0 }); this.rings(rs.slice(6), { m: tint(m, tipc), crease: 50, capB: true, inside: spin < 0 });
+      }
+    });
+    this.anchor('props', { p: [x, y, z + (hub[0][0] + hub[hub.length - 1][0]) / 2], r, root, n, spin: spin * this.side, name });
   }
 
   // ---- landing gear --------------------------------------------------------------
@@ -609,9 +631,9 @@ export class Kit {
    * One undercarriage leg. top: pivot in the bay, foot: axle centre.
    * swing: axis and degrees turned from down to stowed.
    */
-  leg(name, { top, foot, r, w, twin = 0, tandem = 0, m = MAT.gear, strut = 0.06, axis = [1, 0, 0], up = 90, brace = null, fork = false, light = false, doors = [], well = null, offset = 0 }) {
+  leg(name, { top, foot, r, w, twin = 0, tandem = 0, m = MAT.gear, strut = 0.06, axles: count = tandem ? 2 : 1, dual = 0, axis = [1, 0, 0], up = 90, brace = null, fork = false, light = false, doors = [], well = null, offset = 0, parent = 'hull' }) {
     if (this.lod) { this.node(name, { pivot: top, axis }); return; }
-    this.node(name, { pivot: top, axis, ao: false });
+    this.node(name, { parent, pivot: top, axis, ao: false });
     this.nodes[name].up = up; this.nodes[name].gear = true;
     this.in(name, () => {
       const [tx, ty, tz] = top, [fx, fy, fz] = foot, mid = [lerp(tx, fx, 0.55), lerp(ty, fy, 0.55), lerp(tz, fz, 0.55)];
@@ -623,27 +645,30 @@ export class Kit {
       for (const s of [-1, 1]) { this.rod([a[0] + s * 0.03, a[1], a[2]], [b[0] + s * 0.012, b[1], b[2]], 0.013, 0.011, m, 6); this.rod([b[0] + s * 0.012, b[1], b[2]], [c[0] + s * 0.03, c[1], c[2]], 0.011, 0.013, m, 6); }
       if (brace) { this.rod(brace, [lerp(tx, fx, 0.42), lerp(ty, fy, 0.42), lerp(tz, fz, 0.42)], strut * 0.42, strut * 0.42, m, 8); }
       this.tube([[tx + strut, ty - 0.1, tz + 0.02], [mid[0] + strut * 1.1, mid[1], mid[2] + 0.03], [end[0] + strut * 0.8, end[1] + 0.02, end[2] + 0.05]], 0.009, MAT.black, 5);
-      const axles = tandem ? [-tandem / 2, tandem / 2] : [0];
+      const axles = tandem ? Array.from({ length: count }, (_, i) => -tandem / 2 + (tandem * i) / (count - 1)) : [0], put = (p) => { if (!dual) this.wheel(p, r, w); else for (const q of [-1, 1]) this.wheel([p[0] + (q * dual) / 2, p[1], p[2]], r, w); };
       if (tandem) this.rod([end[0], end[1], end[2] - tandem / 2], [end[0], end[1], end[2] + tandem / 2], strut * 0.8, strut * 0.8, m, 8);
       for (const dz of axles) {
         if (fork) for (const s of [-1, 1]) this.rod([end[0] + s * (w * 0.62 + (twin ? twin / 2 : 0)), end[1], end[2]], [fx + s * (w * 0.62 + (twin ? twin / 2 : 0)), fy, fz + dz], strut * 0.45, strut * 0.4, m, 8);
         if (fork) this.rod([end[0] - w * 0.7, end[1], end[2]], [end[0] + w * 0.7, end[1], end[2]], strut * 0.6, strut * 0.6, m, 8);
-        if (twin) { this.rod([fx - twin / 2, fy, fz + dz], [fx + twin / 2, fy, fz + dz], strut * 0.5, strut * 0.5, m, 8); this.wheel([fx - twin / 2, fy, fz + dz], r, w); this.wheel([fx + twin / 2, fy, fz + dz], r, w); } else { if (fork) this.rod([fx - w * 0.65, fy, fz + dz], [fx + w * 0.65, fy, fz + dz], strut * 0.5, strut * 0.5, m, 8); else this.rod([end[0], end[1], fz + dz], [fx, fy, fz + dz], strut * 0.55, strut * 0.55, m, 8); this.wheel([fx, fy, fz + dz], r, w); }
+        if (twin) { this.rod([fx - twin / 2, fy, fz + dz], [fx + twin / 2, fy, fz + dz], strut * 0.5, strut * 0.5, m, 8); put([fx - twin / 2, fy, fz + dz]); put([fx + twin / 2, fy, fz + dz]); } else { if (fork) this.rod([fx - w * 0.65, fy, fz + dz], [fx + w * 0.65, fy, fz + dz], strut * 0.5, strut * 0.5, m, 8); else this.rod([end[0], end[1], fz + dz], [fx, fy, fz + dz], strut * 0.55, strut * 0.55, m, 8); put([fx, fy, fz + dz]); }
       }
       if (light) { this.rod([tx, lerp(ty, fy, 0.4), tz - strut - 0.02], [tx, lerp(ty, fy, 0.4), tz - strut - 0.08], 0.03, 0.055, m, 12); this.disc([tx, lerp(ty, fy, 0.4), tz - strut - 0.082], 0.05, MAT.navWhite, 12); }
     });
     if (well) this.well(well);
-    doors.forEach((d, i) => this.door(`${name}d${i}`, d));
+    doors.forEach((d, i) => this.door(`${name}d${i}`, { parent, ...d }));
     (this.anchors.wheels ||= []).push({ p: [foot[0] * this.side, foot[1], foot[2]], r, node: name });
   }
+
+  /** A stretch of skin, [z0, z1, x0, x1], that vanishes while its doors are open; kind 'bay' or 'stv', up: seen from above. */
+  hole(r, kind = 'bay', up = false) { (this.anchors.bombs ||= []).push(Object.assign([...r], { kind, up })); }
 
   /** Gear bay seen from below: [z0, z1, x0, x1]; the paint shader opens it while the gear is out. */
   well(r) { if (this.side > 0) (this.anchors.bays ||= []).push(r); }
 
   /** Hinged door: outline when open... drawn closed, swung by `open` degrees about its hinge edge. */
-  door(name, { pts, open = 90, th = 0.025, m = { ...MAT.paint, e: 8 } }) {
+  door(name, { pts, open = 90, th = 0.025, m = { ...MAT.paint, e: 8 }, parent = 'hull' }) {
     const a = pts[0], b = pts[1];
-    this.node(name, { pivot: a, axis: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ao: false });
+    this.node(name, { parent, pivot: a, axis: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ao: false });
     this.nodes[name].open = open; this.nodes[name].door = true;
     this.in(name, () => this.plate(pts, th, m));
   }
@@ -707,7 +732,7 @@ export class Kit {
 
   shift(cg) {
     const s = (p) => p.map((v, i) => v - cg[i]), o = {};
-    for (const [k, v] of Object.entries(this.anchors)) if (k === 'bays') o[k] = v.map((r) => [r[0] - cg[2], r[1] - cg[2], r[2], r[3]]); else if (k === 'ducts') o[k] = v.map((d) => ({ ...d, p: s(d.p), to: s(d.to) })); else o[k] = typeof v[0] === 'number' ? s(v) : v.map((a) => ({ ...a, p: s(a.p) }));
+    for (const [k, v] of Object.entries(this.anchors)) if (k === 'bays' || k === 'bombs') o[k] = v.map((r) => [r[0] - cg[2], r[1] - cg[2], r[2], r[3]]); else if (k === 'ducts') o[k] = v.map((d) => ({ ...d, p: s(d.p), to: s(d.to) })); else o[k] = typeof v[0] === 'number' ? s(v) : v.map((a) => ({ ...a, p: s(a.p) }));
     return o;
   }
 }

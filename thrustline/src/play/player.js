@@ -33,9 +33,26 @@ export class Player {
   actions(dt) {
     const I = this.in, p = this.p, f = p.f, g = this.g, b = g.battle, say = (t) => g.hud.note(t); const d = I.digit(); if (d && p.groups[d - 1]) { p.pick(d - 1); g.sound?.ui('select'); } if (I.pressed('next') || I.wheel) { p.next(I.wheel < 0 ? -1 : 1); g.sound?.ui('select'); }
     if (I.pressed('gear') && !(f.onGround && f.speed < 5)) { if (!f.onGround) { this.gearDown = !this.gearDown; f.gearT = this.gearDown ? 1 : 0; say(this.gearDown ? 'Gear down' : 'Gear up'); g.sound?.gear(); } } if (I.pressed('flap')) { this.flap = this.flap < 0.1 ? 0.5 : this.flap < 0.7 ? 1 : 0; say(['Flaps up', 'Flaps take-off', 'Flaps landing'][Math.round(this.flap * 2)]); g.sound?.ui('switch'); }
-    if (I.pressed('radar') && p.spec.radar) { p.radarOn = !p.radarOn; if (!p.radarOn) p.unlock('off'); say(p.radarOn ? 'Radar on' : 'Radar silent'); g.sound?.ui('switch'); } if (I.pressed('tanks') && p.fixed.some((i) => i.w.kind === 'tank')) { p.dropTanks(); say('Tanks away'); } if (I.pressed('nozzle') && p.spec.vtol) { f.nozT = f.nozT > 5 ? 0 : 90; say(f.nozT ? 'Nozzles down: hover' : 'Nozzles aft: forward flight'); g.sound?.ui('switch'); }
+    if (I.pressed('radar') && p.spec.radar) { p.radarOn = !p.radarOn; if (!p.radarOn) p.unlock('off'); say(p.radarOn ? 'Radar on' : 'Radar silent'); g.sound?.ui('switch'); } if (I.pressed('tanks') && p.fixed.some((i) => i.w.kind === 'tank')) { p.dropTanks(); say('Tanks away'); } if (I.pressed('nozzle') && p.spec.vtol) this.nozzles(p, say);
     if (I.pressed('lock')) this.lock(); if (I.held('eject')) { this.ejectT += dt; if (this.ejectT > 0.9) { this.ejectT = 0; p.eject(); } } else this.ejectT = 0; if (I.pressed('cam')) g.cam.next(); if (I.pressed('padlock')) g.cam.padlock = !g.cam.padlock;
     this.solve(p, b, dt);
+  }
+
+  /** Nozzle key. On the ground: aft, short take-off, vertical. In the air: hover and back again. */
+  nozzles(p, say) {
+    const f = p.f, st = p.spec.stovl, one = st ? 'Nozzle' : 'Nozzles'; this.g.sound?.ui('switch');
+    if (f.onGround) { if (f.nozT < 4) { f.nozT = 50; say(st ? 'Short take-off: doors opening, then full throttle' : 'Short take-off: full throttle'); } else if (f.nozT < 70) { f.nozT = 90; f.aid = { vy: 0, vf: 0, vs: 0, yaw: 0 }; say(`Vertical take-off: hold ${this.g.keyName('thrUp')} to rise`); } else { f.nozT = 0; f.aid = null; say(`${one} aft`); } return; }
+    if (f.nozT > 4 && !f.exit) { f.exit = true; this.thr = 1; if (this.g.input.touch?.on) this.g.input.touch.thr = 1; say(`${one} turning aft: forward flight`); return; }
+    if (f.ias > (st ? 140 : 260)) { say(`Slow below ${st ? 500 : 900} km/h first`, 1); this.g.sound?.ui('deny'); return; }
+    f.exit = false; f.nozT = 90; if (st || f.ias < 95) { f.aid = { vy: 0, vf: 0, vs: 0, yaw: 0 }; this.gearDown = true; f.gearT = 1; } say(st ? 'Converting to hover: doors opening, gear down' : f.aid ? 'Nozzles down: hover, gear down' : 'Nozzles down');
+  }
+
+  /** In the hover the levers set speeds: throttle keys climb and sink, the aim point turns and creeps, roll keys slide sideways. */
+  hovering(p, up, dn, a) {
+    const f = p.f, I = this.in, A = f.aid, h = (f.agl ?? 99) + (f.wheels[0]?.y ?? -2), rise = I.touch?.on ? (I.touch.thr > 0.7 ? 1 : I.touch.thr < 0.3 ? -1 : 0) : up || a > 0.1 ? 1 : dn || a < -0.1 ? -1 : 0;
+    A.vy = rise > 0 ? 6 : rise < 0 ? -lerp(1.7, 6, smooth(5, 70, h)) : 0; const el = Math.asin(clamp(this.aim.y, -1, 1)), hd = Math.atan2(f.fwd.x, -f.fwd.z); let br = Math.atan2(this.aim.x, -this.aim.z) - hd; br = Math.atan2(Math.sin(br), Math.cos(br));
+    const pit = (I.held('pitchUp') ? 1 : 0) - (I.held('pitchDn') ? 1 : 0), roll = I.axis('rollL', 'rollR', 'ArrowLeft', 'ArrowRight'), yaw = I.axis('yawL', 'yawR'); let vf = el < -0.075 ? smooth(0.075, 0.5, -el) * 38 : el > 0.14 ? -smooth(0.14, 0.5, el) * 9 : 0, vs = roll * 9; if (pit) vf = pit < 0 ? 18 : -8; if (I.pad) { vf = -I.pad.y * (I.pad.y < 0 ? 30 : 9) * (this.invert ? -1 : 1); vs = I.pad.x * 9; }
+    A.vf = vf; A.vs = vs; A.yaw = yaw || (Math.abs(br) > 0.03 && Math.cos(el) > 0.35 && !I.pad ? clamp(br * 1.5, -1, 1) : 0);
   }
 
   /** The ring of things the lock key can pick, best first. */
@@ -51,7 +68,7 @@ export class Player {
   /** Every simulation step: fly towards the aim point, with keys on top. */
   control(p, dt) {
     const I = this.in, f = p.f, c = f.ctl, up = I.held('thrUp'), dn = I.held('thrDn'); let a = I.pad ? I.pad.thr : 0; if (I.touch?.on) this.thr = I.touch.thr ?? this.thr; const ab = p.spec.T[1] > p.spec.T[0] * 1.05;
-    if (up || a > 0.1) { if (this.thr < 1) this.thr = Math.min(1, this.thr + dt * 0.5 * (a > 0.1 ? a : 1)); else { this.hold = (this.hold ?? 0) + dt; if (ab && this.hold > 0.22) this.thr = 1.1; } } else this.hold = 0; if (dn || a < -0.1) { if (this.thr > 1) this.thr = 0.999; else this.thr = Math.max(0, this.thr - dt * 0.55 * (a < -0.1 ? -a : 1)); } c.thr = this.thr; if (I.touch?.on) I.touch.thr = this.thr;
+    if (up || a > 0.1) { if (this.thr < 1) this.thr = Math.min(1, this.thr + dt * 0.5 * (a > 0.1 ? a : 1)); else { this.hold = (this.hold ?? 0) + dt; if (ab && this.hold > 0.22) this.thr = 1.1; } } else this.hold = 0; if (dn || a < -0.1) { if (this.thr > 1) this.thr = 0.999; else this.thr = Math.max(0, this.thr - dt * 0.55 * (a < -0.1 ? -a : 1)); } c.thr = this.thr; if (I.touch?.on) I.touch.thr = this.thr; if (p.spec.vtol && f.nozT > 60 && !f.exit) { if (!f.aid && !f.onGround && f.ias < 80) f.aid = { vy: 0, vf: 0, vs: 0, yaw: 0 }; if (f.aid) this.hovering(p, up, dn, a); }
     if (I.pressed('brake') && !this.bq) { this.brake = this.brake ? 0 : 1; this.bq = true; this.g.sound?.ui('switch'); } else if (!I.pressed('brake')) this.bq = false; c.brake = this.brake; c.flap = this.flap; f.gearT = this.gearDown ? 1 : 0;
     // on the ground the throttle-down key works the wheel brakes
     if (f.onGround) { if (up || this.thr > 0.12) this.wheel = 0; if (dn && this.thr <= 0.02) this.wheel = 1; } else this.wheel = 0; c.wheel = this.wheel;

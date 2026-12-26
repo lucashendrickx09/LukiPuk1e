@@ -136,7 +136,7 @@ p.purse{display:block}
 .sheet .head p{font-size:15px;line-height:1.4;color:var(--soft);margin-top:5px;max-width:62ch}
 .band{position:relative;margin-top:10px;border:1px solid var(--ink);background-color:var(--paper);background-image:linear-gradient(rgba(30,90,156,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(30,90,156,.1) 1px,transparent 1px);background-size:46px 46px;background-position:-1px -1px}
 .band h3{position:absolute;left:12px;top:9px;margin:0;z-index:1;font-size:21px}
-.net{position:relative;height:234px;margin:0 6px}
+.net{position:relative;height:480px;margin:0 6px}
 .legs{position:absolute;inset:0;width:100%;height:100%}
 .leg{fill:none;stroke:#9fb2bd;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .leg.own{stroke:var(--blue);stroke-width:4}
@@ -160,7 +160,7 @@ p.purse{display:block}
 .fix.far b{color:var(--soft)}
 .fix:hover b{text-decoration:underline;text-underline-offset:3px}
 .fix[aria-pressed=true] b{background:var(--sun);box-shadow:0 0 0 1.5px var(--ink)}
-.band.tall .net{height:640px;margin:0}
+.band.tall .net{height:1130px;margin:0}
 .band.tall h3{display:none}
 
 /* sheets */
@@ -329,7 +329,7 @@ body[data-side=left] .fight .tb>*{transform:scaleX(-1)}
 
 /* smaller windows */
 @media (max-width:1120px){#ui{grid-template-columns:minmax(0,1fr) 360px}.choose{grid-template-columns:minmax(0,1fr) 360px}.purse .fig{display:none}.roster{width:208px}.strip{grid-template-columns:62px 1fr}.strip svg{width:62px}}
-@media (min-width:860px) and (max-width:1240px){#ui[data-tab=chart]{grid-template-columns:minmax(0,1fr) 340px}.fix{width:124px}.fix svg{width:58px;height:58px}.fix{transform:translate(-50%,-29px)}.fix b{font-size:16px}.band:not(.tall) h3{font-size:19px}.band:not(.tall) .line{font-size:15px;transform:translate(0,-175%)}.band:not(.tall) .line.low{transform:translate(0,45%)}.band:not(.tall) .dist{font-size:14px;padding:2px 5px}}
+@media (min-width:860px) and (max-width:1240px){#ui[data-tab=chart]{grid-template-columns:minmax(0,1fr) 340px}.fix{width:124px}.fix svg{width:58px;height:58px}.fix{transform:translate(-50%,-29px)}.fix b{font-size:16px}.band:not(.tall) h3{font-size:19px}.band:not(.tall) .line{font-size:15px;transform:translate(0,-175%)}.band:not(.tall) .dist{font-size:14px;padding:2px 5px}}
 @media (max-width:859px){
 #ui{display:block;overflow:auto;padding:0;overscroll-behavior:contain}
 #bar{position:sticky;top:0;z-index:3;flex-wrap:wrap;gap:0;background:var(--paper);box-shadow:0 1px 6px rgba(12,24,30,.3);pointer-events:auto}

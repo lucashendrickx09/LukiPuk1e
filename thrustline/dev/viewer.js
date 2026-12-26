@@ -27,6 +27,7 @@ window.show = (id, o = {}) => {
   for (const [k, v] of Object.entries(o.set ?? {})) for (const n of Object.values(jet.nodes)) if (n.name.startsWith(k)) n.set(v * D);
   jet.u.uBurn.value = o.burn ?? 0; jet.u.uNoz.value = o.burn ? (jet.anchors.exhaust?.[0].open ?? 0.2) : 0;
   for (const h of o.hits ?? []) jet.u.uHits.value[(o.hits).indexOf(h)].set(...h);
+  { const bay = Object.keys(o.set ?? {}).some((k) => k.startsWith('bay')), c = o.conv ?? 0; let any = 0; (jet.anchors.bombs ?? []).forEach((b, i) => { const on = b.kind === 'stv' ? c > 0 : bay || c > 0; jet.u.uBombOpen.value[i] = on ? (b.up ? -1 : 1) : 0; if (on) any = 1; }); jet.u.uOpen.value = any; if (c) for (const n of Object.values(jet.nodes)) { if (n.name.startsWith('stv')) n.set(n.open * c * D); if (n.name.startsWith('swv')) n.set((c * 92 / 3) * D, n.name === 'swvC' ? 1 - 0.45 * c : 1); if (n.name.startsWith('bayB')) n.set(-90 * c * D); } } { const h = Math.max(13, jet.box.x * 1.1, (jet.box.z1 - jet.box.z0) * 0.6); Object.assign(sun.shadow.camera, { left: -h, right: h, top: h, bottom: -h, far: 60 + h * 2 }); sun.position.set(22, 25, -18).multiplyScalar(h / 13); sun.shadow.camera.updateProjectionMatrix(); }
   ground.visible = o.ground ?? true; ground.position.y = jet.box.y0 + 0.05;
   const L = jet.box.z1 - jet.box.z0, c = new THREE.Vector3(0, (o.cy ?? 0), (o.cz ?? (jet.box.z0 + jet.box.z1) / 2));
   let cam;

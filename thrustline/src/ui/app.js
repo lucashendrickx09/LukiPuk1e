@@ -1,5 +1,5 @@
 // The menus: hangar, aircraft chart, flight plan, handbook and settings.
-import { AIRCRAFT, NATIONS, parentOf, treeOf } from '../data/aircraft.js';
+import { AIRCRAFT, NATIONS, fightersOf, parentOf, treeOf } from '../data/aircraft.js';
 import { CHARTS } from '../data/charts.js';
 import { MODES } from '../sim/battle.js';
 import { MAPS } from '../world/maps.js';
@@ -69,7 +69,7 @@ export class App {
 
   // ---- flight plan -----------------------------------------------------------------------------
   plan() {
-    const S = this.d.sortie, put = (k) => (v) => { S[k] = v; this.save.keep(); if (k === 'map' || k === 'when') this.scene(); if (k === 'enemy') S.foe = null; this.draw(); this.plan(); }, foes = treeOf(S.enemy), rank = AIRCRAFT[this.id].rank; const foe = S.foe && foes.includes(S.foe) ? S.foe : this.rival(S.enemy, rank);
+    const S = this.d.sortie, put = (k) => (v) => { S[k] = v; this.save.keep(); if (k === 'map' || k === 'when') this.scene(); if (k === 'enemy') S.foe = null; this.draw(); this.plan(); }, foes = fightersOf(S.enemy), rank = AIRCRAFT[this.id].rank; const foe = S.foe && foes.includes(S.foe) ? S.foe : this.rival(S.enemy, rank);
     this.pop(h('div', { class: 'flightplan card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fp-t' }, h('div', { class: 'head' }, h('h2', { id: 'fp-t' }, 'Flight plan'), h('button', { id: 'fp-x', class: 'btn small', onclick: () => this.shut() }, 'Done')), h('div', { class: 'body', 'data-keep': 'fp' },
       choice({ id: 'mode', label: 'Kind of flight', cls: 'modes', value: S.mode, set: put('mode'), items: Object.entries(MODES).map(([v, m]) => ({ v, body: [h('b', {}, m.name), h('span', {}, m.blurb)] })) }),
       h('h3', {}, 'Where'), choice({ id: 'map', label: 'Where', cls: 'maps', value: S.map, set: put('map'), items: Object.entries(MAPS).map(([v, m]) => ({ v, body: [h('img', { src: CHARTS[v], alt: '' }), h('b', {}, m.name), h('span', {}, m.blurb)] })) }),

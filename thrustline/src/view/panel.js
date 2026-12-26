@@ -17,8 +17,8 @@ const LAY = {
   three: [['lamps', 512, 26, 260, 26], ['ded', 512, 92, 300, 84], ['radar', 180, 222, 270, 270], ['map', 844, 222, 270, 270], ['pfd', 512, 302, 280, 300], ['rwr', 90, 470, 66], ['sms', 262, 500, 190, 210], ['eng', 850, 480, 250, 160], ['adi', 512, 560, 64], ['ias', 400, 560, 40], ['alt', 624, 560, 40], ['gear', 700, 600, 84, 92]],
   wide: [['lamps', 512, 26, 260, 26], ['sms', 134, 234, 222, 370], ['radar', 386, 234, 270, 370], ['map', 654, 234, 254, 370], ['eng', 896, 234, 218, 370], ['adi', 512, 520, 66], ['gear', 340, 520, 96, 100]],
 };
-const PICK = { f35a: 'wide', f22a: 'three', gripen: 'three', typhoon: 'three', rafale: 'three', su35: 'big', su57: 'big', f14d: 'two', f16c: 'two', mirage2000: 'two', tornado: 'two' };
-const SOVIET = ['mig23ml', 'mig29', 'su27', 'su25', 'mig31'];
+const PICK = { f35a: 'wide', f35b: 'wide', b2a: 'three', fa18e: 'three', b1b: 'two', b52h: 'two', tu160: 'big', pakda: 'big', neuron: 'big', f22a: 'three', gripen: 'three', typhoon: 'three', rafale: 'three', su35: 'big', su57: 'big', f14d: 'two', f16c: 'two', mirage2000: 'two', tornado: 'two' };
+const SOVIET = ['mig23ml', 'mig29', 'su27', 'su25', 'mig31', 'su33', 'tu95ms'];
 
 // ---- round gauges: scale, sweep in degrees clockwise from the top, and what they read ------------------------
 const kt = 1.94384, ft = 3.28084;

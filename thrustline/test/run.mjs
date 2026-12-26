@@ -13,7 +13,7 @@ let bad = 0, n = 0; const ok = (what, pass, more = '') => { n++; if (!pass) { ba
 const ids = Object.keys(AIRCRAFT), arena = (o) => new Battle({ terrain: fakeTerrain(), clouds: { at: () => 0 }, nation: 'us', enemy: 'ru', seed: 7, start: 'air', ...o });
 
 part('Aircraft and weapons');
-ok('21 aircraft in three nations', ids.length === 21 && Object.keys(NATIONS).length === 3);
+ok('34 aircraft in three nations', ids.length === 34 && Object.keys(NATIONS).length === 3);
 for (const id of ids) {
   const a = AIRCRAFT[id]; ok(`${id} has a model`, !!TYPES[id]); ok(`${id} dates from 1975 or later`, a.year >= 1975, a.year); ok(`${id} is in its nation's tree`, treeOf(a.nation).includes(id)); ok(`${id} gun`, !a.gun || !!GUNS[a.gun.id]);
   for (const l of a.loads) for (const [w] of l.it) ok(`${id} ${l.n}: ${w}`, !!WEAPONS[w]);
@@ -43,7 +43,7 @@ part('Progress on several devices');
   part('The game open in two windows');
   const box = new Map(), had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => void box.set(k, String(v)) } });
   { const a = new Save(), b = new Save(); fly(a, 'us', 3000); b.d.set.sens = 1.5; b.keep(); const c = new Save(); ok('the older window does not undo a flight', c.owns('f15a') && c.d.set.sens === 1.5 && c.d.total.battles === 1, gains(c.d));
-    fly(b, 'ru', 3000); fly(a, 'eu', 3000); const d = new Save(); ok('flights in both windows count', ['f15a', 'mig29', 'mirage2000'].every((id) => d.owns(id)) && d.d.total.battles === 3, gains(d.d)); fly(a, 'us', 1000); fly(b, 'us', 1000); fly(a, 'us', 1000); const u = new Save(); ok('points add up', u.air('f5e').xp === 7800 && u.owns('a10a') && u.d.prog.f14d === 2600, `${u.air('f5e').xp} ${JSON.stringify(u.d.prog)} ${JSON.stringify(u.d.bank)}`);
+    fly(b, 'ru', 3000); fly(a, 'eu', 3000); const d = new Save(); ok('flights in both windows count', ['f15a', 'mig29', 'mirage2000'].every((id) => d.owns(id)) && d.d.total.battles === 3, gains(d.d)); fly(a, 'us', 1000); fly(b, 'us', 1000); fly(a, 'us', 1000); const u = new Save(); ok('points add up', u.air('f5e').xp === 7800 && treeOf('us').filter((q) => u.owns(q)).reduce((t, q) => t + u.cost(q), 0) + treeOf('us').reduce((t, q) => t + (u.d.prog[q] ?? 0), 0) + u.d.bank.us === 7800, `${u.air('f5e').xp} ${JSON.stringify(u.d.prog)} ${JSON.stringify(u.d.bank)}`);
     const set = b.d.set, trip = b.d.sortie; a.reset(); b.keep(); ok('starting again counts in both', !b.owns('f15a') && !new Save().owns('f15a') && b.d.total.battles === 0); ok('an open page stays connected', b.d.set === set && b.d.sortie === trip); fly(b, 'us', 3000); ok('an idle window catches up', a.reread() && a.owns('f15a') && !a.reread()); a.keep(); ok('and has nothing to add', !b.reread() || gains(a.d) === gains(b.d)); }
   { box.set('thrustline.1', '{broken'); const a = new Save(); fly(a, 'us', 3000); ok('a damaged copy is replaced', new Save().owns('f15a')); }
   if (had) Object.defineProperty(globalThis, 'localStorage', had); else delete globalThis.localStorage;
