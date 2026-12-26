@@ -6246,10 +6246,12 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       wall(B4[0], A2[1], A2[0], A2[1]);
       wall(A2[0], B4[1], B4[0], B4[1]);
       for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) {
-        this.box([(x0 + x1) / 2, roof - 0.05, z], [x1 - x0, 0.09, 0.07], tint(m, "#8d988a"));
+        const rib = tint(m, "#8d988a"), xe = x1 - cham, xi = mid ? -xe : x0;
+        this.box([(xi + xe) / 2, roof - 0.05, z], [xe - xi, 0.09, 0.07], rib);
+        if (cham) for (const g of mid ? [1, -1] : [1]) this.rod([g * xe, roof - 0.05, z], [g * x1, roof - cham - 0.05, z], 0.04, 0.04, rib, 4);
         for (const x of [x0 + 0.03, x1 - 0.03]) {
-          const b = edge(x, z) ?? hy(x, z) + 0.06;
-          this.box([x, (roof + b) / 2, z], [0.07, roof - b, 0.06], tint(m, "#8d988a"));
+          const b = edge(x, z) ?? hy(x, z) + 0.06, t = top2(x);
+          this.box([x, (t + b) / 2, z], [0.07, t - b, 0.06], rib);
         }
       }
       for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? "#c9c2a2" : "#8f979b"), 6);
@@ -6347,7 +6349,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       const start2 = inset(th * 1.15, 0.05);
       if (this.side > 0 && !this.lod) {
         const Y10 = ring2.map((p2) => p2[1]), y0 = Math.min(...Y10), y1 = Math.max(...Y10);
-        const my = (y0 + y1) / 2, hh = (y1 - y0) / 2, fit = (g, h2) => {
+        const my = (y0 + y1) / 2, hh = (y1 - y0) / 2, fit2 = (g, h2) => {
           let a = 0, b = 0, c = 0, d = 0, e = 0, w = 0, q = 0, t = 0;
           ring2.forEach((p2, i) => {
             const o = ring2[(i + 1) % ring2.length], l = Math.hypot(o[0] - p2[0], o[1] - p2[1]);
@@ -6363,7 +6365,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           });
           return { w, a: a / w, b: b / w, t: t / w, c: c / w - (a / w) ** 2, d: d / w - a * b / (w * w), e: e / w - (b / w) ** 2, q: q / w - a * t / (w * w) };
         };
-        const A2 = fit((p2) => p2[0], (p2) => p2[1]), B4 = fit((p2) => p2[1], (p2) => p2[0]), D = A2.c * A2.e - A2.d * A2.d || 1, kx = (A2.q * A2.e - B4.q * A2.d) / D, k = (B4.q * A2.c - A2.q * A2.d) / D, sk = Math.abs(A2.d / A2.e) < 0.03 ? 0 : A2.d / A2.e, ux = (p2) => p2[0] - sk * (p2[1] - my), U2 = ring2.map(ux), u0 = Math.min(...U2), u1 = Math.max(...U2), mx = (u0 + u1) / 2, hw = (u1 - u0) / 2;
+        const A2 = fit2((p2) => p2[0], (p2) => p2[1]), B4 = fit2((p2) => p2[1], (p2) => p2[0]), D = A2.c * A2.e - A2.d * A2.d || 1, kx = (A2.q * A2.e - B4.q * A2.d) / D, k = (B4.q * A2.c - A2.q * A2.d) / D, sk = Math.abs(A2.d / A2.e) < 0.03 ? 0 : A2.d / A2.e, ux = (p2) => p2[0] - sk * (p2[1] - my), U2 = ring2.map(ux), u0 = Math.min(...U2), u1 = Math.max(...U2), mx = (u0 + u1) / 2, hw = (u1 - u0) / 2;
         let u = 0, v = 0;
         for (const p2 of ring2) {
           const a = Math.abs(ux(p2) - mx) / hw, b = Math.abs(p2[1] - my) / hh;
@@ -6544,7 +6546,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
     }
     stripLoose(rs, m) {
       const n2 = Math.max(...rs.map((r) => r.length));
-      const fit = rs.map((r) => {
+      const fit2 = rs.map((r) => {
         const o = [];
         for (let i = 0; i < n2; i++) {
           const t = i / n2 * r.length, a = Math.floor(t), u = t - a, p2 = r[a], q = r[(a + 1) % r.length];
@@ -6553,8 +6555,8 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
         return o;
       });
       const pos = [], idx = [];
-      for (const r of fit) for (const p2 of r) pos.push(...p2);
-      for (let k = 0; k < fit.length - 1; k++) for (let j = 0; j < n2; j++) {
+      for (const r of fit2) for (const p2 of r) pos.push(...p2);
+      for (let k = 0; k < fit2.length - 1; k++) for (let j = 0; j < n2; j++) {
         const a = k * n2 + j, b = k * n2 + (j + 1) % n2;
         idx.push(a, b, a + n2, b, b + n2, a + n2);
       }
@@ -6748,7 +6750,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
     /** Seat, pilot, panel and head-up display. y is the sill height at z (pilot's hips). */
     cockpit({ z, y, w = 0.36, floor = -0.75, pilot: pilot2 = true, hud = true, panelZ = -0.78, seat = "aces", teal = false, screens = 3, head = 0.36, coaming = 0.1, hood = 0.42, second = false, lim = null }) {
       if (this.lod > 0 && !pilot2) return;
-      const off = Math.abs(this.dx ?? 0), S4 = (this.dx ?? 0) < 0 ? -1 : 1, fit = (q, zz, yy) => {
+      const off = Math.abs(this.dx ?? 0), S4 = (this.dx ?? 0) < 0 ? -1 : 1, fit2 = (q, zz, yy) => {
         if (!lim) return [q, 0];
         const a = off - q, h2 = Math.max(0.04, (Math.min(off + q, lim(zz, yy)) - a) / 2);
         return [h2, S4 * (a + h2 - off)];
@@ -6762,13 +6764,13 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           for (let i = 0; i < 4; i++) this.box([cx, y - 0.18, z - 0.5 + i * 0.2], [0.09, 0.018, 0.1], tint(MAT.black, "#2b2e31"));
         }
         const pz = z + panelZ;
-        const [ph, pc] = fit(w * 0.875, pz - 0.05, y + 0.05);
+        const [ph, pc] = fit2(w * 0.875, pz - 0.05, y + 0.05);
         this.box([pc, y - 0.2, pz], [ph * 2, 0.5, 0.05], tint(MAT.black, teal ? "#2f5452" : "#1a1c1e"), { rx: -12 });
         const sw = Math.min(0.3, ph * 1.83 / Math.max(1, screens));
         for (let i = 0; i < screens; i++) this.box([pc + (i - (screens - 1) / 2) * sw, y - 0.12, pz + 0.035], [sw * 0.82, sw * 0.82, 0.02], MAT.screen, { rx: -12 });
         const lip5 = y + coaming * 0.93, cm = tint(MAT.black, "#212427", 0.94);
         this.loft([[pz - hood, w * 0.7, y + coaming * 0.55, y - 0.12, null, 2.4], [pz - 0.1 * (hood / 0.42), w * 0.92, y + coaming, y + coaming * 0.3, null, 2.6], [pz + 0.06, w * 1.02, y + coaming * 0.985, lip5 - 0.05, null, 2.8], [pz + 0.125, w * 1.04, lip5, lip5 - 0.022, null, 2.8]].map((s2) => {
-          const [h2, c] = fit(s2[1], s2[0], s2[2]), o = [s2[0], h2, s2[2], s2[3], void 0, s2[5]];
+          const [h2, c] = fit2(s2[1], s2[0], s2[2]), o = [s2[0], h2, s2[2], s2[3], void 0, s2[5]];
           if (lim) {
             o[6] = void 0;
             o[7] = c;
@@ -6930,11 +6932,11 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
      * One undercarriage leg. top: pivot in the bay, foot: axle centre.
      * swing: axis and degrees turned from down to stowed.
      */
-    leg(name, { top: top2, foot, r, w, twin = 0, tandem = 0, m = MAT.gear, strut = 0.06, axles: count = tandem ? 2 : 1, dual = 0, axis = [1, 0, 0], up: up2 = 90, brace = null, fork = false, light = false, doors = [], well = null, offset = 0, parent = "hull" }) {
+    leg(name, { top: top2, foot: foot2, r, w, twin = 0, tandem = 0, m = MAT.gear, strut = 0.06, axles: count = tandem ? 2 : 1, dual = 0, axis = [1, 0, 0], up: up2 = 90, brace = null, fork = false, light = false, doors = [], well = null, offset = 0, parent = "hull" }) {
       if (this.lod) {
         this.node(name, { pivot: top2, axis });
         if (!this.stand) return;
-        const [fx, fy, fz] = foot, end = [fx - offset, fy, fz];
+        const [fx, fy, fz] = foot2, end = [fx - offset, fy, fz];
         this.rod(top2, end, strut, strut * 0.7, m, 6);
         if (brace) this.rod(brace, [lerp(top2[0], fx, 0.42), lerp(top2[1], fy, 0.42), lerp(top2[2], fz, 0.42)], strut * 0.42, strut * 0.42, m, 5);
         const wide = (x, z) => this.rev([[-w / 2, 2e-3], [-w / 2, r * 0.6], [-w / 2, r * 0.86], [-w * 0.3, r], [w * 0.3, r], [w / 2, r * 0.86], [w / 2, r * 0.6], [w / 2, 2e-3]], { at: [x, fy, z], ax: "x", m: MAT.rubber, seg: 22, crease: 40 }), xs = twin ? [fx - twin / 2, fx + twin / 2] : [fx];
@@ -6946,7 +6948,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       this.nodes[name].up = up2;
       this.nodes[name].gear = true;
       this.in(name, () => {
-        const [tx, ty, tz] = top2, [fx, fy, fz] = foot, mid = [lerp(tx, fx, 0.55), lerp(ty, fy, 0.55), lerp(tz, fz, 0.55)];
+        const [tx, ty, tz] = top2, [fx, fy, fz] = foot2, mid = [lerp(tx, fx, 0.55), lerp(ty, fy, 0.55), lerp(tz, fz, 0.55)];
         const end = [lerp(tx, fx, 1) - offset, fy + (fork ? r * 1.12 : 0), fz - (fork ? 0.05 : 0)];
         this.rod(top2, mid, strut, strut * 0.95, m, 14);
         this.rod([mid[0], mid[1] + 0.02, mid[2]], end, strut * 0.62, strut * 0.62, MAT.chrome, 12);
@@ -6985,7 +6987,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       });
       if (well) this.well(well);
       doors.forEach((d, i) => this.door(`${name}d${i}`, { parent, ...d }));
-      (this.anchors.wheels ||= []).push({ p: [foot[0] * this.side, foot[1], foot[2]], r, node: name });
+      (this.anchors.wheels ||= []).push({ p: [foot2[0] * this.side, foot2[1], foot2[2]], r, node: name });
     }
     /** A stretch of skin, [z0, z1, x0, x1], that vanishes while its doors are open; kind 'bay' or 'stv', up: seen from above. */
     /** roof: how high the space behind it reaches; whatever skin runs through that space is cut as well. */
@@ -9734,10 +9736,10 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
       }
       return this;
     }
-    /** Box standing on y. size [w,h,d]; t tapers the top; o.top colours the roof. */
+    /** Box standing on y. size [w,h,d]; t tapers the top; o.top colours the roof; o.nx narrows the end that faces forward. */
     box([x, y, z], [w, h2, d], col, o = {}) {
-      const a = w / 2, b = d / 2, t = o.taper ?? 1, tx = o.tx ?? t, tz = o.tz ?? t, sx = o.sx ?? 0, sz = o.sz ?? 0, f = o.f ?? 0;
-      const B4 = [[-a, 0, b], [a, 0, b], [a, 0, -b], [-a, 0, -b]], T3 = [[-a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, -b * tz + sz], [-a * tx + sx, h2, -b * tz + sz]];
+      const a = w / 2, b = d / 2, t = o.taper ?? 1, tx = o.tx ?? t, tz = o.tz ?? t, sx = o.sx ?? 0, sz = o.sz ?? 0, f = o.f ?? 0, e = a * (o.nx ?? 1);
+      const B4 = [[-a, 0, b], [a, 0, b], [e, 0, -b], [-e, 0, -b]], T3 = [[-a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, b * tz + sz], [e * tx + sx, h2, -b * tz + sz], [-e * tx + sx, h2, -b * tz + sz]];
       const go = () => {
         const L = [w, d, w, d];
         for (let i = 0; i < 4; i++) {
@@ -11190,8 +11192,19 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       const e = G6[G6.length - 1];
       for (let j = 0; j < 6; j++) b.poly([[-e[j][0], e[j][1], e[j][2]], [e[j][0], e[j][1], e[j][2]], [e[j + 1][0], e[j + 1][1], e[j + 1][2]], [-e[j + 1][0], e[j + 1][1], e[j + 1][2]]], j < 1 ? RED : j < 2 ? boot2 : col, j < 2 ? 0 : F.hull);
     }
+    const side3 = (y, z) => {
+      let last = null;
+      for (const r of G6) {
+        let j = 1;
+        while (j < 5 && r[j + 1][1] < y) j++;
+        const k = clamp((y - r[j][1]) / (r[j + 1][1] - r[j][1])), p2 = [lerp(r[j][0], r[j + 1][0], k), lerp(r[j][2], r[j + 1][2], k)];
+        if (p2[1] >= z) return last ? lerp(last[0], p2[0], clamp((z - last[1]) / Math.max(1e-4, p2[1] - last[1]))) : p2[0];
+        last = p2;
+      }
+      return last[0];
+    };
     const t = (z) => clamp(z / L + 0.5);
-    return { y: (z) => hd(t(z)) - 0.35, w: (z) => dw(t(z)), wl: (z) => ww(t(z)) };
+    return { y: (z) => hd(t(z)) - 0.35, w: (z) => dw(t(z)), wl: (z) => ww(t(z)), side: side3 };
   }
   var ShipBlocks = class extends Blocks {
     constructor() {
@@ -11267,8 +11280,9 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
   var pole = (b, x, y, z, h2, r = 0.35, c = US2) => {
     b.cyl([x, y, z], [x, y + h2, z], r, r * 0.35, c, 8);
   };
-  var yard = (b, x, y, z, w, c = US2) => {
+  var yard = (b, x, y, z, w, c = US2, d = 2) => {
     b.box([x, y, z], [w, 0.22, 0.3], c);
+    b.box([x, y - 0.08, z], [1.1, 0.16, d], c, { under: true });
     for (let i = -2; i < 3; i++) if (i) b.box([x + i * w / 4.4, y + 0.2, z], [0.18, 0.9, 0.18], c);
   };
   var lattice = (b, x, y, z, h2, w, w1, c = US2, n2 = 5) => {
@@ -11281,6 +11295,13 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl(P(p2, k / n2), P(q, (k + 1) / n2), 0.09, 0.09, c, 4, { cap: false });
       b.cyl(P(p2, (k + 1) / n2), P(q, (k + 1) / n2), 0.1, 0.1, c, 4, { cap: false });
     }
+    b.box([x, y + h2 - 0.16, z], [w1 + 0.55, 0.2, w1 + 0.55], c, { under: true });
+  };
+  var foot = (b, x, z, y0, y1, r, c = US2, k = 1.14) => b.cyl([x, y0 - 0.05, z], [x, y1, z], r, r * k, c, 12);
+  var cradle = (b, w, front, back, c = UD) => {
+    b.box([0, 0, -1.4], [w, front, 0.36], c);
+    b.box([0, 0, 1.2], [w, back, 0.36], c);
+    b.box([0, 0, -0.1], [w * 0.8, 0.22, 3], c);
   };
   var slab = (b, x, y, z, w, h2, d, ry, c = "#2a2f31") => {
     b.cyl([x, y - 1.2, z], [x, y, z], 0.55, 0.45, UD, 8);
@@ -11289,6 +11310,22 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.box([x, y + h2 * 0.2, z], [w * 0.3, h2 * 0.5, d * 2.6], UD, { ry, under: true });
     });
   };
+  var fit = (h2, y, z, w, d) => Math.min(1, (h2.side(y, z - d / 2) - 0.2) / (w / 2));
+  var eight = (b, x, y, z, w, h2, d, c, k, r, tx, tz) => b.at(x, y, z, 0, () => {
+    const p2 = w / 2, q = d / 2, B4 = [[-p2 + k, q], [p2 - k, q], [p2, q - k], [p2, -q + k], [p2 - k, -q], [-p2 + k, -q], [-p2, -q + k], [-p2, q - k]], T3 = B4.map(([u, v]) => [u * tx, h2, v * tz]);
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8, a = [B4[i][0], 0, B4[i][1]], e = [B4[j][0], 0, B4[j][1]], l = Math.hypot(e[0] - a[0], e[2] - a[2]);
+      b.poly([a, e, T3[j], T3[i]], c, S2, [[0, 0], [l, 0], [l, h2], [0, h2]]);
+      if (i % 2) {
+        const m = [0, 1, 2].map((n3) => (a[n3] + e[n3] + T3[i][n3] + T3[j][n3]) / 4), u = [(e[0] - a[0]) / l, 0, (e[2] - a[2]) / l], v0 = [0, 1, 2].map((n3) => (T3[i][n3] + T3[j][n3] - a[n3] - e[n3]) / 2), vl = Math.hypot(...v0), v = v0.map((t) => t / vl), n2 = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        for (const [R4, o, col] of [[r, 0.06, "#7e898e"], [r * 0.9, 0.1, "#b0b9bb"]]) b.poly([0, 1, 2, 3, 4, 5, 6, 7].map((t) => {
+          const g = (t + 0.5) * Math.PI / 4, s2 = Math.cos(g) * R4, f = Math.sin(g) * R4;
+          return [0, 1, 2].map((x2) => m[x2] + u[x2] * s2 + v[x2] * f + n2[x2] * o);
+        }), col);
+      }
+    }
+    b.poly(T3, c);
+  });
   var face = (b, x, y, z, ry, r = 1.9, c = "#a9b2b5") => b.at(x, y, z, ry, () => b.cyl([0, 0, 0], [0, 0, -0.16], r, r, c, 8));
   var rafts = (b, x, y, z0, z1, n2) => {
     for (let i = 0; i < n2; i++) {
@@ -11330,7 +11367,10 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
     [...t].forEach((ch, i) => {
       const o = (i - (t.length - 1) / 2) * w * 1.42;
       for (const g of DIG[ch] ?? "") {
-        const [u0, v0, u1, v1] = { a: [0, h2 - k, w, h2], b: [w - k, h2 / 2, w, h2], c: [w - k, 0, w, h2 / 2], d: [0, 0, w, k], e: [0, 0, k, h2 / 2], f: [0, h2 / 2, k, h2], g: [0, h2 / 2 - k / 2, w, h2 / 2 + k / 2] }[g], P = (u, v) => [x + s2 * 0.06, y + v, z - s2 * (o + u - w / 2)];
+        const [u0, v0, u1, v1] = { a: [0, h2 - k, w, h2], b: [w - k, h2 / 2, w, h2], c: [w - k, 0, w, h2 / 2], d: [0, 0, w, k], e: [0, 0, k, h2 / 2], f: [0, h2 / 2, k, h2], g: [0, h2 / 2 - k / 2, w, h2 / 2 + k / 2] }[g], P = (u, v) => {
+          const q = z - s2 * (o + u - w / 2);
+          return [typeof x === "function" ? s2 * (x(y + v, q) + 0.07) : x + s2 * 0.06, y + v, q];
+        };
         b.poly([P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], col);
       }
     });
@@ -11345,15 +11385,15 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       gun(b, 0, h2.y(-63), -63);
       vls(b, 0, h2.y(-51), -51, 7.4, 9, 8, 8);
       b.box([0, y, -24], [15.6, 6.4, 34], US2, { f: S2, tx: 0.98 });
-      b.box([0, y + 6.4, -25], [14.8, 6, 27], US2, { f: S2, tx: 0.94, tz: 0.94 });
+      b.box([0, y + 6.4, -25], [14.8, 6, 27], US2, { f: S2, tx: 0.94 });
       bridge(b, 0, y + 12.4, -34, 13.6, 2.9, 8, US2, { taper: 0.95 });
       b.box([0, y + 12.4, -22], [11, 4.4, 15], US2, { f: S2, taper: 0.9 });
       face(b, 0, y + 9.3, -38.6, 0, 2);
       face(b, 7.4, y + 9.3, -22, -Math.PI / 2, 2);
       lattice(b, 0, y + 16.6, -18, 15, 4.4, 1.4);
-      yard(b, 0, y + 26, -18, 10);
+      yard(b, 0, y + 26, -18, 10, US2, 2.7);
       yard(b, 0, y + 29, -18, 7);
-      pole(b, 0, y + 31, -18, 6);
+      pole(b, 0, y + 31.4, -18, 6);
       illum(b, -2.8, y + 15.3, -31.5, 0.3);
       illum(b, 2.8, y + 15.3, -31.5, -0.3);
       stack(b, 0, y + 6, -1, 9, 8.6, 10, US2);
@@ -11366,27 +11406,23 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       });
       b.box([0, y, 39], [15.4, 6.6, 26], US2, { f: S2 });
       b.box([0, y + 6.6, 34], [13.6, 5, 15], US2, { f: S2, tx: 0.94 });
-      face(b, 0, y + 9.2, 41.9, Math.PI, 2);
+      face(b, 0, y + 9.2, 41.45, Math.PI, 2);
       face(b, -6.7, y + 9.2, 34, Math.PI / 2, 2);
       lattice(b, 0, y + 11.6, 30, 15, 4, 1.4);
       slab(b, 0, y + 27.4, 30, 7, 2.6, 0.5, 0.2, "#6d7579");
       illum(b, 0, y + 11.6, 39.5, Math.PI);
-      both((s2) => ciws(b, s2 * 6.2, y + 6.4, 8, s2 * -1.57));
+      both((s2) => ciws(b, s2 * 5.3, y + 6, 6.2, s2 * -1.57));
       pad(b, y + 0.1, 52.4, 67, 15.6, UDECK);
       vls(b, 0, h2.y(74), 73.5, 7.4, 7, 8, 8);
       gun(b, 0, h2.y(80), 80.2, 0.95, Math.PI);
-      both((s2) => digits(b, "76", s2 * 7.05, h2.y(-60) - 3.4, -60, 2.5, s2, "#c9cdca"));
+      both((s2) => digits(b, "76", h2.side, h2.y(-60) - 3.4, -60, 2.5, s2, "#c9cdca"));
     },
     burke: (b) => {
       const h2 = hull2(b, { L: 155.3, W: 20.4, H: 7, bow: 5, wd: 20.6, eD: 0.4, deck: UDECK, step: [0.93, 0.02] }), y = h2.y(0);
       gun(b, 0, h2.y(-56), -56);
       vls(b, 0, h2.y(-46.5), -46.5, 8, 5.4, 4, 8);
-      b.box([0, y, -25], [19, 5.4, 32], US2, { f: S2, tx: 0.93, tz: 0.95 });
-      b.box([0, y + 5.4, -26], [16.4, 6.4, 24], US2, { f: S2, tx: 0.86, tz: 0.8, sz: 1 });
-      both((s2) => {
-        face(b, s2 * 6.2, y + 8.7, -35.3, s2 * -0.72, 1.9);
-        face(b, s2 * 6.6, y + 8.7, -16.4, s2 * -2.42, 1.9);
-      });
+      b.box([0, y, -25], [19, 5.4, 32], US2, { f: S2, tx: 0.93, tz: 0.95, nx: fit(h2, y, -25, 19, 32) });
+      eight(b, 0, y + 5.4, -25.4, 16.4, 6.4, 24, US2, 4.4, 2, 0.88, 0.86);
       bridge(b, 0, y + 11.8, -30, 13.4, 2.8, 8, US2, { tx: 0.92, tz: 0.84 });
       b.box([0, y + 11.8, -21.5], [9, 3.6, 9], US2, { f: S2, taper: 0.86 });
       illum(b, 0, y + 14.4, -27, 0);
@@ -11394,6 +11430,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([0, y + 13, -23], [0, y + 30, -12], 0.6, 0.36, US2, 8);
       yard(b, 0, y + 22, -15.4, 11);
       yard(b, 0, y + 25.4, -13.8, 8);
+      b.box([0, y + 18, -20.5], [2.2, 0.3, 4.4], US2, { under: true });
       slab(b, 0, y + 19.4, -21.4, 4.6, 1.8, 0.5, 0.1, "#6d7579");
       stack(b, 0, y + 4.6, -5, 11, 8.6, 9.6, US2, { taper: 0.74 });
       b.box([0, y, -5], [17, 4.8, 12], US2, { f: S2, tx: 0.9 });
@@ -11401,6 +11438,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       both((s2) => {
         boat(b, s2 * 7.6, y, 6);
         b.at(s2 * 3, y + 3, 11, 0.5 * s2, () => {
+          cradle(b, 1.7, 1.4, 0.95);
           for (const k of [-0.4, 0.4]) for (const q of [0, 0.8]) b.cyl([k, 0.9 + q, 2.2], [k, 1.7 + q, -2.4], 0.36, 0.36, "#aeb4b4", 8, { base: true });
         });
       });
@@ -11408,7 +11446,8 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.box([0, y, 21], [17, 4.8, 12], US2, { f: S2, tx: 0.9 });
       b.box([0, y, 38], [18.4, 6.4, 18], US2, { f: S2, tx: 0.94 });
       vls(b, 0, y + 6.4, 34, 8, 9, 8, 8);
-      illum(b, 0, y + 6.4, 27.6, Math.PI);
+      b.box([0, y + 4.7, 27.4], [4.6, 1.7, 3.4], US2, { f: S2 });
+      illum(b, 0, y + 6.4, 27.4, Math.PI);
       illum(b, 0, y + 6.4, 41.4, Math.PI);
       ciws(b, 0, y + 6.4, 45, Math.PI);
       both((s2) => {
@@ -11416,7 +11455,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         rafts(b, s2 * 8.8, y + 5, 30, 43, 6);
       });
       pad(b, y + 0.06, 47.2, 70, 18.6, UDECK);
-      both((s2) => digits(b, "148", s2 * 8.4, h2.y(-54) - 3.6, -54, 2.6, s2, "#c9cdca"));
+      both((s2) => digits(b, "148", h2.side, h2.y(-54) - 3.6, -54, 2.6, s2, "#c9cdca"));
       lights(b, y + 30, -12);
     },
     perry: (b) => {
@@ -11424,7 +11463,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([0, h2.y(-44), -44], [0, h2.y(-44) + 1, -44], 1.7, 1.6, UD, 14);
       b.box([0, h2.y(-44) + 1, -44], [0.8, 1.7, 1.4], US2);
       b.cyl([0, h2.y(-44) + 2.6, -42.6], [0, h2.y(-44) + 3.4, -47], 0.18, 0.16, WHITE, 8);
-      b.box([0, y, 3], [13.4, 5.6, 70], US2, { f: S2, tx: 0.99 });
+      b.box([0, y, 3], [13, 5.6, 70], US2, { f: S2, tx: 0.99, nx: fit(h2, y, 3, 13, 70) });
       bridge(b, 0, y + 5.6, -25, 12, 3, 9, US2);
       b.box([0, y + 8.6, -25], [6, 2.6, 6], US2, { f: S2 });
       b.dome([0, y + 11.6, -26], 2, WHITE, 12, { from: -0.7 });
@@ -11468,13 +11507,16 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         b.box([0, y, z + 11], [24, 2.4, 9], "#747d81", { f: S2 });
       }
       pad(b, y + 0.06, 93.4, 113, 28, UDECK);
-      ciws(b, -9, y + 13.2, -60, 0);
+      ciws(b, -9, y + 10, -60, 0);
       ciws(b, 9, y + 18, 72, Math.PI);
     },
     kirov: (b) => {
       const h2 = hull2(b, { L: 252, W: 28.5, H: 11.4, bow: 5, wd: 28.8, eD: 0.36, step: [0.79, 3.4], col: RU2, deck: RDECK }), y = h2.y(-20);
       for (let r = 0; r < 5; r++) for (const x of [-6.2, -2.1, 2.1, 6.2]) b.box([x, h2.y(-60 - r * 7.4), -60 - r * 7.4], [3.4, 0.4, 5.8], r % 2 ? "#9aa6a9" : "#93a0a4");
-      for (let i = 0; i < 6; i++) both((s2) => b.cyl([s2 * 4.4, h2.y(-98 - i * 0.1) - 0.1, -98 + i * 3.4 - 9], [s2 * 4.4, h2.y(-98) + 0.3, -98 + i * 3.4 - 9], 1.3, 1.3, "#9aa6a9", 12));
+      for (let i = 0; i < 6; i++) both((s2) => {
+        const z = -110 + i * 3.2, x = s2 * Math.min(4.1, h2.w(z) - 2.1);
+        b.cyl([x, h2.y(z) - 0.3, z], [x, h2.y(z) + 0.24, z], 1.25, 1.25, "#9aa6a9", 14);
+      });
       b.box([0, y, -20], [25, 5, 52], RU2, { f: S2, tx: 0.95 });
       b.box([0, y + 5, -21], [20, 5.6, 38], RU2, { f: S2, tx: 0.86, tz: 0.88 });
       b.box([0, y + 10.6, -20], [14.6, 5, 26], RU2, { f: S2, taper: 0.82 });
@@ -11483,9 +11525,11 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([0, y + 25, -17], [0, y + 36, -17], 1.5, 0.7, RU2, 10);
       slab(b, 0, y + 30.6, -17, 10, 5.4, 0.9, 0.35, "#5d686d");
       yard(b, 0, y + 27, -17, 12, RU2);
+      foot(b, 0, -27.6, y + 15.6, y + 18.8, 2.1, RU2, 1.2);
       b.dome([0, y + 20, -27.6], 3, WHITE, 14, { from: -0.5 });
       both((s2) => {
-        b.dome([s2 * 5.4, y + 16.6, -25], 1.5, WHITE, 10, { from: -0.5 });
+        foot(b, s2 * 5.2, -25, y + 15.6, y + 16.1, 1.1, RU2);
+        b.dome([s2 * 5.2, y + 16.6, -25], 1.5, WHITE, 10, { from: -0.5 });
         ciws(b, s2 * 11, y + 5, -40, s2 * -0.5, 2);
         ciws(b, s2 * 10, y + 5, 2, s2 * -2.2, 2);
       });
@@ -11496,10 +11540,11 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       yard(b, 0, y + 23.4, 12, 10, RU2);
       b.box([0, y, 44], [23, 6, 34], RU2, { f: S2, tx: 0.94 });
       b.box([0, y + 6, 40], [13.4, 5.4, 16], RU2, { f: S2, taper: 0.88 });
-      b.cyl([0, y + 11.4, 40], [0, y + 12.6, 40], 3.4, 3.4, RU2, 14);
+      b.cyl([0, y + 11.4, 40], [0, y + 12.5, 40], 3.4, 4, RU2, 16);
       b.dome([0, y + 13.4, 40], 4.2, WHITE, 16, { from: -0.35 });
       illum(b, 0, y + 6, 52, Math.PI, RU2);
       both((s2) => {
+        foot(b, s2 * 7.6, 50, y + 6, y + 7.4, 1.3, RU2);
         b.dome([s2 * 7.6, y + 8, 50], 1.8, WHITE, 10, { from: -0.5 });
         boat(b, s2 * 12.4, y, 14);
         ciws(b, s2 * 10.4, y + 6, 58, s2 * -2.6, 2);
@@ -11508,7 +11553,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       gun(b, 0, y, 66.5, 1.25, Math.PI, RU2, 1);
       b.box([0, h2.y(100), 75.4], [22, 3.2, 1.4], RU2, { f: S2 });
       pad(b, h2.y(100) + 0.06, 84, 118, 23, RDECK);
-      both((s2) => digits(b, "091", s2 * 12.2, h2.y(-76) - 5, -76, 3.4, s2, WHITE));
+      both((s2) => digits(b, "091", h2.side, h2.y(-76) - 5, -76, 3.4, s2, WHITE));
       lights(b, y + 36.4, -17);
     },
     slava: (b) => {
@@ -11516,11 +11561,13 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       gun(b, 0, h2.y(-66), -66, 1.2, 0, RU2, 1);
       both((s2) => {
         for (let i = 0; i < 4; i++) for (const k of [0, 1]) {
-          const z = -45 + i * 12.4, x = s2 * (6.6 + k * 2.6);
+          const z = -45 + i * 12.4, x = s2 * (clamp(h2.w(z - 6) - 3.3, 5.9, 6.6) + k * 2.6);
           b.cyl([x, y + 1.9 - k * 0.1, z + 5.8], [x * 1.01, y + 3.9 - k * 0.1, z - 5.9], 1.2, 1.2, "#93a1a5", 14, { base: true });
           b.cyl([x * 1.01, y + 3.85 - k * 0.1, z - 5.7], [x * 1.01, y + 4 - k * 0.1, z - 6.4], 1.3, 1.24, "#7d8b90", 14);
-          b.box([x, y, z - 2], [2.2, 1.9, 1], RD);
-          b.box([x, y, z + 4], [2.2, 1.1, 1], RD);
+          for (const [o, t] of [[-2, 2.2], [4, 1.2]]) {
+            const u = Math.min(1.1, h2.side(h2.y(z + o), z + o) - Math.abs(x) - 0.1);
+            b.box([x + s2 * (u - 1.1) / 2, h2.y(z + o) - 0.1, z + o], [1.1 + u, Math.max(0.3, y + t - h2.y(z + o)), 1], RD);
+          }
         }
       });
       b.box([0, y, -22], [9.4, 7, 46], RU2, { f: S2 });
@@ -11530,6 +11577,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([0, y + 26, -20], [0, y + 34, -20], 1, 0.6, RU2, 9);
       slab(b, 0, y + 30, -20, 11.6, 3.6, 0.8, 0.4, "#5d686d");
       yard(b, 0, y + 24, -20, 10, RU2);
+      foot(b, 0, -28.6, y + 15.4, y + 17.1, 1.9, RU2);
       b.dome([0, y + 18, -28.6], 2.5, WHITE, 12, { from: -0.5 });
       both((s2) => ciws(b, s2 * 4.2, h2.y(-56), -55, 0, 1));
       b.box([0, y, 9], [16, 6, 14], RU2, { f: S2 });
@@ -11545,12 +11593,12 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([7.6, y, 27], [7.6, y + 9, 27], 0.7, 0.5, RD, 8);
       b.cyl([7.6, y + 8.6, 27], [7, y + 11, 39], 0.35, 0.22, RD, 6);
       b.box([0, y, 48], [13, 7, 11], RU2, { f: S2, taper: 0.9 });
-      b.cyl([0, y + 7, 47], [0, y + 8, 47], 3.2, 3.2, RU2, 14);
+      b.cyl([0, y + 7, 47], [0, y + 7.8, 47], 3.2, 3.7, RU2, 16);
       b.dome([0, y + 8.6, 47], 3.9, WHITE, 16, { from: -0.35 });
       b.box([0, y, 58], [14, 5.4, 9], RU2, { f: S2 });
       b.box([0, y + 0.3, 62.6], [8, 4.6, 0.12], "#5a676c", { f: F.ribbed });
       pad(b, h2.y(80) + 0.06, 64, 90, 17.4, RDECK);
-      both((s2) => digits(b, "129", s2 * 8.2, h2.y(-62) - 4.4, -62, 3, s2, WHITE));
+      both((s2) => digits(b, "129", h2.side, h2.y(-62) - 4.4, -62, 3, s2, WHITE));
     },
     sovr: (b) => {
       const h2 = hull2(b, { L: 156.4, W: 17.3, H: 7.6, bow: 5.4, wd: 17.5, eD: 0.36, step: [0.76, 2.4], col: RU2, deck: RDECK }), y = h2.y(0);
@@ -11565,6 +11613,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       }));
       b.box([0, y + 5.6, -23], [11.6, 5, 19], RU2, { f: S2, taper: 0.9 });
       bridge(b, 0, y + 10.6, -28, 11.4, 3, 7, RU2, { taper: 0.92 });
+      foot(b, 0, -27.6, y + 13.6, y + 14.5, 1.6, RU2);
       b.dome([0, y + 15.4, -27.6], 2.2, WHITE, 12, { from: -0.6 });
       b.box([0, y + 10.6, -18], [6.6, 8.6, 8], RU2, { f: S2, taper: 0.55 });
       b.cyl([0, y + 19, -18], [0, y + 28, -18], 0.9, 0.5, RU2, 8);
@@ -11581,7 +11630,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       both((s2) => {
         boat(b, s2 * 7.8, y, 0);
         ciws(b, s2 * 6, y + 4.4, 19, s2 * -2.4, 1);
-        rafts(b, s2 * 6.6, y + 4.4, -4, 6, 5);
+        rafts(b, s2 * 6.1, y + 4.4, -4, 6, 5);
       });
       b.box([0, y, 27], [12, 5.4, 10], RU2, { f: S2 });
       pad(b, y + 0.5, 32.2, 41, 16, RDECK);
@@ -11590,7 +11639,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.box([0, h2.y(48) + 2.8, 47], [1.2, 1.4, 1.6], RD);
       b.cyl([0, h2.y(48) + 4, 45.4], [0, h2.y(48) + 4.9, 50.4], 0.2, 0.16, WHITE, 8);
       gun(b, 0, h2.y(58), 58.5, 1.15, Math.PI, RU2, 1);
-      both((s2) => digits(b, "417", s2 * 7, h2.y(-50) - 4.2, -50, 2.9, s2, WHITE));
+      both((s2) => digits(b, "417", h2.side, h2.y(-50) - 4.2, -50, 2.9, s2, WHITE));
     },
     udaloy: (b) => {
       const h2 = hull2(b, { L: 163.5, W: 19.3, H: 7.4, bow: 5.2, wd: 19.5, eD: 0.36, step: [0.82, 2.6], col: RU2, deck: RDECK }), y = h2.y(0);
@@ -11604,6 +11653,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       }));
       b.box([0, y + 5.6, -24], [12, 5, 22], RU2, { f: S2, taper: 0.9 });
       bridge(b, 0, y + 10.6, -31, 12, 3, 7, RU2, { taper: 0.92 });
+      foot(b, 0, -31, y + 13.6, y + 14, 1.4, RU2);
       b.dome([0, y + 14.6, -31], 1.8, WHITE, 10, { from: -0.5 });
       b.box([0, y + 10.6, -21], [6, 7, 7], RU2, { f: S2, taper: 0.55 });
       b.cyl([0, y + 17, -21], [0, y + 25, -21], 0.8, 0.45, RU2, 8);
@@ -11624,9 +11674,10 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       yard(b, 0, y + 15.6, 7, 7, RU2);
       b.box([0, y, 40], [15, 5.8, 17], RU2, { f: S2, tx: 0.95 });
       both((s2) => b.box([s2 * 3.7, y + 0.2, 48.6], [5.8, 5, 0.12], "#5a676c", { f: F.ribbed }));
+      foot(b, 0, 34, y + 5.8, y + 6.8, 1.3, RU2);
       b.dome([0, y + 7.4, 34], 1.8, WHITE, 10, { from: -0.5 });
       pad(b, h2.y(70) + 0.06, 53, 79, 16.4, RDECK);
-      both((s2) => digits(b, "562", s2 * 7.8, h2.y(-58) - 4.2, -58, 2.9, s2, WHITE));
+      both((s2) => digits(b, "562", h2.side, h2.y(-58) - 4.2, -58, 2.9, s2, WHITE));
     },
     oscar: (b) => sub2(b, 154, 8.4, -3.6, [-6, 4.4, 5.6, 27], "#1e2325", 1.12),
     chilikin: (b) => {
@@ -11652,10 +11703,11 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       });
       vls(b, 0, h2.y(-43), -43, 9.6, 8.6, 6, 8, ED, 1.7);
       both((s2) => b.at(s2 * 2.2, h2.y(-36), -36.4, s2 * 1.2, () => {
+        cradle(b, 1.7, 1.3, 0.85, ED);
         for (const q of [0, 0.8]) for (const k of [-0.4, 0.4]) b.cyl([k, 0.8 + q, 2.2], [k, 1.6 + q, -2.3], 0.36, 0.36, "#aeb4b4", 8, { base: true });
       }));
-      b.box([0, y, -19], [20.4, 6.2, 28], EU, { f: S2, tx: 0.88, tz: 0.94, sz: 0.6 });
-      b.box([0, y + 6.2, -20], [17.6, 3.2, 21], EU, { f: S2, tx: 0.92, tz: 0.9, sz: 0.8 });
+      b.box([0, y, -19], [20.4, 6.2, 28], EU, { f: S2, tx: 0.88, tz: 0.94, sz: 0.6, nx: fit(h2, y, -19, 20.4, 28) });
+      b.box([0, y + 6.2, -20], [17.6, 3.2, 21], EU, { f: S2, tx: 0.92, tz: 0.9, sz: 0.8, nx: 0.96 });
       bridge(b, 0, y + 9.4, -23.6, 16.6, 3, 10.4, EU, { tx: 0.86, tz: 0.8, sz: 0.4 });
       b.box([0, y + 12, -14], [9, 7, 9.6], EU, { f: S2, taper: 0.72 });
       b.box([0, y + 19, -14], [6.4, 7.6, 6.8], EU, { f: S2, taper: 0.66 });
@@ -11664,19 +11716,20 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       yard(b, 0, y + 20.6, -10.6, 8, EU);
       b.box([0, y, 5], [17.6, 4.6, 20], EU, { f: S2, tx: 0.9 });
       stack(b, 0, y + 4.6, 5.6, 10, 11, 9, EU, { taper: 0.7 });
-      b.cyl([0, y + 14, -1], [0, y + 26, -1], 0.7, 0.35, EU, 8);
-      yard(b, 0, y + 20, -1, 7, EU);
+      b.box([0, y + 4.6, -1.7], [5, 10, 5], EU, { f: S2, taper: 0.42 });
+      b.cyl([0, y + 14.4, -1.7], [0, y + 26, -1.7], 0.7, 0.35, EU, 8);
+      yard(b, 0, y + 20, -1.7, 7, EU);
       both((s2) => {
         ciws(b, s2 * 7.4, y + 4.6, 0, s2 * -1.57, 0, EU);
         boat(b, s2 * 9, y, 13);
-        rafts(b, s2 * 8.4, y + 4.7, 5, 13, 5);
+        rafts(b, s2 * 7.5, y + 4.6, 5, 13, 5);
       });
       b.box([0, y, 33], [19.4, 7.6, 27], EU, { f: S2, tx: 0.88, tz: 0.96 });
       b.box([0, y + 7.6, 24], [9, 3.6, 8], EU, { f: S2, taper: 0.76 });
       slab(b, 0, y + 12.4, 24, 8.2, 4.1, 1.2, 0.5, "#23282a");
       b.box([0, y + 0.3, 46.55], [9, 6.2, 0.14], "#6b767b", { f: F.ribbed });
       pad(b, y + 0.06, 46.8, 74, 19, EDECK);
-      both((s2) => digits(b, "38", s2 * 9, h2.y(-50) - 4.2, -50, 2.8, s2, "#2b3134"));
+      both((s2) => digits(b, "38", h2.side, h2.y(-50) - 4.2, -50, 2.8, s2, "#2b3134"));
       lights(b, y + 32.6, -14);
     },
     horizon: (b) => {
@@ -11687,13 +11740,16 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         b.cyl([0, 1.4, -1], [0, 2, -5], 0.1, 0.08, "#5b6469", 7);
       }));
       vls(b, 0, h2.y(-42), -42, 9, 8.6, 6, 8, ED, 1.2);
-      b.box([0, y, -20], [19.6, 6, 29], EU, { f: S2, tx: 0.88, tz: 0.94, sz: 0.6 });
-      b.box([0, y + 6, -20.6], [16.6, 3.6, 21], EU, { f: S2, tx: 0.88, tz: 0.88, sz: 0.8 });
+      b.box([0, y, -20], [19.6, 6, 29], EU, { f: S2, tx: 0.88, tz: 0.94, sz: 0.6, nx: fit(h2, y, -20, 19.6, 29) });
+      b.box([0, y + 6, -20.6], [16.6, 3.6, 21], EU, { f: S2, tx: 0.88, tz: 0.88, sz: 0.8, nx: 0.95 });
       bridge(b, 0, y + 9.6, -24.6, 15.6, 3, 10, EU, { tx: 0.86, tz: 0.8, sz: 0.4 });
       b.box([0, y + 12.4, -16], [8, 12.4, 8.6], EU, { f: S2, taper: 0.52 });
       b.dome([0, y + 26.4, -16], 2.5, WHITE, 16, { from: -0.8 });
       yard(b, 0, y + 21, -13.4, 7, EU);
-      both((s2) => b.dome([s2 * 5.6, y + 11, -13], 1.3, WHITE, 10, { from: -0.4 }));
+      both((s2) => {
+        foot(b, s2 * 5.4, -13, y + 9.6, y + 10.7, 0.95, EU);
+        b.dome([s2 * 5.4, y + 11, -13], 1.3, WHITE, 10, { from: -0.4 });
+      });
       b.box([0, y, 6], [17, 4.6, 22], EU, { f: S2, tx: 0.9 });
       stack(b, 0, y + 4.6, 1, 9, 6.4, 8, EU, { taper: 0.76 });
       b.box([0, y + 4.6, 11], [7.6, 13, 7.6], EU, { f: S2, taper: 0.42 });
@@ -11701,13 +11757,15 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       yard(b, 0, y + 20, 11, 7, EU);
       both((s2) => {
         boat(b, s2 * 8.6, y, 9);
-        rafts(b, s2 * 8.2, y + 4.7, -2, 6, 5);
+        rafts(b, s2 * 7.2, y + 4.6, -2, 6, 5);
         b.at(s2 * 3.6, y + 4.6, 17, s2 * 1.3, () => {
+          cradle(b, 1.8, 0.92, 0.5, ED);
           for (const q of [0, 0.8]) for (const k of [-0.5, 0.5]) b.box([k, 0.5 + q, 0], [0.8, 0.7, 5], "#aeb4b4", { rx: 0.16 });
         });
       });
       b.box([0, y, 34], [18.8, 7.2, 27], EU, { f: S2, tx: 0.88, tz: 0.96 });
       stack(b, 0, y + 7.2, 24, 8.4, 5, 6.6, EU, { taper: 0.76 });
+      b.box([0, y + 7.2, 34], [4.4, 2.5, 4.4], EU, { f: S2, taper: 0.66 });
       slab(b, 0, y + 10.6, 34, 8.2, 4.1, 1.2, -0.5, "#23282a");
       b.at(0, y + 7.2, 43, Math.PI, () => {
         b.cyl([0, 0, 0], [0, 0.5, 0], 1.6, 1.5, ED, 12);
@@ -11716,7 +11774,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       });
       b.box([0, y + 0.3, 47.55], [8, 5.8, 0.14], "#6b767b", { f: F.ribbed });
       pad(b, y + 0.06, 47.8, 74, 18.4, "#565e60");
-      both((s2) => digits(b, "624", s2 * 8.4, h2.y(-48) - 4, -48, 2.7, s2, WHITE));
+      both((s2) => digits(b, "624", h2.side, h2.y(-48) - 4, -48, 2.7, s2, WHITE));
     },
     fremm: (b) => {
       const h2 = hull2(b, { L: 142.2, W: 19.4, H: 7.2, bow: 4.2, wd: 20, eD: 0.38, col: EU, deck: "#565e60" }), y = h2.y(0);
@@ -11726,13 +11784,14 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         b.cyl([0, 1.5, -1], [0, 2.1, -5.4], 0.11, 0.08, "#5b6469", 7);
       });
       vls(b, 0, h2.y(-40), -40, 9, 7, 4, 8, ED, 1);
-      b.box([0, y, -18], [19.4, 6.4, 27], EU, { f: S2, tx: 0.86, tz: 0.94, sz: 0.6 });
+      b.box([0, y, -18], [19.4, 6.4, 27], EU, { f: S2, tx: 0.86, tz: 0.94, sz: 0.6, nx: fit(h2, y, -18, 19.4, 27) });
       bridge(b, 0, y + 6.4, -21.4, 16.2, 3.1, 16, EU, { tx: 0.86, tz: 0.82, sz: 0.8 });
       b.box([0, y + 9.5, -16.6], [10.4, 9, 11], EU, { f: S2, taper: 0.6 });
       b.box([0, y + 18.5, -16.6], [5.6, 4.6, 5.6], "#b9c0c1", { tx: 0.66, tz: 0.66 });
       b.cyl([0, y + 23, -16.6], [0, y + 28, -16.6], 0.5, 0.25, EU, 8);
       both((s2) => {
-        b.dome([s2 * 4, y + 13, -11], 1.2, WHITE, 10, { from: -0.4 });
+        foot(b, s2 * 3.4, -11.6, y + 9.5, y + 12.7, 0.8, EU, 1.2);
+        b.dome([s2 * 3.4, y + 13, -11.6], 1.2, WHITE, 10, { from: -0.4 });
       });
       b.box([0, y, 7], [16.6, 4.4, 24], EU, { f: S2, tx: 0.9 });
       stack(b, 0, y + 4.4, 9, 9.4, 7.6, 9, EU, { taper: 0.74 });
@@ -11742,6 +11801,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       both((s2) => {
         boat(b, s2 * 8.4, y, 12);
         b.at(s2 * 3.4, y + 4.4, 17.4, s2 * 1.3, () => {
+          cradle(b, 1.8, 0.92, 0.5, ED);
           for (const q of [0, 0.8]) for (const k of [-0.5, 0.5]) b.box([k, 0.5 + q, 0], [0.8, 0.7, 5], "#aeb4b4", { rx: 0.16 });
         });
       });
@@ -11750,16 +11810,19 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.box([-3.6, y + 0.3, 44.55], [6.6, 5.6, 0.14], "#6b767b", { f: F.ribbed });
       b.box([4.4, y + 0.3, 44.55], [4.6, 5.6, 0.14], "#6b767b", { f: F.ribbed });
       pad(b, y + 0.06, 44.8, 69, 18, "#565e60");
-      both((s2) => digits(b, "657", s2 * 8.2, h2.y(-46) - 3.8, -46, 2.6, s2, WHITE));
+      both((s2) => digits(b, "657", h2.side, h2.y(-46) - 3.8, -46, 2.6, s2, WHITE));
     },
     rubis: (b) => sub2(b, 73.6, 3.8, -1.7, [-15, 1.4, 4.6, 6.6], "#262b2d"),
     durance: (b) => {
       const h2 = hull2(b, { L: 157.2, W: 21.2, H: 8, bow: 4, wd: 21.2, eD: 0.28, eW: 0.38, col: EU, deck: "#565e60" }), y = h2.y(0);
-      b.box([0, y, -44], [18.6, 9.4, 16], EU, { f: S2 });
+      b.box([0, y, -44], [18.6, 9.4, 16], EU, { f: S2, nx: fit(h2, y, -44, 18.6, 16) });
       bridge(b, 0, y + 9.4, -46, 19.4, 3, 9, EU);
       pole(b, 0, y + 12, -41, 15, 0.6, EU);
       yard(b, 0, y + 22, -41, 9, EU);
-      both((s2) => b.dome([s2 * 5, y + 13.4, -41], 1.4, WHITE, 10, { from: -0.4 }));
+      both((s2) => {
+        foot(b, s2 * 5, -43.4, y + 12.4, y + 13.1, 1.05, EU);
+        b.dome([s2 * 5, y + 13.4, -43.4], 1.4, WHITE, 10, { from: -0.4 });
+      });
       b.box([0, y, 42], [18.4, 7, 22], EU, { f: S2 });
       stack(b, 0, y + 7, 40, 8, 8, 8, EU);
       for (const z of [-20, 0, 20]) {
@@ -11885,11 +11948,13 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       const [x, z] = D.ols;
       b.box([x - Math.sign(x) * -1.4, D.y - 0.6, z], [3.4, 0.6, 1.2], "#4b5357", { under: true });
       b.box([x, D.y, z], [0.8, 2.6, 0.5], "#2d3235");
+      b.box([x, D.y + 1.12, z], [4.7, 0.3, 0.3], "#2d3235", { under: true });
       for (let i = 0; i < 5; i++) lamp(b, x, D.y + 0.25 + i * 0.44, z + 0.3, i ? "#ffb03a" : "#ff3b2a", 0.26);
       for (let i = 1; i < 5; i++) both((s2) => lamp(b, x + s2 * (0.5 + i * 0.42), D.y + 1.15, z + 0.2, "#3dff8a", 0.24));
     }
     for (let i = 0; i < 6; i++) {
       const z = lerp(-L * 0.36, L * 0.4, i / 5), x = edgeAt(D.xl, z);
+      b.box([x - 0.7, D.y - 1.3, z], [1.6, 0.34, 0.5], "#59626a", { under: true });
       b.cyl([x - 1.2, D.y - 1, z], [x - 4.6, D.y + 3.4, z], 0.07, 0.03, "#a7adab", 4, { cap: false });
     }
     {
@@ -11923,14 +11988,16 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       yard(b, x, y + 27, 25, 12);
       yard(b, x, y + 31.5, 25, 9);
       yard(b, x, y + 35.5, 25, 6);
+      foot(b, x, 21, y + 20.3, y + 24, 0.95, US2, 0.62);
       slab(b, x, y + 25, 21, 7.4, 3, 0.7, 0.4, "#5f686c");
       lattice(b, x, y + 13.4, 41, 17, 4, 1.6);
       slab(b, x, y + 31.6, 41, 5.2, 5.2, 0.8, -0.5, "#5f686c");
       both((s2) => {
-        b.dome([x + s2 * 3.2, y + 21.4, 28.6], 1.3, WHITE, 10, { from: -0.5 });
-        illum(b, x + s2 * 2.6, y + 17.7, 32.5, s2 * 0.8);
+        foot(b, x + s2 * 2.2, 27.2, y + 20.3, y + 21, 0.95, US2);
+        b.dome([x + s2 * 2.2, y + 21.4, 27.2], 1.3, WHITE, 10, { from: -0.5 });
+        illum(b, x + s2 * 2.7, y + 11.8, 34.6, s2 * 0.8);
       });
-      b.dome([x, y + 41.4, 25], 0.8, "#ff4a35", 7, { f: F.lamp });
+      b.dome([x, y + 39.9, 25], 0.5, "#ff4a35", 7, { f: F.lamp });
       face(b, x - 4.1, y + 6, 40, Math.PI / 2, 1.3);
       digits(b, D.num, x + 4.05, y + 1.4, 30, 6, 1, WHITE);
       digits(b, D.num, x - 4.05, y + 1.4, 30, 6, -1, WHITE);
@@ -11957,7 +12024,10 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         b.box([x, y + 8, z], [5.6, 7.4, 6.6], US2, { f: S2, taper: 0.9 });
         for (const k of [-1.3, 1.3]) b.cyl([x, y + 15, z + k], [x + 0.6, y + 17, z + k], 0.8, 0.8, "#1d2021", 9);
       }
-      both((s2) => b.dome([x + s2 * 2.4, y + 14.8, -30], 1.1, WHITE, 10, { from: -0.5 }));
+      both((s2) => {
+        foot(b, x + s2 * 2.4, -30, y + 13.8, y + 14.5, 0.8);
+        b.dome([x + s2 * 2.4, y + 14.8, -30], 1.1, WHITE, 10, { from: -0.5 });
+      });
       digits(b, D.num, x + 3.86, y + 1.2, -12, 5.6, 1);
       digits(b, D.num, x - 3.86, y + 1.2, -12, 5.6, -1);
       mount(b, D, 1, -104, (a, h2, z) => ciws(b, a, h2, z, -0.6));
@@ -11979,13 +12049,15 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([x, y + 27, 5], [x, y + 34, 5], 0.8, 0.4, RU2, 8);
       yard(b, x, y + 30, 5, 7, RU2);
       both((s2) => {
+        foot(b, x + s2 * 3.4, -9, y + 17.7, y + 18.5, 1.25, RU2);
         b.dome([x + s2 * 3.4, y + 19, -9], 1.7, WHITE, 12, { from: -0.5 });
-        b.dome([x + s2 * 3.6, y + 16.4, 17], 1.5, WHITE, 10, { from: -0.5 });
+        foot(b, x + s2 * 3.3, 17, y + 14.6, y + 16, 1.1, RU2);
+        b.dome([x + s2 * 3.3, y + 16.4, 17], 1.5, WHITE, 10, { from: -0.5 });
       });
       stack(b, x + 0.4, y + 8.6, 28, 9, 8.4, 15, RU2, { taper: 0.86 });
       lattice(b, x - 1, y + 14.6, 18, 10, 3, 1.4, RU2);
       slab(b, x - 1, y + 25.8, 18, 6.4, 3.4, 0.8, 0.5, "#5d686d");
-      lamp(b, x, y + 34.4, 5, "#ff4a35", 0.7);
+      lamp(b, x, y + 33.95, 5, "#ff4a35", 0.7);
       digits(b, D.num, x + 5.34, y + 1.4, 10, 5.6, 1);
       digits(b, D.num, x - 5.34, y + 1.4, 10, 5.6, -1);
       for (const [s2, z] of [[1, -84], [-1, -78], [1, 118], [-1, 110]]) mount(b, D, s2, z, (a, h2, zz) => {
@@ -12005,15 +12077,18 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.cyl([x, y + 12, -16], [x, y + 14.6, -16], 2.6, 2.6, EU, 14);
       b.dome([x, y + 17.4, -16], 3.8, WHITE, 18, { from: -0.75 });
       b.cyl([x, y + 27, -34], [x, y + 33, -34], 0.4, 0.2, EU, 7);
-      both((s2) => b.dome([x + s2 * 3, y + 15.8, -27], 1.2, WHITE, 10, { from: -0.5 }));
+      both((s2) => {
+        foot(b, x - 0.4 + s2 * 2.7, -26, y + 14.8, y + 15.5, 0.9, EU);
+        b.dome([x - 0.4 + s2 * 2.7, y + 15.8, -26], 1.2, WHITE, 10, { from: -0.5 });
+      });
       slab(b, x, y + 15.8, -44, 6, 2.6, 0.7, 0.3, "#5f686c");
-      stack(b, x + 1, y + 7, -14, 5, 6, 6, EU);
+      b.box([x, y + 7, -14.4], [8.6, 5, 7.4], EU, { f: S2, tx: 0.92, tz: 0.94 });
       digits(b, D.num, x + 4.84, y + 1.6, -30, 3.8, 1, "#30373a");
       digits(b, D.num, x - 4.84, y + 1.6, -30, 3.8, -1, "#30373a");
       for (const [s2, z] of [[1, 104], [-1, 104], [1, -86], [-1, -64]]) mount(b, D, s2, z, (a, h2, zz) => {
         vls(b, a, h2, zz, 3, 4, 2, 4, ED, 1.1);
       });
-      lamp(b, x, y + 33.4, -34, "#ff4a35", 0.6);
+      lamp(b, x, y + 32.95, -34, "#ff4a35", 0.6);
     },
     qe: (b) => {
       const { D } = carrier(b, "qe", { W: 39, drop: 5.2, col: EU, bow: 2.4 }), y = D.y, x = 26.5;
@@ -12025,11 +12100,16 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         b.box([x, y + 14.4, z - 3], [5.6, 10, 6.4], EU, { f: S2, taper: 0.5 });
         b.cyl([x, y + 24, z - 3], [x, y + 33, z - 3], 0.6, 0.3, EU, 8);
         yard(b, x, y + 27, z - 3, 7, EU);
-        both((s2) => b.dome([x + s2 * 3, y + 15.8, z + 3], 1.2, WHITE, 10, { from: -0.5 }));
-        lamp(b, x, y + 33.2, z - 3, "#ff4a35", 0.6);
+        both((s2) => {
+          foot(b, x + s2 * 2.8, z + 2.4, y + 14.4, y + 15.5, 0.9, EU);
+          b.dome([x + s2 * 2.8, y + 15.8, z + 2.4], 1.2, WHITE, 10, { from: -0.5 });
+        });
+        lamp(b, x, y + 32.95, z - 3, "#ff4a35", 0.6);
       }
-      slab(b, x, y + 17.4, -47, 8.2, 4.1, 1.2, 0.5, "#23282a");
-      b.dome([x, y + 19.6, 38], 2, WHITE, 14, { from: -0.8 });
+      foot(b, x, -64, y + 14.4, y + 17.2, 1.5, EU, 0.7);
+      slab(b, x, y + 18.2, -64, 8.2, 4.1, 1.2, 0.5, "#23282a");
+      foot(b, x, 20.8, y + 14.4, y + 15.4, 1.2, EU);
+      b.dome([x, y + 16.4, 20.8], 1.6, WHITE, 14, { from: -0.6 });
       digits(b, D.num, x + 4.86, y + 1.8, -54, 4, 1, "#30373a");
       digits(b, D.num, x - 4.86, y + 1.8, 29, 4, -1, "#30373a");
       for (const [s2, z] of [[1, -104], [-1, 126], [1, 126]]) mount(b, D, s2, z, (a, h2, zz) => ciws(b, a, h2, zz, s2 * -1.57, 0, EU));
@@ -12040,7 +12120,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       b.box([x, y, 0], [8.4, 6.4, 70], EU, { f: S2 });
       bridge(b, x, y + 6.4, -25, 9, 3, 14, EU);
       bridge(b, x, y + 9.4, -25, 7.4, 2.8, 8, EU);
-      b.box([x, y + 6.4, 4], [7, 3.4, 34], EU, { f: S2 });
+      b.box([x, y + 6.4, 10.4], [7, 3.4, 47], EU, { f: S2 });
       for (const [z, d] of [[-10, 1], [22, 0]]) {
         b.box([x, y + 9.8, z], [5.4, 8.4, 7], EU, { f: S2, taper: 0.86 });
         both((k) => b.cyl([x + 0.4, y + 18, z + k * 1.7], [x + 1, y + 20, z + k * 1.7], 0.9, 0.9, "#1d2021", 9));
@@ -12058,7 +12138,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       digits(b, D.num, x + 4.26, y + 1.2, 0, 3.8, 1, "#30373a");
       digits(b, D.num, x - 4.26, y + 1.2, 0, 3.8, -1, "#30373a");
       for (const [s2, z] of [[1, -84], [-1, 90], [1, 88]]) mount(b, D, s2, z, (a, h2, zz) => ciws(b, a, h2, zz, s2 * -1.57, 0, EU));
-      lamp(b, x, y + 25.4, -1, "#ff4a35", 0.6);
+      lamp(b, x, y + 24.9, -1, "#ff4a35", 0.6);
       both((s2) => rafts(b, x + s2 * 4.4, y + 6.4, -10, 20, 8));
     }
   };
@@ -16336,7 +16416,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.nodes[`stvR${S4}`].open = 100;
       k.in(`stvR${S4}`, () => k.plate([[2.63, -0.04, 9.97], [3.09, -0.03, 9.97], [3.09, -0.03, 10.43], [2.63, -0.04, 10.43]], 0.02, { ...MAT.paint, e: 8 }));
     });
-    k.bay("stvN", L, { z0: 11.72, z1: 13.29, x0: -0.56, x1: 0.56, roof: 0.62, open: 86, kind: "stv" });
+    k.bay("stvN", L, { z0: 11.72, z1: 13.29, x0: -0.56, x1: 0.56, roof: 0.62, cham: 0.36, open: 86, kind: "stv" });
     const pipe = tint(MAT.titan, "#8b867d"), Y10 = 0.04, seg = (a, c, r) => k.rings([a, c].map((z) => Array.from({ length: k.lod ? 12 : 30 }, (_, i) => {
       const t = i / (k.lod ? 12 : 30) * Math.PI * 2;
       return [Math.sin(t) * r, Y10 + Math.cos(t) * r, z];
@@ -32065,7 +32145,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Puts the camera so the subject sits in the part of the screen the menus leave free. */
     place(dt, snap) {
-      const g = this.g, c = g.world.camera, S4 = this.sea, F3 = this.free, { L, k } = this.aim, fov = 36, tan = Math.tan(fov * DEG / 2), asp = c.aspect, fit = Math.max(L * 0.56 / (tan * asp * F3.w), L * 0.36 * k / (tan * F3.h)), want = fit * 1.04 * this.zoom;
+      const g = this.g, c = g.world.camera, S4 = this.sea, F3 = this.free, { L, k } = this.aim, fov = 36, tan = Math.tan(fov * DEG / 2), asp = c.aspect, fit2 = Math.max(L * 0.56 / (tan * asp * F3.w), L * 0.36 * k / (tan * F3.h)), want = fit2 * 1.04 * this.zoom;
       this.dist = snap || this.mt < 1 ? want : damp(this.dist, want, 6, dt);
       const ce = Math.cos(this.el), out = _d5.set(Math.sin(this.az) * ce, Math.sin(this.el), -Math.cos(this.az) * ce).applyQuaternion(this.hd);
       let r = this.dist;
@@ -33733,8 +33813,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** A line-up that makes sense: the best aircraft in front, rested pilots beside it. */
     suggest(m) {
-      const fit = this.d.craft.filter((c) => this.fit(c)), score = (c) => this.suits(c.id, m) * 1e5 + MARKET_OF(c.id) * (0.6 + 0.4 * c.hp), loan = this.loan(m), L = fit.filter((c) => this.suits(c.id, m) > 0).sort((x, y) => score(y) - score(x)), lead2 = loan ? null : L[0] ?? fit[0] ?? null, was = this.d.line, want = was && L.find((c) => c.k === was.lead), top2 = want && this.suits(want.id, m) >= this.suits(lead2.id, m) ? want : lead2;
-      const rest2 = fit.filter((c) => c !== top2), war = ["ground", "sea"].includes(m.kit), crew3 = Object.keys(this.d.pilots).filter((id) => this.up(id) && this.d.pilots[id].tired <= 70).sort((x, y) => this.skill(y, m) - this.skill(x, m)), n2 = Math.min(this.seats(m), rest2.length, crew3.length), wing = [], left = [...rest2].sort((x, y) => air2(y) - air2(x));
+      const fit2 = this.d.craft.filter((c) => this.fit(c)), score = (c) => this.suits(c.id, m) * 1e5 + MARKET_OF(c.id) * (0.6 + 0.4 * c.hp), loan = this.loan(m), L = fit2.filter((c) => this.suits(c.id, m) > 0).sort((x, y) => score(y) - score(x)), lead2 = loan ? null : L[0] ?? fit2[0] ?? null, was = this.d.line, want = was && L.find((c) => c.k === was.lead), top2 = want && this.suits(want.id, m) >= this.suits(lead2.id, m) ? want : lead2;
+      const rest2 = fit2.filter((c) => c !== top2), war = ["ground", "sea"].includes(m.kit), crew3 = Object.keys(this.d.pilots).filter((id) => this.up(id) && this.d.pilots[id].tired <= 70).sort((x, y) => this.skill(y, m) - this.skill(x, m)), n2 = Math.min(this.seats(m), rest2.length, crew3.length), wing = [], left = [...rest2].sort((x, y) => air2(y) - air2(x));
       function air2(c) {
         return MARKET_OF(c.id) * (AIRCRAFT[c.id].ground ? 0.2 : 1) * (0.6 + 0.4 * c.hp);
       }
@@ -34681,28 +34761,28 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
 
   // src/data/silhouettes.js
   var SILHOUETTES = {
-    cvn: ["M-27-334l53 0l10 8l5 26l5 63l4 10l11 0l0 14l-5 0l-1 2l5 15l10 16l0 6l3 24l0 60l3 1l0 34l-3 0l0 73l3 0l0 35l-3 0l3 2l0 51l-3 1l0 73l3 0l0 34l-3 2l3 1l0 16l-3 1l0 11l-7 12l-2 17l8 1l0 13l-10 1l-1 11l-8 26l-9 7l-8 1l-73 0l-9-2l-9-12l-7-40l-3-12l-1-1l0-3l-1-1l-10 0l0-14l6 0l1-4l-8-35l-1-2l-3 0l0-47l-3-1l0-51l3-2l-3-1l0-41l-5-1l5-1l0-8l3-1l-3-1l0-52l3-1l-3-1l1-35l-6-1l5-1l0-15l3-1l-3-1l0-34l3-1l0-15l9-17l24-13l3-4l0-6l-7 0l0-14l9-1l2-13l0-7l-2-1l0-34l4-2l-4 0l1-21l-6-1l0-1l6-1l1-64l4-1l3-21z", "M-297 0l626 0l1-11l4-1l0-3l-2 2l-2-1l-1-10l1-2l3 0l0-14l-49 0l-1-4l-3 0l0 4l-12 0l-1-7l-1 0l-1 7l-8 0l-2-1l-1 1l-88 0l0-7l-2 7l-49 0l-1-13l21-7l2-2l-27 6l-1 16l-15 0l-1-5l-4 0l0-22l-2 0l-1-7l-2-27l2-1l1-11l-7-1l-1 2l-1 9l2 1l0 5l-2 30l-3 0l-1 3l-9 0l-1-6l-6 0l0-10l2-1l0-3l-5-1l0 4l-2 0l-1-38l-3-1l-1 24l-10 1l0 6l3 0l0 2l3 0l2-5l2 0l-1 11l-9 0l0 5l-3 1l0 5l-2 0l0 6l-1 0l0 6l-3 1l-1 17l-64 0l-1-7l-1 7l-100 0l0-7l-2 7l-8 0l-4-4l-2 0l-1 4l-64 0l-1-1l-3 1l-15 0l-1-7l-1 0l-1 7l-93 0l0 6l6 1z"],
-    lha: ["M-24-258l48 0l7 7l2 21l3 0l0 15l5 0l0 14l-5 0l0 5l-3 1l0 1l3 0l0 16l-3 1l3 1l0 16l-3 1l0 1l3 0l0 16l-3 1l3 1l0 16l-3 1l3 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-3 1l3 1l0 16l-3 1l0 8l1 1l20 2l0 32l-21 4l0 7l3 1l0 16l-3 0l0 2l3 0l0 16l-3 1l3 1l0 16l-3 1l0 1l3 0l0 16l-3 1l0 20l-4 1l-62-1l0-20l-3-1l0-5l-5 0l0-14l5 0l0-10l-3 0l0-2l3 0l0-3l3-1l-3-1l0-16l3 0l0-2l-3 0l0-16l3-1l-3-1l0-16l3 0l0-2l-3 0l0-4l-1-1l0-3l1 0l0-8l3-1l-9-1l0-1l6-1l0-14l3 0l-3-2l0-16l3-1l-3-1l0-16l2 0l-2-2l0-16l2-1l-2-1l0-6l2-16l-20-4l0-32l20-2l0-11l-2-1l0-12l-6-1l6 0l0-3l2 0l-2-2l0-16l2-1l-2-1l0-16l2-1l-2-1l0-16l2-1l-2-1l0-16l2-1l-2-2l-5 0l5-1l0-14l3-1l-3-1l0-16l3-1l-3-1l0-16l3 0l0-2l-3 0l0-16l3-1l-3-1l0-7l-5 0l0-14l5 0l0-13l3-1l-3-1l0-16l3 0l2-21z", "M-228 0l481 0l0-14l5-1l0-3l-1 2l-2-1l0-10l-2 0l1-2l3 0l0-10l-31 0l-1-4l-2 0l-1 4l-15 0l-1-7l-1 7l-63 0l-1-5l-2 0l-1 5l-9 0l-1-7l-1 0l-1 7l-57 0l0-5l-5 0l0-1l9-6l1-2l-4 1l-11 8l-3 0l-1 5l-4 0l-1-16l-3 0l-1-15l-2 0l0-4l-3 1l-1 3l-2-4l-2 1l-3 9l-9-1l-2-24l0-4l2 0l0-6l-7 0l-1 2l0 4l2 1l-2 28l-21 0l-2-9l-4 0l0 3l-1 0l-1-3l-2-1l-1 1l0 3l-2 0l-1 15l-12 0l-1-6l-8-1l0-10l-3-25l2-1l1-9l-6 0l-1 9l2 1l-1 0l-2 30l-9 0l-2-4l-3 1l-1 8l-6 1l0 6l-1 0l-1 16l-35 0l-1-7l-1 7l-76 0l-1-7l-1 7l-5 0l-2-1l-1 1l-12 0l-1-4l-2 0l-1 4l-48 0l0 6l4 0l4 3z"],
-    tico: ["M0-173l1 1l7 27l5 26l1 0l0 5l2 19l2 25l0 137l-3 78l0 28l-14 0l-1 2l-1-2l-14 0l-3-99l0-148l1-13l4-28l0-1l-2 0l0-3l1 1l1 0l5-26z", "M-158 0l331 0l0-11l-9 0l0-1l10-1l1-2l-12 2l-1-2l-6 0l-1 4l-16 0l0-4l-35 0l0-13l-20 0l0-9l-4-1l-1-7l-1 7l-13 0l-3-27l-1-3l1-1l1-2l0-3l-1 0l-3 0l-1 1l0 4l1 1l-1 0l-2 30l-3 0l0 10l-1 0l-1 7l-1-1l-1-18l-2 0l0-2l-2 0l0-1l-2 0l-1 1l-3 0l-1-1l-2 0l0 1l-3 0l0 2l-2 0l-1 19l-13 0l-1-5l2-1l-1-8l-2 0l-1 9l-6 0l-1-16l0-1l-2-1l0-1l-2 0l0-1l-1-1l-2 0l0 2l-3 0l0-2l-3 0l-1 2l-2 0l0 1l-2 1l-1 16l-1 1l-1-1l-9 0l-1-12l-5-1l-1-7l-1-3l-3-25l0-3l-1 0l0-9l-1-1l-1 10l-1 0l-3 30l-17 0l-1 8l-1-1l0-4l-2 0l0-3l-1 0l0-4l-2 1l0 6l-11 0l0 3l0 3l0 5l-1 0l-1-3l1 9l-5 1l-1 10l-36-2l-2-1l0-4l-7 0l-1 1l-12-1l0 1l10 1l1 2l-43-4z"],
-    burke: ["M-1-155l2 0l7 24l7 29l2 20l2 0l0 15l2 26l0 93l-2 56l-1 48l-36 0l0-15l-1-1l0-36l-2-42l0-110l2-17l0-17l2 0l5-33z", "M-142 0l298 0l0-14l-61 0l-1-12l-2 0l-1-2l1-1l2 0l0-1l-3 0l0-4l-2 0l0 6l-1 0l-1 2l-3-1l0-2l-1-4l-2 7l-3 0l-1-1l-18 0l-1 1l0 12l-3 0l-1-9l-3-1l-2-15l0-1l-2 0l0-2l-2 0l-1 2l-3 0l0-2l-2 0l-1 0l0 2l-2 0l0 1l-1 1l-3 15l-2 0l-1 4l-11 0l0-1l-1 1l-9 0l-1-1l-1 1l-4 0l0-4l-2 0l-1-2l-2-15l0-2l-2 0l0-1l-1 0l-2 0l0 1l-3 0l0-1l-1 0l-2 0l0 1l-3 0l-1 3l-1 14l-9 1l-2-13l-4 0l-1-7l-2-1l12-21l0-2l-1 0l3-4l0-2l-2 0l-16 24l-1-1l1-5l-2 0l-2 1l0 2l1 1l0 2l3 1l-4 5l-6 0l0 4l-1 0l-1-1l0-4l-1-1l0-3l-1 0l-1 6l-11 0l0 2l-1 1l0 1l0 2l-2 0l0 2l-3 2l0 3l-3 5l-5 1l0 7l-1 0l-24-1l-1-5l-7 0l-1 1l-12-1l0 1l11 1l0 1l-1 1l-38-5zM23-20l4 0l0-3l-1-1l-7-1l-2 0l0 3zM-40-44l-1-1l10-14l0 1l-6 10l-2 3z"],
-    perry: ["M0-138l3 9l6 27l3 16l2 25l0 105l-1 42l0 34l-1 1l0 17l-24 0l0-15l0-2l-1-1l0-36l-1-24l0-120l1-17l4-24l3-15z", "M-126 0l264 0l0-13l-61 0l-1-10l-6 0l0-2l-1 0l3-1l-3-1l0-3l0-1l-2 1l0 5l-1 0l-1 2l-7 0l0-2l-4 0l0 2l-4 0l-1-6l-1 0l0-2l-2 0l0-1l-2-1l-1 2l-2 0l0-1l-2-1l-1 2l-1 0l0 2l-2 0l-1 4l-1 0l0 2l-7 0l0-2l-4 0l-2-2l-2 0l-1 1l-8-1l1 1l6 1l0 1l-1 0l0-1l-3 0l-1 2l-3 0l-1-1l-1-25l-4 0l-1 26l-6 0l0-2l-7 0l-1 2l-7 0l-2-34l-1-2l1-1l1-5l-4 0l0 1l-1 0l1 7l-1 2l-2 32l-13 0l0-6l-3 0l0-5l-4 0l0-3l-1-1l-4-1l-2 1l-1 2l0 7l-3 0l0 6l-5 0l0 9l-20-1l-1-1l-2-1l0-2l2 0l0-1l-8-1l-1 0l0 1l4 1l0 2l-1 1l-1 1l-46-4z"],
+    cvn: ["M-27-334l53 0l10 8l5 26l5 63l4 10l11 0l0 14l-5 0l-1 2l5 15l10 16l0 6l3 24l0 60l3 1l0 34l-3 0l0 73l3 0l0 35l-3 0l3 2l0 51l-3 1l0 73l3 0l0 34l-3 2l3 1l0 16l-3 1l0 11l-7 12l-2 17l8 1l0 13l-10 1l-1 11l-8 26l-9 7l-8 1l-73 0l-9-2l-9-12l-10-52l-10-1l0-1l9 0l0-2l-1-1l-10 0l0-14l6 0l1-4l-8-35l-1-2l-3 0l0-42l-3 0l0-2l3-1l0-2l-3-1l0-51l3-2l-3-1l0-41l-5-1l5-1l0-8l3-1l-3-1l0-52l3-1l-3-1l1-35l-6-1l5-1l0-15l3-1l-3-1l0-34l3-1l0-15l9-17l24-13l2-2l-2-2l3-1l0-5l-7 0l0-14l9-1l2-13l0-7l-2-1l0-34l4-2l-4 0l1-21l-6-1l0-1l6-1l1-64l4-1l3-21z", "M-297 0l626 0l1-11l4-1l0-3l-2 2l-2-1l-1-10l1-2l3 0l0-14l-49 0l-1-4l-3 0l0 4l-12 0l-1-7l-1 0l-1 7l-8 0l-2-1l-1 1l-88 0l0-7l-2 7l-49 0l-1-13l21-7l2-2l-27 6l-1 16l-15 0l-1-5l-4 0l0-22l-2 0l-1-7l-2-27l2-1l1-11l-7-1l-1 2l-1 9l2 1l0 5l-2 30l-3 0l-1 3l-3 0l0-6l-4 0l0 4l1 2l-3 0l-1-6l-6 0l-1-14l-4-2l-1-33l-3-2l-2 10l1 15l-10 1l0 6l3 0l-1 8l-2 0l0 5l-3 1l0 5l-2 0l-1 12l-3 1l-1 17l-64 0l-1-7l-1 7l-100 0l0-7l-2 7l-8 0l-4-4l-2 0l-1 4l-64 0l-1-1l-3 1l-15 0l-1-7l-1 0l-1 7l-93 0l0 6l6 1z"],
+    lha: ["M-24-258l48 0l7 7l2 21l3 0l0 15l5 0l0 14l-5 0l0 5l-3 1l0 1l3 0l0 16l-3 1l3 1l0 16l-3 1l0 1l3 0l0 16l-3 1l3 1l0 16l-3 1l3 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-2 1l2 1l0 16l-3 1l3 1l0 16l-3 1l0 8l1 1l20 2l0 32l-21 4l0 7l3 1l0 16l-3 0l0 2l3 0l0 16l-3 1l3 1l0 16l-3 1l0 1l3 0l0 16l-3 1l0 20l-4 1l-62-1l0-20l-3-1l0-5l-5 0l0-14l5 0l0-10l-3 0l0-2l3 0l0-3l3-1l-3-1l0-16l3 0l0-2l-3 0l0-16l3-1l-3-1l0-16l3 0l0-2l-3 0l0-4l-1-1l0-3l1 0l0-8l3-1l-9-1l0-1l6-1l0-14l3 0l-3-2l0-16l3-1l-3-1l0-16l2 0l-2-2l0-16l2-1l-2-1l0-6l2-16l-20-4l0-32l20-2l0-11l-2-1l0-12l-6-1l6 0l0-3l2 0l-2-2l0-16l2-1l-2-1l0-16l2-1l-2-1l0-16l2-1l-2-1l0-16l2-1l-2-2l-5 0l5-1l0-14l3-1l-3-1l0-16l3-1l-3-1l0-16l3 0l0-2l-3 0l0-16l3-1l-3-1l0-7l-5 0l0-14l5 0l0-13l3-1l-3-1l0-16l3 0l2-21z", "M-228 0l481 0l0-14l5-1l0-3l-1 2l-2-1l0-10l-2 0l1-2l3 0l0-10l-31 0l-1-4l-2 0l-1 4l-15 0l-1-7l-1 7l-63 0l-1-5l-2 0l-1 5l-9 0l-1-7l-1 0l-1 7l-57 0l0-5l-5 0l0-1l9-6l1-2l-4 1l-11 8l-3 0l-1 5l-4 0l-1-16l-3 0l-1-15l-2 0l0-4l-3 1l-1 3l-2-4l-2 1l-3 9l-9-1l-2-24l0-4l2 0l0-6l-7 0l-1 2l0 4l2 0l0 7l-2 22l-21 0l-2-9l-4 0l0 3l-1 0l-1-3l-2-1l-1 1l0 3l-2 0l-1 15l-12 0l-1-6l-8-1l0-10l-2-25l2-3l0-7l-6 0l-1 9l2 1l-1 0l-2 30l-9 0l-2-4l-3 1l-1 8l-6 1l0 6l-1 0l-1 16l-35 0l-1-7l-1 7l-76 0l-1-7l-1 7l-5 0l-2-1l-1 1l-12 0l-1-4l-2 0l-1 4l-48 0l0 6l4 0l4 3z"],
+    tico: ["M0-173l1 1l4 16l7 30l4 27l2 29l0 137l-3 78l0 28l-14 0l-1 2l-1-2l-14 0l-3-99l0-148l1-13l5-40l4-17z", "M-158 0l331 0l0-11l-9 0l0-1l10-1l1-2l-12 2l-1-2l-6 0l-1 4l-16 0l0-4l-35 0l0-13l-20 0l-1-10l-3 0l-1-7l-1 7l-13 0l-3-30l-1 0l1-1l1-2l0-3l-1 0l-3 0l-1 1l0 4l1 1l-1 0l-2 30l-3 0l0 10l-1 0l-1 7l-1-1l-1-18l-2 0l0-2l-2 0l0-1l-2 0l-1 1l-3 0l-1-1l-2 0l0 1l-3 0l0 2l-2 0l-1 19l-13 0l-1-5l-1 0l-1-2l-1-6l-2 0l-1 8l-2 0l-1-16l0-1l-2-1l0-1l-2 0l0-1l-1-1l-2 0l0 2l-3 0l0-2l-3 0l-1 2l-2 0l0 1l-2 1l-1 16l-1 1l-1-1l-8 0l-1-12l-6-1l-1-7l-1-3l-3-28l-1 0l0-10l-1-1l-1 11l-1 0l-3 30l-17 0l-1 8l-1-1l0-4l-2 0l0-3l-1 0l0-4l-2 1l0 6l-11 0l0 5l-1 1l-1 2l1 9l-5 1l-1 10l-36-2l-2-1l0-4l-7 0l-1 1l-12-1l0 1l10 1l1 2l-43-4z"],
+    burke: ["M-1-155l2 0l4 14l8 30l4 26l3 27l1 17l0 93l-2 56l-1 48l-36 0l0-15l-1-1l0-36l-2-42l1-118l1-20l5-27l5-23z", "M-142 0l298 0l0-14l-61 0l-1-12l-2 0l-1-2l1-1l2 0l0-1l-3 0l0-4l-2 0l0 6l-1 0l-1 2l-3-1l0-2l-1-4l-2 7l-3 0l-1-1l-18 0l-1 1l-2 0l-1-7l0 1l0 2l-1 1l0 2l-3 1l-2-13l0-1l-2 0l0-2l-2 0l-1 2l-3 0l0-2l-2 0l-1 0l0 2l-2 0l0 1l-1 1l-3 15l-2 0l-1 4l-3-1l1-1l-1-3l-7-1l-2 0l0 3l1 0l0 2l-1 0l0 1l-9 0l-1-1l-1 1l-4 0l0-4l-2 0l-1-2l-2-15l0-2l-2 0l0-1l-1 0l-2 0l0 1l-3 0l0-1l-1 0l-2 0l0 1l-3 0l-1 3l-1 14l-7 1l-1-2l-3-11l-4 0l-1-7l-2-1l7-12l1 0l0-1l4-8l0-2l-1 0l3-4l0-2l-2 0l-16 24l-1-1l1-5l-2 0l-2 1l1 4l-2 1l0 1l4 0l-3 5l-6 0l0 4l-1 0l-1-1l0-4l-1-1l0-3l-1 0l-1 6l-11 0l0 2l-1 1l0 1l0 2l-4 0l-3 12l-6 1l0 7l-1 0l-24-1l-1-5l-7 0l-1 1l-12-1l0 1l11 1l0 1l-1 1l-38-5zM55-14l-1 0l0-8l4 0l0 8z"],
+    perry: ["M0-138l3 9l6 27l3 16l2 25l0 105l-1 42l0 34l-1 1l0 17l-24 0l0-15l0-2l-1-1l0-36l-1-24l0-120l1-17l4-24l3-15z", "M-126 0l264 0l0-13l-61 0l-1-10l-6 0l0-2l-1 0l3-1l-3-1l0-3l0-1l-2 1l0 5l-1 0l-1 2l-7 0l0-2l-4 0l0 2l-4 0l-1-6l-1 0l0-2l-2 0l0-1l-2-1l-1 2l-2 0l0-1l-2-1l-1 2l-1 0l0 2l-2 0l-1 4l-1 0l0 2l-7 0l0-2l-4 0l-2-2l-2 0l-1 1l-8-1l1 1l6 1l0 1l-1 0l0-1l-3 0l-1 2l-3 0l-1-1l-1-21l0-4l-4 0l0 4l-1 22l-6 0l0-2l-7 0l-1 2l-7 0l-2-29l0-5l-1 0l0-2l1-1l1-5l-4 0l0 1l-1 0l1 7l-1 0l-2 34l-13 0l0-6l-3 0l0-5l-4 0l0-3l-1-1l-4-1l-2 1l-1 2l0 7l-3 0l0 6l-5 0l0 9l-20-1l-1-1l-2-1l0-2l2 0l0-1l-8-1l-1 0l0 1l4 1l0 2l-1 1l-1 1l-46-4z"],
     losang: ["M0-111l4 5l2 0l2 6l1 5l0 44l1 0l0 3l-1 0l0 91l-1 26l-4 13l-2 8l-6 0l-1-9l-1-1l-3-28l0-100l-1 0l0-3l1 0l0-42l0-4l1-3l3-6zM-1 96l2 0l0 9l-2 0z", "M-111 3l4-2l1 0l0 1l7-1l11 0l128 0l40 1l0-2l10 1l0-1l-20-4l-22-1l-88-1l-1-9l0-1l-1 0l-1 1l-2-1l0-6l-1 0l0 6l-1 0l0-9l-1 0l0 9l-1 1l-1-1l0-7l0 7l-5 1l-1 9l-38 1l-6 1l-6 2zM96 3l9 0l-2-16l-6 0z"],
-    supply: ["M-1-230l3 1l6 11l7 15l8 19l7 27l3 28l0 190l-2 54l1 24l-2 4l-2 87l-56 0l0-30l-2-60l-1-1l-2-71l-1-8l1-194l3-22l6-23l8-23z", "M-210 0l440 0l0-24l-43 0l-1-27l-8 0l-1-18l-2 0l-3-4l-2 2l-3 0l0-1l-3-1l-1 2l-2 0l-2 2l-2 18l-1 0l0-8l-9 0l-1-2l3 0l0-1l-3-1l-1-4l-2 1l0 5l-2 2l-17 0l0 8l-6 0l-1 27l-25 0l-1-4l-18 0l-1 4l-10 0l0-41l-4 0l0 41l-14 0l-1-4l-18 0l-1 4l-10 0l0-41l-4 0l0 41l-14 0l-1-4l-19 0l0 4l-10 0l0-41l-4 0l0 41l-14 0l-1-4l-18 0l-1 4l-10 0l0-41l-4 0l0 40l-27 0l-1-18l-12 0l-1-40l-2 0l-1 33l-16 1l0 6l-4 0l-1 16l-79-5l0 2zM-122-49l4 0l-1-8l-2 0l-1 4l-3 0l0 1l3 1z"],
-    kuz: ["M-19-305l38 0l7 6l9 99l5 24l1 1l10 0l0 14l-8 2l3 14l24 28l0 55l2 0l0 34l-2 1l2 1l0 17l-2 0l2 2l0 33l-2 1l2 1l0 34l-2 1l2 1l0 34l-2 1l0 37l2 0l0 17l-2 1l2 1l0 33l-2 2l2 0l0 34l-2 0l-2 4l6 1l1 11l-1 3l-2 1l-9-1l-14 49l-12 13l-5 1l-63 0l-8-2l-12-13l-14-46l-1-1l-3-16l-1-1l-10 0l0-3l0-11l7 0l-2-12l0-12l-4-1l0-33l4-1l-4-1l0-17l4 0l-4-2l0-34l4 0l-4-2l0-34l4-1l-4-1l-1-3l-4 0l5-1l0-30l4 0l-4-2l0-33l4-1l-4-1l0-17l4-1l-4-1l-1-6l-4 0l5-1l0-27l4 0l-4-2l0-16l4-1l0-8l29-35l3-24l-7-1l0-14l9 0l1-2l13-133z", "M-271 1l573 0l0-8l4-1l0-4l-2 3l-2-1l0-10l0-2l3 0l0-11l-60 0l0-8l-2 0l0 6l-4 2l-86 0l-1-8l-2 8l-68 0l-1-6l-2 0l0 5l-4 1l0-18l-4-1l-2-16l-6-1l-1-2l-2 0l-1 2l-5 0l-1-2l-3 0l-1 2l-6 1l0 4l-2 2l-2-2l-2-19l3-1l1-8l-8 0l-1 7l3 2l-2 13l-2 4l1 2l-2 1l-3-14l-7 0l0-8l-3 0l-5-4l0-12l-1-3l-2 0l-1 16l-7 3l0 7l-4 1l-2 9l-9-1l-1-5l-3-1l-4 2l0 4l-5 0l0 5l-3 1l0 11l-5 1l0 18l-91 0l-1-8l-1 8l-90-1l-1-7l-1 0l0 6l-2 1l-49-5l-34-8l0 20l5-1z"],
-    kirov: ["M-1-252l2 0l11 36l8 38l3 24l2 0l0 13l3 33l1 209l-4 151l-50 0l-4-200l1-161l4-37l-1-8l2 0l-1-2l-1 1l0-5l1 3l1-1l9-46z", "M-230 0l482 0l0-16l-99 0l-1-6l-3 0l0 5l-2 1l0-7l-8 0l-1-2l3-1l11-1l0-2l-15 2l-1-2l-9 0l-1 5l-3 1l-1-11l-3-1l3-3l-2-1l-9 0l0 3l2 0l0 2l-7 0l-1-7l-2 1l-2-2l-2 0l-3 3l-1-6l-6 0l-2-9l-5-4l-6 1l-3 3l-2 4l0 5l-5 0l-3 11l-6 0l0-5l-18 0l-4-24l-5-4l-1 0l0 2l-3-1l0-10l3-1l1-8l-10 0l-1 8l3 1l0 8l-1 2l-3 1l-1 2l-3 24l-6 0l-1 2l-8 0l-1 3l-2 0l-4-9l-5-1l-5-9l-2-1l-5-18l-6-1l0-9l2-1l1-11l-7-2l-3 2l-1 9l0 2l3 1l-1 9l-6 0l-3 14l-2 1l-2-1l1-6l-2-2l-2-1l-6 1l-2 2l0 6l8 0l0 5l-9 0l-1 4l-13 0l0 8l-2 4l-8 2l2 2l-1 2l-7 0l-1 8l-76-3l-8-2l-19 0l-56-4z"],
-    slava: ["M0-186l1 0l6 23l6 25l2 13l1 1l1-2l0 4l-1-1l0 1l1 1l-1 2l2 15l3 1l0 178l-3 111l-36 0l-1-42l-2-75l0-172l3-1l2-17l-1-5l2 0l5-27z", "M-170 0l356 0l0-12l-62 0l-1-3l3-2l-1-10l-18 0l-1-3l-5-1l1-5l-1-2l-2-2l-4-1l-6 1l-2 3l-2 20l-29 0l0-16l22-4l0-2l-25 5l0 17l-8 0l-1-11l-3-1l-2-15l0-2l-2 0l0-1l-2-1l0-1l-2 0l-1 2l-3 0l-1-2l-2 0l-1 2l-3 0l0 1l-1 1l-2 17l-4 0l-2-4l-2 0l-1 2l-1-1l-2-29l3-1l0-9l-6 0l-1 1l-1 8l3 1l-2 24l1 12l-2 0l0-6l-31 0l-2-10l2-1l0-2l-5-25l0-1l-4-1l0-5l4-1l0-7l-7-2l-1 1l-3 0l-1 8l4 1l0 3l-1 3l-3 0l-5 28l-3 0l0-6l-16 0l0 6l-2 0l-3 11l-15 0l-1 5l-12-2l-1 6l5 0l1 1l2 0l0 1l-2-1l-9 0l-2-4l-2 0l-1 2l-4-1l0 1l3 0l0 2l-12-1l-1-6l-8 0l-1 2l-15-2l0 1l13 2l0 2l-49-5l0 1zM-62-49l9 0l0-6l-2-2l-5 0l-2 3l-1 3z"],
-    sovr: ["M0-157l1 2l7 23l3 18l2 12l1 0l0 1l-1 1l1 2l0 1l3 25l0 4l1 0l0 129l-3 95l-30 0l0-4l0-24l-3-63l0-132l1-1l3-31l1-1l4-26z", "M-143 0l299 0l0-10l-34 0l-1-1l1-2l13-2l0-1l-15 2l-1-2l-8 0l0 5l-1 1l-10 0l0-6l-4 0l0-2l5-1l0-1l-10 2l0 1l1 0l0 1l-4 0l0 6l-6 0l0-4l0-2l-17 0l-1-9l-20 0l0 9l-2 1l0-9l-2 0l0-1l2-1l0-1l-2 1l-1-1l-2 0l-1 1l-1 0l-2-24l-3 1l-2 25l-3 0l-2-17l0-1l-1-1l0-1l-3 0l0-2l-1 0l-1 0l-1 2l-3 0l-1-2l-2 0l-1 2l-2 0l0 1l-2 1l-2 17l-3 0l0 1l-1 0l0-1l-4 0l0 1l-1 0l0-1l-4 0l0 10l-12 0l0-11l-4 0l-1 0l-1-8l0-2l-3-17l-3-1l0-9l3 0l0-8l-9 0l-1 8l3 0l0 9l-3 1l-3 17l-5 0l0-3l0-3l-14 0l-2 14l0 1l-3 0l0-2l-1-1l0-3l-1 0l0 7l-4 0l0 9l-5-1l0-5l-5 0l0-2l2 0l0-1l-8-1l-2 0l0 1l4 0l0 3l-3 0l0 5l-10-1l-1-6l-8 0l-1 1l-15-1l1 1l13 2l-1 1l-43-5zM-59-43l8 0l0-4l-1-2l-2-1l-4 1l-2 2z"],
-    udaloy: ["M-1-163l2 0l5 17l1 1l4 18l5 25l2 25l2 0l-1 4l1 18l0 110l-3 109l-34 0l-3-130l1-111l1 0l2-22l4-22l6-24l0-1z", "M-149 0l313 0l0-10l-59 0l0-5l-8 0l0-11l-34 0l-1 11l-11 0l-1-9l-9 0l-1-14l-1-1l-1-3l-2-1l-1 3l-2-1l1-1l-3-1l0 2l-2 1l0 1l-1 0l-1 15l-2 0l-1-3l-4-1l-2-12l-2 0l-1-13l3 0l1-9l-4 0l-4 0l0 1l-1 8l3 0l-1 13l-2 0l-3 16l-8 0l-1-15l-2 0l0-3l-2-1l-1 3l-1-1l0-1l-3-1l0 2l-2 1l0 1l-1 0l-1 14l-10 0l-3-11l-7 0l0-1l-3-12l-2-1l-1-6l2-1l1-5l-3-1l0-1l-2 0l0 1l-2 1l0 3l0 2l1 1l0 6l-2 1l-3 13l-5 0l-1-5l-3-1l-1-4l-3-1l-2 0l-1 2l0 3l-4 1l0 3l1 5l-2 6l-4 0l0 2l-8 0l0 8l-11-1l-1-4l-2-1l0-4l-7 0l-1 1l-12-1l0 1l2 0l9 2l0 2l-3 0l-1 3l-7-1l-1-5l-7 0l-1 2l-12-1l2 1l-7 0l-21-2l0 1zM65-27l6 0l1-3l-1-2l-2-1l-3 1l-1 1z"],
+    supply: ["M-1-230l3 1l6 11l7 15l8 19l7 27l3 28l0 190l-2 54l1 24l-2 4l-2 87l-56 0l0-30l-2-60l-1-1l-2-71l-1-8l1-194l3-22l6-23l8-23z", "M-210 0l440 0l0-24l-43 0l-1-27l-8 0l-1-18l-2 0l-3-4l-2 2l-3 0l0-1l-3-1l-1 2l-2 0l-2 2l-2 18l-1 0l0-8l-9 0l-1-2l3 0l0-1l-3-1l-1-4l-2 1l0 5l-2 2l-17 0l0 8l-6 0l-1 27l-25 0l-1-4l-18 0l-1 4l-10 0l0-41l-4 0l0 41l-14 0l-1-4l-18 0l-1 4l-10 0l0-41l-4 0l0 41l-14 0l-1-4l-19 0l0 4l-10 0l0-41l-4 0l0 41l-14 0l-1-4l-18 0l-1 4l-10 0l0-41l-4 0l0 40l-27 0l-1-18l-3 0l-2-1l0-6l-2-1l-1 5l-3 0l0 1l3 1l-1 1l-3 0l1-3l-2-7l0-16l1-2l-1-1l0-11l-2 0l0 10l-1 2l1 2l-1 19l-16 1l0 6l-4 0l-1 16l-79-5l0 2z"],
+    kuz: ["M-19-305l38 0l7 6l9 99l5 24l1 1l10 0l0 14l-8 2l3 14l24 28l0 55l2 0l0 34l-2 1l2 1l0 17l-2 0l2 2l0 33l-2 1l2 1l0 34l-2 1l2 1l0 34l-2 1l0 37l2 0l0 17l-2 1l2 1l0 33l-2 2l2 0l0 34l-2 0l-2 4l6 1l1 11l-1 3l-2 1l-9-1l-14 49l-12 13l-5 1l-63 0l-8-2l-12-13l-14-46l-9 0l0-2l8 0l-3-15l-1-1l-10 0l0-3l0-11l7 0l-2-12l0-12l-4-1l0-33l4-1l-4-1l0-17l4 0l-4-2l0-34l4 0l-4-2l0-34l4-1l-4-1l-1-3l-4 0l5-1l0-30l4 0l-4-2l0-33l4-1l-4-1l0-17l4-1l-4-1l-1-6l-4 0l5-1l0-27l4 0l-4-2l0-16l4-1l0-8l29-35l-3-3l3-1l3-20l-7-1l0-14l9 0l1-2l6-51l-1-3l-9 0l0-1l10-1l7-77z", "M-271 1l573 0l0-8l4-1l0-4l-2 3l-2-1l0-10l0-2l3 0l0-11l-60 0l0-8l-2 0l0 6l-4 2l-86 0l-1-8l-2 8l-68 0l-1-6l-2 0l0 5l-4 1l0-18l-4-1l-2-16l-6-1l-1-2l-2 0l-1 2l-5 0l-1-2l-3 0l-1 2l-6 1l0 4l-2 2l-2-2l-2-19l3-1l1-8l-8 0l-1 7l3 2l-2 13l-2 2l0 4l-1 1l-3-14l-7 0l0-8l-3 0l-5-4l0-12l-1-2l-2 0l-1 15l-7 3l0 7l-4 1l-2 9l-9-1l-1-5l-3-1l-4 2l0 4l-5 0l0 5l-3 1l0 11l-5 1l0 18l-91 0l-1-8l-1 8l-90-1l-1-7l-1 0l0 6l-2 1l-49-5l-34-8l0 20l5-1z"],
+    kirov: ["M-1-252l2 0l5 18l11 42l7 39l4 45l1 209l-4 151l-50 0l-4-200l1-161l3-32l6-40l8-37z", "M-230 0l482 0l0-16l-99 0l-1-6l-3 0l0 5l-2 1l0-7l-8 0l-1-2l3-1l11-1l0-2l-15 2l-1-2l-9 0l-1 5l-3 1l-1-11l-3-1l3-3l-2-1l-9 0l0 3l2 0l0 2l-7 0l-1-7l-2 1l-2-2l-2 0l-3 3l-1-6l-6 0l-2-9l-5-4l-6 1l-3 3l-2 4l0 5l-5 0l-3 11l-6 0l0-5l-18 0l-4-24l-5-4l-1 0l0 2l-3-1l0-10l3-1l1-8l-10 0l-1 8l3 1l0 8l-1 2l-3 1l-1 2l-3 24l-6 0l-1 2l-8 0l-1 3l-2 0l-4-9l-5-1l-5-9l-2-1l-5-18l-6-1l0-9l2-1l1-11l-7-2l-3 2l-1 9l0 2l3 1l-1 9l-6 0l-3 14l-2 1l-2-1l1-6l-2-2l-2-1l-6 1l-2 2l1 11l-2 1l-1 3l-13 0l0 8l-2 4l-8 2l2 2l-1 2l-7 0l-1 8l-76-3l-83-6z"],
+    slava: ["M0-186l1 0l5 18l7 30l5 34l2 1l0 17l0 6l1 2l0 153l-3 111l-36 0l-1-42l-2-75l0-147l1-1l0-11l0-13l2-1l3-25l5-24z", "M-170 0l356 0l0-12l-62 0l-1-3l3-2l-1-10l-18 0l-1-3l-5-1l1-5l-1-2l-2-2l-4-1l-6 1l-2 3l-2 20l-29 0l0-16l22-4l0-2l-25 5l0 17l-8 0l-1-11l-3-1l-2-15l0-2l-2 0l0-1l-2-1l0-1l-2 0l-1 2l-3 0l-1-2l-2 0l-1 2l-3 0l0 1l-1 1l-2 17l-4 0l-2-4l-2 0l-1 2l-1-1l-2-29l3-1l0-9l-6 0l-1 1l-1 8l3 1l-2 24l1 12l-2 0l0-6l-31 0l-2-10l2-1l0-2l-5-25l0-1l-4-1l0-5l4-1l0-7l-7-2l-1 1l-3 0l-1 8l4 1l0 3l-1 3l-3 0l-5 28l-3 0l0-5l1 0l0-3l1-1l-1-5l-2-2l-4 0l-3 3l0 7l-8 0l0 6l-2 0l-3 11l-15 0l-1 5l-12-2l-1 6l5 0l1 1l2 0l0 1l-2-1l-9 0l-2-4l-2 0l-1 2l-4-1l0 1l3 0l0 2l-12-1l-1-6l-8 0l-1 2l-15-2l0 1l13 2l0 2l-49-5l0 1z"],
+    sovr: ["M0-157l1 1l2 9l8 29l4 25l2 25l1 0l0 129l-3 95l-30 0l0-4l0-24l-3-63l0-132l1-1l2-20l3-25l6-26z", "M-143 0l299 0l0-10l-34 0l-1-1l1-2l13-2l0-1l-15 2l-1-2l-8 0l0 5l-1 1l-10 0l0-6l-4 0l0-2l5-1l0-1l-10 2l0 1l1 0l0 1l-4 0l0 6l-6 0l0-4l0-2l-17 0l-1-9l-20 0l0 9l-2 1l0-9l-2 0l0-1l2-1l0-1l-2 1l-1-1l-2 0l-1 1l-1 0l-1-19l0-5l-4 0l-2 26l-3 0l-2-17l0-1l-1-1l0-1l-3 0l0-2l-1 0l-1 0l-1 2l-3 0l-1-2l-2 0l-1 2l-2 0l0 1l-2 1l-2 17l-3 0l0 1l-1 0l0-1l-4 0l0 1l-1 0l0-1l-4 0l0 10l-12 0l0-11l-4 0l-1 0l-1-8l0-2l-3-17l-3-1l0-9l3 0l0-8l-9 0l-1 8l3 0l0 9l-3 1l-3 17l-5 0l0-3l0-3l-3 0l1-2l0-3l-1-2l-2-1l-4 1l-2 2l0 3l1 2l-4 0l0 2l0 3l-2 9l0 1l-3 0l0-2l-1-1l0-3l-1 0l0 7l-4 0l0 9l-5-1l0-5l-5 0l0-2l2 0l0-1l-8-1l-2 0l0 1l4 0l0 3l-3 0l0 5l-10-1l-1-6l-8 0l-1 1l-15-1l1 1l13 2l-1 1l-43-5z"],
+    udaloy: ["M-1-163l2 0l5 17l1 1l4 18l5 25l2 25l2 0l-1 4l1 18l0 110l-3 109l-34 0l-3-130l1-111l1 0l2-22l4-22l6-24l0-1z", "M-149 0l313 0l0-10l-59 0l0-5l-8 0l0-11l-26 0l1-4l-3-3l-3 1l-1 1l-1 3l1 2l-2 0l-1 11l-11 0l-1-9l-9 0l-1-14l-1-1l-1-3l-2-1l-1 3l-2-1l1-1l-3-1l0 2l-2 1l0 1l-1 0l-1 15l-2 0l-1-3l-4-1l-2-12l-2 0l0-5l0-1l-1-2l0-5l3 0l1-9l-4 0l-4 0l0 1l-1 8l3 0l-1 13l-2 0l-3 16l-8 0l-1-15l-2 0l0-3l-2-1l-1 3l-1-1l0-1l-3-1l0 2l-2 1l0 1l-1 0l-1 14l-10 0l-3-11l-7 0l0-1l-3-12l-2-1l-1-6l2-1l1-5l-3-1l0-1l-2 0l0 1l-2 1l0 3l0 2l1 1l0 4l0 1l0 1l-2 1l-3 13l-5 0l-1-5l-3-1l-1-4l-3-1l-2 0l-1 2l0 3l-4 1l0 3l1 5l-2 6l-4 0l0 2l-8 0l0 8l-11-1l-1-4l-2-1l0-4l-7 0l-1 1l-12-1l0 1l2 0l9 2l0 2l-3 0l-1 3l-7-1l-1-5l-7 0l-1 2l-12-1l2 1l-7 0l-21-2l0 1z"],
     oscar: ["M-1-154l2 0l7 6l3 0l4 8l2 9l1 111l1 1l0 4l-1 0l0 73l-2 26l-4 28l-5 14l-3 0l-1 1l-2 10l0 7l-2 0l0-4l-1 0l-2-14l-5 0l-3-14l-4-25l-2-33l0-69l-1 0l0-4l1-1l1-110l2-10l7-8z", "M-154 3l5-2l1 0l0 2l17-2l196 0l61 2l0-3l10 2l0 1l8 0l-1-25l-6 0l-1 23l-24-5l-30-4l-20-2l-47 0l-2-10l-3 0l-1 0l-10 0l-1-6l-1 0l0 6l-6 0l-1-10l-1 10l-7 0l0-7l-1 0l0 6l-1 1l-17 0l-2 10l-93 1l-8 2l-8 3z"],
-    chilikin: ["M0-163l1 0l5 12l9 23l4 18l3 23l0 147l-2 36l0 19l-1 1l0 12l0 35l-38 0l0-43l-1-5l0-16l-1-34l0-155l2-20l4-18l7-18z", "M-148 0l311 0l0-17l-23 0l-1-20l-11-1l-1-13l-1 0l0-2l-2 0l0-1l-1-1l-1 0l-1 2l-2 0l0-1l-2-1l-1 2l-1 0l0 1l-2 1l0 8l-1 2l-4-1l-1 2l-3 0l-1-4l-1 0l0 4l-1 0l0 3l-12 0l-1 20l-9 0l-1-3l-12 0l-1 3l-7 0l-1-10l0-19l-2 0l0 28l-1 1l-15 0l-1-3l-12 0l0 3l-8 0l-1-14l0-15l-2 0l-1 29l-15 0l-1-3l-12 0l0 3l-8 0l-1-29l-2 0l0 29l-23 0l-1-17l-5 0l-1-31l-1-1l-1 0l0 26l-13 1l0 5l-1 0l0 16l-44-3l-47-4z"],
-    cdg: ["M-23-261l46 0l6 5l1 19l2 3l2 0l0 16l-2 1l4 1l0 16l-2 1l0 10l4 10l10 0l0 13l-6 0l-1 2l7 25l10 22l0 8l4 1l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l0 109l4 1l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-3 0l-1 1l4 1l0 16l-4 0l-1 5l6 0l0 14l-11 0l-9 37l-9 10l-70 0l-13-12l-9-35l-11 0l0-14l6 0l1-1l-9-40l-3 0l0-16l3-1l-3-1l0-11l-6-1l0-1l5 0l1-3l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l2 0l1-2l-3 0l0-8l-6-1l5-1l1-6l3-1l-1-1l-2 0l0-16l3-1l-1-1l-2 0l0-16l3-1l0-13l22-21l-1-2l-6 0l8 0l4-3l2-9l-7 0l0-14l10 0l3-7l0-3l-2-1l0-16l3-1l-2-1l0-16l3-1l-2-1l0-5l-3-1l0-1l3 0l0-9l3-1l-2-1l0-16l3-1l-2-1l0-16l3-1l2-19z", "M-232 0l490 0l0-9l4 0l0-3l-1 2l-2-1l0-10l-1-1l0-2l4 0l0-10l-52 0l-1-7l-1 7l-77 0l-1-7l-1 0l0 7l-59 0l-1-6l-2 0l-1 6l-15 0l0-7l-2 7l-69 0l-3-26l-2-4l1-7l-3-5l-7-1l-5 4l-1 5l2 5l0 5l-2-1l-1-5l-10 0l-1-3l-2-2l-3 3l1 2l-1 6l-12-1l0-4l9 0l-4-20l1-4l-4-4l0-11l-2 0l0 11l-4 3l1 4l-4 19l-9 0l0-6l-5 0l0 8l-1 4l-2 1l-1 9l-5 1l-1 14l-8 0l-1-7l-1 7l-77 0l-1-7l-2 7l-71 0l0 6l4 0z"],
-    qe: ["M-49-285l75 0l10 9l26 61l12 0l0 14l-6 0l0 15l4 1l0 16l-4 1l1 1l3 0l0 34l-4 1l1 1l3 0l0 34l-4 1l1 1l3 0l0 34l-4 1l0 37l4 0l0 17l-4 0l1 2l3 0l0 15l-4 1l1 1l3 0l0 17l-4 0l1 2l3 0l0 15l-4 1l1 1l3 0l0 17l-4 0l1 2l3 0l0 15l-4 1l1 1l3 0l0 17l-4 0l0 37l4 0l0 16l-4 1l1 1l3 0l0 17l-4 0l1 1l3 0l0 16l-3 0l-1 1l4 1l0 17l-3 0l-1 1l4 0l0 16l-3 0l-1 1l4 1l0 16l5 1l0 13l-10 0l-7 17l-12 9l-104 0l-13-9l-10-17l-8 0l0-13l5-1l1-16l-1-1l-5 0l0-1l5-1l0-15l4 0l-4-1l0-17l4-1l-4-1l0-16l4 0l-4-1l0-17l4-1l-4-1l0-14l0-2l4 0l-4-1l0-17l2 0l-2-2l0-15l4-1l-4-1l0-17l4 0l-4-2l0-15l4-2l-4 0l0-10l-5-1l5-1l0-5l4 0l-4-2l0-15l4-1l-4-1l0-17l4 0l-4-2l0-15l4-1l-4-1l0-17l4-1l-4-1l0-7l-5 0l5-1l0-26l4 0l-4-2l0-34l4 0l-4-2l0-34l4 0l-4-2l0-34l4 0l-4-2l0-16l4-1l-1-18l2-2l13-34l10-34z", "M-252 0l532 0l1-10l4-1l0-3l-2 1l-2 0l0-10l-1 0l1-2l4 0l0-12l-31 0l-1-3l-2 0l-1 3l-22 0l0-6l-1 0l-1 6l-25 0l-1-5l-16 0l-1 5l-41 0l-1-6l-1 6l-18 0l-1-5l-2 0l0 5l-30 0l-1-16l-5-1l0-4l2-1l-1-14l-3-5l-3-2l-4 0l-2 2l-3 13l-3-1l0-4l-5 1l1 4l-3-1l-3-17l-2-3l-1-4l0-14l-2 0l-1 18l-2 2l-3 18l-7 1l-1 3l0 3l-5 0l0 5l-4 1l-1 16l-58 0l-1-6l-1 6l-46 0l-1-2l0-13l-4-2l0-4l1-1l-1-15l-4-6l-10 0l-1 9l2 2l0 9l-3 1l0-3l-2-3l2-1l0-4l-4 0l-1 1l1 3l-3 1l-3-20l-2-1l-1-4l0-14l-2 0l0 18l-3 2l-3 18l-10 1l-1 3l0 8l-4 1l-1 16l-66 0l-1-6l-1 0l-1 4l-3-1l-1 3l-6 0l-38-5l-31-6l0 18l5 0z"],
-    inv: ["M-31-209l46 0l6 8l2 26l9 0l0 14l-7 0l-1 6l3 35l8 19l0 9l3 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 17l-3 0l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 17l-3 0l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 17l-3 0l-1 10l8 0l0 14l-11 0l-1 9l-3 9l-1 8l-1 1l-55-1l-6-22l-10-1l0-13l6 0l0-5l-3 0l0-1l3-1l0-6l3 0l-1-1l-2 0l0-17l3 0l-1-2l-2 0l0-16l3 0l-1-2l-2 0l0-16l2 0l1-1l-9-1l0-1l6 0l-2-2l0-2l2-1l0-10l3 0l-1-1l-2 0l0-17l3 0l-1-2l-2 0l0-16l2 0l1-1l-3-1l0-9l-4 0l0-1l3 0l1-6l3 0l-1-2l-2 0l0-16l3 0l-1-1l-2 0l0-17l3 0l-1-2l-2 0l0-16l2 0l1-1l-3-1l-1-1l-5 0l6-1l0-14l3 0l-1-2l-2 0l0-16l3 0l-1-2l-2 0l0-16l2 0l1-1l-3-1l0-10l-6-1l5 0l1-5l3 0l-1-2l-2 0l0-16l3 0l-1-2l-2 0l0-16l3 0l1-2l2-66z", "M-184 0l390 0l-1-4l5 0l0-3l-1 1l-3 0l0-10l-1 0l1-3l3 0l0-9l-27 0l-1-4l-2 0l0 1l-4-1l-1 4l-6 0l-1-6l-1 6l-61 0l-1-6l-1 0l0 6l-2 0l0-5l-2 0l0 5l-28 0l-1-12l-28-1l1-6l8 0l-1-17l-1-1l0-3l-3 0l-1 4l-3-1l0-3l-3 0l-3 21l-8-1l-2-24l-4 0l0 2l-1 22l-19 1l-3-31l1-1l1-1l1-4l-7 0l0 4l2 2l-1 3l-1 26l-1 2l-7-1l0-14l-2-6l-3 0l-1 4l-2-1l-1-3l-3 0l-2 18l0 3l1 0l-1 7l-8 0l-1-7l-5 0l-1-5l-6-1l2-6l-2-3l-2-2l-4 0l-3 2l-1 2l2 7l-2 1l0 5l-6 0l0 7l-6 0l-1 12l-15 0l-1-6l-1 6l-59 0l-3-1l0-5l-1 5l-5 1l-10-1l-1-3l-2 0l-1 2l-2 0l-37-6l0 14l5 1zM58-47l8 0l1-8l-1-3l-5-1l-4 2l0 6l1 0z"],
-    t45: ["M-1-153l1 0l7 20l6 23l5 22l2 22l1 23l0 89l-2 65l0 37l-1 1l0 3l-36 0l0-3l-1-1l0-39l-2-37l-1-41l0-66l1-31l4-23l4-21l5-20z", "M-139 0l291 0l0-15l-58 0l-1-13l-1 0l0-2l-35 0l-2-7l-6 0l0-2l4 0l1-7l0-1l-1-1l-9 0l-1 9l3 0l1 2l-5 0l-1 1l-1 5l-1 16l-6 0l0-3l-2 0l0-3l-1 0l0-3l-2 0l0-2l-4 1l-4-1l-2-19l-1-3l-1 0l0-1l-1 0l-1 0l-1 1l-3 0l0-1l-1 0l-1 0l-1 1l-2 0l-3 22l-1 0l0-5l-2-1l0 6l-1 2l-8 0l0-3l-9 0l0-7l-18 0l0-3l-1 0l1-1l19 0l-3-16l0-1l0-1l0-2l-1 0l-1-9l-1-1l2-4l0-4l-2-3l-4-2l-1 2l-2 0l-2 2l-1 2l0 4l2 2l0 1l-1 0l-2 14l-3 14l-17 0l-3 3l1 2l-4 7l-2 1l-3 10l-3 0l-1-3l-3-2l-3 0l0 3l2 2l-2 0l-1-1l0-2l-18 0l0 2l-9-1l-2-1l-1-4l-6 0l-2 2l-12-2l1 1l10 1l0 2l-36-4zM-4-42l4 0l-1-25l-2 1z"],
-    horizon: ["M0-153l1 0l7 22l5 20l3 17l0 1l1 0l0 6l2 17l1 1l0 21l0 102l-2 53l0 41l0 5l-36 0l0-5l-1 0l0-45l-1-30l-1-41l0-67l1-34l1-1l2-19l0-4l1 0l2-11l4-18z", "M-140 0l293 0l0-15l-57 0l-1-12l-1 0l0-2l-4 0l-1-2l7-1l0-1l-8 1l0-1l-5 0l-1 4l-27 0l-2-10l0-1l-1-1l0-1l-2 0l-1 2l-1 0l0-2l-3 0l0 1l-2 1l-1 2l-1 9l1 1l-1 12l-1 1l-5 0l-1-8l3 0l0-4l-2-1l-4 0l0 3l1 1l-2 0l-5-26l-1 0l-1-2l0-20l-2 0l0 22l-3 1l-3 24l-5 0l-2-11l-2-4l-2 0l-1 2l-2 0l0-2l-2 0l0 2l-2 0l0 1l-1 1l-2 12l-4 1l0 4l-1 0l0-7l-9 0l-1-8l-18 0l0-1l0-1l-1-1l0-2l12 0l-1 4l6 0l-1-3l1-1l-5-25l1-4l-2-3l-5-1l-3 3l1 5l-4 24l-1 1l-16 0l-2 2l1 1l-1 2l0 2l-3 5l-1 1l-3 0l-3 10l-6-1l0-2l-18 0l0 1l-7 0l-1-5l-4 0l-1 2l-8-1l0 1l7 0l0 1l-1 1l-45-5zM67-33l2 0l1-2l3 0l1-8l-10-1l-1 9l4 0z"],
-    fremm: ["M0-142l1 0l7 22l4 15l3 17l1 0l1-1l0 3l-1-1l0 1l2 10l1 11l0 2l1 18l0 96l-2 47l0 40l-1 0l0 4l-34 0l0-4l-1 0l0-37l-2-45l0-119l1-1l2-15l1-6l-1-4l1 1l1-1l5-23z", "M-130 0l272 0l0-15l-52 0l-1-11l-1 0l0-2l-4 0l0-1l-1-1l3 0l0-1l-3-1l0-3l-1-1l-1 1l0 5l-1 1l-1 1l-39 0l-1 12l-1-10l-1-1l-1 0l-4 0l0 3l1 1l-6 0l-2-15l-1 0l0-2l-1 0l-1-1l-2 0l0 1l-3 0l0-1l-1 0l-1 0l-1 1l-2 0l0 2l-1 0l-2 14l0 1l-5 0l-3-20l-2 0l-1-13l-1 0l0 13l-2 0l-3 20l-1 0l0-4l-18 0l0-1l0-2l-1-2l6-1l-1-5l3-1l0-2l-1-1l-3 0l-2-9l-2-1l-1-7l0-1l-3 0l-1-10l-1 0l0 9l-1 1l-2 0l-2 8l0 1l-1 0l-4 18l-11 0l0 1l-4 2l0 1l1 0l1 0l-2 2l-2 1l-2 10l-9 0l-1-1l0-1l-14 0l-1 1l-7-1l-1-5l-5 0l-1 2l-9-1l1 1l6 0l1 2l-1 0l-38-4l0 2z"],
+    chilikin: ["M0-163l1 0l5 12l9 23l4 18l3 23l0 147l-2 36l0 19l-1 1l0 12l0 35l-38 0l0-43l-1-5l0-16l-1-34l0-155l2-20l4-18l7-18z", "M-148 0l311 0l0-17l-23 0l-1-20l-11-1l-1-13l-1 0l0-2l-2 0l0-1l-1-1l-1 0l-1 2l-2 0l0-1l-2-1l-1 2l-1 0l0 1l-2 1l0 8l-1 2l-4-1l-1 2l-3 0l-1-4l-1 0l0 4l-1 0l0 3l-12 0l-1 20l-9 0l-1-3l-12 0l-1 3l-7 0l-1-10l0-19l-2 0l0 28l-1 1l-15 0l-1-3l-12 0l0 3l-8 0l-1-14l0-15l-2 0l-1 29l-15 0l-1-3l-12 0l0 3l-8 0l-1-29l-2 0l0 29l-23 0l-1-17l-5 0l-1-22l1 0l-1-1l0-8l-1-1l-1 0l0 7l0 2l-1 1l1 0l0 16l-13 1l0 5l-1 0l0 16l-44-3l-47-4z"],
+    cdg: ["M-23-261l46 0l6 5l1 19l2 3l2 0l0 16l-2 1l4 1l0 16l-2 1l0 10l4 10l10 0l0 13l-6 0l-1 2l7 25l10 22l0 8l4 1l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l0 109l4 1l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-4 0l1 2l3 0l0 16l-3 0l-1 1l4 1l0 16l-4 0l-1 5l6 0l0 14l-11 0l-9 37l-9 10l-70 0l-13-12l-9-35l-11 0l0-14l6 0l1-1l-9-40l-3 0l0-16l3-1l-3-1l0-11l-6-1l0-1l5 0l1-3l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l3-1l-3-1l0-16l2 0l1-2l-3 0l0-8l-6-1l5-1l1-6l3-1l-1-1l-2 0l0-16l3-1l-1-1l-2 0l0-16l3-1l0-13l21-21l0-2l-6 0l9-1l3-2l2-9l-7 0l0-14l10 0l3-7l0-3l-2-1l0-16l3-1l-2-1l0-16l3-1l-2-1l0-5l-3-1l0-1l3 0l0-9l3-1l-2-1l0-16l3-1l-2-1l0-16l3-1l2-19z", "M-232 0l490 0l0-9l4 0l0-3l-1 2l-2-1l0-10l-1-1l0-2l4 0l0-10l-52 0l-1-7l-1 7l-77 0l-1-7l-1 0l0 7l-59 0l-1-6l-2 0l-1 6l-15 0l0-7l-2 7l-69 0l-1-24l-6-1l0-4l3-3l0-5l-3-5l-7-1l-5 4l-1 5l2 5l0 5l-2-1l-1-5l-8 0l0-3l-3-2l-2 1l-3 10l-12-1l0-4l9 0l-1-8l0-5l-2-1l-1-6l1-4l-4-4l0-10l-2 0l0 10l-4 3l1 4l-4 19l-9 0l0-6l-5 0l0 8l-1 4l-2 1l-1 9l-5 1l-1 14l-8 0l-1-7l-1 7l-77 0l-1-7l-2 7l-71 0l0 6l4 0z"],
+    qe: ["M-49-285l75 0l10 9l26 61l12 0l0 14l-6 0l0 15l4 1l0 16l-4 1l1 1l3 0l0 34l-4 1l1 1l3 0l0 34l-4 1l1 1l3 0l0 34l-4 1l0 37l4 0l0 17l-4 0l1 2l3 0l0 15l-4 1l1 1l3 0l0 17l-4 0l1 2l3 0l0 15l-4 1l1 1l3 0l0 17l-4 0l1 2l3 0l0 15l-4 1l1 1l3 0l0 17l-4 0l0 37l4 0l0 16l-4 1l1 1l3 0l0 17l-4 0l1 1l3 0l0 16l-3 0l-1 1l4 1l0 17l-3 0l-1 1l4 0l0 16l-3 0l-1 1l4 1l0 16l5 1l0 13l-10 0l-7 17l-12 9l-104 0l-13-9l-10-17l-8 0l0-13l5-1l1-16l-1-1l-5 0l0-1l5-1l0-15l4 0l-4-1l0-17l4-1l-4-1l0-16l4 0l-4-1l0-17l4-1l-4-1l0-14l0-2l4 0l-4-1l0-17l2 0l-2-2l0-15l4-1l-4-1l0-17l4 0l-4-2l0-15l4-2l-4 0l0-10l-5-1l5-1l0-5l4 0l-4-2l0-15l4-1l-4-1l0-17l4 0l-4-2l0-15l4-1l-4-1l0-17l4-1l-4-1l0-7l-5 0l5-1l0-26l4 0l-4-2l0-34l4-1l-4-1l1-17l-1-3l0-14l4 0l-4-2l0-34l4 0l-4-2l0-16l4-1l0-17l-9-1l0-1l9 0l1-1l13-34l10-36z", "M-252 0l532 0l1-10l4-1l0-3l-2 1l-2 0l0-10l-1 0l1-2l4 0l0-12l-31 0l-1-3l-2 0l-1 3l-22 0l0-6l-1 0l-1 6l-25 0l-1-5l-16 0l-1 5l-41 0l-1-6l-1 6l-18 0l-1-5l-2 0l0 5l-30 0l-1-16l-5-1l0-4l2-1l-2-15l-2-4l-2 0l-1 2l-4-2l-3 4l0 7l-2 2l-3 0l-2-5l-3 0l-1 2l1 2l-2 1l-3-18l-2-3l-1-18l-2 0l-1 18l-2 2l-1 12l-2 2l-3-3l-4 2l-1 11l-5 1l0 5l-4 1l-1 16l-58 0l-1-6l-1 6l-46 0l-1-2l0-13l-4-2l0-4l1-1l-1-15l-4-4l-1 1l-4-1l-2 2l-2 2l-1 15l-2-1l0-2l-2-2l2-4l-2-2l-3 0l-1 2l1 2l-2 1l-3-20l-2-1l-1-18l-2 0l0 18l-3 2l-3 18l-3 1l-2-6l0-1l4 0l0-9l-11 0l0 9l3 1l-1 3l0 5l-1 1l0 8l-4 1l-1 16l-66 0l-1-6l-1 0l-1 4l-3-1l-1 3l-6 0l-38-5l-31-6l0 18l5 0z"],
+    inv: ["M-31-209l46 0l6 8l2 26l9 0l0 14l-7 0l-1 6l3 35l8 19l0 9l3 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 17l-3 0l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 17l-3 0l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 16l-3 1l1 1l2 0l0 17l-3 0l-1 10l8 0l0 14l-11 0l-1 9l-3 9l-1 8l-1 1l-55-1l-6-22l-10-1l0-13l6 0l0-5l-3 0l0-1l3-1l0-6l3 0l-1-1l-2 0l0-17l3 0l-1-2l-2 0l0-16l3 0l-1-2l-2 0l0-16l2 0l1-1l-9-1l0-1l6 0l-2-2l0-2l2-1l0-10l3 0l-1-1l-2 0l0-17l3 0l-1-2l-2 0l0-16l2 0l1-1l-3-1l0-9l-4 0l0-1l3 0l1-6l3 0l-1-2l-2 0l0-16l3 0l-1-1l-2 0l0-17l3 0l-1-2l-2 0l0-16l2 0l1-1l-3-1l-1-1l-5 0l6-1l0-14l3 0l-1-2l-2 0l0-16l3 0l-1-2l-2 0l0-16l2 0l1-1l-3-1l0-10l-6-1l5 0l1-5l3 0l-1-2l-2 0l0-16l3 0l-1-2l-2 0l0-16l3 0l1-22l-6 0l0-1l6-1l2-44z", "M-184 0l390 0l-1-4l5 0l0-3l-1 1l-3 0l0-10l-1 0l1-3l3 0l0-9l-27 0l-1-4l-2 0l0 1l-4-1l-1 4l-6 0l-1-6l-1 6l-61 0l-1-6l-1 0l0 6l-2 0l0-5l-2 0l0 5l-28 0l-1-12l-2-1l0-6l-2-1l0-2l1-2l0-5l-4-2l-4 1l-2 2l0 5l1 3l-6 1l-2-17l-1-1l0-3l-3 0l-1 4l-3-1l0-3l-3 0l-3 21l-8-1l-2-24l-4 0l-1 24l-19 1l-2-31l-1 0l2-2l1-4l-7 0l0 4l2 2l-1 0l-1 29l-1 2l-7-1l0-14l-2-6l-3 0l-1 4l-2-1l-1-3l-3 0l-2 18l0 3l1 0l-1 7l-8 0l-1-7l-5 0l-1-5l-6-1l2-6l-2-3l-2-2l-4 0l-3 2l-1 2l2 7l-2 1l0 5l-6 0l0 7l-6 0l-1 12l-15 0l-1-6l-1 6l-59 0l-3-1l0-5l-1 5l-5 1l-10-1l-1-3l-2 0l-1 2l-2 0l-37-6l0 14l5 1z"],
+    t45: ["M-1-153l1 0l7 20l6 23l5 22l3 28l0 17l0 89l-2 65l0 37l-1 1l0 3l-36 0l0-3l-1-1l0-39l-2-37l-1-41l1-90l3-24l3-21l6-23z", "M-139 0l291 0l0-15l-58 0l-1-13l-1 0l0-2l-35 0l-2-7l-6 0l0-2l4 0l1-7l0-1l-1-1l-9 0l-1 9l3 0l1 2l-5 0l-1 1l-1 5l-1 16l-6 0l0-3l-2 0l0-3l-1 0l0-3l-2 0l0-1l-4 0l-4-1l-2-19l-1-3l-1 0l0-1l-1 0l-1 0l-1 1l-3 0l0-1l-1 0l-1 0l-1 1l-2 0l-3 22l0 1l-1-6l-1-2l-1-11l-1 0l0-10l1-1l-1-1l0-11l-2 0l0 10l-1 2l0 1l0 9l-1 1l-2 20l-2 0l0-3l-9 0l0-7l-18 0l0-3l-1 0l1-1l19 0l-3-16l0-1l2 0l0-1l-2 0l0-2l-1 0l-1-9l-1-1l2-4l0-4l-2-3l-4-2l-1 2l-2 0l-2 2l-1 2l0 4l2 2l0 1l-1 0l-2 14l-3 14l-17 0l-3 3l1 2l-4 7l-2 1l-3 10l-3 0l-1-3l-3-2l-3 0l0 4l-1 1l0-3l-18 0l0 2l-9-1l-2-1l-1-4l-6 0l-2 2l-12-2l1 1l10 1l0 2l-36-4z"],
+    horizon: ["M0-153l1 0l7 22l6 24l3 22l3 28l0 111l-2 53l0 41l0 5l-36 0l0-5l-1 0l0-45l-1-30l-1-41l1-91l2-25l4-20l6-25z", "M-140 0l293 0l0-15l-57 0l-1-12l-1 0l0-2l-4 0l-1-2l7-1l0-1l-8 1l0-1l-5 0l-1 4l-9 0l-2-4l-2-1l1-1l3 0l0-1l1-7l-1-1l-9 0l-1 9l4 0l0 1l-2 0l-2 5l-8 0l-2-10l0-1l-1-1l0-1l-2 0l-1 1l-1 1l0-2l-3 0l0 1l-2 1l0 1l-2 8l0 15l-1 1l-5 0l-1-8l3 0l0-4l-2-1l-4 0l0 4l-1 0l-5-26l-1 0l-1-2l0-1l1-1l-1-1l0-17l-2 0l0 13l0 4l-1 1l1 1l0 3l-3 1l-3 24l-5 0l-2-11l-2-4l-2 0l-1 2l-2 0l0-2l-2 0l0 2l-2 0l0 1l-1 1l-2 12l-4 1l0 4l-1 0l0-7l-9 0l-1-8l-3 0l1-3l-1-1l1-1l-3-15l0-1l2-1l-2 0l-1-2l-1-6l1-4l-2-3l-5-1l-3 3l1 5l-4 24l-1 1l-16 0l-2 2l1 1l-1 2l0 2l-3 5l-1 1l-3 0l-3 10l-6-1l0-2l-18 0l0 1l-7 0l-1-5l-4 0l-1 2l-8-1l0 1l7 0l0 1l-1 1l-45-5zM-38-34l-1-1l0-1l-1-1l0-2l12 1l-1 1l0 3z"],
+    fremm: ["M0-142l1 0l6 17l7 27l4 22l2 23l0 104l-2 47l0 40l-1 0l0 4l-34 0l0-4l-1 0l0-37l-2-45l0-111l3-24l3-18l6-22z", "M-130 0l272 0l0-15l-52 0l-1-11l-1 0l0-2l-4 0l0-1l-1-1l3 0l0-1l-3-1l0-3l-1-1l-1 1l0 5l-1 1l-1 1l-39 0l-1 12l-1-10l-1-1l-1 0l-4 0l0 4l-5 0l-2-15l-1 0l0-2l-1 0l-1-1l-2 0l0 1l-3 0l0-1l-1 0l-1 0l-1 1l-2 0l0 2l-1 0l-2 14l0 1l-5 0l-3-20l-1 0l0-1l-1 0l-1-12l-1 0l0 12l-1 0l0 1l-1 0l-3 20l-1 0l0-4l-18 0l0-1l0-2l-1-2l7-1l0-8l-1-1l-2 0l-1-1l-1-8l-2-1l-1-7l0-1l-3 0l-1-10l-1 0l0 9l-1 1l-2 0l-2 8l0 1l-1 0l-4 18l-11 0l0 1l-4 2l0 1l1 0l1 0l-2 2l-2 1l-2 10l-9 0l-1-1l0-1l-14 0l-1 1l-7-1l-1-5l-5 0l-1 2l-9-1l1 1l6 0l1 2l-1 0l-38-4l0 2z"],
     rubis: ["M0-74l3 3l2 1l1 3l1 5l0 29l1 0l0 3l-1 1l0 60l-1 16l-4 11l-1 2l-4 0l0-6l-1-1l-1 0l-2-19l0-63l-1-1l0-3l1 0l0-30l1-4l3-4zM-1 63l2 0l0 8l-2 0z", "M-74 3l3-2l0 1l5-1l5 0l91 0l23 1l1-2l6 1l0-1l-13-3l-13-1l-12 0l-45 0l-1-1l0-7l0-1l-1 0l0 1l-2 0l0-7l-1 0l0 7l-1 0l0-10l-1 0l0 10l-1 0l0-8l-1 0l0 8l-4 0l0 7l-1 1l-21 0l-5 0l-4 1l-4 2zM63 3l8 0l-1-13l-6 0z"],
-    durance: ["M-1-157l2 0l4 9l9 25l5 21l1 1l0 7l1 11l0 135l-3 105l-36 0l-1-31l-2-63l0-144l1-12l0-8l1-1l3-15l8-24z", "M-144 0l301 0l0-16l-50 0l-1-13l-18 0l-1-16l-1 0l0-2l-1 0l-1-2l-2 0l-1 2l-2 0l0-2l-2 0l0 1l-3 1l0 1l-1 1l-1 15l-10 1l0 8l-3 1l-3 0l-1-2l-1 0l0 2l-2 0l-1 4l-9 0l-1-29l-2 0l-1 29l-14 0l0-4l-12 0l0 4l-10 0l-1-29l-2 0l-1 29l-13 0l-1-4l-12 0l-1 4l-9 0l-1-29l-2 0l-1 29l-30-1l0-17l-11-1l0-4l2 0l0-2l2 0l0-3l-2-1l0-4l0-21l-1 0l-1 25l-2 2l1 2l-17 1l0 5l-3 1l0 14l-53-4z"]
+    durance: ["M-1-157l2 0l4 9l9 25l5 21l1 1l0 7l1 11l0 135l-3 105l-36 0l-1-31l-2-63l0-144l1-12l0-8l2-2l2-14l8-24z", "M-144 0l301 0l0-16l-50 0l-1-13l-18 0l-1-16l-1 0l0-2l-1 0l-1-2l-2 0l-1 2l-2 0l0-2l-2 0l0 1l-3 1l0 1l-1 1l-1 15l-10 1l0 8l-3 1l-3 0l-1-2l-1 0l0 2l-2 0l-1 4l-9 0l-1-29l-2 0l-1 29l-14 0l0-4l-12 0l0 4l-10 0l-1-29l-2 0l-1 29l-13 0l-1-4l-12 0l-1 4l-9 0l-1-29l-2 0l-1 29l-30-1l0-17l-11-1l0-4l2 0l0-20l1 0l-1-1l0-2l0-8l-1 0l-1 10l-1 0l0 1l1 0l0 16l-1 1l-2-3l-2 0l-1 1l0 4l-12 0l0 5l-3 1l0 14l-53-4z"]
   };
 
   // src/ui/fleet.js

@@ -13,6 +13,7 @@ import { findSea, stations } from '../src/sim/navy.js';
 import { steer } from '../src/sim/steer.js';
 import { Save, clean, sound } from '../src/ui/save.js';
 import { mapTerrain, sea } from '../dev/fake.mjs';
+import { loose } from '../dev/moor.mjs';
 import { MAPS } from '../src/world/maps.js';
 import { CHARTS } from '../src/data/charts.js';
 import { count, same } from './kit.mjs';
@@ -55,4 +56,6 @@ for (const [mode, nation, enemy, id] of [['fleet', 'us', 'ru', 'fa18e'], ['guard
   while (b.time < T && !b.over) { b.step(DT); if (b.me.ready) { b.me.ready = false; b.spawn(b.me); } for (const p of b.planes) if (!Number.isFinite(p.pos.x + p.pos.y + p.pos.z + p.f.speed)) sick++; for (const u of b.units) if (!Number.isFinite(u.pos.x + u.pos.y + u.pos.z + u.ry)) sick++; }
   ok(`${mode}: numbers stay sound`, sick === 0, sick); ok(`${mode}: the fleet sails`, b.fleets[0].flag.vel.length() > 4); if (mode === 'school') ok('school: the F-35B waits on deck', me.alive && me.f.onGround && me.f.deck); else { ok(`${mode}: something happens`, (c.launch ?? 0) > 5 && (c.deck ?? 0) > 2, JSON.stringify(c)); ok(`${mode}: no nuclear weapons`, !c.nuke); } console.log(`  ${mode}: ${b.time.toFixed(0)} s, ${c.launch ?? 0} missiles, ${c.shiphit ?? 0} hits on ships, ${c.intercept ?? 0} stopped`);
 }
+// nothing on a ship hangs in the air
+for (const id of Object.keys(SHIPS)) { const L = loose(id); ok(`${id}: every fitting stands on something`, L.length === 0, L.map((q) => `${q.kind} x ${q.x[0].toFixed(1)} y ${q.y[0].toFixed(1)} z ${q.z[0].toFixed(1)}`).join('; ')); }
 end();

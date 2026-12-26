@@ -19,10 +19,10 @@ export class Blocks {
     for (let i = 1; i < q.length - 1; i++) for (const k of [0, i, i + 1]) { this.p.push(...q[k]); const nn = normals ? unit(this.xf(normals[k], true)) : N; this.n.push(...nn); this.c.push(...C); this.u.push(L[k][0], L[k][1], f); }
     return this;
   }
-  /** Box standing on y. size [w,h,d]; t tapers the top; o.top colours the roof. */
+  /** Box standing on y. size [w,h,d]; t tapers the top; o.top colours the roof; o.nx narrows the end that faces forward. */
   box([x, y, z], [w, h, d], col, o = {}) {
-    const a = w / 2, b = d / 2, t = o.taper ?? 1, tx = o.tx ?? t, tz = o.tz ?? t, sx = o.sx ?? 0, sz = o.sz ?? 0, f = o.f ?? 0;
-    const B = [[-a, 0, b], [a, 0, b], [a, 0, -b], [-a, 0, -b]], T = [[-a * tx + sx, h, b * tz + sz], [a * tx + sx, h, b * tz + sz], [a * tx + sx, h, -b * tz + sz], [-a * tx + sx, h, -b * tz + sz]];
+    const a = w / 2, b = d / 2, t = o.taper ?? 1, tx = o.tx ?? t, tz = o.tz ?? t, sx = o.sx ?? 0, sz = o.sz ?? 0, f = o.f ?? 0, e = a * (o.nx ?? 1);
+    const B = [[-a, 0, b], [a, 0, b], [e, 0, -b], [-e, 0, -b]], T = [[-a * tx + sx, h, b * tz + sz], [a * tx + sx, h, b * tz + sz], [e * tx + sx, h, -b * tz + sz], [-e * tx + sx, h, -b * tz + sz]];
     const go = () => { const L = [w, d, w, d]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.poly([B[i], B[j], T[j], T[i]], col, f, [[0, 0], [L[i], 0], [L[i], h], [0, h]]); } this.poly([T[0], T[1], T[2], T[3]], o.top ?? col, o.ft ?? 0); if (o.under) this.poly([B[3], B[2], B[1], B[0]], col); };
     if (o.rx || o.rz) return this.tilt(x, y, z, o.ry ?? 0, o.rx ?? 0, o.rz ?? 0, go);
     return this.at(x, y, z, o.ry ?? 0, go);

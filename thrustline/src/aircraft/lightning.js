@@ -100,7 +100,7 @@ function lift(k, L, H) {
     k.node(`stvR${S}`, { pivot: [3.09, -0.025, 9.97], axis: [0, 0, 1] }); k.nodes[`stvR${S}`].open = 100; k.in(`stvR${S}`, () => k.plate([[2.63, -0.04, 9.97], [3.09, -0.03, 9.97], [3.09, -0.03, 10.43], [2.63, -0.04, 10.43]], 0.02, { ...MAT.paint, e: 8 }));
   });
   // the engine nozzle: three short lengths of pipe, each turning a third of the way down
-  k.bay('stvN', L, { z0: 11.72, z1: 13.29, x0: -0.56, x1: 0.56, roof: 0.62, open: 86, kind: 'stv' }); const pipe = tint(MAT.titan, '#8b867d'), Y = 0.04, seg = (a, c, r) => k.rings([a, c].map((z) => Array.from({ length: k.lod ? 12 : 30 }, (_, i) => { const t = (i / (k.lod ? 12 : 30)) * Math.PI * 2; return [Math.sin(t) * r, Y + Math.cos(t) * r, z]; })), { m: pipe, capF: true, capB: true });
+  k.bay('stvN', L, { z0: 11.72, z1: 13.29, x0: -0.56, x1: 0.56, roof: 0.62, cham: 0.36, open: 86, kind: 'stv' }); const pipe = tint(MAT.titan, '#8b867d'), Y = 0.04, seg = (a, c, r) => k.rings([a, c].map((z) => Array.from({ length: k.lod ? 12 : 30 }, (_, i) => { const t = (i / (k.lod ? 12 : 30)) * Math.PI * 2; return [Math.sin(t) * r, Y + Math.cos(t) * r, z]; })), { m: pipe, capF: true, capB: true });
   both([0.6, 0.665].map((r) => Array.from({ length: 28 }, (_, i) => { const t = (i / 28) * Math.PI * 2; return [Math.sin(t) * r, 0.04 + Math.cos(t) * r, 13.295]; })), { m: dark });
   seg(11.74, 12.21, 0.575); k.ball([0, Y, 12.21], 0.578, pipe, 22);
   k.node('swvA', { pivot: [0, Y, 12.21] }); k.in('swvA', () => { seg(12.21, 12.51, 0.575); k.ball([0, Y, 12.51], 0.578, pipe, 22); });
