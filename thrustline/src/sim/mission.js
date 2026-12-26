@@ -91,7 +91,7 @@ const STEPS = {
   },
   /** Somebody with a name. */
   ace: {
-    begin(M, c) { const s = c.s, b = M.b; b.skill = M.skill; c.a = b.flair.hunter({ who: { ...s.ace, bounty: s.ace.bounty ?? 600 }, id: s.id, hp: s.hp, load: s.load, from: s.from && M.at(s.from), scheme: s.scheme ?? 'cordon' }); if (s.press) c.a.press = s.press; },
+    begin(M, c) { const s = c.s, b = M.b; b.skill = M.skill; c.a = b.flair.hunter({ who: { ...s.ace, bounty: s.ace.bounty ?? 600 }, id: s.id, hp: s.hp, load: s.load, from: s.from && M.at(s.from), scheme: s.scheme ?? 'cordon' }); if (s.press) c.a.press = s.press; if (s.ir ?? 1) { const q = c.a.plane; q.groups = q.groups.filter((g) => g.w.kind !== 'aam' || g.w.k === 'ir'); q.weigh(); } if (s.leave) { c.a.fated = true; c.a.plane.keepT = Infinity; } },
     step(M, c) { const s = c.a, p = s.plane; if (c.s.leave && alive(s) && !s.run && p.hp < p.maxHp * c.s.leave) { M.talk([[s.name, c.s.bye ?? 'Another day.', 1]]); M.leave(s, true); M.b.ev('ace', { s, p, what: 'left' }); M.b.flair.ace = null; return M.next(); } if (!alive(s) && !s.fresh) M.next(); },
     view: (M, c) => ({ bar: alive(c.a) ? [clamp(c.a.plane.hp / c.a.plane.maxHp), c.a.name] : null }),
   },
@@ -139,10 +139,13 @@ export const EXTRAS = {
   ward: { n: () => 'Keep damage on the ground under a third', now: (M) => (M.worst > 0.33 ? false : null), end: (M) => M.worst <= 0.33 },
 };
 
+/** How long fighters stay around when shooting them down is not what the goal is about, s: then they are short of fuel. */
+const FUEL = { hit: 190, photo: 170, run: 170, sink: 240, find: 200, land: 90 };
+
 export class Mission {
   /** spec: the mission as written down; squad: [{craft, mate, id, load, name, skill, scheme, ups}] */
   constructor(b, spec, squad = []) {
-    Object.assign(this, { b, spec, squad, i: -1, cur: null, phase: 'on', wonAt: 1e9, why: '', gap: 0, landed: false, spot: null, smoke: null, path: null, gates: null, spare: [], worst: 0, skill: b.skill, log: { kills: [], ground: [], lost: [], fell: 0, guns: 0, dirt: 0, bombs: 0, vips: 0 }, extra: (spec.bonus ?? []).map((e) => ({ ...e, ok: null })), T: b.terrain, tick: 0 }); b.on((e, d) => this[`on_${e}`]?.(d));
+    Object.assign(this, { b, spec, squad, i: -1, cur: null, phase: 'on', wonAt: 1e9, why: '', gap: 0, landed: false, spot: null, smoke: null, path: null, gates: null, spare: [], worst: 0, skill: b.skill, log: { kills: [], ground: [], lost: [], fell: 0, guns: 0, dirt: 0, bombs: 0, vips: 0 }, extra: (spec.bonus ?? []).map((e) => ({ ...e, ok: null })), allies: [], T: b.terrain, tick: 0 }); b.on((e, d) => this[`on_${e}`]?.(d));
   }
   get p() { const p = this.b.me?.plane; return p?.alive && !p.out ? p : null; }
   get steps() { return this.spec.steps; }
@@ -152,7 +155,7 @@ export class Mission {
   at(q) { if (q === 'spot') return this.spot ?? this.at([0.4, 0]); const b = this.b, f = b.front[0], [B] = b.bases, t = q[0] * f.l; return { x: B.x + f.x * t - f.z * q[1], z: B.z + f.z * t + f.x * q[1], y: q[2] === undefined ? undefined : q[2] + Math.max(0, b.homeOf(0).y ?? 0) }; }
   /** A group of vehicles, buildings or ships near a place. o: {n: name, r: how far it may be moved} */
   put(kind, team, t, w, o = {}) {
-    const b = this.b, q = this.at([t, w]), R = b.R; if (kind === 'convoy') { const s = placeFleet(b, team, q.x, q.z, o.r ?? 15000, R, o.ships); if (s && o.n) s.name = o.n; return s; } if (['strong', 'silo', 'citadel', 'watch', 'mast', 'rig', 'depot1', 'post1'].includes(kind)) return this.block(kind.replace('1', ''), team, q, o);
+    const b = this.b, q = this.at([t, w]), R = b.R; if (kind === 'convoy') { const s = placeFleet(b, team, q.x, q.z, o.r ?? 15000, R, o.ships); if (s && o.n) s.name = o.n; for (const u of s?.units ?? []) { u.hp *= o.hp ?? 1; if (o.still) { u.speed = 0; u.vel?.set(0, 0, 0); } } return s; } if (['strong', 'silo', 'citadel', 'watch', 'mast', 'rig', 'depot1', 'post1'].includes(kind)) return this.block(kind.replace('1', ''), team, q, o);
     const s = placeSite(b, kind, team, q.x, q.z, o.r ?? 4200, R); if (s && o.n) s.name = o.n; return s;
   }
   /** Single buildings standing together. */
@@ -169,7 +172,7 @@ export class Mission {
     const b = this.b, S = this.spec, o = b.o, soft = o.soft ?? 0.55; b.dmgScale = (p, by, d) => this.spare1(p, d, soft); if (S.rank !== undefined) b.rank = S.rank; if (S.calm) b.peace = true;
     if (S.covert) { covert(b); this.men = b.slots.filter((s) => s.team === 0); return this.start(); }
     if (b.naval) { const sp = AIRCRAFT[o.player.id]; placeNavy(b, 0, b.bases[0], { ships: {}, ...S.fleet, carrier: sp.cv ? carrierFor(sp, S.fleet?.carrier) : S.fleet?.carrier ?? 'cvn' }); if (S.foeFleet) placeNavy(b, 1, b.bases[1], S.foeFleet); b.duelT = 80; b.tickets = [100, 100]; }
-    b.slot({ team: 0, player: true, name: 'You', skill: 1, i: 0, first: S.start ?? 'air', ...o.player, lives: 1 }); this.squad.forEach((q, i) => b.slot({ team: 0, ...q, lives: 1, i: i + 1, wing: true, deck: b.naval && i < 2 }));
+    b.slot({ team: 0, player: true, name: 'You', skill: 1, i: 0, first: S.start ?? 'air', ...o.player, lives: 1 }); this.squad.forEach((q, i) => b.slot({ team: 0, ...q, lives: 1, i: i + 1, wing: true, deck: b.naval && i < 2 })); this.allies = (S.allies ?? []).flatMap(([id, n, q = {}]) => Array.from({ length: n }, (_, i) => b.slot({ team: 0, id, load: q.load ?? loadFor(id, false), skill: q.skill ?? 0.5, scheme: q.scheme ?? 0, lives: 1, i: 6 + i, extra: true, ally: q, wing: false, name: n > 1 ? `${q.name} ${i + 1}` : q.name })));
     if (S.home || S.steps.some((s) => s.k === 'raid' && !s.site)) this.site('home'); for (const [kind, team, t, w, q] of S.place ?? []) { const s = kind === 'base' ? (defendBase(b, team, b.R), null) : this.put(kind, team, t, w, q); if (s && q?.spare) this.spare.push(...s.units.filter((u) => u.k.sam || u.k.aa || u.type === 'radar')); }
     this.list = S.steps.map((s) => ({ s, k: STEPS[s.k], t: 0, men: [], due: [], all: 0, fell: 0, away: 0 })); for (const c of this.list) { c.k.place?.(this, c); if (c.s.k === 'raid' && c.s.site && c.s.site !== 'home') this.site(c.s.site); }
     for (const s of b.slots) b.spawn(s); this.line(); this.start();
@@ -178,6 +181,7 @@ export class Mission {
   /** The squadron takes its places: behind the leader, or in a wide circle over the field until the leader is up. */
   line() {
     const b = this.b, S = this.spec, me = b.me.plane, F = b.flair, wing = b.slots.filter((s) => s.wing && s.plane && !s.plane.f.onGround); if (!me.f.onGround) { const a = this.at(S.from ?? [0.13, 0]), t = this.aim() ?? b.bases[1], hd = Math.atan2(t.x - a.x, -(t.z - a.z)), sp = me.spec; if (!b.naval || S.from) F.put(me, a.x, a.z, S.from?.[2] ?? (sp.ground ? 1900 : 3300), hd, me.f.speed); }
+    this.allies.forEach((s, j) => { const q = s.ally, a = this.at(q.from ?? [0.13, 2500, 4500]), t = b.bases[1], hd = Math.atan2(t.x - a.x, -(t.z - a.z)); F.put(s.plane, a.x + Math.cos(hd) * 420 * (6 + j), a.z + Math.sin(hd) * 420 * (6 + j), a.y + 60 * j, hd, 262); });
     const f = me.f, hd = Math.atan2(f.fwd.x, -f.fwd.z), c = Math.cos(hd), n = Math.sin(hd); wing.forEach((s, i) => { const q = s.plane, side = i % 2 ? 1 : -1, row = Math.floor(i / 2) + 1; if (me.f.onGround) { const h = b.homeOf(0), a = hd + side * 1.2 * row; F.put(q, h.x + Math.sin(a) * 3000, h.z - Math.cos(a) * 3000, h.y + 1500 + i * 220, a + side * 1.6, Math.min(230, q.f.speed)); } else F.put(q, f.pos.x - n * 260 * row + c * side * 320 * row, f.pos.z + c * 260 * row + n * side * 320 * row, f.pos.y + 90 * row, hd, Math.max(f.speed, 150)); });
   }
   /** Where the first goal is, to point the nose at. */
@@ -191,14 +195,16 @@ export class Mission {
   /** Sends a list of groups: [[type, how many, {…}], …] */
   send(c, l = []) {
     const b = this.b, F = b.flair, R = b.R; for (const [id, n, o = {}] of l) { const call = NAMES[(this.calls = (this.calls ?? Math.floor(R() * NAMES.length)) + 1) % NAMES.length], nm = (i) => o.name ?? (n > 1 ? `${call} ${i + 1}` : call);
-      const L = c.op && !o.from ? F.lead(c.op) : null; if (L) { const v = L.f.vel, hd = Math.atan2(v.x, -v.z); for (let i = 0; i < n; i++) { const q = this.man(c, id, { ...o, name: nm(i) }).plane, w = (i % 2 ? 1 : -1) * (700 + Math.floor(i / 2) * 500); F.put(q, L.pos.x + Math.sin(hd) * 900 + Math.cos(hd) * w, L.pos.z - Math.cos(hd) * 900 + Math.sin(hd) * w, L.pos.y + 450 + i * 60, hd, 255); } continue; } const p = this.p?.pos ?? b.homeOf(0), H = b.homeOf(1), a0 = Math.atan2(H.x - p.x, H.z - p.z) + (R() - 0.5) * 0.9, d = o.far ?? 17000 + R() * 2500, a = o.from ? this.at(o.from) : { x: p.x + Math.sin(a0) * d, z: p.z + Math.cos(a0) * d }, y = o.from?.[2] ?? clamp((this.p?.pos.y ?? 3500) + (R() - 0.35) * 1800, 2400, 7600), to = o.to ? this.at(o.to) : o.job === 'strike' && c.site ? c.site : p, hd = Math.atan2(to.x - a.x, -(to.z - a.z)), v = AIRCRAFT[id].ground ? Math.min(0.8, AIRCRAFT[id].vsl * 0.85) * 320 : 262;
+      const L = c.op && !o.from ? F.lead(c.op) : null; if (L) { const v = L.f.vel, hd = Math.atan2(v.x, -v.z); for (let i = 0; i < n; i++) { const q = this.man(c, id, { ...o, name: nm(i) }).plane, w = (i % 2 ? 1 : -1) * (700 + Math.floor(i / 2) * 500); F.put(q, L.pos.x + Math.sin(hd) * 900 + Math.cos(hd) * w, L.pos.z - Math.cos(hd) * 900 + Math.sin(hd) * w, L.pos.y + 450 + i * 60, hd, 255); } continue; } const p = this.p?.pos ?? b.homeOf(0), H = b.homeOf(1), a0 = Math.atan2(H.x - p.x, H.z - p.z) + (R() - 0.5) * 0.9, d = o.far ?? 17000 + R() * 2500, a = o.from ? this.at(o.from) : o.to === 'spot' ? this.around('spot', o.far ?? 15000) : { x: p.x + Math.sin(a0) * d, z: p.z + Math.cos(a0) * d }, y = o.from?.[2] ?? clamp((this.p?.pos.y ?? 3500) + (R() - 0.35) * 1800, 2400, 7600), to = o.to ? this.at(o.to) : o.job === 'strike' && c.site ? c.site : p, hd = Math.atan2(to.x - a.x, -(to.z - a.z)), v = AIRCRAFT[id].ground ? Math.min(0.8, AIRCRAFT[id].vsl * 0.85) * 320 : 262;
       for (let i = 0; i < n; i++) { const s = this.man(c, id, { ...o, name: nm(i) }), w = (i - (n - 1) / 2) * (o.gap ?? 420); if (o.job === 'flee') s.run = { x: to.x, z: to.z, alt: y + i * 40, left: 0, ferry: [to], flee: true, v: o.v ?? v }; F.put(s.plane, a.x + Math.cos(hd) * w, a.z + Math.sin(hd) * w, y + i * 50, hd, o.v ?? v); }
     }
   }
   /** Our own people are harder to bring down, and whatever would finish a wingman the first time only sends that wingman home. */
-  spare1(p, d, soft) { const s = p.slot, b = this.b; if (p.team || !(s?.craft || s?.vip)) return 1; if (s.grace > b.time) return 0; const low = p.maxHp * 0.3; if (s.mate && !s.player && !s.saved && !b.net && d > 0 && p.hp - d * soft < low) { s.saved = true; s.grace = b.time + 2.5; return clamp((p.hp - low) / d); } return soft; }
+  spare1(p, d, soft) { const s = p.slot, b = this.b; if (p.team && s?.fated) return p.hp - d < p.maxHp * 0.14 ? clamp((p.hp - p.maxHp * 0.14) / Math.max(d, 1)) : 1; if (p.team || !(s?.craft || s?.vip)) return 1; if (s.grace > b.time) return 0; const low = p.maxHp * 0.3; if (s.mate && !s.player && !s.saved && !b.net && d > 0 && p.hp - d * soft < low) { s.saved = true; s.grace = p.keepT = b.time + 2.5; return clamp((p.hp - low) / d); } return soft; }
   /** A wingman who has had enough goes home while there is still an aircraft to go home in. */
   retire(s) { const h = this.b.homeOf(0), p = s.plane; s.run = { x: h.x, z: h.z, alt: clamp(p.pos.y, 1500, 5000), left: 0, ferry: [{ x: h.x, z: h.z }], flee: true, v: 270 }; this.b.ev('retire', { s, p }); }
+  /** A point some way off from a place, on the enemy's side of it. */
+  around(q, d) { const p = this.at(q), H = this.b.homeOf(1), a = Math.atan2(H.x - p.x, H.z - p.z) + (this.b.R() - 0.5) * 1.1; return { x: p.x + Math.sin(a) * d, z: p.z + Math.cos(a) * d }; }
   left(c) { return c.men.filter((s) => alive(s) && !s.left).length; }
   /** Turns somebody around for good. fast: with everything the engine has. */
   leave(s, fast) { if (s.left) return; s.left = true; if (s.goalOf) s.goalOf.fell++; const h = this.b.homeOf(1), p = s.plane.pos, d = hyp(h.x - p.x, h.z - p.z) || 1, k = 26000 / d; s.run = { x: p.x + (h.x - p.x) * k, z: p.z + (h.z - p.z) * k, alt: clamp(p.y, 2500, 8000), left: 0, ferry: [{ x: p.x + (h.x - p.x) * k, z: p.z + (h.z - p.z) * k }], flee: true, v: fast ? 340 : 280 }; }
@@ -235,7 +241,7 @@ export class Mission {
   }
   /** Keeps the people a goal is about on the scope, and lets those go who have had enough. */
   watch(c) {
-    const b = this.b, tr = b.track[0]; for (const s of [...c.men, ...(c.a ? [c.a] : [])]) { const p = s.plane; if (!alive(s)) continue; if (!c.s.quiet) { const q = tr.get(p); if (q) q.t = b.time; else tr.set(p, { t: b.time, how: 2, by: this.p, t0: b.time }); } if (p.pilot?.mode === 'home') { s.idle = (s.idle ?? 0) + 0.25; if (s.idle > 6 && !s.run) this.leave(s); } else s.idle = 0; }
+    const b = this.b, tr = b.track[0]; for (const s of [...c.men, ...(c.a ? [c.a] : [])]) { const p = s.plane; if (!alive(s)) continue; if (!c.s.quiet) { const q = tr.get(p); if (q) q.t = b.time; else tr.set(p, { t: b.time, how: 2, by: this.p, t0: b.time }); } if (p.pilot?.mode === 'home') { s.idle = (s.idle ?? 0) + 0.25; if (s.idle > 6 && !s.run) this.leave(s); } else s.idle = 0; if (!s.run && !s.ace && FUEL[c.s.k] && (s.airT = (s.airT ?? 0) + 0.25) > (c.s.stay ?? FUEL[c.s.k])) this.leave(s); }
     for (const s of b.slots) if (s.wing && s.mate && !s.run && alive(s) && s.plane.hp < s.plane.maxHp * 0.36 && !b.net) this.retire(s);
     for (const t of c.vip ?? []) if (alive(t)) { const e = b.track[1], q = e.get(t.plane); if (q) q.t = b.time; else e.set(t.plane, { t: b.time, how: 2, by: null, t0: b.time }); }
   }

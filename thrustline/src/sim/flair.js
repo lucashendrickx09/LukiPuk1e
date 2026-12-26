@@ -32,7 +32,7 @@ export class Flair {
   begin() {
     if (!this.on) return; const b = this.b, R = b.R, C = this.cfg; if (C.ace) this.aceT = C.ace[0] + R() * C.ace[1]; if (C.op) this.opT = C.op[0] + R() * C.op[1]; let n = C.wing ?? 0;
     // two fighters fly with the player, and somebody with something for the ground; whoever keeps up best
-    const v0 = AIRCRAFT[b.o.player.id].vsl, l = b.slots.filter((s) => s.team === 0 && !s.player && !s.wing).sort((x, y) => Math.abs(AIRCRAFT[x.id].vsl - v0) - Math.abs(AIRCRAFT[y.id].vsl - v0)), low = l.filter((s) => s.striker ?? AIRCRAFT[s.id].loads[s.load ?? 0].it.some(([w]) => !['aam', 'tank', 'pod'].includes(WEAPONS[w].kind))), up = l.filter((s) => !low.includes(s)); for (const s of [up[0], low[0], up[1], low[1], ...up.slice(2), ...low.slice(2)]) if (s && n > 0) { s.wing = true; n--; } this.fi = 0; for (const s of b.slots) if (s.wing) s.fi = ++this.fi;
+    const v0 = AIRCRAFT[b.o.player.id].vsl, l = b.slots.filter((s) => s.team === 0 && !s.player && !s.wing && !s.ally).sort((x, y) => Math.abs(AIRCRAFT[x.id].vsl - v0) - Math.abs(AIRCRAFT[y.id].vsl - v0)), low = l.filter((s) => s.striker ?? AIRCRAFT[s.id].loads[s.load ?? 0].it.some(([w]) => !['aam', 'tank', 'pod'].includes(WEAPONS[w].kind))), up = l.filter((s) => !low.includes(s)); for (const s of [up[0], low[0], up[1], low[1], ...up.slice(2), ...low.slice(2)]) if (s && n > 0) { s.wing = true; n--; } this.fi = 0; for (const s of b.slots) if (s.wing) s.fi = ++this.fi;
   }
   step(dt) {
     if (!this.on || this.b.over || (this.tick -= dt) > 0) return; this.tick = 0.1; const b = this.b; this.dodges(); if (b.time < this.sweepT || this.op || b.mode === 'waves') this.look();

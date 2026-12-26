@@ -91,7 +91,7 @@ export class Flight {
       const a = this.aid, m = this.mass, na = this.nozzle * DEG, up = Math.max(0.5, this.fwd.y * Math.cos(na) + this.up.y * Math.sin(na)), max = P.thrust(M, A, 1) * lift * (1 - e0), need = this.onGround && a.vy < 0.3 ? 0 : (Math.max(0, m * (G0 + clamp((a.vy - this.vel.y + this.deckV.y) * 1.3, -4, 4.5)) - this.lup)) / up / Math.max(1, max); ask = lerp(dryC, Math.max(this.onGround ? 0.12 : 0.3 + this.slow * 0.25, Math.pow(clamp((need - 0.03) / 0.97), 0.8)), hov); rate = lerp(rate, 2.4, hov); this.spare = 1 - (m * G0 - this.lup) / up / Math.max(1, max); if (!s.stovl || this.conv > 0.95) { this.dump = this.spare < (this.onGround ? 0.065 : 0.05) && this.fuel > s.fuel * 0.09; if (this.dump) this.fuel -= dt * (this.onGround ? 420 : 75); } } else this.dump = false;
     this.spool = approach(this.spool, ask, dt * rate); this.ab = approach(this.ab, this.spool > 0.96 ? abC : 0, dt * 1.6);
     const dry = P.thrust(M, A, 1), wet = P.ab ? P.thrust(M, A, 2) : dry, health = 1 - e0;
-    const T = ((0.03 + 0.97 * Math.pow(this.spool, 1.25)) * dry * lift * (out ? 0 : 1) + this.ab * Math.max(0, wet - dry)) * health; this.thrust = T;
+    const T = ((0.03 + 0.97 * Math.pow(this.spool, 1.25)) * dry * lift * (out ? 0 : 1) + this.ab * Math.max(0, wet - dry)) * health * (this.boost ?? 1); this.thrust = T;
     const burn = (T - this.ab * Math.max(0, wet - dry) * health) * 2.3e-5 + this.ab * wet * health * 3.4e-5; let used = (burn + this.leak) * dt; if (this.tankFuel > 0) { const u = Math.min(this.tankFuel, used); this.tankFuel -= u; used -= u; } this.fuel = Math.max(0, this.fuel - used);
     const m = this.mass;
     // ---- airflow
