@@ -94,7 +94,7 @@ export class Kit {
   anchor(kind, a) { (this.anchors[kind] ||= []).push({ ...a, p: [a.p[0] * this.side, a.p[1], a.p[2]], side: this.side }); }
 
   /** Adds an indexed surface to the current node. */
-  add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null } = {}) {
+  add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null, facet = false } = {}) {
     if (!idx.length) return;
     const s = this.side;
     if (this.dx) { pos = pos.slice(); for (let i = 0; i < pos.length; i += 3) pos[i] += this.dx; }
@@ -105,7 +105,7 @@ export class Kit {
       if (noz) noz = { ...noz, c: [-noz.c[0], noz.c[1]] };
       if (nor) { nor = nor.slice(); for (let i = 0; i < nor.length; i += 3) nor[i] = -nor[i]; }
     }
-    this.cur[glass ? 'glass' : 'solid'].push({ pos, idx, m, crease, col, noz, nor });
+    this.cur[glass ? 'glass' : 'solid'].push({ pos, idx, m, crease, col, noz, nor, facet });
   }
 
   line(v, pts, w = 0.018, a = 1) {
@@ -125,7 +125,7 @@ export class Kit {
    * Station: [z, halfWidth, top, bottom, yMid?, nTop?, nBottom?, xCentre?]
    */
   loft(st, o = {}) {
-    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null, bell = null, bellB = null } = o;
+    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null, bell = null, bellB = null, lean = 0 } = o; // lean: the outer wall leans out towards the top
     const N = Math.max(5, Math.round(n * this.q));
     const f = pchip(st.map((s) => [s[0], s[1], s[2], s[3], s[4] ?? (s[2] + s[3]) / 2, s[5] ?? 2, s[6] ?? 2, s[7] ?? 0]));
     // sample positions along the body
@@ -163,7 +163,7 @@ export class Kit {
         for (let j = 0; j <= N - J; j++) half.push(at(lerp(ts, Math.PI, j / (N - J))));
       } else for (let j = 0; j <= N; j++) half.push(at((Math.PI * j) / N));
       const ring = [];
-      for (const [x, y] of half) ring.push([x, y, zz]);
+      for (const [x, y] of half) ring.push([lean && x > xc ? xc + (x - xc) * (1 + (lean * (y - ym)) / (top - bot)) : x, y, zz]);
       for (let j = half.length - 2; j > 0; j--) ring.push([2 * xc - half[j][0], half[j][1], zz]);
       const sh = (s, k) => { if (!s || k <= 0) return; if (s.f) { for (const p of ring) p[2] += s.f(p[0] - xc, p[1]) * k; return; } for (const p of ring) p[2] += ((p[1] - (s.y ?? 0)) * (s.k ?? 0) + Math.abs(p[0] - (s.x ?? xc)) * (s.kx ?? 0)) * k; };
       if (shearF) sh(shearF, 1 - clamp((zz - z0) / (shearF.len ?? 1)));
@@ -190,11 +190,56 @@ export class Kit {
       for (let i = 0; i < cuts.length - 1; i++) { const a = f(cuts[i]), b = f(cuts[i + 1]), za = cuts[i], zb = cuts[i + 1], q = (g, u, w) => [[za, g(a, u)], [zb, g(b, u)], [zb, g(b, w)], [za, g(a, w)]], sh = (k) => { const h = Math.sin(za * 12.9898 + k * 78.233 + zb * 3.1) * 43758.5453; return h - Math.floor(h); }, S = (p, k) => lerp(p[2], p[1], k), T = (p, k) => p[6] + p[0] * k; for (let k = 0; k < FS.length - 1; k++) this.tintPanel('S', q(S, FS[k], FS[k + 1]), sh(k)); for (let k = 0; k < FT.length - 1; k++) { this.tintPanel('T', q(T, FT[k], FT[k + 1]), sh(k + 9)); this.tintPanel('B', q(T, FT[k], FT[k + 1]), sh(k + 17)); } }
     }
     /** Point on the skin at z, th radians round from the top (right positive), `out` metres proud of it. */
-    const half = (zz, th) => { const [hw, top, bot, ym, nt, nb, xc] = f(zz), g = Math.sign(th) || 1, a = Math.min(Math.abs(th), Math.PI), s = Math.sin(a), c = Math.cos(a), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB; if (be) { const t = clamp((c >= 0 ? a : Math.PI - a) / (Math.PI / 2)), B = Math.pow(1 - Math.pow(t, be[0]), be[1]); return [xc + g * hw * t, ym + ((c >= 0 ? top : bot) - ym) * B]; } return [xc + g * hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)]; };
+    const half = (zz, th) => { const [hw, top, bot, ym, nt, nb, xc] = f(zz), g = Math.sign(th) || 1, a = Math.min(Math.abs(th), Math.PI), s = Math.sin(a), c = Math.cos(a), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB; if (be) { const t = clamp((c >= 0 ? a : Math.PI - a) / (Math.PI / 2)), B = Math.pow(1 - Math.pow(t, be[0]), be[1]); return [xc + g * hw * t, ym + ((c >= 0 ? top : bot) - ym) * B]; } const y = c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e); return [xc + g * hw * sup(s, e) * (lean && g > 0 ? 1 + (lean * (y - ym)) / (top - bot) : 1), y]; };
     const skin = (zz, th, out = 0) => { const q = half(zz, th); if (!out) return [q[0], q[1], zz]; const a = half(zz, th - 0.02), b = half(zz, th + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - ((b[1] - a[1]) / l) * out, q[1] + ((b[0] - a[0]) / l) * out, zz]; };
     const seek = (zz, lo, hi, ok) => { for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2; if (ok(half(zz, m))) lo = m; else hi = m; } return (lo + hi) / 2; };
     return { f, rings, z, skin, atY: (zz, y) => seek(zz, 0, Math.PI, (q) => q[1] > y), under: (zz, x) => Math.sign(x || 1) * seek(zz, Math.PI / 2, Math.PI, (q) => q[0] > Math.abs(x)), over: (zz, x) => Math.sign(x || 1) * seek(zz, 0, Math.PI / 2, (q) => q[0] < Math.abs(x)) };
   }
+
+  /**
+   * Lofts straight-edged sections along z. Station: [z, [[x, y], …], soft?], the corners from the top middle down the right side to the
+   * bottom middle; the left side mirrors them. closed: the corners go all the way round instead (top first, then outwards and down).
+   * soft: radius of the corners in metres, one number or one per corner. cut: { z0, z1, at, floor, wall }, at = the corner that is the cockpit sill.
+   */
+  poly(st, { closed = false, soft = 0.03, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, lineStep = 1.3, lineOff = 0.6, saw = 0, nose = null, fair = true } = {}) {
+    const n = st[0][1].length, rad = (s) => { const r = s[2] ?? soft; return typeof r === 'number' ? Array(n).fill(r) : r; }, rows = st.map((s) => [s[0], ...s[1].flat(), ...rad(s)]);
+    const f = fair ? pchip(rows) : (z) => { let i = 0; while (i < rows.length - 2 && z > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], t = clamp((z - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => lerp(v, b[j + 1], t)); };
+    const z0 = st[0][0], z1 = st[st.length - 1][0], lo = this.lod;
+    let z = [z1]; for (let i = 0; i < st.length - 1; i++) { const a = st[i][0], b = st[i + 1][0], k = Math.max(1, Math.ceil(((b - a) / dz) * (fair ? this.q : 0))); for (let j = 0; j < k; j++) z.push(lerp(a, b, j / k)); }
+    if (nose) z.push(nose); if (cut) z.push(cut.z0 - 0.002, cut.z0, cut.z1, cut.z1 + 0.002); z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b);
+    const all = (zz) => { const v = f(zz), C = []; for (let i = 0; i < n; i++) C.push([v[i * 2], v[i * 2 + 1], v[n * 2 + i]]); if (!closed) for (let i = n - 2; i > 0; i--) C.push([-C[i][0], C[i][1], C[i][2]]); return C; };
+    // each corner becomes a short bend, each edge gets one more point in its middle
+    const bend = (C) => { const N = C.length, r = []; for (let i = 0; i < N; i++) { const p = C[i], a = C[(i + N - 1) % N], b = C[(i + 1) % N], la = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, ra = Math.min(p[2], la * 0.4) / la, rb = Math.min(p[2], lb * 0.4) / lb; if (lo) { r.push([p[0], p[1]]); continue; } const A = [lerp(p[0], a[0], ra), lerp(p[1], a[1], ra)], B = [lerp(p[0], b[0], rb), lerp(p[1], b[1], rb)]; r.push(A, [(A[0] + B[0]) / 4 + p[0] / 2, (A[1] + B[1]) / 4 + p[1] / 2], B, [(p[0] + b[0]) / 2, (p[1] + b[1]) / 2]); } return r; };
+    const per = lo ? 1 : 4, rings = [], tub = [];
+    for (const zz of z) {
+      const C = all(zz), r = bend(C), M = r.length;
+      if (cut && zz >= cut.z0 && zz <= cut.z1) {
+        const at = cut.at, s = C[at], wl = cut.wall ?? 0.05, xi = Math.min(s[0] - wl, 0.6), J = at * per + (lo ? 0 : 1), K = lo ? at : J - 1, kc = Math.max(1, (K - 1) >> 1), T = [];
+        for (let j = 0; j < K; j++) T.push(j <= kc ? [(xi * j) / kc, cut.floor] : [xi, lerp(cut.floor, s[1], (j - kc) / (K - 1 - kc))]);
+        const top = lo ? 0 : 1; r[J] = [s[0], s[1]]; r[M - J + top * 2] = [-s[0], s[1]]; // the first point of a bend lies before the corner
+        for (let j = 0; j < K; j++) { r[(top - j + M) % M] = [-T[j][0], T[j][1]]; r[top + j] = T[j]; }
+        const Q = T.map(([x, y]) => [x - 0.006, y + (y === cut.floor ? 0.006 : 0), zz]); tub.push([...Q.slice(1).reverse().map((q) => [-q[0], q[1], zz]), [0, Q[0][1], zz], ...Q.slice(1)]);
+      }
+      const ring = r.map(([x, y]) => [x, y, zz]), sh = (s, k) => { if (s && k > 0) for (const p of ring) p[2] += ((p[1] - (s.y ?? 0)) * (s.k ?? 0) + (Math.abs(p[0]) - (s.x ?? 0)) * (s.kx ?? 0)) * k; };
+      sh(shearF, 1 - clamp((zz - z0) / (shearF?.len ?? 1))); sh(shearB, 1 - clamp((z1 - zz) / (shearB?.len ?? 1))); rings.push(ring);
+    }
+    const lim = (zz) => { const C = all(zz); let hw = 0, xl = 1e9, top = -1e9, bot = 1e9; for (const p of C) { hw = Math.max(hw, p[0]); xl = Math.min(xl, p[0]); top = Math.max(top, p[1]); bot = Math.min(bot, p[1]); } return [hw, top, bot, xl]; };
+    if (nose) { const i = z.indexOf(+nose.toFixed(5)), [w, t, b] = lim(nose); this.rings(rings.slice(0, i + 1), { m: MAT.radome, crease, capF, facet: true }); this.rings(rings.slice(i), { m, crease, capB, facet: true }); this.saw('S', nose, b, t, saw, 0.03); this.saw('T', nose, -w, w, saw, 0.03); this.saw('B', nose, -w, w, saw, 0.03); } else this.rings(rings, { m, crease, capF, capB, facet: true });
+    if (tub.length && !lo) this.rings(tub, { m: cut.teal ? MAT.tubTeal : MAT.tub, crease: 30, open: true, capF: true, capB: true });
+    if (mouth) this.mouth(rings[0], mouth);
+    if (lines && !lo) {
+      const cuts = [z0]; for (let zz = z0 + lineOff; zz < z1 - 0.2; zz += lineStep * (0.75 + 0.5 * (((zz * 7.31) % 1 + 1) % 1))) { const [hw, top, bot, xl] = lim(zz); if (hw < 0.12) continue; cuts.push(zz); this.saw('T', zz, xl, hw, saw); this.saw('B', zz, xl, hw, saw); this.saw('S', zz, bot, top, saw); }
+      cuts.push(z1); for (let i = 0; i < cuts.length - 1; i++) { const za = cuts[i], zb = cuts[i + 1], a = lim(za), b = lim(zb), tone = (k) => { const h = Math.sin(za * 12.9898 + k * 78.233 + zb * 3.1) * 43758.5453; return h - Math.floor(h); }; this.tintPanel('S', [[za, a[2]], [zb, b[2]], [zb, b[1]], [za, a[1]]], tone(1)); this.tintPanel('T', [[za, a[3]], [zb, b[3]], [zb, b[0]], [za, a[0]]], tone(2)); this.tintPanel('B', [[za, a[3]], [zb, b[3]], [zb, b[0]], [za, a[0]]], tone(3)); }
+    }
+    // the right half as one line from top to bottom; angles run from 0 (top) to pi (bottom) along its length, as on a round hull
+    const memo = new Map(), half = (zz) => { const key = Math.round(zz * 1000); let h = memo.get(key); if (h) return h; const C = all(zz), H = closed ? C : C.slice(0, n), s = [0]; for (let i = 1; i < H.length; i++) s.push(s[i - 1] + Math.hypot(H[i][0] - H[i - 1][0], H[i][1] - H[i - 1][1])); let w = 0; H.forEach((p, i) => { if (p[0] > H[w][0]) w = i; }); h = { H, s, w: (s[w] / s[s.length - 1]) * Math.PI }; memo.set(key, h); return h; };
+    const pt = (zz, th) => { const { H, s } = half(zz), g = Math.sign(th) || 1, d = clamp(Math.abs(th) / Math.PI) * s[s.length - 1]; let i = 0; while (i < s.length - 2 && d > s[i + 1]) i++; const t = clamp((d - s[i]) / (s[i + 1] - s[i] || 1)); return [g * lerp(H[i][0], H[i + 1][0], t), lerp(H[i][1], H[i + 1][1], t), i]; };
+    const skin = (zz, th, out = 0) => { const q = pt(zz, th); if (!out) return [q[0], q[1], zz]; const { H } = half(zz), a = H[q[2]], b = H[q[2] + 1], g = Math.sign(th) || 1, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (g * (b[1] - a[1]) * out) / l, q[1] + ((b[0] - a[0]) * out) / l, zz]; };
+    const seek = (zz, a, b, ok) => { for (let k = 0; k < 30; k++) { const c = (a + b) / 2; if (ok(pt(zz, c))) a = c; else b = c; } return (a + b) / 2; };
+    return { f: (zz) => { const [hw, top, bot] = lim(zz); return [hw, top, bot, (top + bot) / 2, 2, 2, 0]; }, rings, z, skin, atY: (zz, y) => seek(zz, 0, Math.PI, (q) => q[1] > y), under: (zz, x) => Math.sign(x || 1) * seek(zz, half(zz).w, Math.PI, (q) => q[0] > Math.abs(x)), over: (zz, x) => Math.sign(x || 1) * seek(zz, 0, half(zz).w, (q) => q[0] < Math.abs(x)) };
+  }
+  /** A panel edge across the hull; with d > 0 it runs in teeth, as on aircraft that hide from radar. */
+  saw(v, z, a, b, d = 0, w = 0.018) { const pts = [[z, a]]; if (d) { const k = Math.max(2, 2 * Math.round((b - a) / 0.7)); for (let i = 1; i < k; i++) pts.push([z + (i % 2 ? d : 0), lerp(a, b, i / k)]); } pts.push([z, b]); this.line(v, pts, w); }
 
   /** A piece of a hull's skin as a thin plate. L: what loft() gave back; range(z): the two angles from the top it runs between. */
   patch(L, z0, z1, range, { m = MAT.paint, th = 0.045, out = 0.003, n = 12, dz = 0.3, crease = 40, rake = 0 } = {}) {
@@ -238,7 +283,7 @@ export class Kit {
   }
 
   /** Skins a list of closed rings (front to back). */
-  rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false } = {}) {
+  rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false, facet = false } = {}) {
     const n = rings[0].length, pos = [], idx = [], c = col ? [] : null, w = noz ? [] : null;
     rings.forEach((r, i) => { for (const p of r) { pos.push(p[0], p[1], p[2]); if (c) c.push(...col(p, i, rings.length)); if (w) w.push(noz.w(i, rings.length)); } });
     const lim = open ? n - 1 : n;
@@ -257,7 +302,7 @@ export class Kit {
       for (let j = 0; j < n; j++) { const a = k + j, b = k + ((j + 1) % n); if (flip) idx.push(k + n, b, a); else idx.push(k + n, a, b); }
     };
     if (capF) cap(0, inside); if (capB) cap(rings.length - 1, !inside);
-    this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null });
+    this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null, facet });
   }
 
   /** Intake: rolls the front ring inwards into a duct that ends in a fan face. */
@@ -275,11 +320,12 @@ export class Kit {
     zEnd += depth;
     const start = inset(th * 1.15, 0.05);
     if (this.side > 0 && !this.lod) { // the space inside, so that nothing else of the airframe shows in it
-      const X = ring.map((p) => p[0]), Y = ring.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), hi = ring[Y.indexOf(y1)], lo = ring[Y.indexOf(y0)];
-      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2, k = (hi[2] - lo[2]) / (y1 - y0);
-      let u = 0, v = 0; for (const p of ring) { const a = Math.abs(p[0] - mx) / hw, b = Math.abs(p[1] - my) / hh; if (Math.min(a, b) > Math.min(u, v)) { u = a; v = b; } }
+      const Y = ring.map((p) => p[1]), y0 = Math.min(...Y), y1 = Math.max(...Y);
+      const my = (y0 + y1) / 2, hh = (y1 - y0) / 2, fit = (g, h) => { let a = 0, b = 0, c = 0, d = 0, e = 0, w = 0, q = 0, t = 0; ring.forEach((p, i) => { const o = ring[(i + 1) % ring.length], l = Math.hypot(o[0] - p[0], o[1] - p[1]); const G = (g(p) + g(o)) / 2, H = (h(p) + h(o)) / 2, Z = (p[2] + o[2]) / 2; w += l; a += l * G; b += l * H; t += l * Z; c += l * G * G; d += l * G * H; e += l * H * H; q += l * G * Z; }); return { w, a: a / w, b: b / w, t: t / w, c: c / w - (a / w) ** 2, d: d / w - (a * b) / (w * w), e: e / w - (b / w) ** 2, q: q / w - (a * t) / (w * w) }; };
+      const A = fit((p) => p[0], (p) => p[1]), B = fit((p) => p[1], (p) => p[0]), D = A.c * A.e - A.d * A.d || 1, kx = (A.q * A.e - B.q * A.d) / D, k = (B.q * A.c - A.q * A.d) / D, sk = Math.abs(A.d / A.e) < 0.03 ? 0 : A.d / A.e, ux = (p) => p[0] - sk * (p[1] - my), U = ring.map(ux), u0 = Math.min(...U), u1 = Math.max(...U), mx = (u0 + u1) / 2, hw = (u1 - u0) / 2;
+      let u = 0, v = 0; for (const p of ring) { const a = Math.abs(ux(p) - mx) / hw, b = Math.abs(p[1] - my) / hh; if (Math.min(a, b) > Math.min(u, v)) { u = a; v = b; } }
       let n = 2; while (n < 12 && u ** n + v ** n > 1) n += 0.1;
-      (this.anchors.ducts ||= []).push({ p: [mx, my, lo[2] + (my - y0) * k], k, h: [hw - th * 1.65, hh - th * 1.65], n, to: [tc[0], tc[1], zEnd], r: r * 0.96, cut });
+      (this.anchors.ducts ||= []).push({ p: [mx, my, A.t + (mx - A.a) * kx + (my - A.b) * k], k, kx, sk, h: [hw - th * 1.65, hh - th * 1.65], n, to: [tc[0], tc[1], zEnd], r: r * 0.96, cut });
     }
     for (let i = 0; i <= K; i++) {
       const t = i / K, e = t * t * (3 - 2 * t);
@@ -763,7 +809,7 @@ export class Kit {
 function weldParts(parts) {
   const out = { pos: [], nor: [], col: [], mat: [], idx: [], noz: parts.some((p) => p.noz) ? [] : null };
   for (const part of parts) {
-    const { pos, idx, m, crease, col, noz, nor } = part, cosT = Math.cos(crease * DEG), nv = pos.length / 3;
+    const { pos, idx, m, crease, col, noz, nor, facet } = part, cosT = Math.cos(crease * DEG), nv = pos.length / 3;
     const key = new Int32Array(nv), map = new Map();
     for (let i = 0; i < nv; i++) {
       const k = `${Math.round(pos[i * 3] * 5000)},${Math.round(pos[i * 3 + 1] * 5000)},${Math.round(pos[i * 3 + 2] * 5000)}`;
@@ -779,7 +825,7 @@ function weldParts(parts) {
       for (let k = 0; k < 3; k++) {
         const p = P[k], q = P[(k + 1) % 3], r = P[(k + 2) % 3];
         const ax = pos[q] - pos[p], ay = pos[q + 1] - pos[p + 1], az = pos[q + 2] - pos[p + 2], bx = pos[r] - pos[p], by = pos[r + 1] - pos[p + 1], bz = pos[r + 2] - pos[p + 2];
-        ang[f * 3 + k] = Math.acos(clamp((ax * bx + ay * by + az * bz) / ((Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz)) || 1), -1, 1));
+        ang[f * 3 + k] = Math.acos(clamp((ax * bx + ay * by + az * bz) / ((Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz)) || 1), -1, 1)) * (facet ? l * l : 1); // on faceted hulls the large flats rule, so only the narrow strip along a corner is shaded round
         adj[key[idx[f * 3 + k]]].push(f * 3 + k);
       }
     }

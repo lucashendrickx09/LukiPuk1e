@@ -88,7 +88,7 @@ export function buildJet(id, { scheme = 0, stand = false, lod = stand ? 1 : 0, h
   bindMaps(mat, S.take(sk, () => buildSkin(def, full.art, full.box, full.anchors, hi)), M.take(mk, () => buildMarks(def, full.box, sc, { hi, tally })));
   (full.anchors.bays ?? []).slice(0, 4).forEach((b, i) => mat.userData.u.uBay.value[i].set(...b));
   (full.anchors.bombs ?? []).slice(0, 6).forEach((b, i) => mat.userData.u.uBomb.value[i].set(b[0], b[1], b[2], b[3]));
-  (full.anchors.ducts ?? []).slice(0, 2).forEach((d, i) => { const v = mat.userData.u.uDuct.value; v[i * 3].set(d.p[0], d.p[1], ...d.h); v[i * 3 + 1].set(d.p[2], d.k, d.to[2], d.n); v[i * 3 + 2].set(d.to[0], d.to[1], d.r, d.cut); });
+  (full.anchors.ducts ?? []).slice(0, 2).forEach((d, i) => { const v = mat.userData.u.uDuct.value; v[i * 4].set(d.p[0], d.p[1], ...d.h); v[i * 4 + 1].set(d.p[2], d.k, d.to[2], d.n); v[i * 4 + 2].set(d.to[0], d.to[1], d.r, d.cut); v[i * 4 + 3].set(d.sk ?? 0, d.kx ?? 0, 0, 0); });
   // fresh copy of the node tree sharing geometry
   const def2 = def, k = src;
   const group = new THREE.Group(), nodes = {};
