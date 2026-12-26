@@ -12,25 +12,40 @@ air force.
 
 ## What is in it
 
-- **21 aircraft** in three nations, each with its own model, cockpit, moving
+- **34 aircraft** in three nations, each with its own model, cockpit, moving
   control surfaces, landing gear, weapons and flight characteristics.
 
-  | | Start | Air combat | Multirole and attack |
-  |---|---|---|---|
-  | USA | F-5E | F-15A, F-14D, F-22A | A-10A, F-16C, F-35A |
-  | Russia | MiG-23ML | MiG-29, Su-27S, Su-57 | Su-25, MiG-31, Su-35S |
-  | Europe | Mirage F1 | Mirage 2000C, Gripen, Typhoon | Sea Harrier, Tornado F.3, Rafale |
+  | | Start | Air combat | Multirole and attack | Bombers | Carrier |
+  |---|---|---|---|---|---|
+  | USA | F-5E | F-15A, F-14D, F-22A | A-10A, F-16C, F-35A | B-52H, B-1B, B-2A | F/A-18E, F-35B |
+  | Russia | MiG-23ML | MiG-29, Su-27S, Su-57 | Su-25, MiG-31, Su-35S | Tu-95MS, Tu-160, PAK DA | Su-33 |
+  | Europe | Mirage F1 | Mirage 2000C, Gripen, Typhoon | Sea Harrier, Tornado F.3, Rafale | Vulcan, Mirage IVP, nEUROn | Super Étendard, Rafale M |
 
-- **Four kinds of flight:** team battle, strike, duel and free flight, plus a
-  first lesson of seven short steps.
-- **Four places** about 130 km across: a northern coast, farmland, a desert and
-  an island chain, each at dawn, by day, in the evening or at night.
+  The PAK DA has never been shown or flown, so its shape and figures are a guess, and
+  the nEUROn is a demonstrator that never carried nuclear weapons. The game says so.
+
+- **Two games in one.**
+  - *Battles*: team battle, strike, waves, duel, fleet battle, convoy guard,
+    convoy hunt, stealth strike, free flight and a first lesson. Points unlock the
+    next aircraft; levels bring better loadouts, new paint and small improvements.
+  - *Campaign*: you run The Ferrymen, a small air freight company. Forty-six
+    missions in eight regions, odd jobs, a squadron of pilots who learn and tire,
+    a base that grows, a market for aircraft, and invoices at the end of each day.
+- **Eight places** about 130 km across: a northern coast, farmland, a desert, an
+  island chain, a bay full of limestone towers, the Arctic, a canyon country and
+  volcanic islands, each at dawn, by day, in the evening or at night.
+- **Ships.** 22 classes. Put together your own fleet and take off from and land on
+  the carriers: catapult and wires, ski-jump, or straight up with the F-35B and
+  the Sea Harrier.
+- **Stealth missions.** Slip through the radar net to a bunker, a silo or a base
+  inside a mountain, with bunker busters or nuclear bombs. Nuclear weapons are game
+  effects scaled from published yields; the campaign has none.
 - Guns, heat-seeking and radar-guided missiles, bombs, rockets, guided weapons,
-  flares and chaff, radar and warning receiver, damage by zone, blackouts,
-  ejection, take-off, landing and rearming.
-- Points that unlock the next aircraft, and levels that bring better loadouts,
-  new paint and small improvements. Progress is kept in
-  the browser, or with the player's account when the page is opened on claude.ai.
+  cruise missiles, flares and chaff, radar and warning receiver, damage by zone,
+  blackouts, ejection, landing and rearming, wingmen you can call by radio, and
+  opponents with names.
+- Progress is kept in the browser, or with the player's account when the page is
+  opened on claude.ai.
 
 Opponents and wingmen are flown by the computer. There are no online matches.
 
@@ -50,6 +65,8 @@ Every key can be changed under Settings.
 | View | V | Y | View |
 | Gear, flaps, airbrake | G, B, H | D-pad up, down, left stick click | Gear, Flaps, Airbrake |
 | Map, scores | M, Tab | Back | Map |
+| Radio, ride along with a missile | Y, hold Z | | Radio |
+| End a finished mission (campaign) | Enter | | End |
 | Pause | Esc | Start | Pause |
 
 The handbook in the game explains the weapons and how to land.
@@ -59,21 +76,22 @@ The handbook in the game explains the weapons and how to land.
 ```bash
 npm install
 npm run build     # writes thrustline.html
-npm test          # checks aircraft, progress and battles without a browser
+npm test          # checks aircraft, battles, missions, the campaign and its pages without a browser
 ```
 
 `node build.mjs --dev` also builds the model and terrain viewers in `dev/`.
 
 | Folder | What it holds |
 |---|---|
-| `src/data` | Aircraft, weapons, tree and prices |
+| `src/data` | Aircraft, weapons, ships, tree and prices |
+| `src/camp` | The campaign: story, people, jobs, money and base |
 | `src/aircraft` | The aircraft models and their paint |
 | `src/sim` | Flight, sensors, weapons, damage, pilots and battles. No graphics, 60 steps a second |
 | `src/world` | Terrain, sky, clouds, water, trees, buildings and effects |
 | `src/view` | Draws what the simulation says |
-| `src/play` | Input, cameras, flight display and the first lesson |
+| `src/play` | Input, cameras, flight display, mission goals, carrier flying and the first lesson |
 | `src/audio` | Engine, weapon and warning sounds, and the music, all generated |
-| `src/ui` | Hangar, aircraft tree, planning, results, settings |
+| `src/ui` | Hangar, aircraft tree, planning, results, settings, and the pages of the campaign |
 
 Libraries: [three.js](https://threejs.org) (MIT). Fonts: B612, B612 Mono and
 Barlow Condensed (SIL Open Font License). All are built into the file.
