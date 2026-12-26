@@ -16,6 +16,8 @@ import { mapTerrain, sea } from '../dev/fake.mjs';
 import { loose } from '../dev/moor.mjs';
 import { MAPS } from '../src/world/maps.js';
 import { CHARTS } from '../src/data/charts.js';
+import { AIRFIELD, Blocks, STYLES, UNITS, townSet } from '../src/world/props.js';
+import { shipGeo } from '../src/world/ships.js';
 import { count, same } from './kit.mjs';
 
 const { ok, part, end } = count('navy'); Object.assign(SHAPES, SIZES); same();
@@ -58,4 +60,17 @@ for (const [mode, nation, enemy, id] of [['fleet', 'us', 'ru', 'fa18e'], ['guard
 }
 // nothing on a ship hangs in the air
 for (const id of Object.keys(SHIPS)) { const L = loose(id); ok(`${id}: every fitting stands on something`, L.length === 0, L.map((q) => `${q.kind} x ${q.x[0].toFixed(1)} y ${q.y[0].toFixed(1)} z ${q.z[0].toFixed(1)}`).join('; ')); }
+// no wall is inside out: the side a triangle shows is the side its stored normal points to
+const turned = (g) => {
+  const p = g.attributes.position.array, n = g.attributes.normal.array, good = new Set(), bad = [];
+  for (let i = 0; i < p.length; i += 9) {
+    const e = [p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2]], f = [p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]], q = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
+    const key = [0, 3, 6].map((k) => [0, 1, 2].map((m) => p[i + k + m].toFixed(3)).join()).sort().join(' '), side = [0, 1, 2].reduce((m, k) => m + q[k] * (n[i + k] + n[i + 3 + k] + n[i + 6 + k]), 0);
+    if (side < 0) bad.push([key, Math.hypot(...q) / 2]); else good.add(key);
+  }
+  return bad.reduce((m, [key, area]) => m + (good.has(key) ? 0 : area), 0); // a strip drawn from both sides is all right
+};
+for (const id of Object.keys(SHIPS)) { const a = turned(shipGeo(id)); ok(`${id}: no wall is inside out`, a < 0.2, `${a.toFixed(2)} m²`); }
+for (const [set, name] of [[AIRFIELD, 'airfield'], [UNITS, 'unit']]) for (const [id, make] of Object.entries(set)) { const b = new Blocks(); make(b); const a = turned(b.geo()); ok(`${name} ${id}: no wall is inside out`, a < 0.01, `${a.toFixed(2)} m²`); }
+for (const s of Object.keys(STYLES)) { const a = townSet(s).reduce((m, x) => m + turned(x.geo), 0); ok(`${s} houses: no wall is inside out`, a < 0.01, `${a.toFixed(2)} m²`); }
 end();

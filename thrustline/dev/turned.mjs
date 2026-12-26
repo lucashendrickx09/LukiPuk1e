@@ -1,0 +1,14 @@
+// Looks for closed parts that are inside out: their volume, counted from the winding of their triangles, is negative.
+import { readdir } from 'node:fs/promises'; import * as THREE from 'three'; import { Kit } from '../src/aircraft/kit.js'; import { storeGeo } from '../src/aircraft/stores.js'; import { WEAPONS } from '../src/data/weapons.js';
+const only = process.argv.slice(2), m = new THREE.MeshBasicMaterial(); let bad = 0, parts = 0;
+/** Splits triangles into connected parts by position and returns those that are closed and turned. */
+export function turned(pos, idx) {
+  const key = new Map(), id = []; for (let i = 0; i < pos.length; i += 3) { const k = `${Math.round(pos[i] * 4000)},${Math.round(pos[i + 1] * 4000)},${Math.round(pos[i + 2] * 4000)}`; let v = key.get(k); if (v === undefined) key.set(k, (v = key.size)); id.push(v); }
+  const up = [...Array(key.size).keys()], find = (a) => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }; for (let i = 0; i < idx.length; i += 3) { const a = find(id[idx[i]]); up[find(id[idx[i + 1]])] = a; up[find(id[idx[i + 2]])] = a; }
+  const P = new Map(); for (let i = 0; i < idx.length; i += 3) { const t = [idx[i], idx[i + 1], idx[i + 2]], v = t.map((q) => id[q]); if (v[0] === v[1] || v[1] === v[2] || v[0] === v[2]) continue; const r = find(v[0]); let p = P.get(r); if (!p) P.set(r, (p = { vol: 0, e: new Map(), n: 0, at: null, area: 0 })); const [a, b, c] = t.map((q) => [pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]]); p.vol += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6; p.at ??= a; p.n++; for (let k = 0; k < 3; k++) { const x = v[k], y = v[(k + 1) % 3], q = x < y ? `${x}_${y}` : `${y}_${x}`; p.e.set(q, (p.e.get(q) ?? 0) + (x < y ? 1 : -1)); } }
+  return [...P.values()].map((p) => ({ n: p.n, vol: p.vol, at: p.at.map((v) => +v.toFixed(2)), closed: [...p.e.values()].every((v) => v === 0) }));
+}
+const look = (name, geo, x = 1) => { const g = geo, r = turned(g.attributes.position.array, g.index ? g.index.array : [...Array(g.attributes.position.count).keys()]); parts += r.length; for (const p of r) if (p.closed && p.vol * x < -1e-6) { bad++; console.log(name, 'turned part of', p.n, 'triangles at', p.at.join(' '), 'volume', p.vol.toExponential(1)); } };
+for (const f of (await readdir('src/aircraft/types')).sort()) { const id = f.replace('.js', ''); if (only.length && !only.includes(id)) continue; const def = (await import(`../src/aircraft/types/${f}`)).default, k = new Kit({ lod: 0 }); def.build(k); const a = k.finish([0, 0, 0], { material: m, glass: m, ao: false }); (a.group ?? a).traverse?.((o) => { if (o.isMesh) look(`${id}/${o.parent?.name || o.name}`, o.geometry); }); }
+if (!only.length) for (const w of Object.values(WEAPONS)) { try { look(`store ${w.id}`, storeGeo(w.id)); } catch (e) { void e; } }
+console.log(parts, 'parts,', bad, 'inside out');

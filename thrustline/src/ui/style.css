@@ -67,7 +67,7 @@ p.purse{display:block}
 .strips{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain;padding:2px}
 .strip{display:grid;grid-template-columns:76px 1fr;grid-template-rows:auto auto;align-items:center;gap:1px 10px;min-height:50px;padding:5px 10px 6px;border:1.5px solid transparent;border-radius:3px;background:rgba(251,252,250,.92);text-align:left;box-shadow:0 1px 4px rgba(12,24,30,.28)}
 .strip svg{grid-row:1/3;width:76px;height:30px}
-.strip b{font:700 18px/1.05 var(--disp);align-self:end}
+.strip b{font:700 18px/1.05 var(--disp);align-self:end;text-wrap:balance}
 .strip:hover{background:var(--paper)}
 .strip[aria-checked=true]{background:var(--sun);border-color:var(--ink)}
 .pips{display:flex;gap:3px;align-self:start;margin-top:3px}
@@ -305,6 +305,7 @@ p.jet{margin-top:4px}
 
 /* settings and handbook */
 .settings,.book{height:100%;overflow:auto;display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-content:start;overscroll-behavior:contain;padding:2px 2px 14px;scrollbar-width:thin}
+#left.book{display:block;overflow:visible;padding:0}
 .setbox,.leaf{padding:16px 18px 18px}
 .setbox h2,.leaf h2{margin-bottom:8px;font-size:26px}
 div.set{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
@@ -425,7 +426,8 @@ body[data-side=left] .fight .tb>*{transform:scaleX(-1)}
 .tab[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--mag);text-underline-offset:6px}
 .purse{flex:1;margin:0;min-height:44px;border-radius:0;box-shadow:none;padding:6px 12px 8px;font-size:16px}
 .who{grid-template-columns:84px minmax(0,1fr)}
-.purse .fig{display:block}
+.purse .fig{display:none}
+.purse span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #left.hangar{height:calc(100% - 262px);min-height:280px;padding:10px 10px 8px}
 .roster{width:100%;justify-content:flex-end}
 .roster .seg{align-self:center}

@@ -25,9 +25,19 @@ export function hull(b, o) {
 
 // ---- fittings -----------------------------------------------------------------
 /** Blocks whose parts can turn about an upright axis: radars keep [x, z, turns] with every corner. */
+const across = (a, b, c) => { const e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]); return [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; }, folds = (p) => { const a = across(p[0], p[1], p[2]), b = across(p[0], p[2], p[3]); return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < 0; };
 export class ShipBlocks extends Blocks {
   constructor() { super(); this.a = []; this.turn = null; }
-  poly(...q) { const n = this.p.length; super.poly(...q); const t = this.turn ?? [0, 0, 0]; for (let i = n; i < this.p.length; i += 3) this.a.push(...t); return this; }
+  poly(...q) {
+    const n = this.p.length, [P, c, f] = q; super.poly(...q);
+    if (P.length === 4 && !q[4] && folds(P)) super.poly([P[0], P[3], P[2], P[1]], c, f); // a strip that crosses over itself, where the edge of a deck steps: seen from both sides
+    const t = this.turn ?? [0, 0, 0]; for (let i = n; i < this.p.length; i += 3) this.a.push(...t); return this;
+  }
+  // A ship is seen from below as well, and an upper deck often stands out a little over the one it rests on: everything is closed underneath, or the sky shows through.
+  box(p, size, col, o = {}) { return super.box(p, size, col, { under: true, ...o }); }
+  cyl(a, b, r0, r1, col, seg, o = {}) { return super.cyl(a, b, r0, r1, col, seg, { base: r0 > 0.25, ...o }); }
+  /** A radome that is more than half a ball sits on a collar, which closes it underneath. */
+  dome(c, r, col, seg = 10, o = {}) { const a = o.from ?? 0; if (a < 0) { const q = r * Math.cos(a), y = c[1] + r * Math.sin(a); this.cyl([c[0], y - 0.32, c[2]], [c[0], y + 0.02, c[2]], q * 0.94, q * 1.005, UD, seg); } return super.dome(c, r, col, seg, o); }
   spin(x, z, rate, fn) { this.turn = [x, z, rate]; fn(); this.turn = null; return this; }
   geo() { const g = super.geo(); g.setAttribute('aSpin', new THREE.Float32BufferAttribute(this.a, 3)); return g; }
 }

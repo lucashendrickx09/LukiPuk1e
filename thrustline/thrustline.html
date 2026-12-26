@@ -179,7 +179,7 @@ p.purse{display:block}
 .strips{display:grid;gap:5px;overflow:auto;overscroll-behavior:contain;padding:2px}
 .strip{display:grid;grid-template-columns:76px 1fr;grid-template-rows:auto auto;align-items:center;gap:1px 10px;min-height:50px;padding:5px 10px 6px;border:1.5px solid transparent;border-radius:3px;background:rgba(251,252,250,.92);text-align:left;box-shadow:0 1px 4px rgba(12,24,30,.28)}
 .strip svg{grid-row:1/3;width:76px;height:30px}
-.strip b{font:700 18px/1.05 var(--disp);align-self:end}
+.strip b{font:700 18px/1.05 var(--disp);align-self:end;text-wrap:balance}
 .strip:hover{background:var(--paper)}
 .strip[aria-checked=true]{background:var(--sun);border-color:var(--ink)}
 .pips{display:flex;gap:3px;align-self:start;margin-top:3px}
@@ -417,6 +417,7 @@ p.jet{margin-top:4px}
 
 /* settings and handbook */
 .settings,.book{height:100%;overflow:auto;display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-content:start;overscroll-behavior:contain;padding:2px 2px 14px;scrollbar-width:thin}
+#left.book{display:block;overflow:visible;padding:0}
 .setbox,.leaf{padding:16px 18px 18px}
 .setbox h2,.leaf h2{margin-bottom:8px;font-size:26px}
 div.set{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:6px 0;border-top:1px solid var(--rule);flex-wrap:wrap}
@@ -537,7 +538,8 @@ body[data-side=left] .fight .tb>*{transform:scaleX(-1)}
 .tab[aria-current]{text-decoration:underline;text-decoration-thickness:3px;text-decoration-color:var(--mag);text-underline-offset:6px}
 .purse{flex:1;margin:0;min-height:44px;border-radius:0;box-shadow:none;padding:6px 12px 8px;font-size:16px}
 .who{grid-template-columns:84px minmax(0,1fr)}
-.purse .fig{display:block}
+.purse .fig{display:none}
+.purse span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #left.hangar{height:calc(100% - 262px);min-height:280px;padding:10px 10px 8px}
 .roster{width:100%;justify-content:flex-end}
 .roster .seg{align-self:center}
@@ -5830,7 +5832,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       (this.anchors[kind] ||= []).push({ ...a, p: [a.p[0] * this.side, a.p[1], a.p[2]], side: this.side });
     }
     /** Adds an indexed surface to the current node. */
-    add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null, facet = false } = {}) {
+    add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null, facet = false, grp = null } = {}) {
       if (!idx.length) return;
       const s2 = this.side;
       if (this.dx) {
@@ -5852,7 +5854,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           for (let i = 0; i < nor.length; i += 3) nor[i] = -nor[i];
         }
       }
-      this.cur[glass ? "glass" : "solid"].push({ pos, idx, m, crease, col, noz, nor, facet });
+      this.cur[glass ? "glass" : "solid"].push({ pos, idx, m, crease, col, noz, nor, facet, grp });
     }
     line(v, pts, w = 0.018, a = 1) {
       if (this.side > 0 && !this.lod) this.art.push({ v, k: "line", pts, w, a });
@@ -5887,33 +5889,51 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       if (zs) z = z.concat(zs);
       if (nose) z.push(nose);
       if (cut) z = z.concat([cut.z0 - 2e-3, cut.z0, cut.z1, cut.z1 + 2e-3]);
-      z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b);
+      const tidy2 = () => {
+        z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b);
+      };
+      tidy2();
       const sill = cut && pchip(cut.sill.length > 1 ? cut.sill : [cut.sill[0], [cut.sill[0][0] + 1, cut.sill[0][1]]]);
+      const section = ([hw, top2, bot, ym, nt, nb, xc]) => (th) => {
+        const s2 = Math.sin(th), c = Math.cos(th), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB;
+        if (be) {
+          const t = clamp((c >= 0 ? th : Math.PI - th) / (Math.PI / 2)), B4 = Math.pow(1 - Math.pow(t, be[0]), be[1]);
+          return [xc + hw * t, ym + ((c >= 0 ? top2 : bot) - ym) * B4];
+        }
+        return [xc + hw * sup(s2, e), c >= 0 ? ym + (top2 - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)];
+      };
+      const down3 = (at, y) => {
+        let lo = 0, hi = Math.PI;
+        for (let k = 0; k < 30; k++) {
+          const mid = (lo + hi) / 2;
+          if (at(mid)[1] > y) lo = mid;
+          else hi = mid;
+        }
+        return (lo + hi) / 2;
+      };
+      if (cut && !this.lod) {
+        const turn = (zz) => {
+          const p2 = f(zz);
+          return down3(section(p2), Math.min(sill(zz)[0], p2[1] - 1e-3));
+        }, more = [];
+        for (let i = 0; i < z.length - 1; i++) {
+          const a = z[i], b = z[i + 1];
+          if (a < cut.z0 || b > cut.z1) continue;
+          const k = Math.min(8, Math.ceil(Math.abs(turn(b) - turn(a)) / 0.1));
+          for (let j = 1; j < k; j++) more.push(lerp(a, b, j / k));
+        }
+        z = z.concat(more);
+        tidy2();
+      }
       const rings = [], tub = [], z0 = z[0], z1 = z[z.length - 1];
       for (const zz of z) {
         const [hw, top2, bot, ym, nt, nb, xc] = f(zz);
-        const at = (th) => {
-          const s2 = Math.sin(th), c = Math.cos(th), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB;
-          if (be) {
-            const t = clamp((c >= 0 ? th : Math.PI - th) / (Math.PI / 2)), B4 = Math.pow(1 - Math.pow(t, be[0]), be[1]);
-            return [xc + hw * t, ym + ((c >= 0 ? top2 : bot) - ym) * B4];
-          }
-          return [xc + hw * sup(s2, e), c >= 0 ? ym + (top2 - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)];
-        };
+        const at = section([hw, top2, bot, ym, nt, nb, xc]), find = (y) => down3(at, y);
         let half2 = [];
+        const J = Math.max(4, Math.round(N4 * 0.4));
         if (cut && zz >= cut.z0 && zz <= cut.z1) {
           const ys = Math.min(sill(zz)[0], top2 - 1e-3);
-          const find = (y) => {
-            let lo = 0, hi = Math.PI;
-            for (let k = 0; k < 30; k++) {
-              const mid = (lo + hi) / 2;
-              if (at(mid)[1] > y) lo = mid;
-              else hi = mid;
-            }
-            return (lo + hi) / 2;
-          };
           const ts = find(ys), xs = at(ts)[0], wl = cut.wall ?? 0.05, xi = xs - wl, wide = (y) => Math.max(xi, Math.min(at(find(y))[0] - wl, cut.half ?? 0.47));
-          const J = Math.max(4, Math.round(N4 * 0.4));
           for (let j = 0; j < J; j++) {
             const t = j / (J - 1);
             const y = lerp(cut.floor, ys, (t - 0.6) / 0.4);
@@ -5922,7 +5942,13 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           const L = half2.map(([x, y]) => [x - 6e-3, y + (y === cut.floor ? 6e-3 : 0), zz]);
           tub.push([...L.slice(1).reverse().map((q) => [2 * xc - q[0], q[1], zz]), [xc, L[0][1], zz], ...L.slice(1)]);
           for (let j = 0; j <= N4 - J; j++) half2.push(at(lerp(ts, Math.PI, j / (N4 - J))));
-        } else for (let j = 0; j <= N4; j++) half2.push(at(Math.PI * j / N4));
+        } else {
+          const w = cut ? 1 - smooth(4e-3, Math.max(0.6, dz * 2.5), Math.max(cut.z0 - zz, zz - cut.z1)) : 0, ts = w > 0 ? find(Math.min(sill(zz < cut.z0 ? cut.z0 : cut.z1)[0], top2 - 1e-3)) : 0;
+          for (let j = 0; j <= N4; j++) {
+            const u = Math.PI * j / N4;
+            half2.push(at(w > 0 ? lerp(u, j <= J ? ts * j / J : lerp(ts, Math.PI, (j - J) / (N4 - J)), w) : u));
+          }
+        }
         const ring2 = [];
         for (const [x, y] of half2) ring2.push([lean && x > xc ? xc + (x - xc) * (1 + lean * (y - ym) / (top2 - bot)) : x, y, zz]);
         for (let j = half2.length - 2; j > 0; j--) ring2.push([2 * xc - half2[j][0], half2[j][1], zz]);
@@ -5938,14 +5964,18 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
         if (shearB) sh(shearB, 1 - clamp((z1 - zz) / (shearB.len ?? 1)));
         rings.push(ring2);
       }
+      const JJ = Math.max(4, Math.round(N4 * 0.4)), isCut = (q) => q >= cut.z0 && q <= cut.z1, inner = cut ? (o0) => (i, j) => {
+        const u = Math.max(j <= N4 ? j : 2 * N4 - j, j + 1 <= N4 ? j + 1 : 2 * N4 - j - 1);
+        return u <= JJ && (isCut(z[i + o0]) || isCut(z[i + o0 + 1])) ? 1 : 0;
+      } : () => null;
       if (nose) {
         const i = z.indexOf(+nose.toFixed(5));
         this.rings(rings.slice(0, i + 1), { m: MAT.radome, crease, capF });
-        this.rings(rings.slice(i), { m, crease, capB, col });
+        this.rings(rings.slice(i), { m, crease, capB, col, group: inner(i) });
         this.line("S", [[nose, f(nose)[2]], [nose, f(nose)[1]]], 0.03, 1.5);
         this.line("T", [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5);
         this.line("B", [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5);
-      } else this.rings(rings, { m, crease, capF, capB, col, glass });
+      } else this.rings(rings, { m, crease, capF, capB, col, glass, group: inner(0) });
       if (tub.length && !this.lod) this.rings(tub, { m: cut.teal ? MAT.tubTeal : MAT.tub, crease: 30, open: true, capF: true, capB: true });
       if (mouth) this.mouth(rings[0], mouth);
       if (lines && !this.lod && !glass) {
@@ -6251,7 +6281,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
         if (cham) for (const g of mid ? [1, -1] : [1]) this.rod([g * xe, roof - 0.05, z], [g * x1, roof - cham - 0.05, z], 0.04, 0.04, rib, 4);
         for (const x of [x0 + 0.03, x1 - 0.03]) {
           const b = edge(x, z) ?? hy(x, z) + 0.06, t = top2(x);
-          this.box([x, (t + b) / 2, z], [0.07, t - b, 0.06], rib);
+          if (t - b > 0.02) this.box([x, (t + b) / 2, z], [0.07, t - b, 0.06], rib);
         }
       }
       for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? "#c9c2a2" : "#8f979b"), 6);
@@ -6276,8 +6306,8 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       }
     }
     /** Skins a list of closed rings (front to back). */
-    rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false, facet = false } = {}) {
-      const n2 = rings[0].length, pos = [], idx = [], c = col ? [] : null, w = noz ? [] : null;
+    rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false, facet = false, group = null } = {}) {
+      const n2 = rings[0].length, pos = [], idx = [], c = col ? [] : null, w = noz ? [] : null, grp = group ? [] : null;
       rings.forEach((r, i) => {
         for (const p2 of r) {
           pos.push(p2[0], p2[1], p2[2]);
@@ -6290,6 +6320,10 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
         const a = i * n2 + j, b = i * n2 + (j + 1) % n2, d = a + n2, e = b + n2;
         if (inside) idx.push(a, b, d, b, e, d);
         else idx.push(a, d, b, b, d, e);
+        if (grp) {
+          const g = group(i, j);
+          grp.push(g, g);
+        }
       }
       const cap3 = (i, flip) => {
         const r = rings[i], k = pos.length / 3;
@@ -6326,7 +6360,8 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       };
       if (capF) cap3(0, inside);
       if (capB) cap3(rings.length - 1, !inside);
-      this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null, facet });
+      if (grp) while (grp.length < idx.length / 3) grp.push(0);
+      this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null, facet, grp });
     }
     /** Intake: rolls the front ring inwards into a duct that ends in a fan face. */
     mouth(ring2, { th = 0.035, depth = 2.6, r = 0.42, to = null, m = MAT.duct, fan = true, lead: lead2 = 0, round: round2 = 0.02, cut = 0.3 } = {}) {
@@ -7166,7 +7201,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
   function weldParts(parts2) {
     const out = { pos: [], nor: [], col: [], mat: [], idx: [], noz: parts2.some((p2) => p2.noz) ? [] : null };
     for (const part2 of parts2) {
-      const { pos, idx, m, crease, col, noz, nor, facet } = part2, cosT = Math.cos(crease * DEG), nv = pos.length / 3;
+      const { pos, idx, m, crease, col, noz, nor, facet, grp } = part2, cosT = Math.cos(crease * DEG), nv = pos.length / 3;
       const key = new Int32Array(nv), map = /* @__PURE__ */ new Map();
       for (let i = 0; i < nv; i++) {
         const k = `${Math.round(pos[i * 3] * 5e3)},${Math.round(pos[i * 3 + 1] * 5e3)},${Math.round(pos[i * 3 + 2] * 5e3)}`;
@@ -7210,6 +7245,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           } else {
             for (const c of adj[key[v]]) {
               const g = c / 3 | 0;
+              if (grp && grp[g] !== grp[f]) continue;
               if (fn[f * 3] * fn[g * 3] + fn[f * 3 + 1] * fn[g * 3 + 1] + fn[f * 3 + 2] * fn[g * 3 + 2] >= cosT) {
                 x += fn[g * 3] * ang[c];
                 y += fn[g * 3 + 1] * ang[c];
@@ -8318,8 +8354,8 @@ void main(){ vec3 d=normalize(vD); vec3 c=tlSkyAt(d);
       const sc = this.sun.shadow;
       sc.mapSize.set(2048, 2048);
       Object.assign(sc.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 900 });
-      sc.bias = -12e-5;
-      sc.normalBias = 0.03;
+      sc.bias = -22e-6;
+      sc.normalBias = 0.025;
       scene.fog = new THREE5.Fog("#fff", 1, 2);
     }
     /** time: hours-like preset. elevation and azimuth in degrees. */
@@ -9504,7 +9540,7 @@ void main(){
  vec2 gx=dFdx(p), gy=dFdy(p); vec2 gh=vec2(dFdx(vH),dFdy(vH)); float slope=1.-n.y, near=smoothstep(5200.,300.,d), fine=smoothstep(420.,30.,d), h=vH;
  float cs=1.; { vec2 sp=p+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(h,0.)); float c=texture2D(tCov,sp*cvA.x+cvA.zw).r; c=smoothstep(cvB.y,cvB.y+.2,c); cs=1.-c*cvB.z; }
  float vis=nm.b*cs;
- if(shOn>.5&&d<900.){ vec4 sc=shM*vec4(cameraPosition+vR,1.); if(all(greaterThan(sc.xy,vec2(.002)))&&all(lessThan(sc.xy,vec2(.998)))&&sc.z<1.) vis*=texture(tSh,vec3(sc.xy,sc.z-.0002)); }
+ if(shOn>.5&&d<900.){ vec4 sc=shM*vec4(cameraPosition+vR,1.); if(all(greaterThan(sc.xy,vec2(.002)))&&all(lessThan(sc.xy,vec2(.998)))&&sc.z<1.){ vec2 px=.8/vec2(textureSize(tSh,0)), qx=vec2(px.x,-px.y)*.45; float z=sc.z-.00003; vis*=.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+qx*2.2,z))+texture(tSh,vec3(sc.xy-qx*2.2,z))); } }
  vec3 amb=texture2D(tAmb,vec2(.25,.5)).rgb;
  float rw=mix(48.,112.,na.a)*(1.-dryR*.35), rv=abs(rd.r)+(nc.r-.5)*14.; float riv=(1.-smoothstep(rw-3.,rw+3.+fp,rv))*(1.-smoothstep(rivMax*.45,rivMax*.7,h))*step(0.,h)*(1.-ld.a);
  bool sea=h<0.; vec3 col; vec3 nLight=vec3(0.);
@@ -9580,8 +9616,13 @@ void main(){
 #ifdef ICE
   { // blue ice shows where a glacier bends and cracks open
    float cr=abs(texture2D(tNz,p/520.+(nb.rg-.5)*.09).r-.5), c2=abs(texture2D(tNz,p.yx/170.+(nc.rg-.5)*.05).g-.5); float w=smoothstep(.018,.07,slope)*(1.-smoothstep(.16,.28,slope))*smoothstep(.40,.60,na.a*.5+nb.b*.5); alb=mix(alb,vec3(.33,.56,.70),sn*w*max(smoothstep(.034,.006,cr),smoothstep(.026,.004,c2)*near)*.85); alb=mix(alb,vec3(.62,.75,.84),sn*w*.45); }
+  if(ld.g>.02){ // a town in the snow: ploughed streets with banks beside them, trodden yards round the houses
+   vec2 c=mat2(.88,-.47,.47,.88)*p/vec2(92.,128.), fc=fract(c), eg=min(fc,1.-fc)*vec2(92.,128.); float q=min(min(eg.x,eg.y),rr), aa=fp*.6+.35, k=smoothstep(.15,.6,ld.g)*sn;
+   float yd=smoothstep(.40,.66,nc.r*.40+nb.g*.20+h12(floor(c*4.))*.40)*smoothstep(48.,22.,eg.x)*smoothstep(6.,12.,q); alb=mix(alb,vec3(.46,.465,.48)*(.72+.56*nc.g),yd*k*.62);
+   alb=mix(alb,vec3(.90,.93,.96),smoothstep(5.4,6.4+aa,q)*smoothstep(10.+aa,7.,q)*k*smoothstep(9.,2.,fp));
+   vec3 pl=mix(vec3(.17,.175,.185),vec3(.42,.435,.46),smoothstep(.34,.66,nc.r*.55+mix(.5,ne.g,fine)*.45)); pl=mix(pl,vec3(.13,.132,.138),smoothstep(1.1,.5,abs(q-2.1))*fine*.6); alb=mix(alb,pl,smoothstep(5.4+aa,5.4-aa,q)*min(1.,5.4/aa)*k*.94); }
 #endif
-  { vec3 mown=mix(mix(gA,gB,smoothstep(.3,.7,nb.r)),dry,.12+.5*smoothstep(.45,.75,nb.g*.7+nc.b*.3)); vec2 mw=vec2(p.x*bs[0].z+p.y*bs[0].w,0.); mown*=(.93+.1*step(.5,fract(mw.x/84.))*near)*(.78+.42*mix(.5,nc.r*.5+nc.a*.5,near))*mix(1.,.74+.52*ne.b,fine); mown=mix(vec3(dot(mown,vec3(.3,.59,.11))),mown,.72); alb=mix(alb,mown,ld.a*.85); }
+  { vec3 mown=mix(mix(gA,gB,smoothstep(.3,.7,nb.r)),dry,.12+.5*smoothstep(.45,.75,nb.g*.7+nc.b*.3)); vec2 mw=vec2(p.x*bs[0].z+p.y*bs[0].w,0.); mown*=(.93+.1*step(.5,fract(mw.x/84.))*near)*(.78+.42*mix(.5,nc.r*.5+nc.a*.5,near))*mix(1.,.74+.52*ne.b,fine); mown=mix(vec3(dot(mown,vec3(.3,.59,.11))),mown,.72); alb=mix(alb,mown,ld.a*.85); sn*=1.-ld.a*.85; }
   float pav=0.;
   if(ld.a>.02){ int bi=distance(p,bs[0].xy)<distance(p,bs[1].xy)?0:1; vec4 B=bs[bi], bN=bn[bi]; vec2 r=p-B.xy, q2=vec2(r.x*B.z+r.y*B.w, r.x*B.w-r.y*B.z), a=fwidth(q2)+.03; float u=q2.x, y=q2.y, ay=abs(y);
    float rwy=boxAA(q2,vec2(0.),vec2(25.,1450.),a), over=boxAA(q2,vec2(0.),vec2(25.,1530.),a);
@@ -9828,7 +9869,7 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
       }
       for (let i = 0; i < seg; i++) {
         const A2 = P[i + 1], B4 = P[i], u0 = (i + 1) / seg * 6.283 * r0, u1 = i / seg * 6.283 * r0;
-        this.poly([A2[0], B4[0], B4[1], A2[1]], col, o.f ?? 0, [[u0, 0], [u1, 0], [u1, h2], [u0, h2]], [A2[2], B4[2], B4[2], A2[2]]);
+        this.poly([B4[0], A2[0], A2[1], B4[1]], col, o.f ?? 0, [[u1, 0], [u0, 0], [u0, h2], [u1, h2]], [B4[2], A2[2], A2[2], B4[2]]);
       }
       if (o.cap !== false) {
         if (r1 > 0.01) this.poly(P.slice(0, seg).map((q) => q[1]), o.capCol ?? col);
@@ -11221,6 +11262,14 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
     const t = (z) => clamp(z / L + 0.5);
     return { y: (z) => hd(t(z)) - 0.35, w: (z) => dw(t(z)), wl: (z) => ww(t(z)), side: side3 };
   }
+  var across = (a, b, c) => {
+    const e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]);
+    return [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
+  };
+  var folds = (p2) => {
+    const a = across(p2[0], p2[1], p2[2]), b = across(p2[0], p2[2], p2[3]);
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] < 0;
+  };
   var ShipBlocks = class extends Blocks {
     constructor() {
       super();
@@ -11228,11 +11277,28 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       this.turn = null;
     }
     poly(...q) {
-      const n2 = this.p.length;
+      const n2 = this.p.length, [P, c, f] = q;
       super.poly(...q);
+      if (P.length === 4 && !q[4] && folds(P)) super.poly([P[0], P[3], P[2], P[1]], c, f);
       const t = this.turn ?? [0, 0, 0];
       for (let i = n2; i < this.p.length; i += 3) this.a.push(...t);
       return this;
+    }
+    // A ship is seen from below as well, and an upper deck often stands out a little over the one it rests on: everything is closed underneath, or the sky shows through.
+    box(p2, size2, col, o = {}) {
+      return super.box(p2, size2, col, { under: true, ...o });
+    }
+    cyl(a, b, r0, r1, col, seg, o = {}) {
+      return super.cyl(a, b, r0, r1, col, seg, { base: r0 > 0.25, ...o });
+    }
+    /** A radome that is more than half a ball sits on a collar, which closes it underneath. */
+    dome(c, r, col, seg = 10, o = {}) {
+      const a = o.from ?? 0;
+      if (a < 0) {
+        const q = r * Math.cos(a), y = c[1] + r * Math.sin(a);
+        this.cyl([c[0], y - 0.32, c[2]], [c[0], y + 0.02, c[2]], q * 0.94, q * 1.005, UD, seg);
+      }
+      return super.dome(c, r, col, seg, o);
     }
     spin(x, z, rate2, fn) {
       this.turn = [x, z, rate2];
@@ -14639,7 +14705,7 @@ void main(){
   alb=mix(alb,alb*vec3(.66,.47,.36)+vec3(.03,.012,.004),r*.75); alb=mix(alb,alb*.15+vec3(.012,.0105,.0095)*(.6+.9*a.b),k*.96); alb*=1.-.86*hole; gl*=1.-max(k*.8,hole); if(ember>.01){ vec2 w=vec2((vP.z+vP.x*.7)*.075,vP.y*.06); float g=texture2D(tNz,w-vec2(0.,time*.13)).r*.62+texture2D(tNz,w*2.7-vec2(.3,time*.34)).b*.5, m=smoothstep(.38,.8,g*(.55+.6*ember))*min(1.,ember*1.6); em+=mix(vec3(.55,.045,.004),vec3(1.,.62,.2),m*m)*m*(night>.5?1.1:3.4); }
   float lit=smoothstep(.4,.9,burnt)*(st==5.?1.-max(seam(u.x/1.7,.05),0.):st==9.?step(abs(n.y),.5)*step(abs(fract(u.y/2.75)-.58),.09)*step(abs(fract(u.x/3.6)-.5),.13):0.); if(lit>0.){ float c=h12(vec2(floor(u.x/(st==5.?1.7:3.6)),floor(u.y/2.75))+7.); em+=vec3(1.,.31,.055)*lit*step(.34,c)*smoothstep(.5,.64,texture2D(tNz,vec2((vP.z+vP.x)/71.,vP.y/37.+.3)).g)*(.55+.45*sin(time*(5.+c*9.)+c*40.)*sin(time*3.1+c*17.))*(night>.5?.5:1.5); } }
  float cs=1.; { vec2 sp=wp.xz+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(wp.y,0.)); float c=texture2D(tCov,sp*cvA.x+cvA.zw).r; cs=1.-smoothstep(cvB.y,cvB.y+.2,c)*cvB.z; }
- float nl=max(dot(n,tlSun),0.); if(shOn>.5&&d<900.&&nl>0.){ vec4 sc=shM*vec4(wp+n*.07,1.); if(all(greaterThan(sc.xy,vec2(.004)))&&all(lessThan(sc.xy,vec2(.996)))&&sc.z<1.){ vec2 px=.75/vec2(textureSize(tSh,0)); float z=sc.z-.00025; sh=min(sh,.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+vec2(px.x,-px.y),z))+texture(tSh,vec3(sc.xy+vec2(-px.x,px.y),z)))); } }
+ float nl=max(dot(n,tlSun),0.); if(shOn>.5&&d<900.&&nl>0.){ vec4 sc=shM*vec4(wp+n*(.03+.07*(1.-nl)),1.); if(all(greaterThan(sc.xy,vec2(.004)))&&all(lessThan(sc.xy,vec2(.996)))&&sc.z<1.){ vec2 px=.75/vec2(textureSize(tSh,0)); float z=sc.z-.00005; sh=min(sh,.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+vec2(px.x,-px.y),z))+texture(tSh,vec3(sc.xy+vec2(-px.x,px.y),z)))); } }
  vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb, sd=texture2D(tAmb,vec2(.75,.5)).rgb; float ao=n.y<-.5?.45:st==9.&&n.y<.6?mix(.68,1.,clamp(u.y*.3,0.,1.)):1.; vec3 amb=mix(sd*.75,up,clamp(n.y*.5+.5,0.,1.))*ao+sunG*max(tlSun.y,0.)*.045*(1.-n.y);
  vec3 r=reflect(v,n), col=alb*(sunG*nl*cs*sh+amb)/3.14159; float fr=pow(1.-max(dot(-v,n),0.),5.); col+=tlSkyAt(normalize(vec3(r.x,abs(r.y)+.02,r.z)))*(.015+.35*fr)*gl; col+=sunG*cs*sh*step(0.,nl-.001)*pow(max(dot(r,tlSun),0.),28.)*.16*gl; col+=em;
  gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.);
@@ -18177,7 +18243,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
     st: { b1: [[0.91, -0.2, 9.35]] },
     build(k) {
       const sill = [[1.46, 0.7], [2.4, 0.7], [3.3, 0.7], [4.15, 0.7]];
-      const L = k.loft([[0.04, 0.05, 0.03, -0.03, 0], [0.5, 0.7, 0.25, -0.09, 0], [1, 1.4, 0.49, -0.13, 0], [1.4, 1.9, 0.69, -0.18, 0], [1.8, 2.3, 0.93, -0.42, 0], [2.4, 2.65, 1.26, -0.77, 0], [2.95, 2.85, 1.54, -1.01, 0], [3.6, 2.95, 1.7, -1.21, 0], [4.4, 3, 1.78, -1.31, 0], [6, 3, 1.8, -1.34, 0], [7.5, 3, 1.79, -1.33, 0], [9, 2.98, 1.74, -1.28, 0], [10.9, 2.92, 1.64, -1.16, 0], [12.7, 2.8, 1.35, -1, 0], [15.2, 2.4, 0.84, -0.7, 0], [17.3, 1.8, 0.42, -0.4, 0], [18.8, 1.1, 0.17, -0.22, 0], [20.3, 0.12, 0.02, -0.04, 0]], { n: 32, dz: 0.35, bell: [2.3, 3.5], bellB: [3.2, 1.7], cut: { z0: 1.48, z1: 4.15, sill, floor: -0.12, wall: 0.06, half: 1.3 }, lineStep: 2.4, lineOff: 5.2, longS: [0.5], longT: [-0.5, 0.5] });
+      const L = k.loft([[0.04, 0.05, 0.03, -0.03, 0], [0.5, 0.7, 0.25, -0.09, 0], [1, 1.4, 0.49, -0.13, 0], [1.4, 1.9, 0.69, -0.18, 0], [1.8, 2.3, 0.93, -0.42, 0], [2.4, 2.65, 1.26, -0.77, 0], [2.95, 2.85, 1.54, -1.01, 0], [3.6, 2.95, 1.7, -1.21, 0], [4.4, 3, 1.78, -1.31, 0], [6, 3, 1.8, -1.34, 0], [7.5, 3, 1.79, -1.33, 0], [9, 2.98, 1.74, -1.28, 0], [10.9, 2.92, 1.64, -1.16, 0], [12.7, 2.8, 1.35, -1, 0], [15.2, 2.4, 0.84, -0.7, 0], [17.3, 1.8, 0.42, -0.4, 0], [18.8, 1.1, 0.17, -0.22, 0], [20.3, 0.12, 0.02, -0.04, 0]], { n: 44, dz: 0.35, bell: [2.3, 3.5], bellB: [3.2, 1.7], cut: { z0: 1.48, z1: 4.15, sill, floor: -0.12, wall: 0.06, half: 1.3 }, lineStep: 2.4, lineOff: 5.2, longS: [0.5], longT: [-0.5, 0.5] });
       k.glazing(L, { z0: 1.48, z1: 4.15, sill, solid: [[1.48, 2.5, -0.03, 0.03], [4.02, 4.15, -1, 1]], posts: [[2.86, 0.1, 0.35], [1.52, 0.07]] });
       k.patch(L, 2.34, 4.15, (z) => {
         const a = L.atY(z, 1.17);
@@ -21598,8 +21664,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     ball(d) {
       const D = this.D, [x, z] = D.ols, fx = this.v.fx, k = this.v.flame, cam2 = this.local(this.v.camera.position, VA).clone(), a = (D.land?.a ?? 0) * DEG, ox = x, oy = D.y + 1.15, oz = z + 0.4, dx = cam2.x - ox, dy = cam2.y - oy, dz = cam2.z - oz, back = dx * Math.sin(a) + dz * Math.cos(a);
       if (back < 20) return;
-      const across = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) / back;
-      if (across > 0.42) return;
+      const across2 = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) / back;
+      if (across2 > 0.42) return;
       const gs = Math.atan2(dy, back) / DEG, b = (gs - 3.5) / 0.75, px = 2.1, spot2 = (sx, sy, r, g, bl, i, sz = 0.2) => {
         this.world(ox + sx, oy + sy, oz, _c3);
         fx.glow(_c3, sz + d * 42e-5, r, g, bl, i * k, px, 0);
@@ -31711,8 +31777,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     else if (v === true) el.setAttribute(k, "");
     else el.setAttribute(k, v);
   };
+  var whole = (t) => String(t).replace(/([A-Za-z])-(?=\d)/g, "$1-\u2060");
   var fill = (el, kids) => {
-    for (const c of kids.flat(9)) if (c != null && c !== false && c !== "") el.append(c.nodeType ? c : document.createTextNode(c));
+    for (const c of kids.flat(9)) if (c != null && c !== false && c !== "") el.append(c.nodeType ? c : document.createTextNode(whole(c)));
     return el;
   };
   var h = (tag, props, ...kids) => {
@@ -35873,7 +35940,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         L.className = t;
       }
       this.layout();
-      const on = L.querySelector(".strips [aria-checked=true]"), box = on?.parentNode;
+      const on = L.querySelector(".strips [aria-checked=true], .regions [aria-pressed=true]"), box = on?.parentNode;
       if (box && box.scrollWidth > box.clientWidth + 2) box.scrollLeft = on.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
       if (!wide && this.hangar.on && this.want().key !== this.shown) this.scene();
     }

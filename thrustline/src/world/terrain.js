@@ -251,7 +251,7 @@ void main(){
  vec2 gx=dFdx(p), gy=dFdy(p); vec2 gh=vec2(dFdx(vH),dFdy(vH)); float slope=1.-n.y, near=smoothstep(5200.,300.,d), fine=smoothstep(420.,30.,d), h=vH;
  float cs=1.; { vec2 sp=p+tlSun.xz/max(tlSun.y,.08)*(cvB.x-max(h,0.)); float c=texture2D(tCov,sp*cvA.x+cvA.zw).r; c=smoothstep(cvB.y,cvB.y+.2,c); cs=1.-c*cvB.z; }
  float vis=nm.b*cs;
- if(shOn>.5&&d<900.){ vec4 sc=shM*vec4(cameraPosition+vR,1.); if(all(greaterThan(sc.xy,vec2(.002)))&&all(lessThan(sc.xy,vec2(.998)))&&sc.z<1.) vis*=texture(tSh,vec3(sc.xy,sc.z-.0002)); }
+ if(shOn>.5&&d<900.){ vec4 sc=shM*vec4(cameraPosition+vR,1.); if(all(greaterThan(sc.xy,vec2(.002)))&&all(lessThan(sc.xy,vec2(.998)))&&sc.z<1.){ vec2 px=.8/vec2(textureSize(tSh,0)), qx=vec2(px.x,-px.y)*.45; float z=sc.z-.00003; vis*=.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+qx*2.2,z))+texture(tSh,vec3(sc.xy-qx*2.2,z))); } }
  vec3 amb=texture2D(tAmb,vec2(.25,.5)).rgb;
  float rw=mix(48.,112.,na.a)*(1.-dryR*.35), rv=abs(rd.r)+(nc.r-.5)*14.; float riv=(1.-smoothstep(rw-3.,rw+3.+fp,rv))*(1.-smoothstep(rivMax*.45,rivMax*.7,h))*step(0.,h)*(1.-ld.a);
  bool sea=h<0.; vec3 col; vec3 nLight=vec3(0.);
@@ -327,8 +327,13 @@ void main(){
 #ifdef ICE
   { // blue ice shows where a glacier bends and cracks open
    float cr=abs(texture2D(tNz,p/520.+(nb.rg-.5)*.09).r-.5), c2=abs(texture2D(tNz,p.yx/170.+(nc.rg-.5)*.05).g-.5); float w=smoothstep(.018,.07,slope)*(1.-smoothstep(.16,.28,slope))*smoothstep(.40,.60,na.a*.5+nb.b*.5); alb=mix(alb,vec3(.33,.56,.70),sn*w*max(smoothstep(.034,.006,cr),smoothstep(.026,.004,c2)*near)*.85); alb=mix(alb,vec3(.62,.75,.84),sn*w*.45); }
+  if(ld.g>.02){ // a town in the snow: ploughed streets with banks beside them, trodden yards round the houses
+   vec2 c=mat2(.88,-.47,.47,.88)*p/vec2(92.,128.), fc=fract(c), eg=min(fc,1.-fc)*vec2(92.,128.); float q=min(min(eg.x,eg.y),rr), aa=fp*.6+.35, k=smoothstep(.15,.6,ld.g)*sn;
+   float yd=smoothstep(.40,.66,nc.r*.40+nb.g*.20+h12(floor(c*4.))*.40)*smoothstep(48.,22.,eg.x)*smoothstep(6.,12.,q); alb=mix(alb,vec3(.46,.465,.48)*(.72+.56*nc.g),yd*k*.62);
+   alb=mix(alb,vec3(.90,.93,.96),smoothstep(5.4,6.4+aa,q)*smoothstep(10.+aa,7.,q)*k*smoothstep(9.,2.,fp));
+   vec3 pl=mix(vec3(.17,.175,.185),vec3(.42,.435,.46),smoothstep(.34,.66,nc.r*.55+mix(.5,ne.g,fine)*.45)); pl=mix(pl,vec3(.13,.132,.138),smoothstep(1.1,.5,abs(q-2.1))*fine*.6); alb=mix(alb,pl,smoothstep(5.4+aa,5.4-aa,q)*min(1.,5.4/aa)*k*.94); }
 #endif
-  { vec3 mown=mix(mix(gA,gB,smoothstep(.3,.7,nb.r)),dry,.12+.5*smoothstep(.45,.75,nb.g*.7+nc.b*.3)); vec2 mw=vec2(p.x*bs[0].z+p.y*bs[0].w,0.); mown*=(.93+.1*step(.5,fract(mw.x/84.))*near)*(.78+.42*mix(.5,nc.r*.5+nc.a*.5,near))*mix(1.,.74+.52*ne.b,fine); mown=mix(vec3(dot(mown,vec3(.3,.59,.11))),mown,.72); alb=mix(alb,mown,ld.a*.85); }
+  { vec3 mown=mix(mix(gA,gB,smoothstep(.3,.7,nb.r)),dry,.12+.5*smoothstep(.45,.75,nb.g*.7+nc.b*.3)); vec2 mw=vec2(p.x*bs[0].z+p.y*bs[0].w,0.); mown*=(.93+.1*step(.5,fract(mw.x/84.))*near)*(.78+.42*mix(.5,nc.r*.5+nc.a*.5,near))*mix(1.,.74+.52*ne.b,fine); mown=mix(vec3(dot(mown,vec3(.3,.59,.11))),mown,.72); alb=mix(alb,mown,ld.a*.85); sn*=1.-ld.a*.85; }
   float pav=0.;
   if(ld.a>.02){ int bi=distance(p,bs[0].xy)<distance(p,bs[1].xy)?0:1; vec4 B=bs[bi], bN=bn[bi]; vec2 r=p-B.xy, q2=vec2(r.x*B.z+r.y*B.w, r.x*B.w-r.y*B.z), a=fwidth(q2)+.03; float u=q2.x, y=q2.y, ay=abs(y);
    float rwy=boxAA(q2,vec2(0.),vec2(25.,1450.),a), over=boxAA(q2,vec2(0.),vec2(25.,1530.),a);

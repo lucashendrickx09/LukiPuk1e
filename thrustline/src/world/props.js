@@ -35,7 +35,7 @@ export class Blocks {
   cyl(a, b, r0, r1, col, seg = 10, o = {}) {
     const d = unit(sub(b, a)), s = unit(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), t = cross(d, s), P = [], h = len(sub(b, a));
     for (let i = 0; i <= seg; i++) { const g = (i / seg) * Math.PI * 2, c = Math.cos(g), n = Math.sin(g), v = [s[0] * c + t[0] * n, s[1] * c + t[1] * n, s[2] * c + t[2] * n]; P.push([[a[0] + v[0] * r0, a[1] + v[1] * r0, a[2] + v[2] * r0], [b[0] + v[0] * r1, b[1] + v[1] * r1, b[2] + v[2] * r1], v]); }
-    for (let i = 0; i < seg; i++) { const A = P[i + 1], B = P[i], u0 = ((i + 1) / seg) * 6.283 * r0, u1 = (i / seg) * 6.283 * r0; this.poly([A[0], B[0], B[1], A[1]], col, o.f ?? 0, [[u0, 0], [u1, 0], [u1, h], [u0, h]], [A[2], B[2], B[2], A[2]]); }
+    for (let i = 0; i < seg; i++) { const A = P[i + 1], B = P[i], u0 = ((i + 1) / seg) * 6.283 * r0, u1 = (i / seg) * 6.283 * r0; this.poly([B[0], A[0], A[1], B[1]], col, o.f ?? 0, [[u1, 0], [u0, 0], [u0, h], [u1, h]], [B[2], A[2], A[2], B[2]]); }
     if (o.cap !== false) { if (r1 > 0.01) this.poly(P.slice(0, seg).map((q) => q[1]), o.capCol ?? col); if (o.base) this.poly(P.slice(0, seg).map((q) => q[0]).reverse(), col); }
     return this;
   }

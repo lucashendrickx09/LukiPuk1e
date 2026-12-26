@@ -3,7 +3,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const put = (el, k, v) => {
   if (v == null || v === false) return; if (k === 'class') el.setAttribute('class', v); else if (k === 'style') el.style.cssText = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (k === 'html') el.innerHTML = v; else if (v === true) el.setAttribute(k, ''); else el.setAttribute(k, v);
 };
-const fill = (el, kids) => { for (const c of kids.flat(9)) if (c != null && c !== false && c !== '') el.append(c.nodeType ? c : document.createTextNode(c)); return el; };
+const whole = (t) => String(t).replace(/([A-Za-z])-(?=\d)/g, '$1-\u2060'); // F-35B, MiG-29: no line break at the hyphen
+const fill = (el, kids) => { for (const c of kids.flat(9)) if (c != null && c !== false && c !== '') el.append(c.nodeType ? c : document.createTextNode(whole(c))); return el; };
 
 /** h('button', {class, onclick, …}, children) */
 export const h = (tag, props, ...kids) => { const el = document.createElement(tag); if (tag === 'button') el.type = 'button'; if (props) for (const k in props) put(el, k, props[k]); return fill(el, kids); };

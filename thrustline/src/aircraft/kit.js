@@ -5,7 +5,7 @@
 // but all geometry stays in aircraft coordinates, so paint and panel lines
 // can be projected straight from a vertex's position.
 import * as THREE from 'three';
-import { clamp, lerp, pchip, TAU, DEG } from '../lib/util.js';
+import { clamp, lerp, pchip, smooth, TAU, DEG } from '../lib/util.js';
 
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 export const hex = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
@@ -94,7 +94,7 @@ export class Kit {
   anchor(kind, a) { (this.anchors[kind] ||= []).push({ ...a, p: [a.p[0] * this.side, a.p[1], a.p[2]], side: this.side }); }
 
   /** Adds an indexed surface to the current node. */
-  add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null, facet = false } = {}) {
+  add(pos, idx, m = MAT.paint, { crease = 40, col = null, glass = false, noz = null, nor = null, facet = false, grp = null } = {}) {
     if (!idx.length) return;
     const s = this.side;
     if (this.dx) { pos = pos.slice(); for (let i = 0; i < pos.length; i += 3) pos[i] += this.dx; }
@@ -105,7 +105,7 @@ export class Kit {
       if (noz) noz = { ...noz, c: [-noz.c[0], noz.c[1]] };
       if (nor) { nor = nor.slice(); for (let i = 0; i < nor.length; i += 3) nor[i] = -nor[i]; }
     }
-    this.cur[glass ? 'glass' : 'solid'].push({ pos, idx, m, crease, col, noz, nor, facet });
+    this.cur[glass ? 'glass' : 'solid'].push({ pos, idx, m, crease, col, noz, nor, facet, grp });
   }
 
   line(v, pts, w = 0.018, a = 1) {
@@ -138,31 +138,41 @@ export class Kit {
     z.push(st[st.length - 1][0]);
     if (zs) z = z.concat(zs); if (nose) z.push(nose);
     if (cut) z = z.concat([cut.z0 - 0.002, cut.z0, cut.z1, cut.z1 + 0.002]);
-    z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b);
+    const tidy = () => { z = [...new Set(z.map((v) => +v.toFixed(5)))].sort((a, b) => a - b); }; tidy();
 
     const sill = cut && pchip(cut.sill.length > 1 ? cut.sill : [cut.sill[0], [cut.sill[0][0] + 1, cut.sill[0][1]]]);
+    /** The right half of the section at z: th radians round from the top to a point of the skin. */
+    const section = ([hw, top, bot, ym, nt, nb, xc]) => (th) => {
+      const s = Math.sin(th), c = Math.cos(th), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB;
+      if (be) { const t = clamp((c >= 0 ? th : Math.PI - th) / (Math.PI / 2)), B = Math.pow(1 - Math.pow(t, be[0]), be[1]); return [xc + hw * t, ym + ((c >= 0 ? top : bot) - ym) * B]; }
+      return [xc + hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)];
+    };
+    /** The angle at which the skin comes down to a height, such as that of the sill. */
+    const down = (at, y) => { let lo = 0, hi = Math.PI; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (at(mid)[1] > y) lo = mid; else hi = mid; } return (lo + hi) / 2; };
+    if (cut && !this.lod) { // more sections where the edge of the opening climbs or falls fast, or the skin beside it shows facets
+      const turn = (zz) => { const p = f(zz); return down(section(p), Math.min(sill(zz)[0], p[1] - 0.001)); }, more = [];
+      for (let i = 0; i < z.length - 1; i++) { const a = z[i], b = z[i + 1]; if (a < cut.z0 || b > cut.z1) continue; const k = Math.min(8, Math.ceil(Math.abs(turn(b) - turn(a)) / 0.1)); for (let j = 1; j < k; j++) more.push(lerp(a, b, j / k)); }
+      z = z.concat(more); tidy();
+    }
     const rings = [], tub = [], z0 = z[0], z1 = z[z.length - 1];
     for (const zz of z) {
       const [hw, top, bot, ym, nt, nb, xc] = f(zz);
-      const at = (th) => {
-        const s = Math.sin(th), c = Math.cos(th), e = 2 / (c >= 0 ? nt : nb), be = c >= 0 ? bell : bellB;
-        if (be) { const t = clamp((c >= 0 ? th : Math.PI - th) / (Math.PI / 2)), B = Math.pow(1 - Math.pow(t, be[0]), be[1]); return [xc + hw * t, ym + ((c >= 0 ? top : bot) - ym) * B]; }
-        return [xc + hw * sup(s, e), c >= 0 ? ym + (top - ym) * sup(c, e) : ym + (ym - bot) * sup(c, e)];
-      };
-      let half = [];
+      const at = section([hw, top, bot, ym, nt, nb, xc]), find = (y) => down(at, y);
+      let half = []; const J = Math.max(4, Math.round(N * 0.4));
       if (cut && zz >= cut.z0 && zz <= cut.z1) {
         const ys = Math.min(sill(zz)[0], top - 0.001);
-        // angle at which the skin reaches the sill
-        const find = (y) => { let lo = 0, hi = Math.PI; for (let k = 0; k < 30; k++) { const mid = (lo + hi) / 2; if (at(mid)[1] > y) lo = mid; else hi = mid; } return (lo + hi) / 2; };
         const ts = find(ys), xs = at(ts)[0], wl = cut.wall ?? 0.05, xi = xs - wl, wide = (y) => Math.max(xi, Math.min(at(find(y))[0] - wl, cut.half ?? 0.47)); // the walls bulge out inside the skin
-        const J = Math.max(4, Math.round(N * 0.4));
         for (let j = 0; j < J; j++) {
           const t = j / (J - 1);
           const y = lerp(cut.floor, ys, (t - 0.6) / 0.4); half.push(t < 0.6 ? [wide(cut.floor) * (t / 0.6), cut.floor] : t < 0.99 ? [wide(y), y] : [xi, ys]);
         }
         const L = half.map(([x, y]) => [x - 0.006, y + (y === cut.floor ? 0.006 : 0), zz]); tub.push([...L.slice(1).reverse().map((q) => [2 * xc - q[0], q[1], zz]), [xc, L[0][1], zz], ...L.slice(1)]);
         for (let j = 0; j <= N - J; j++) half.push(at(lerp(ts, Math.PI, j / (N - J))));
-      } else for (let j = 0; j <= N; j++) half.push(at((Math.PI * j) / N));
+      } else {
+        // next to the opening the points gather the way they do inside it, so that the skin runs on without wedges
+        const w = cut ? 1 - smooth(0.004, Math.max(0.6, dz * 2.5), Math.max(cut.z0 - zz, zz - cut.z1)) : 0, ts = w > 0 ? find(Math.min(sill(zz < cut.z0 ? cut.z0 : cut.z1)[0], top - 0.001)) : 0;
+        for (let j = 0; j <= N; j++) { const u = (Math.PI * j) / N; half.push(at(w > 0 ? lerp(u, j <= J ? (ts * j) / J : lerp(ts, Math.PI, (j - J) / (N - J)), w) : u)); }
+      }
       const ring = [];
       for (const [x, y] of half) ring.push([lean && x > xc ? xc + (x - xc) * (1 + (lean * (y - ym)) / (top - bot)) : x, y, zz]);
       for (let j = half.length - 2; j > 0; j--) ring.push([2 * xc - half[j][0], half[j][1], zz]);
@@ -171,7 +181,9 @@ export class Kit {
       if (shearB) sh(shearB, 1 - clamp((z1 - zz) / (shearB.len ?? 1)));
       rings.push(ring);
     }
-    if (nose) { const i = z.indexOf(+nose.toFixed(5)); this.rings(rings.slice(0, i + 1), { m: MAT.radome, crease, capF }); this.rings(rings.slice(i), { m, crease, capB, col }); this.line('S', [[nose, f(nose)[2]], [nose, f(nose)[1]]], 0.03, 1.5); this.line('T', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); this.line('B', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); } else this.rings(rings, { m, crease, capF, capB, col, glass });
+    // the rim and the walls of the opening are shaded apart from the skin, however flat the skin lies there
+    const JJ = Math.max(4, Math.round(N * 0.4)), isCut = (q) => q >= cut.z0 && q <= cut.z1, inner = cut ? (o0) => (i, j) => { const u = Math.max(j <= N ? j : 2 * N - j, j + 1 <= N ? j + 1 : 2 * N - j - 1); return u <= JJ && (isCut(z[i + o0]) || isCut(z[i + o0 + 1])) ? 1 : 0; } : () => null;
+    if (nose) { const i = z.indexOf(+nose.toFixed(5)); this.rings(rings.slice(0, i + 1), { m: MAT.radome, crease, capF }); this.rings(rings.slice(i), { m, crease, capB, col, group: inner(i) }); this.line('S', [[nose, f(nose)[2]], [nose, f(nose)[1]]], 0.03, 1.5); this.line('T', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); this.line('B', [[nose, -f(nose)[0]], [nose, f(nose)[0]]], 0.03, 1.5); } else this.rings(rings, { m, crease, capF, capB, col, glass, group: inner(0) });
     if (tub.length && !this.lod) this.rings(tub, { m: cut.teal ? MAT.tubTeal : MAT.tub, crease: 30, open: true, capF: true, capB: true });
     if (mouth) this.mouth(rings[0], mouth);
 
@@ -277,7 +289,7 @@ export class Kit {
     // each wall ends on the skin, so nothing sticks out of a closed belly and no light shows past an open door
     const wall = (x, z, u, w) => { const N = Math.max(cham ? 8 : 4, Math.ceil(Math.hypot(u - x, w - z) / 0.45)), pos = [], idx = []; for (let i = 0; i <= N; i++) { const a = lerp(x, u, i / N), b = lerp(z, w, i / N); pos.push(a, edge(a, b) ?? Math.min(top(a) - 0.02, hy(a, b)), b, a, top(a), b); if (i) idx.push(i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2 - 2, i * 2 + 1, i * 2); } this.add(pos, idx, m, { crease: 10 }); };
     { const xs = cham ? [A[0], ...(mid ? [-(x1 - cham)] : []), x1 - cham, B[0]] : [A[0], B[0]]; for (let i = 1; i < xs.length; i++) { const a = xs[i - 1], b = xs[i]; q([a, top(a), A[1]], [b, top(b), A[1]], [b, top(b), B[1]], [a, top(a), B[1]]); } } wall(A[0], A[1], A[0], B[1]); wall(B[0], B[1], B[0], A[1]); wall(B[0], A[1], A[0], A[1]); wall(A[0], B[1], B[0], B[1]);
-    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { const rib = tint(m, '#8d988a'), xe = x1 - cham, xi = mid ? -xe : x0; this.box([(xi + xe) / 2, roof - 0.05, z], [xe - xi, 0.09, 0.07], rib); if (cham) for (const g of mid ? [1, -1] : [1]) this.rod([g * xe, roof - 0.05, z], [g * x1, roof - cham - 0.05, z], 0.04, 0.04, rib, 4); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = edge(x, z) ?? hy(x, z) + 0.06, t = top(x); this.box([x, (t + b) / 2, z], [0.07, t - b, 0.06], rib); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
+    for (let z = z0 + 0.6; z < z1 - 0.3; z += 0.75) { const rib = tint(m, '#8d988a'), xe = x1 - cham, xi = mid ? -xe : x0; this.box([(xi + xe) / 2, roof - 0.05, z], [xe - xi, 0.09, 0.07], rib); if (cham) for (const g of mid ? [1, -1] : [1]) this.rod([g * xe, roof - 0.05, z], [g * x1, roof - cham - 0.05, z], 0.04, 0.04, rib, 4); for (const x of [x0 + 0.03, x1 - 0.03]) { const b = edge(x, z) ?? hy(x, z) + 0.06, t = top(x); if (t - b > 0.02) this.box([x, (t + b) / 2, z], [0.07, t - b, 0.06], rib); } } for (const x of [0.2, 0.42, 0.7]) this.tube([[lerp(x0, x1, x), roof - 0.1, z0 + 0.05], [lerp(x0, x1, x), roof - 0.1, z1 - 0.05]], 0.022, tint(MAT.steel, x > 0.5 ? '#c9c2a2' : '#8f979b'), 6);
     if (!leaves) return;
     const c = (x0 + x1) / 2, leaf = (nm, a, b, w) => {
       const g = L.skin(z0 + 0.02, L.under(z0 + 0.02, a), out), k = L.skin(z1 - 0.02, L.under(z1 - 0.02, a), out);
@@ -288,13 +300,13 @@ export class Kit {
   }
 
   /** Skins a list of closed rings (front to back). */
-  rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false, facet = false } = {}) {
-    const n = rings[0].length, pos = [], idx = [], c = col ? [] : null, w = noz ? [] : null;
+  rings(rings, { m = MAT.paint, crease = 40, capF = false, capB = false, col = null, inside = false, glass = false, open = false, noz = null, band = false, facet = false, group = null } = {}) { // group(i, j): faces of different groups never share their shading
+    const n = rings[0].length, pos = [], idx = [], c = col ? [] : null, w = noz ? [] : null, grp = group ? [] : null;
     rings.forEach((r, i) => { for (const p of r) { pos.push(p[0], p[1], p[2]); if (c) c.push(...col(p, i, rings.length)); if (w) w.push(noz.w(i, rings.length)); } });
     const lim = open ? n - 1 : n;
     for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < lim; j++) {
       const a = i * n + j, b = i * n + ((j + 1) % n), d = a + n, e = b + n;
-      if (inside) idx.push(a, b, d, b, e, d); else idx.push(a, d, b, b, d, e);
+      if (inside) idx.push(a, b, d, b, e, d); else idx.push(a, d, b, b, d, e); if (grp) { const g = group(i, j); grp.push(g, g); }
     }
     const cap = (i, flip) => {
       const r = rings[i], k = pos.length / 3; let x = 0, y = 0, z = 0;
@@ -306,8 +318,8 @@ export class Kit {
       pos.push(x, y, z); if (c) c.push(...col([x, y, z], i, rings.length)); if (w) w.push(noz.w(i, rings.length));
       for (let j = 0; j < n; j++) { const a = k + j, b = k + ((j + 1) % n); if (flip) idx.push(k + n, b, a); else idx.push(k + n, a, b); }
     };
-    if (capF) cap(0, inside); if (capB) cap(rings.length - 1, !inside);
-    this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null, facet });
+    if (capF) cap(0, inside); if (capB) cap(rings.length - 1, !inside); if (grp) while (grp.length < idx.length / 3) grp.push(0);
+    this.add(pos, idx, m, { crease, col: c, glass, noz: noz ? { c: noz.c, w } : null, facet, grp });
   }
 
   /** Intake: rolls the front ring inwards into a duct that ends in a fan face. */
@@ -820,7 +832,7 @@ export class Kit {
 function weldParts(parts) {
   const out = { pos: [], nor: [], col: [], mat: [], idx: [], noz: parts.some((p) => p.noz) ? [] : null };
   for (const part of parts) {
-    const { pos, idx, m, crease, col, noz, nor, facet } = part, cosT = Math.cos(crease * DEG), nv = pos.length / 3;
+    const { pos, idx, m, crease, col, noz, nor, facet, grp } = part, cosT = Math.cos(crease * DEG), nv = pos.length / 3;
     const key = new Int32Array(nv), map = new Map();
     for (let i = 0; i < nv; i++) {
       const k = `${Math.round(pos[i * 3] * 5000)},${Math.round(pos[i * 3 + 1] * 5000)},${Math.round(pos[i * 3 + 2] * 5000)}`;
@@ -847,7 +859,7 @@ function weldParts(parts) {
       for (let k = 0; k < 3; k++) {
         const v = idx[f * 3 + k]; let x = 0, y = 0, z = 0;
         if (nor) { x = nor[v * 3]; y = nor[v * 3 + 1]; z = nor[v * 3 + 2]; } else {
-          for (const c of adj[key[v]]) { const g = (c / 3) | 0; if (fn[f * 3] * fn[g * 3] + fn[f * 3 + 1] * fn[g * 3 + 1] + fn[f * 3 + 2] * fn[g * 3 + 2] >= cosT) { x += fn[g * 3] * ang[c]; y += fn[g * 3 + 1] * ang[c]; z += fn[g * 3 + 2] * ang[c]; } }
+          for (const c of adj[key[v]]) { const g = (c / 3) | 0; if (grp && grp[g] !== grp[f]) continue; if (fn[f * 3] * fn[g * 3] + fn[f * 3 + 1] * fn[g * 3 + 1] + fn[f * 3 + 2] * fn[g * 3 + 2] >= cosT) { x += fn[g * 3] * ang[c]; y += fn[g * 3 + 1] * ang[c]; z += fn[g * 3 + 2] * ang[c]; } }
           const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
         }
         const sk = `${col || noz ? v : key[v]},${Math.round(x * 200)},${Math.round(y * 200)},${Math.round(z * 200)}`;
