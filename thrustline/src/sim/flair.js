@@ -63,7 +63,7 @@ export class Flair {
   /** The friend an enemy was after, if any. */
   prey(p) { const b = this.b; for (const f of b.planes) { if (f.team !== 0 || f === this.p || !f.alive || f.out) continue; if (p.tgtOf === f && f.pos.distanceTo(p.pos) < 2600 && tailCos(f, p.pos) > 0.2 && ['gun', 'fight'].includes(p.pilot?.mode)) return f; for (const m of b.shots.missiles) if (m.own === p && m.tgt === f) return f; } return null; }
   on_unitdead({ u, by, call }) {
-    if (!this.mine(by) || !u.team) return; const b = this.b; if (call) return; this.earn(u.vessel ? (u.k.war ? 1.5 : 0.7) : u.goal ? 0.34 : 0.2); if (u.k.war) this.give('ship', { who: u.name }); this.dust = this.dust.filter((t) => b.time - t < 15); this.dust.push(b.time); if (this.dust.length >= 5) { this.dust.length = 0; this.give('sweep'); }
+    if (!this.mine(by) || !u.team) return; const b = this.b; if (call) return; this.earn(u.vessel ? (u.k.war ? 1.5 : 0.7) : u.goal ? 0.34 : 0.2); if (u.k.war) this.give('ship', { who: u.k.short ?? u.name }); this.dust = this.dust.filter((t) => b.time - t < 15); this.dust.push(b.time); if (this.dust.length >= 5) { this.dust.length = 0; this.give('sweep'); }
   }
   on_site({ by, call }) { if (this.mine(by) && !call) this.earn(0.6); }
   on_over({ win }) { const me = this.me; if (win !== 0 || !me?.stats || this.b.mode === 'duel' || this.b.mode === 'waves') return; if (!me.stats.dead && me.stats.air >= 2) this.give('clean'); else if (me.lives === 1 && me.stats.dead > 1) this.give('last'); }

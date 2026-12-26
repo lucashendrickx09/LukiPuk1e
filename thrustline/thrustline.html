@@ -14862,8 +14862,8 @@ vec4 nuke(vec3 p,float s,float kind,vec3 S){ float r=length(p.xy), hc=vL.x-1.10,
  vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb, dirt=mix(vec3(.33,.265,.20),vec3(.66,.69,.72),sea), old=mix(vec3(.47,.40,.345),vec3(.62,.61,.60),sea), alb=kind<.5?mix(vec3(.46,.30,.21),old,smoothstep(5.,30.,a)):kind<1.5?mix(dirt,old*.94,smoothstep(.1,.95,p.z/max(hc,.1))):kind<2.5?dirt:vec3(.78,.78,.79); alb*=mix(.62,1.12,crease);
  vec3 c=alb*(sunC*(lit+.02)+up*(.50+.30*clamp(p.z-hc,-.8,.8))*mix(.55,1.1,crease))/3.14159; vec3 e=p-vec3(0.,0.,hc); c+=alb*hotc(min(heat,1.4)*.8)*heat*heat*9.*emi*(kind<.5?0.:1.)/(.8+dot(e,e)*2.2); // the glow of the cap on what is under it
  return vec4((c*clamp(1.25-heat,0.,1.)+hotc(ht)*smoothstep(.03,.25,heat)*13.*emi)*den,den); }
-void cloud(float t0,float t1){ float L=length(vD), x=t0*L, x1=t1*L, st=clamp((x1-x)/(steps*3.2),.016,.085), w=0., tw=0., T=1., kind; vec3 dd=vD/L, S=vec3(tlSun.x,-tlSun.z,tlSun.y), c=vec3(0.); x+=st*ign(gl_FragCoord.xy+floor(fract(time*7.)*64.)*5.588);
- for(int i=0;i<110;i++){ if(x>x1||T<.02) break; vec3 p=vO+dd*x; float s=nShape(p,kind); if(s<-.33){ x+=max(st,(-s-.3)*.9); continue; } vec4 e=nuke(p,s,kind,S); if(e.a>0.){ float k=exp(-e.a*st), a=T*(1.-k); c+=e.rgb/e.a*a; tw+=x*a; w+=a; T*=k; } x+=st; }
+void cloud(float t0,float t1){ float L=length(vD), x=t0*L, x1=t1*L, st=clamp((x1-x)/(steps*3.2),.016,.085), w=0., tw=0., T=1., kind; vec3 dd=vD/L, S=vec3(tlSun.x,-tlSun.z,tlSun.y), c=vec3(0.); float j=st*ign(gl_FragCoord.xy+floor(fract(time*7.)*64.)*5.588); x+=j; // each sample stands for the piece of the way around it, so that the last one counts only for what is left
+ for(int i=0;i<110;i++){ float ds=min(st,x1-x+j); if(ds<=0.||T<.02) break; vec3 p=vO+dd*min(x,x1); float s=nShape(p,kind); if(s<-.33){ x+=max(st,(-s-.3)*.9); continue; } vec4 e=nuke(p,s,kind,S); if(e.a>0.){ float k=exp(-e.a*ds), a=T*(1.-k); c+=e.rgb/e.a*a; tw+=x*a; w+=a; T*=k; } x+=st; }
  float a=1.-T; if(a<.004) discard; vec3 rel=vR*(tw/max(w,1e-4)/L); float far=length(rel), y=rel.y/max(far,1.), cy=cameraPosition.y, hit=clB.z<.5?1e9:cy<clB.x?(y>.0001?(clB.x-cy)/y:1e9):cy>clB.y?(y<-.0001?(clB.y-cy)/y:1e9):0.; // the weather in front of it
  float veil=hit<far?mix(1.,texture2D(tCl,gl_FragCoord.xy/res).a,smoothstep(0.,2500.,far-hit)):1.; a*=smoothstep(2.,40.,far); gl_FragColor=vec4(tlAir(c/(1.-T),rel,cy)*a,a)*veil; }
 void main(){ float t0,t1; if(!inside(t0,t1)) discard; if(vL.w>2.5){ cloud(t0,t1); return; } float len=length(vD)*(t1-t0), N=clamp(steps*clamp(60.*res.y/720./max(length(vO),1.),.3,1.)*clamp(len*.22,.7,1.7),5.,48.); if(vL.w>1.5) N=clamp(steps*1.3*min(1.,len*.8+.3),7.,48.); float ds=len/N, j=ign(gl_FragCoord.xy+floor(fract(time*7.)*64.)*5.588); vec3 c=vec3(0.); float T=1.;
@@ -25214,7 +25214,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const b = this.b;
       if (call) return;
       this.earn(u.vessel ? u.k.war ? 1.5 : 0.7 : u.goal ? 0.34 : 0.2);
-      if (u.k.war) this.give("ship", { who: u.name });
+      if (u.k.war) this.give("ship", { who: u.k.short ?? u.name });
       this.dust = this.dust.filter((t) => b.time - t < 15);
       this.dust.push(b.time);
       if (this.dust.length >= 5) {
@@ -29442,6 +29442,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const k = this.x, g = this.g, b = g.battle;
       this.t += dt;
       this.taken = [];
+      this.col = null;
       k.setTransform(this.d[0], 0, 0, this.d[1], 0, 0);
       k.clearRect(0, 0, this.w, this.h);
       if (!b || !this.on) return;
@@ -29706,7 +29707,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           this.text(this.rng(d), o.x, o.y + r + 29 * s2, { c, s: 11, a: "center" });
         } else {
           this.line([o.x - 5 * s2, o.y - r - 9 * s2, o.x, o.y - r - 3 * s2, o.x + 5 * s2, o.y - r - 9 * s2], c, u.goal ? 2 : 1.4);
-          if (u.k.sam && d < 12e3) this.text("Missiles", o.x, o.y - r - 18 * s2, { c, s: 11, a: "center", f: LAB2, w: 500 });
+          if (u.k.sam && d < 12e3 && this.claim(o.x, o.y - r - 18 * s2, 54 * s2, 13 * s2)) this.text("Missiles", o.x, o.y - r - 18 * s2, { c, s: 11, a: "center", f: LAB2, w: 500 });
         }
       }
     }
@@ -30258,10 +30259,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.stroke();
         if (!o.in) this.text(this.rng(d), cx + Math.cos(a) * (r - 24 * s2), cy + Math.sin(a) * (r - 18 * s2), { c: R2, s: 13, a: "center", w: 700 });
       }
-      const y = this.h * 0.2;
+      const y = this.h * 0.16;
       if (W1.missiles.length) this.text("Missile", cx, y, { c: this.t % 0.3 < 0.15 ? "#fff" : R2, s: 28, a: "center", f: LAB2, w: 700 });
       else if (W1.locked) this.text("Locked by radar", cx, y, { c: Y7, s: 17, a: "center", f: LAB2, w: 700 });
-      if (W1.say) this.text(W1.say, cx, this.h * 0.27, { c: this.t % 0.4 < 0.25 ? R2 : "#fff", s: 26, a: "center", f: LAB2, w: 700 });
+      if (W1.say) this.text(W1.say, cx, this.next(0.27, 26), { c: this.t % 0.4 < 0.25 ? R2 : "#fff", s: 26, a: "center", f: LAB2, w: 700 });
     }
     /** Countdown to a nuclear burst, how far away is far enough, and when its wave arrives. */
     atom(b, p2) {
@@ -30282,13 +30283,21 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return;
       }
     }
+    /** Height for the next line of words above the middle: where it belongs, or just under what stands there already. */
+    next(at, size2) {
+      const s2 = this.s, G6 = this.big;
+      this.col ??= G6 && this.t - G6.at <= G6.time ? this.h * 0.24 + (G6.sub ? 42 : 24) * s2 : 0;
+      const y = Math.max(this.h * at, this.col + (size2 * 0.5 + 5) * s2);
+      this.col = y + size2 * 0.5 * s2;
+      return y;
+    }
     messages(dt, live, p2) {
       const s2 = this.s, cx = this.w / 2, G1 = this.big;
       if (G1) {
         const a = this.t - G1.at;
         if (a > G1.time) this.big = null;
         else {
-          const y1 = this.h * (this.g.warn.missiles.length && live ? 0.29 : 0.24);
+          const y1 = this.h * 0.24;
           this.x.globalAlpha = clamp((G1.time - a) * 2.5) * clamp(a * 8);
           this.text(G1.t, cx, y1, { c: G1.bad ? R2 : W10, s: 40, a: "center", f: LAB2, w: 700, halo: 5 });
           if (G1.sub) this.text(G1.sub, cx, y1 + 32 * s2, { c: W10, s: 17, a: "center", f: LAB2, w: 500 });
@@ -30314,15 +30323,15 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       this.x.globalAlpha = 1;
       const C7 = this.g.carrier;
-      if (live && C7.hint) this.text(C7.hint, cx, this.h * 0.3, { c: W10, s: 17, a: "center", f: LAB2, w: 700 });
+      if (live && C7.hint) this.text(C7.hint, cx, this.next(0.3, 17), { c: W10, s: 17, a: "center", f: LAB2, w: 700 });
       else if (live && p2.f.onGround && !p2.f.deck && p2.f.speed < 40 && this.g.player.start) {
         const v = `${this.spd(clamp(stallSpeed(p2.f, 0.5) * 1.02, 58, 98))} ${this.u === "metric" ? "km/h" : "kt"}`;
-        this.text(this.g.input.touch?.on ? `Throttle up, then pull back at ${v}` : `Hold ${this.g.keyName("thrUp")} for take-off power, aim above the horizon at ${v}`, cx, this.h * 0.3, { c: W10, s: 16, a: "center", f: LAB2, w: 500 });
+        this.text(this.g.input.touch?.on ? `Throttle up, then pull back at ${v}` : `Hold ${this.g.keyName("thrUp")} for take-off power, aim above the horizon at ${v}`, cx, this.next(0.3, 16), { c: W10, s: 16, a: "center", f: LAB2, w: 500 });
       }
       if (live && C7.call) {
         const a = this.t - C7.call.at;
         this.x.globalAlpha = clamp((2.4 - a) * 2);
-        this.text(C7.call.t, cx, this.h * 0.36, { c: C7.call.bad ? a % 0.4 < 0.2 ? "#fff" : R2 : G4, s: C7.call.bad ? 24 : 19, a: "center", f: LAB2, w: 700 });
+        this.text(C7.call.t, cx, this.next(0.36, 24), { c: C7.call.bad ? a % 0.4 < 0.2 ? "#fff" : R2 : G4, s: C7.call.bad ? 24 : 19, a: "center", f: LAB2, w: 700 });
         this.x.globalAlpha = 1;
       }
       if (live && this.g.player.ejectT > 0) {
