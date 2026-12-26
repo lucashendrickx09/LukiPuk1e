@@ -125,7 +125,8 @@ export class Kit {
    * Station: [z, halfWidth, top, bottom, yMid?, nTop?, nBottom?, xCentre?]
    */
   loft(st, o = {}) {
-    const { n = 16, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null, bell = null, bellB = null, lean = 0 } = o; // lean: the outer wall leans out towards the top
+    const { n = 16, dz = 0.4, m: m0 = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, col = null, zs = null, glass = false, nose = null, bell = null, bellB = null, lean = 0 } = o; // lean: the outer wall leans out towards the top
+    const m = mouth && !m0.e ? { ...m0, e: 10 } : m0; // the shell round an air duct is never cut away by it
     const N = Math.max(5, Math.round(n * this.q));
     const f = pchip(st.map((s) => [s[0], s[1], s[2], s[3], s[4] ?? (s[2] + s[3]) / 2, s[5] ?? 2, s[6] ?? 2, s[7] ?? 0]));
     // sample positions along the body
@@ -201,7 +202,8 @@ export class Kit {
    * bottom middle; the left side mirrors them. closed: the corners go all the way round instead (top first, then outwards and down).
    * soft: radius of the corners in metres, one number or one per corner. cut: { z0, z1, at, floor, wall }, at = the corner that is the cockpit sill.
    */
-  poly(st, { closed = false, soft = 0.03, dz = 0.4, m = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, lineStep = 1.3, lineOff = 0.6, saw = 0, nose = null, fair = true } = {}) {
+  poly(st, { closed = false, soft = 0.03, dz = 0.4, m: m0 = MAT.paint, crease = 40, capF = false, capB = false, cut = null, shearF = null, shearB = null, mouth = null, lines = true, lineStep = 1.3, lineOff = 0.6, saw = 0, nose = null, fair = true } = {}) {
+    const m = mouth && !m0.e ? { ...m0, e: 10 } : m0;
     const n = st[0][1].length, rad = (s) => { const r = s[2] ?? soft; return typeof r === 'number' ? Array(n).fill(r) : r; }, rows = st.map((s) => [s[0], ...s[1].flat(), ...rad(s)]);
     const f = fair ? pchip(rows) : (z) => { let i = 0; while (i < rows.length - 2 && z > rows[i + 1][0]) i++; const a = rows[i], b = rows[i + 1], t = clamp((z - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, j) => lerp(v, b[j + 1], t)); };
     const z0 = st[0][0], z1 = st[st.length - 1][0], lo = this.lod;
@@ -661,19 +663,19 @@ export class Kit {
   }
 
   /** Propeller with its slice of the spinner. hub: [[z, radius], ...] about the shaft; spin 1 or -1. */
-  prop(name, { x, y, z, r, n = 4, c = 0.4, hub, root = 0.3, spin = 1, m = tint(MAT.gear, '#8f9496', 0.4, 0.3), tipc = '#c9a326' }) {
+  prop(name, { x, y, z, r, n = 4, c = 0.4, hub, bz = (hub[0][0] + hub[hub.length - 1][0]) / 2, root = 0.3, spin = 1, m = tint(MAT.gear, '#8f9496', 0.4, 0.3), tipc = '#c9a326' }) {
     this.node(name, { pivot: [x, y, z], axis: [0, 0, 1], ao: false }); this.nodes[name].hidden = false;
     this.in(name, () => {
       this.rev(hub, { at: [x, y, z], m: MAT.paint, seg: this.lod ? 12 : 22 });
       const R = [root, 0.2, 0.36, 0.55, 0.74, 0.9, 0.975, 1].map((v, i) => (i ? v * r : v)), C = [0.42, 0.72, 0.98, 1, 0.94, 0.8, 0.62, 0.3], T = [0.16, 0.09, 0.05, 0.035, 0.026, 0.02, 0.018, 0.016], B = [68, 60, 50, 42, 36, 32, 30, 30];
       for (let b = 0; b < n; b++) {
         const a = (b / n) * TAU, rs = [], sa = Math.sin(a), ca = Math.cos(a), far = !!this.lod;
-        R.forEach((q, i) => { if (far && i % 2 && i < 7) return; const k = B[i] * DEG, cx = Math.cos(k) * c * C[i] * 0.5, cz = Math.sin(k) * c * C[i] * 0.5 * spin, tx = -Math.sin(k) * c * T[i] * spin, tz = Math.cos(k) * c * T[i], ring = []; for (const [u, v] of far ? [[-1, 0], [0, 1], [1, 0], [0, -1]] : [[-1, 0], [-0.55, 0.75], [0, 1], [0.6, 0.6], [1, 0], [0.6, -0.6], [0, -1], [-0.55, -0.75]]) { const t = u * cx + v * tx, w = u * cz + v * tz; ring.push([x + sa * q + ca * t, y + ca * q - sa * t, z + (hub[0][0] + hub[hub.length - 1][0]) / 2 + w]); } rs.push(ring); });
+        R.forEach((q, i) => { if (far && i % 2 && i < 7) return; const k = B[i] * DEG, cx = Math.cos(k) * c * C[i] * 0.5, cz = Math.sin(k) * c * C[i] * 0.5 * spin, tx = -Math.sin(k) * c * T[i] * spin, tz = Math.cos(k) * c * T[i], ring = []; for (const [u, v] of far ? [[-1, 0], [0, 1], [1, 0], [0, -1]] : [[-1, 0], [-0.55, 0.75], [0, 1], [0.6, 0.6], [1, 0], [0.6, -0.6], [0, -1], [-0.55, -0.75]]) { const t = u * cx + v * tx, w = u * cz + v * tz; ring.push([x + sa * q + ca * t, y + ca * q - sa * t, z + bz + w]); } rs.push(ring); });
         if (far) { this.rings(rs, { m, crease: 50, capB: true, inside: spin < 0 }); continue; }
         this.rings(rs.slice(0, 7), { m, crease: 50, inside: spin < 0 }); this.rings(rs.slice(6), { m: tint(m, tipc), crease: 50, capB: true, inside: spin < 0 });
       }
     });
-    this.anchor('props', { p: [x, y, z + (hub[0][0] + hub[hub.length - 1][0]) / 2], r, root, n, spin: spin * this.side, name });
+    this.anchor('props', { p: [x, y, z + bz], r, root, n, spin: spin * this.side, name });
   }
 
   // ---- landing gear --------------------------------------------------------------

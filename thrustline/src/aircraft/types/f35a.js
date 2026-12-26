@@ -5,7 +5,7 @@ export default {
   id: 'f35a', ...LIGHTNING,
   build: (k) => lightning(k, false),
   marks: [
-    { k: 'usaf', v: 'T', z: 10.45, h: -4.2, s: 0.32, rot: 90 }, { k: 'usaf', v: 'B', z: 10.45, h: 4.2, s: 0.32, rot: 90 }, { k: 'usaf', v: 'S', z: 6.6, h: -0.2, s: 0.22 }, { k: 'text', v: 'S', z: 13.45, h: 1.78, t: 'HL', s: 0.5 }, { k: 'text', v: 'S', z: 13.2, h: 1.35, t: 'AF 13-5071', s: 0.14 }, { k: 'tri', v: 'S', z: 2.9, h: 0.22, s: 0.08 }, { k: 'stencils', v: 'S', z: 7, h: 0, l: 8, n: 12, s: 0.035 },
+    { k: 'usaf', v: 'T', z: 10.45, h: -4.2, s: 0.32 }, { k: 'usaf', v: 'B', z: 10.45, h: 4.2, s: 0.32 }, { k: 'usaf', v: 'S', z: 6.6, h: -0.2, s: 0.22 }, { k: 'text', v: 'S', z: 13.45, h: 1.78, t: 'HL', s: 0.5 }, { k: 'text', v: 'S', z: 13.2, h: 1.35, t: 'AF 13-5071', s: 0.14 }, { k: 'tri', v: 'S', z: 2.9, h: 0.22, s: 0.08 }, { k: 'stencils', v: 'S', z: 7, h: 0, l: 8, n: 12, s: 0.035 },
   ],
   schemes: [
     { name: 'Radar-absorbent grey', type: 0, a: '#6d7479', u: '#6d7479', radome: '#666d72', accent: '#7b8388', die: '#7b8388', gloss: 0.42, wear: 0.4, low: true, ink: '#454b4f' },

@@ -43,7 +43,7 @@ export default {
     k.detail(() => { k.blade([0, 0.96, 6.3], 0.22, 0.2, { sweep: 0.2 }); k.blade([0, 0.93, 7.0], 0.1, 0.18, { sweep: 0.5 }); for (const [z, h] of [[12.4, 0.42], [12.8, 0.3], [13.2, 0.38]]) k.blade([0, -0.46, z], h, 0.18, { sweep: 0.45, down: true }); k.rod([8.5, 0.12, 7.6], [8.5, 0.12, 6.6], 0.022, 0.012, MAT.steel, 8); });
   },
   marks: [
-    { k: 'usaf', v: 'T', z: 8.5, h: -6.3, s: 0.42, rot: 90 }, { k: 'usaf', v: 'B', z: 8.3, h: 6.6, s: 0.42, rot: 90 }, { k: 'usaf', v: 'S', z: 5.6, h: 0.2, s: 0.27 }, { k: 'text', v: 'S', z: 14.86, h: 1.45, t: 'MB', s: 0.6 }, { k: 'text', v: 'S', z: 14.84, h: 0.92, t: 'AF 79-129', s: 0.17 }, { k: 'tri', v: 'S', z: 3.4, h: 0.4, s: 0.1 },
+    { k: 'usaf', v: 'T', z: 8.5, h: -6.3, s: 0.42 }, { k: 'usaf', v: 'B', z: 8.3, h: 6.6, s: 0.42 }, { k: 'usaf', v: 'S', z: 5.6, h: 0.2, s: 0.27 }, { k: 'text', v: 'S', z: 14.86, h: 1.45, t: 'MB', s: 0.6 }, { k: 'text', v: 'S', z: 14.84, h: 0.92, t: 'AF 79-129', s: 0.17 }, { k: 'tri', v: 'S', z: 3.4, h: 0.4, s: 0.1 },
     { k: 'stencils', v: 'S', z: 6, h: -0.1, l: 9, n: 26, s: 0.045 }, { k: 'stencils', v: 'T', z: 8.4, h: 4.5, l: 2, n: 16, s: 0.05, both: true }, { k: 'stencils', v: 'B', z: 8.4, h: 4.5, l: 2, n: 16, s: 0.05, both: true },
   ],
   schemes: [

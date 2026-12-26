@@ -68,7 +68,7 @@ export default {
     });
   },
   marks: [
-    { k: 'usaf', v: 'S', z: 34.4, h: 0.62, s: 0.3 }, { k: 'usaf', v: 'T', z: 24.7, h: -8.6, s: 0.62, rot: 90 }, { k: 'usaf', v: 'B', z: 24.7, h: 8.6, s: 0.62, rot: 90 }, { k: 'text', v: 'S', z: 40.55, h: 4.5, t: 'DY', s: 0.9 }, { k: 'text', v: 'S', z: 40.1, h: 3.55, t: '86-0121', s: 0.34 }, { k: 'band', v: 'S', z: 41.3, h: 5.85, l: 3.2, s: 0.34, ink: '#22303f' }, { k: 'text', v: 'S', z: 11.6, h: 0.75, t: 'U.S. AIR FORCE', s: 0.3 },
+    { k: 'usaf', v: 'S', z: 34.4, h: 0.62, s: 0.3 }, { k: 'usaf', v: 'T', z: 24.7, h: -8.6, s: 0.62 }, { k: 'usaf', v: 'B', z: 24.7, h: 8.6, s: 0.62 }, { k: 'text', v: 'S', z: 40.55, h: 4.5, t: 'DY', s: 0.9 }, { k: 'text', v: 'S', z: 40.1, h: 3.55, t: '86-0121', s: 0.34 }, { k: 'band', v: 'S', z: 41.3, h: 5.85, l: 3.2, s: 0.34, ink: '#22303f' }, { k: 'text', v: 'S', z: 11.6, h: 0.75, t: 'U.S. AIR FORCE', s: 0.3 },
     { k: 'stencils', v: 'S', z: 17, h: -0.7, l: 24, n: 56, s: 0.06 }, { k: 'stencils', v: 'T', z: 24.5, h: 8, l: 4, n: 22, s: 0.06, both: true }, { k: 'stencils', v: 'B', z: 28, h: 3.5, l: 6, n: 24, s: 0.06, both: true },
   ],
   schemes: [

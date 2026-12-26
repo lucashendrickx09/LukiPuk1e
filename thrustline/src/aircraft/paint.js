@@ -62,7 +62,7 @@ float tlMet=vM.x/255., tlRgh=vM.y/255.; int tlId=int(vM.z+.5), tlE=int(vM.w+.5);
 vec3 tlN1=normalize(vN0); vec3 tlEm=vec3(0.); float tlAoK=vAO.x, seamK=0.;
 diffuseColor.rgb=vColor.rgb;
 if(uOpen>.5&&tlId>0&&tlE!=8) for(int i=0;i<6;i++){ vec4 b=uBomb[i]; if(b.y<=b.x) break; float o=uBombOpen[i]; if(abs(o)<.5||vN0.y*o>-.3) continue; float ax=b.z<0.?vP.x:abs(vP.x); if(vP.z>b.x&&vP.z<b.y&&ax>b.z&&ax<b.w) discard; } // bays and wells: real holes while their doors are open (1: seen from below, -1: from above)
-float dk=1.; if(tlE!=9) for(int i=0;i<2;i++){ vec4 a=uDuct[i*4], b=uDuct[i*4+1], c=uDuct[i*4+2], d=uDuct[i*4+3]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y)+d.y*(abs(vP.x)-a.x), t=(vP.z-zf)/(b.z-zf);
+float dk=1.; if(tlE!=9&&tlE!=10) for(int i=0;i<2;i++){ vec4 a=uDuct[i*4], b=uDuct[i*4+1], c=uDuct[i*4+2], d=uDuct[i*4+3]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y)+d.y*(abs(vP.x)-a.x), t=(vP.z-zf)/(b.z-zf);
   if(vP.z>zf+.06&&t>0.&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e); q.x-=d.x*(1.-e)*q.y; q=abs(q)/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(q.x,mix(b.w,2.,e))+pow(q.y,mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(1.-t,2.6); } } }
 vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)), W=uWear*uWearK;
 { vec3 N=tlN1; bool sd=abs(N.y)<.55, fr=abs(N.z)>.82;
@@ -221,7 +221,7 @@ export function buildMarks(def, box, scheme, { hi = true, tally = 0 } = {}) {
     else d.transform(v === 'L' ? sd : -sd, 0, 0, sd, x, rd[v] + (box.y1 - (h - cg[1])) * sd);
     d.rotate(((rot ?? 0) * Math.PI) / 180); fn(d); d.restore();
   };
-  const each = (m, fn) => { const vs = m.v === 'S' ? ['L', 'R'] : m.v === 'TB' ? ['T', 'B'] : [m.v]; for (const v of vs) for (const sgn of m.both && (v === 'T' || v === 'B') ? [1, -1] : [1]) at(v, m.z, m.h * sgn, (m.rot ?? 0) * sgn, (c) => fn(c, v, sgn)); };
+  const each = (m, fn) => { const vs = m.v === 'S' ? ['L', 'R'] : m.v === 'TB' ? ['T', 'B'] : [m.v]; for (const v of vs) for (const sgn of m.both && (v === 'T' || v === 'B') ? [1, -1] : [1]) at(v, m.z, m.h * sgn, (v === 'T' || v === 'B') && AHEAD.has(m.k) ? -90 : m.rot ?? 0, (c) => fn(c, v, sgn)); };
   for (const m of [...(scheme.only ?? def.marks ?? []), ...(scheme.marks ?? [])]) each(m, (c, v, sgn) => MARKS[m.k]?.(c, { low: scheme.low, ink: scheme.ink ?? '#22272b', ...m }, v, sgn));
   if (tally && def.tally) for (let i = 0; i < Math.min(tally, 24); i++) at('L', def.tally[0] + (i % 8) * 0.13, def.tally[1] - Math.floor(i / 8) * 0.13, 0, (c) => MARKS.pip(c, { s: 0.05, ink: scheme.ink ?? '#22272b' }));
   const t = new THREE.CanvasTexture(c2); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.premultiplyAlpha = true;
@@ -237,6 +237,7 @@ export function bindMaps(m, skin, marks) {
 const star = (c, r, k = 0.382) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * k : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); };
 const disc = (c, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fill(); };
 
+const AHEAD = new Set(['usaf', 'vvs', 'vks', 'sweden', 'crest', 'cordon']); // on wings the top of these points where the aircraft flies
 const MARKS = {
   ...LIVERY_MARKS,
   // plain geometric renderings of the national markings

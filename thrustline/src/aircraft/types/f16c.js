@@ -74,7 +74,7 @@ export default {
   marks: [
     { k: 'text', v: 'S', z: 13.2, h: 2.2, t: 'TL', s: 0.62 }, { k: 'text', v: 'S', z: 12.72, h: 1.62, t: 'AF 91-0375', s: 0.2 },
     { k: 'band', v: 'S', z: 13.7, h: 2.86, l: 1.5, s: 0.16, ink: '#8b2f33', a: 0.85 },
-    { k: 'usaf', v: 'T', z: 9.3, h: -3.05, s: 0.36, rot: 90 }, { k: 'usaf', v: 'B', z: 9.3, h: 3.05, s: 0.36, rot: 90 }, { k: 'usaf', v: 'S', z: 7.0, h: -0.42, s: 0.2 },
+    { k: 'usaf', v: 'T', z: 9.3, h: -3.05, s: 0.36 }, { k: 'usaf', v: 'B', z: 9.3, h: 3.05, s: 0.36 }, { k: 'usaf', v: 'S', z: 7.0, h: -0.42, s: 0.2 },
     { k: 'tri', v: 'S', z: 3.1, h: 0.24, s: 0.1 }, { k: 'stencils', v: 'S', z: 5, h: 0, l: 7, n: 26, s: 0.045 }, { k: 'stencils', v: 'T', z: 8, h: 2, l: 3, n: 14, s: 0.05, both: true }, { k: 'stencils', v: 'B', z: 8, h: 1.6, l: 4, n: 16, s: 0.05, both: true },
   ],
   schemes: [

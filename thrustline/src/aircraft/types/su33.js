@@ -2,7 +2,7 @@ import { FLANKER, flanker, flankerMarks } from '../flanker.js';
 
 // Su-33: 21.19 m long, 14.7 m span, 5.93 m tall; canards, folding wing, hook and a short tail.
 export default {
-  id: 'su33', ...FLANKER, folds: 128, st: { ...FLANKER.st, w3: [[3.35, -0.38, 12.3]] }, hook: 48, move: { flap: 32, flapRoll: 10, slat: 26, ail: 22, ailDroop: 14, stab: 18, stabRoll: 7, can: 20 }, brakes: { brake: -46 },
+  id: 'su33', ...FLANKER, folds: 128, st: { ...FLANKER.st, w3: [[3.35, -0.57, 13.05]] }, hook: 48, move: { flap: 32, flapRoll: 10, slat: 26, ail: 22, ailDroop: 14, stab: 18, stabRoll: 7, can: 20 }, brakes: { brake: -46 },
   build: (k) => flanker(k, false, true),
   marks: flankerMarks('vks', '78'),
   schemes: [

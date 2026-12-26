@@ -31,7 +31,7 @@ export const flatNozzle = (k, { x, y, z, w, h, len, node, m = tint(MAT.petal, '#
   (k.anchors.exhaust ||= []).push({ p: [x * k.side, y, z + len], r: Math.sqrt(w * h * 0.8), r0: w, open: 0.1, node, flat: w / h });
 };
 /** Mudguard behind a nose wheel, as on jets meant for rough strips. */
-export const guard = (k, x, y, z, r, w) => { if (k.lod && !k.stand) return; const P = []; for (let i = 0; i <= 7; i++) { const a = (0.95 + i * 0.16) * Math.PI * 0.62 - 0.4; P.push([y + Math.cos(a) * (r + 0.05), z + Math.sin(a) * (r + 0.05)]); } for (let i = 0; i < 7; i++) k.plate([[x - w / 2, P[i][0], P[i][1]], [x + w / 2, P[i][0], P[i][1]], [x + w / 2, P[i + 1][0], P[i + 1][1]], [x - w / 2, P[i + 1][0], P[i + 1][1]]], 0.012, MAT.gearGrey); };
+export const guard = (k, x, y, z, r, w) => { if (k.lod && !k.stand) return; const P = []; for (let i = 0; i <= 7; i++) { const a = 0.85 + i * 0.235; P.push([y + Math.cos(a) * (r + 0.05), z + Math.sin(a) * (r + 0.05)]); } for (let i = 0; i < 7; i++) k.plate([[x - w / 2, P[i][0], P[i][1]], [x + w / 2, P[i][0], P[i][1]], [x + w / 2, P[i + 1][0], P[i + 1][1]], [x - w / 2, P[i + 1][0], P[i + 1][1]]], 0.012, MAT.gearGrey); };
 /** Two pilots side by side behind a wide windscreen, with engine dials, throttles and radios between them. */
 export const crew = (k, L, { x, z, y, w, panelZ, engines = 4, teal = false, ...o }) => {
   const lim = (zz, yy) => Math.abs(L.skin(zz, L.atY(zz, yy))[0]) - 0.05; for (const s of [-1, 1]) k.aside(s * x, () => k.cockpit({ z, y, w, panelZ, teal, hud: false, ...o, lim, second: s > 0 }));

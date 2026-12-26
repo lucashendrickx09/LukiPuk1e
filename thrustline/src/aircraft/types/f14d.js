@@ -46,7 +46,7 @@ export default {
     k.detail(() => { k.blade([0, 0.93, 8.75], 0.2, 0.24, { sweep: 0.5 }); k.blade([0, -0.67, 6.6], 0.16, 0.2, { sweep: 0.5, down: true }); k.rod([0, -0.26, 16.3], [0, -0.3, 18.5], 0.045, 0.04, MAT.black, 8); k.ball([0, -0.31, 18.6], 0.075, MAT.burnt, 8, [1, 0.7, 1.4]);  });
   },
   marks: [
-    { k: 'usaf', v: 'T', z: 12.75, h: -7.0, s: 0.5, rot: 90 }, { k: 'usaf', v: 'B', z: 12.75, h: 7.0, s: 0.5, rot: 90 }, { k: 'usaf', v: 'S', z: 8.55, h: -0.3, s: 0.3 }, { k: 'text', v: 'S', z: 2.95, h: -0.12, t: '107', s: 0.36 }, { k: 'text', v: 'S', z: 12.6, h: -0.25, t: 'NAVY', s: 0.36 },
+    { k: 'usaf', v: 'T', z: 12.75, h: -7.0, s: 0.5 }, { k: 'usaf', v: 'B', z: 12.75, h: 7.0, s: 0.5 }, { k: 'usaf', v: 'S', z: 8.55, h: -0.3, s: 0.3 }, { k: 'text', v: 'S', z: 2.95, h: -0.12, t: '107', s: 0.36 }, { k: 'text', v: 'S', z: 12.6, h: -0.25, t: 'NAVY', s: 0.36 },
     { k: 'text', v: 'S', z: 16.9, h: 1.2, t: '163904', s: 0.16 }, { k: 'tri', v: 'S', z: 4.2, h: 0.28, s: 0.11 }, { k: 'stencils', v: 'S', z: 8, h: -0.1, l: 9, n: 28, s: 0.045 }, { k: 'stencils', v: 'T', z: 12.4, h: 5.5, l: 1.6, n: 14, s: 0.05, both: true }, { k: 'stencils', v: 'B', z: 11, h: 2, l: 5, n: 18, s: 0.05, both: true },
   ],
   schemes: [

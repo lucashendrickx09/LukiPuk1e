@@ -79,7 +79,7 @@ export default {
     k.detail(() => { for (const s of [-1, 1]) { k.rod([s * 1.2, 0.35, 2.3], [s * 1.46, 0.32, 2.3], 0.02, 0.016, MAT.steel, 6); k.probe([s * 1.46, 0.32, 2.34], 0.3, 0.016); } });
   },
   marks: [
-    { k: 'usaf', v: 'S', z: 33.9, h: 0.5, s: 0.5 }, { k: 'usaf', v: 'T', z: 28.1, h: -20.6, s: 0.8, rot: 90 }, { k: 'usaf', v: 'B', z: 28.1, h: 20.6, s: 0.8, rot: 90 },
+    { k: 'usaf', v: 'S', z: 33.9, h: 0.5, s: 0.5 }, { k: 'usaf', v: 'T', z: 28.1, h: -20.6, s: 0.8 }, { k: 'usaf', v: 'B', z: 28.1, h: 20.6, s: 0.8 },
     { k: 'text', v: 'S', z: 8.6, h: 0.7, t: 'U.S. AIR FORCE', s: 0.46 }, { k: 'text', v: 'S', z: 41.4, h: 5.2, t: 'BW', s: 1.1 }, { k: 'text', v: 'S', z: 41.0, h: 4.0, t: '60-0033', s: 0.42 }, { k: 'band', v: 'S', z: 43.4, h: 8.0, l: 4.2, s: 0.5, ink: '#8b2a2c', a: 0.9 },
     { k: 'stencils', v: 'S', z: 20, h: -0.6, l: 30, n: 60, s: 0.07 }, { k: 'stencils', v: 'T', z: 23, h: 8, l: 5, n: 24, s: 0.07, both: true }, { k: 'stencils', v: 'B', z: 23, h: 8, l: 5, n: 20, s: 0.07, both: true }, { k: 'stencils', v: 'S', z: 41.5, h: 3, l: 5, n: 10, s: 0.06 },
   ],

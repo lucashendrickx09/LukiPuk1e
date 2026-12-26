@@ -47,7 +47,7 @@ export default {
     k.anchor('gun', { p: [0, -0.1, 0] });
   },
   marks: [
-    { k: 'usaf', v: 'T', z: 14.6, h: -15.5, s: 0.5, rot: 90 }, { k: 'usaf', v: 'B', z: 14.6, h: 15.5, s: 0.5, rot: 90 }, { k: 'stencils', v: 'B', z: 10, h: 4, l: 7, n: 40, s: 0.05, both: true }, { k: 'stencils', v: 'T', z: 10.5, h: 8, l: 5, n: 20, s: 0.045, both: true },
+    { k: 'usaf', v: 'T', z: 14.6, h: -15.5, s: 0.5 }, { k: 'usaf', v: 'B', z: 14.6, h: 15.5, s: 0.5 }, { k: 'stencils', v: 'B', z: 10, h: 4, l: 7, n: 40, s: 0.05, both: true }, { k: 'stencils', v: 'T', z: 10.5, h: 8, l: 5, n: 20, s: 0.045, both: true },
   ],
   schemes: [
     { name: 'Dark grey', type: 0, a: '#474d52', u: '#474d52', radome: '#3f454a', accent: '#474d52', die: '#3a4044', under: -9, soft: 0.1, gloss: 0.62, wear: 0.13, ink: '#2b3034' },

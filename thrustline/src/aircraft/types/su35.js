@@ -2,7 +2,7 @@ import { FLANKER, flanker, flankerMarks } from '../flanker.js';
 
 // Su-35S: 21.9 m long, 14.75 m span, 5.9 m tall. No dorsal airbrake, swivelling nozzles.
 export default {
-  id: 'su35', ...FLANKER, st: { ...FLANKER.st, tip: [[7.36, 0.1, 15.1]] }, top: 3.62, move: { flap: 25, flapRoll: 18, slat: 24, stab: 18, stabRoll: 7, rud: 25 }, brakes: {},
+  id: 'su35', ...FLANKER, move: { flap: 25, flapRoll: 18, slat: 24, stab: 18, stabRoll: 7, rud: 25 }, brakes: {},
   build: (k) => flanker(k, true),
   marks: flankerMarks('vks', '51'),
   schemes: [

@@ -35,7 +35,7 @@ export default {
     k.detail(() => { k.blade([0, 0.87, 7.0], 0.16, 0.18, { sweep: 0.5 }); k.blade([0, -0.59, 5.4], 0.14, 0.16, { sweep: 0.5, down: true }); k.blade([0, 0.02, 2.5], 0.06, 0.12, { sweep: 0.3, t: 0.01 }); });
   },
   marks: [
-    { k: 'usaf', v: 'T', z: 9.7, h: -2.6, s: 0.3, rot: 90 }, { k: 'usaf', v: 'B', z: 9.7, h: 2.6, s: 0.3, rot: 90 }, { k: 'usaf', v: 'S', z: 10.7, h: 0.05, s: 0.25 }, { k: 'text', v: 'S', z: 12.3, h: 1.3, t: '1568', s: 0.24 },
+    { k: 'usaf', v: 'T', z: 9.7, h: -2.6, s: 0.3 }, { k: 'usaf', v: 'B', z: 9.7, h: 2.6, s: 0.3 }, { k: 'usaf', v: 'S', z: 10.7, h: 0.05, s: 0.25 }, { k: 'text', v: 'S', z: 12.3, h: 1.3, t: '1568', s: 0.24 },
     { k: 'tri', v: 'S', z: 4.8, h: 0.18, s: 0.09 }, { k: 'stencils', v: 'S', z: 6, h: 0, l: 7, n: 22, s: 0.04 }, { k: 'stencils', v: 'T', z: 9.3, h: 1.8, l: 2.4, n: 10, s: 0.045, both: true }, { k: 'stencils', v: 'B', z: 9.3, h: 1.8, l: 2.4, n: 10, s: 0.045, both: true },
   ],
   schemes: [
