@@ -5978,11 +5978,11 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           const a = f(cuts[i]), b = f(cuts[i + 1]), za = cuts[i], zb = cuts[i + 1], q = (g, u, w) => [[za, g(a, u)], [zb, g(b, u)], [zb, g(b, w)], [za, g(a, w)]], sh = (k) => {
             const h2 = Math.sin(za * 12.9898 + k * 78.233 + zb * 3.1) * 43758.5453;
             return h2 - Math.floor(h2);
-          }, S4 = (p2, k) => lerp(p2[2], p2[1], k), T4 = (p2, k) => p2[6] + p2[0] * k;
+          }, S4 = (p2, k) => lerp(p2[2], p2[1], k), T3 = (p2, k) => p2[6] + p2[0] * k;
           for (let k = 0; k < FS3.length - 1; k++) this.tintPanel("S", q(S4, FS3[k], FS3[k + 1]), sh(k));
           for (let k = 0; k < FT.length - 1; k++) {
-            this.tintPanel("T", q(T4, FT[k], FT[k + 1]), sh(k + 9));
-            this.tintPanel("B", q(T4, FT[k], FT[k + 1]), sh(k + 17));
+            this.tintPanel("T", q(T3, FT[k], FT[k + 1]), sh(k + 9));
+            this.tintPanel("B", q(T3, FT[k], FT[k + 1]), sh(k + 17));
           }
         }
       }
@@ -6060,16 +6060,16 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       for (const zz of z) {
         const C7 = all(zz), r = bend(C7), M = r.length;
         if (cut && zz >= cut.z0 && zz <= cut.z1) {
-          const at = cut.at, s2 = C7[at], wl = cut.wall ?? 0.05, xi = Math.min(s2[0] - wl, 0.6), J = at * per + (lo ? 0 : 1), K = lo ? at : J - 1, kc = Math.max(1, K - 1 >> 1), T4 = [];
-          for (let j = 0; j < K; j++) T4.push(j <= kc ? [xi * j / kc, cut.floor] : [xi, lerp(cut.floor, s2[1], (j - kc) / (K - 1 - kc))]);
+          const at = cut.at, s2 = C7[at], wl = cut.wall ?? 0.05, xi = Math.min(s2[0] - wl, 0.6), J = at * per + (lo ? 0 : 1), K = lo ? at : J - 1, kc = Math.max(1, K - 1 >> 1), T3 = [];
+          for (let j = 0; j < K; j++) T3.push(j <= kc ? [xi * j / kc, cut.floor] : [xi, lerp(cut.floor, s2[1], (j - kc) / (K - 1 - kc))]);
           const top2 = lo ? 0 : 1;
           r[J] = [s2[0], s2[1]];
           r[M - J + top2 * 2] = [-s2[0], s2[1]];
           for (let j = 0; j < K; j++) {
-            r[(top2 - j + M) % M] = [-T4[j][0], T4[j][1]];
-            r[top2 + j] = T4[j];
+            r[(top2 - j + M) % M] = [-T3[j][0], T3[j][1]];
+            r[top2 + j] = T3[j];
           }
-          const Q3 = T4.map(([x, y]) => [x - 6e-3, y + (y === cut.floor ? 6e-3 : 0), zz]);
+          const Q3 = T3.map(([x, y]) => [x - 6e-3, y + (y === cut.floor ? 6e-3 : 0), zz]);
           tub.push([...Q3.slice(1).reverse().map((q) => [-q[0], q[1], zz]), [0, Q3[0][1], zz], ...Q3.slice(1)]);
         }
         const ring2 = r.map(([x, y]) => [x, y, zz]), sh = (s2, k) => {
@@ -6875,12 +6875,12 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       this.nodes[name].hidden = false;
       this.in(name, () => {
         this.rev(hub, { at: [x, y, z], m: MAT.paint, seg: this.lod ? 12 : 22 });
-        const R4 = [root, 0.2, 0.36, 0.55, 0.74, 0.9, 0.975, 1].map((v, i) => i ? v * r : v), C7 = [0.42, 0.72, 0.98, 1, 0.94, 0.8, 0.62, 0.3], T4 = [0.16, 0.09, 0.05, 0.035, 0.026, 0.02, 0.018, 0.016], B4 = [68, 60, 50, 42, 36, 32, 30, 30];
+        const R4 = [root, 0.2, 0.36, 0.55, 0.74, 0.9, 0.975, 1].map((v, i) => i ? v * r : v), C7 = [0.42, 0.72, 0.98, 1, 0.94, 0.8, 0.62, 0.3], T3 = [0.16, 0.09, 0.05, 0.035, 0.026, 0.02, 0.018, 0.016], B4 = [68, 60, 50, 42, 36, 32, 30, 30];
         for (let b = 0; b < n2; b++) {
           const a = b / n2 * TAU, rs = [], sa = Math.sin(a), ca = Math.cos(a), far = !!this.lod;
           R4.forEach((q, i) => {
             if (far && i % 2 && i < 7) return;
-            const k = B4[i] * DEG, cx = Math.cos(k) * c * C7[i] * 0.5, cz = Math.sin(k) * c * C7[i] * 0.5 * spin, tx = -Math.sin(k) * c * T4[i] * spin, tz = Math.cos(k) * c * T4[i], ring2 = [];
+            const k = B4[i] * DEG, cx = Math.cos(k) * c * C7[i] * 0.5, cz = Math.sin(k) * c * C7[i] * 0.5 * spin, tx = -Math.sin(k) * c * T3[i] * spin, tz = Math.cos(k) * c * T3[i], ring2 = [];
             for (const [u, v] of far ? [[-1, 0], [0, 1], [1, 0], [0, -1]] : [[-1, 0], [-0.55, 0.75], [0, 1], [0.6, 0.6], [1, 0], [0.6, -0.6], [0, -1], [-0.55, -0.75]]) {
               const t = u * cx + v * tx, w = u * cz + v * tz;
               ring2.push([x + sa * q + ca * t, y + ca * q - sa * t, z + bz + w]);
@@ -7258,7 +7258,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
       const a = v[i] * (1 - ux) + v[i + 1] * ux, b = v[i + s2] * (1 - ux) + v[i + s2 + 1] * ux, e = v[i + t] * (1 - ux) + v[i + t + 1] * ux, f = v[i + s2 + t] * (1 - ux) + v[i + s2 + t + 1] * ux;
       return (a * (1 - uy) + b * uy) * (1 - uz) + (e * (1 - uy) + f * uy) * uz;
     };
-    const T4 = [[2.2, 0], [3.8, 1], [6.5, 1], [11, 2], [18, 3]];
+    const T3 = [[2.2, 0], [3.8, 1], [6.5, 1], [11, 2], [18, 3]];
     for (const g of all) {
       const n2 = g.pos.length / 3;
       g.ao = new Float32Array(n2);
@@ -7276,7 +7276,7 @@ void main(){ vec2 u=vUv, st=px*max(1.,ratio); vec3 m;
           const a = k / 6 * TAU, s2 = k === 6 ? 0 : 0.82, c = k === 6 ? 1 : 0.57, w = k === 6 ? 1 : 0.75, cu = Math.cos(a) * s2, cv = Math.sin(a) * s2;
           const dx = nx * c + ux * cu + vx * cv, dy = ny * c + uy * cu + vy * cv, dz = nz * c + uz * cu + vz * cv;
           let vis = 1;
-          for (const [t, l] of T4) {
+          for (const [t, l] of T3) {
             const r = t * cell;
             vis *= 1 - Math.min(1, samp(l, px + nx * cell * 1.1 + dx * r, py + ny * cell * 1.1 + dy * r, pz + nz * cell * 1.1 + dz * r) * (l === 0 ? 0.55 : 0.8));
           }
@@ -8704,10 +8704,10 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
   };
   var FIRES = [[-14500, 2500, 9800, 2050, 520, 1], [21500, -5200, 7600, 1480, 380, 1], [-29e3, -21500, 8600, 1700, 460, 0], [3500, 33500, 7e3, 1250, 420, 1], [33e3, 24500, 8200, 1580, 430, 0]];
   var wrap = (d) => d - SIZE * Math.round(d / SIZE);
-  var gorge = (x, z, T4) => T4.fbm(x + T4.fbm(x, z, 22, 2, 1) * 1500, z + T4.fbm(x, z, 22, 2, 2) * 1500, 6, 2, 3, 0.45);
-  var side = (x, z, T4) => T4.fbm(x + T4.fbm(x, z, 40, 2, 4) * 700, z + T4.fbm(x, z, 40, 2, 5) * 700, 15, 2, 6, 0.4);
-  var away = (f, x, z, T4) => {
-    const a = f(x, z, T4), e = 60, gx = (f(x + e, z, T4) - a) / e, gz = (f(x, z + e, T4) - a) / e;
+  var gorge = (x, z, T3) => T3.fbm(x + T3.fbm(x, z, 22, 2, 1) * 1500, z + T3.fbm(x, z, 22, 2, 2) * 1500, 6, 2, 3, 0.45);
+  var side = (x, z, T3) => T3.fbm(x + T3.fbm(x, z, 40, 2, 4) * 700, z + T3.fbm(x, z, 40, 2, 5) * 700, 15, 2, 6, 0.4);
+  var away = (f, x, z, T3) => {
+    const a = f(x, z, T3), e = 60, gx = (f(x + e, z, T3) - a) / e, gz = (f(x, z + e, T3) - a) / e;
     return Math.abs(a) / Math.max(16e-6, Math.hypot(gx, gz));
   };
   var hx = (h2) => [1, 3, 5].map((i) => {
@@ -8729,16 +8729,16 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       ground: [0.09, 0.1, 0.07],
       clouds: { cover: 0.52, base: 1500, top: 3600 },
       bases: [{ x: -4500, z: 21500, h: 0.35 }, { x: 9500, z: -21500, h: -0.25 }],
-      height(x, z, T4) {
-        const wx = x + T4.fbm(x, z, 14, 3, 1) * 3200, wz = z + T4.fbm(x, z, 14, 3, 2) * 3200;
-        const L = Math.sin(x / SIZE * Math.PI * 2 + 0.55) * 0.85 + T4.fbm(wx, wz, 5, 4, 3) * 0.62 + 0.14;
-        const land = smooth(-0.1, 0.32, L), m = T4.alps(wx, wz, 11, 8, 4);
+      height(x, z, T3) {
+        const wx = x + T3.fbm(x, z, 14, 3, 1) * 3200, wz = z + T3.fbm(x, z, 14, 3, 2) * 3200;
+        const L = Math.sin(x / SIZE * Math.PI * 2 + 0.55) * 0.85 + T3.fbm(wx, wz, 5, 4, 3) * 0.62 + 0.14;
+        const land = smooth(-0.1, 0.32, L), m = T3.alps(wx, wz, 11, 8, 4);
         let h2 = lerp(-70, 60, smooth(-0.32, 0.06, L)) + land * (40 + 2350 * Math.pow(m, 1.5) * lerp(0.45, 1, smooth(0.15, 0.9, L)));
-        const f = Math.abs(T4.n(wx, wz, 7, 5) + T4.fbm(x, z, 40, 3, 6) * 0.08), fj = smooth(0.02, 0.2, f);
+        const f = Math.abs(T3.n(wx, wz, 7, 5) + T3.fbm(x, z, 40, 3, 6) * 0.08), fj = smooth(0.02, 0.2, f);
         h2 = lerp(-55 + land * 25, h2, clamp(fj + smooth(0.75, 1.15, L)));
-        return h2 + T4.fbm(x, z, 160, 4, 7) * 16 * land;
+        return h2 + T3.fbm(x, z, 160, 4, 7) * 16 * land;
       },
-      river: (x, z, T4) => T4.fbm(x, z, 9, 3, 21),
+      river: (x, z, T3) => T3.fbm(x, z, 9, 3, 21),
       riverMax: 220
     },
     ostermark: {
@@ -8753,16 +8753,16 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       ground: [0.12, 0.14, 0.07],
       clouds: { cover: 0.46, base: 1700, top: 3400 },
       bases: [{ x: -7e3, z: 21e3, h: 0.2 }, { x: 6e3, z: -22e3, h: 0.5 }],
-      height(x, z, T4) {
-        const wx = x + T4.fbm(x, z, 12, 3, 1) * 2400, wz = z + T4.fbm(x, z, 12, 3, 2) * 2400;
-        const b = T4.fbm(wx, wz, 6, 4, 3), up2 = smooth(0.08, 0.6, T4.fbm(wx, wz, 4, 3, 4) + 0.12);
-        let h2 = 78 + b * 105 + T4.fbm(wx, wz, 30, 5, 5) * 34;
-        h2 += up2 * (120 + 640 * Math.pow(T4.alps(wx, wz, 16, 7, 6), 1.35));
-        const lake = smooth(0.42, 0.6, T4.fbm(wx, wz, 9, 2, 8));
+      height(x, z, T3) {
+        const wx = x + T3.fbm(x, z, 12, 3, 1) * 2400, wz = z + T3.fbm(x, z, 12, 3, 2) * 2400;
+        const b = T3.fbm(wx, wz, 6, 4, 3), up2 = smooth(0.08, 0.6, T3.fbm(wx, wz, 4, 3, 4) + 0.12);
+        let h2 = 78 + b * 105 + T3.fbm(wx, wz, 30, 5, 5) * 34;
+        h2 += up2 * (120 + 640 * Math.pow(T3.alps(wx, wz, 16, 7, 6), 1.35));
+        const lake = smooth(0.42, 0.6, T3.fbm(wx, wz, 9, 2, 8));
         h2 = lerp(h2, -14, lake * (1 - up2));
-        return h2 + T4.fbm(x, z, 150, 3, 7) * 5;
+        return h2 + T3.fbm(x, z, 150, 3, 7) * 5;
       },
-      river: (x, z, T4) => T4.fbm(x, z, 4, 4, 31, 0.42),
+      river: (x, z, T3) => T3.fbm(x, z, 4, 4, 31, 0.42),
       riverMax: 190
     },
     dahrat: {
@@ -8779,17 +8779,17 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       clouds: { cover: 0.24, base: 2600, top: 4300 },
       haze: 1.7,
       bases: [{ x: -9e3, z: 20500, h: 0.1 }, { x: 3e3, z: -22500, h: -0.4 }],
-      height(x, z, T4) {
-        const wx = x + T4.fbm(x, z, 16, 3, 1) * 2600, wz = z + T4.fbm(x, z, 16, 3, 2) * 2600;
-        const L = -Math.sin(x / SIZE * Math.PI * 2 - 0.35) * 0.8 + T4.fbm(wx, wz, 5, 3, 3) * 0.5 + 0.42, land = smooth(-0.12, 0.12, L);
-        const m = T4.fbm(wx, wz, 13, 4, 4), mesa = smooth(0.12, 0.17, m) * 150 + smooth(0.27, 0.31, m) * 130 + smooth(0.42, 0.455, m) * 120;
-        const mt = smooth(0.35, 0.85, L) * smooth(0, 0.45, T4.fbm(wx, wz, 4, 3, 9) + 0.08);
-        const dn = smooth(0.05, 0.32, T4.fbm(x, z, 7, 2, 6)) * (1 - mt), dr = 1 - Math.abs(T4.n(x + z * 0.35 + T4.fbm(x, z, 60, 2, 5) * 500, z * 0.32, 120, 7));
-        let h2 = 50 + T4.fbm(wx, wz, 9, 4, 10) * 50 + mesa * (1 - dn * 0.8) + mt * (160 + 1750 * Math.pow(T4.alps(wx, wz, 14, 8, 8), 1.5)) + dn * Math.pow(dr, 1.6) * 34;
-        h2 += T4.fbm(x, z, 190, 4, 11) * lerp(4, 13, mt);
+      height(x, z, T3) {
+        const wx = x + T3.fbm(x, z, 16, 3, 1) * 2600, wz = z + T3.fbm(x, z, 16, 3, 2) * 2600;
+        const L = -Math.sin(x / SIZE * Math.PI * 2 - 0.35) * 0.8 + T3.fbm(wx, wz, 5, 3, 3) * 0.5 + 0.42, land = smooth(-0.12, 0.12, L);
+        const m = T3.fbm(wx, wz, 13, 4, 4), mesa = smooth(0.12, 0.17, m) * 150 + smooth(0.27, 0.31, m) * 130 + smooth(0.42, 0.455, m) * 120;
+        const mt = smooth(0.35, 0.85, L) * smooth(0, 0.45, T3.fbm(wx, wz, 4, 3, 9) + 0.08);
+        const dn = smooth(0.05, 0.32, T3.fbm(x, z, 7, 2, 6)) * (1 - mt), dr = 1 - Math.abs(T3.n(x + z * 0.35 + T3.fbm(x, z, 60, 2, 5) * 500, z * 0.32, 120, 7));
+        let h2 = 50 + T3.fbm(wx, wz, 9, 4, 10) * 50 + mesa * (1 - dn * 0.8) + mt * (160 + 1750 * Math.pow(T3.alps(wx, wz, 14, 8, 8), 1.5)) + dn * Math.pow(dr, 1.6) * 34;
+        h2 += T3.fbm(x, z, 190, 4, 11) * lerp(4, 13, mt);
         return lerp(-46, h2, land);
       },
-      river: (x, z, T4) => T4.fbm(x, z, 5, 3, 41),
+      river: (x, z, T3) => T3.fbm(x, z, 5, 3, 41),
       riverMax: 70,
       dryRiver: true
     },
@@ -8806,16 +8806,16 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       ground: [0.05, 0.1, 0.11],
       clouds: { cover: 0.42, base: 900, top: 3e3 },
       bases: [{ x: -11e3, z: 2e4, h: 0.55 }, { x: 8500, z: -20500, h: 0.2 }],
-      height(x, z, T4) {
-        const wx = x + T4.fbm(x, z, 16, 3, 1) * 2300, wz = z + T4.fbm(x, z, 16, 3, 2) * 2300;
-        const b = T4.fbm(wx, wz, 8, 4, 3, 0.46), near = (cx, cz, r) => 1 - smooth(r * 0.35, r, Math.hypot(wx - cx, wz - cz));
+      height(x, z, T3) {
+        const wx = x + T3.fbm(x, z, 16, 3, 1) * 2300, wz = z + T3.fbm(x, z, 16, 3, 2) * 2300;
+        const b = T3.fbm(wx, wz, 8, 4, 3, 0.46), near = (cx, cz, r) => 1 - smooth(r * 0.35, r, Math.hypot(wx - cx, wz - cz));
         const L = b + 0.42 * near(-12500, 17500, 13500) + 0.42 * near(10500, -18500, 12500) + 0.3 * near(1500, 1500, 9e3) - 0.17;
-        const up2 = smooth(0.02, 0.5, L), m = T4.alps(wx, wz, 22, 7, 4);
+        const up2 = smooth(0.02, 0.5, L), m = T3.alps(wx, wz, 22, 7, 4);
         let h2 = lerp(-150, -5, smooth(-0.42, -0.03, L)) + smooth(-0.045, 0.02, L) * 11 + up2 * (60 + 1500 * Math.pow(m, 1.35) * lerp(0.35, 1, up2));
-        h2 += T4.fbm(x, z, 150, 4, 7) * lerp(2.5, 18, up2);
+        h2 += T3.fbm(x, z, 150, 4, 7) * lerp(2.5, 18, up2);
         return h2;
       },
-      river: (x, z, T4) => T4.fbm(x, z, 12, 3, 51),
+      river: (x, z, T3) => T3.fbm(x, z, 12, 3, 51),
       riverMax: 60
     },
     luma: {
@@ -8836,14 +8836,14 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       clouds: { cover: 0.5, base: 1300, top: 3300 },
       haze: 1.6,
       bases: [{ x: -13500, z: 19500, h: 0.3 }, { x: -9e3, z: -22e3, h: -0.2 }],
-      height(x, z, T4) {
-        const L = -Math.sin(x / SIZE * Math.PI * 2 + 0.35) * 0.62 + T4.fbm(x, z, 6, 4, 3) * 0.62 + 0.05, land = smooth(-0.05, 0.03, L), far = smooth(0.5, 1, L);
-        let g = lerp(-36 - 26 * smooth(-0.2, -0.9, L), 8 + T4.fbm(x, z, 26, 4, 4) * 12, land);
-        if (far > 0) g += far * (30 + 1150 * Math.pow(T4.alps(x, z, 14, 7, 9), 1.5));
-        const wx = x + T4.fbm(x, z, 110, 4, 1) * 520, wz = z + T4.fbm(x, z, 110, 4, 2) * 520, crag = 0.72 + 0.62 * T4.alps(x, z, 210, 3, 12), many = (0.1 + smooth(-0.22, 0.2, T4.fbm(x, z, 11, 3, 5)) * 0.85) * (1 - far) * smooth(-0.6, -0.36, L + T4.fbm(x, z, 30, 2, 13) * 0.12);
-        return g + (many > 0.01 ? Math.max(T4.rocks(wx, wz, 92, 10, 300, 660, 260, 690, many), T4.rocks(wx, wz, 150, 20, 190, 360, 170, 470, many)) * crag : 0) + T4.fbm(x, z, 170, 3, 7) * 5 * land;
+      height(x, z, T3) {
+        const L = -Math.sin(x / SIZE * Math.PI * 2 + 0.35) * 0.62 + T3.fbm(x, z, 6, 4, 3) * 0.62 + 0.05, land = smooth(-0.05, 0.03, L), far = smooth(0.5, 1, L);
+        let g = lerp(-36 - 26 * smooth(-0.2, -0.9, L), 8 + T3.fbm(x, z, 26, 4, 4) * 12, land);
+        if (far > 0) g += far * (30 + 1150 * Math.pow(T3.alps(x, z, 14, 7, 9), 1.5));
+        const wx = x + T3.fbm(x, z, 110, 4, 1) * 520, wz = z + T3.fbm(x, z, 110, 4, 2) * 520, crag = 0.72 + 0.62 * T3.alps(x, z, 210, 3, 12), many = (0.1 + smooth(-0.22, 0.2, T3.fbm(x, z, 11, 3, 5)) * 0.85) * (1 - far) * smooth(-0.6, -0.36, L + T3.fbm(x, z, 30, 2, 13) * 0.12);
+        return g + (many > 0.01 ? Math.max(T3.rocks(wx, wz, 92, 10, 300, 660, 260, 690, many), T3.rocks(wx, wz, 150, 20, 190, 360, 170, 470, many)) * crag : 0) + T3.fbm(x, z, 170, 3, 7) * 5 * land;
       },
-      river: (x, z, T4) => T4.fbm(x, z, 7, 3, 61),
+      river: (x, z, T3) => T3.fbm(x, z, 7, 3, 61),
       riverMax: 60
     },
     isfall: {
@@ -8865,10 +8865,10 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       clouds: { cover: 0.42, base: 1500, top: 3e3 },
       haze: 0.8,
       bases: [{ x: 9e3, z: 21e3, h: 0.45 }, { x: 14500, z: -21500, h: 0.1 }],
-      height(x, z, T4) {
-        const wx = x + T4.fbm(x, z, 12, 3, 1) * 3100, wz = z + T4.fbm(x, z, 12, 3, 2) * 3100, f = Math.abs(T4.n(wx, wz, 9, 5) + T4.fbm(x, z, 44, 3, 6) * 0.1), L0 = Math.sin(x / SIZE * Math.PI * 2 - 0.1) * 0.42 + T4.fbm(wx, wz, 6, 5, 3) * 1.05 + 0.1, L = L0 - (1 - smooth(0.03, 0.17, f)) * 0.75 * (1 - smooth(0.45, 0.95, L0));
-        const m = T4.alps(wx, wz, 13, 8, 4), up2 = smooth(0.02, 0.5, L), rock = lerp(-75, 26, smooth(-0.16, 0.05, L)) + up2 * (20 + 2500 * Math.pow(m, 1.7) * lerp(0.6, 1, up2)) + T4.fbm(x, z, 140, 4, 7) * 12 * up2;
-        const gl = smooth(-0.12, 0.16, T4.fbm(wx, wz, 8, 3, 8)), dome = lerp(46, 430, smooth(0, 0.95, L)) + T4.fbm(wx, wz, 26, 4, 6) * 34, front = smooth(-0.03, 0, L + T4.fbm(x, z, 70, 3, 9) * 0.05), ice = lerp(-80, dome, front) - (1 - gl) * 420, d = rock - ice, k = 46;
+      height(x, z, T3) {
+        const wx = x + T3.fbm(x, z, 12, 3, 1) * 3100, wz = z + T3.fbm(x, z, 12, 3, 2) * 3100, f = Math.abs(T3.n(wx, wz, 9, 5) + T3.fbm(x, z, 44, 3, 6) * 0.1), L0 = Math.sin(x / SIZE * Math.PI * 2 - 0.1) * 0.42 + T3.fbm(wx, wz, 6, 5, 3) * 1.05 + 0.1, L = L0 - (1 - smooth(0.03, 0.17, f)) * 0.75 * (1 - smooth(0.45, 0.95, L0));
+        const m = T3.alps(wx, wz, 13, 8, 4), up2 = smooth(0.02, 0.5, L), rock = lerp(-75, 26, smooth(-0.16, 0.05, L)) + up2 * (20 + 2500 * Math.pow(m, 1.7) * lerp(0.6, 1, up2)) + T3.fbm(x, z, 140, 4, 7) * 12 * up2;
+        const gl = smooth(-0.12, 0.16, T3.fbm(wx, wz, 8, 3, 8)), dome = lerp(46, 430, smooth(0, 0.95, L)) + T3.fbm(wx, wz, 26, 4, 6) * 34, front = smooth(-0.03, 0, L + T3.fbm(x, z, 70, 3, 9) * 0.05), ice = lerp(-80, dome, front) - (1 - gl) * 420, d = rock - ice, k = 46;
         return d > k ? rock : d < -k ? ice : (rock + ice) / 2 + d * d / (4 * k) + k / 4;
       },
       river: () => 1,
@@ -8892,11 +8892,11 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       clouds: { cover: 0.24, base: 3e3, top: 4700 },
       haze: 1.3,
       bases: [{ x: -6e3, z: 21500, h: -0.35 }, { x: 7500, z: -21e3, h: 0.3 }],
-      height(x, z, T4) {
-        const a = away(gorge, x, z, T4), b = away(side, x, z, T4), w = 1 + T4.fbm(x, z, 60, 3, 11) * 0.5, main = steps((a / w - 420) / 1150, 4), sub3 = steps((b / w - 130) / 520, 3), near = 1 - smooth(5200, 9e3, a);
-        const v = Math.min(main, lerp(1, sub3, near)), m = T4.fbm(x, z, 12, 4, 7), mesa = (smooth(0.13, 0.17, m) * 135 + smooth(0.3, 0.335, m) * 120 + smooth(0.45, 0.48, m) * 110) * smooth(1700, 2700, a) * smooth(650, 1100, b + (1 - near) * 900);
-        const top2 = 455 + T4.fbm(x, z, 14, 4, 8) * 55;
-        return lerp(15 + T4.fbm(x, z, 90, 3, 9) * 5, top2, v) + mesa + T4.fbm(x, z, 180, 4, 10) * lerp(2, 9, v);
+      height(x, z, T3) {
+        const a = away(gorge, x, z, T3), b = away(side, x, z, T3), w = 1 + T3.fbm(x, z, 60, 3, 11) * 0.5, main = steps((a / w - 420) / 1150, 4), sub3 = steps((b / w - 130) / 520, 3), near = 1 - smooth(5200, 9e3, a);
+        const v = Math.min(main, lerp(1, sub3, near)), m = T3.fbm(x, z, 12, 4, 7), mesa = (smooth(0.13, 0.17, m) * 135 + smooth(0.3, 0.335, m) * 120 + smooth(0.45, 0.48, m) * 110) * smooth(1700, 2700, a) * smooth(650, 1100, b + (1 - near) * 900);
+        const top2 = 455 + T3.fbm(x, z, 14, 4, 8) * 55;
+        return lerp(15 + T3.fbm(x, z, 90, 3, 9) * 5, top2, v) + mesa + T3.fbm(x, z, 180, 4, 10) * lerp(2, 9, v);
       },
       river: gorge,
       riverMax: 60
@@ -8917,44 +8917,44 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       clouds: { cover: 0.56, base: 1100, top: 3500 },
       haze: 1.2,
       bases: [{ x: -11500, z: 19e3, h: 0.2 }, { x: 11500, z: -19500, h: -0.35 }],
-      height(x, z, T4) {
-        const wx = x + T4.fbm(x, z, 18, 4, 1) * 2100, wz = z + T4.fbm(x, z, 18, 4, 2) * 2100, near = (cx, cz, r) => 1 - smooth(r * 0.45, r, Math.hypot(wrap(wx - cx), wrap(wz - cz)));
-        const b = T4.fbm(wx, wz, 9, 5, 3);
+      height(x, z, T3) {
+        const wx = x + T3.fbm(x, z, 18, 4, 1) * 2100, wz = z + T3.fbm(x, z, 18, 4, 2) * 2100, near = (cx, cz, r) => 1 - smooth(r * 0.45, r, Math.hypot(wrap(wx - cx), wrap(wz - cz)));
+        const b = T3.fbm(wx, wz, 9, 5, 3);
         let L = b - 0.4 + 0.95 * near(-11500, 19e3, 9500) + 0.95 * near(11500, -19500, 9500), cone = 0, pit = 0;
-        const rib = T4.alps(x, z, 40, 6, 4), sx = T4.fbm(x, z, 13, 3, 20) * 5200, sz = T4.fbm(x, z, 13, 3, 21) * 5200;
+        const rib = T3.alps(x, z, 40, 6, 4), sx = T3.fbm(x, z, 13, 3, 20) * 5200, sz = T3.fbm(x, z, 13, 3, 21) * 5200;
         for (const [cx, cz, r, h2, c] of FIRES) {
           const ex = wrap(x - cx), ez = wrap(z - cz), e = Math.hypot(ex, ez);
           if (e > r * 1.9) continue;
           const q = smooth(c, r * 0.75, e), d = Math.hypot(ex + sx * q, ez + sz * q);
-          const t = clamp(1 - d / (r * 1.25)), k = clamp(t + (b * 0.62 + T4.fbm(x, z, 30, 3, 8) * 0.14) * (1 - t) * 1.1);
+          const t = clamp(1 - d / (r * 1.25)), k = clamp(t + (b * 0.62 + T3.fbm(x, z, 30, 3, 8) * 0.14) * (1 - t) * 1.1);
           L = Math.max(L, k * 1.1 - 0.2 - 0.8 * (1 - smooth(0, 0.2, t)));
           cone = Math.max(cone, h2 * (Math.pow(t, 2.1) * 0.8 + Math.pow(k, 2) * 0.42) * (0.8 + 0.3 * rib) * smooth(0.02, 0.3, k));
           if (d < c * 1.6) pit = Math.max(pit, (1 - smooth(c * 0.45, c * 1.15, d)) * 330);
         }
         const up2 = smooth(0, 0.3, L);
-        return lerp(-320, -6, smooth(-0.55, -0.02, L)) + smooth(-0.03, 0.03, L) * 14 + cone - pit + up2 * (30 + 520 * Math.pow(T4.alps(wx, wz, 24, 6, 5), 1.5)) * (1 - smooth(200, 900, cone)) + T4.fbm(x, z, 150, 4, 7) * lerp(2, 12, up2);
+        return lerp(-320, -6, smooth(-0.55, -0.02, L)) + smooth(-0.03, 0.03, L) * 14 + cone - pit + up2 * (30 + 520 * Math.pow(T3.alps(wx, wz, 24, 6, 5), 1.5)) * (1 - smooth(200, 900, cone)) + T3.fbm(x, z, 150, 4, 7) * lerp(2, 12, up2);
       },
-      river: (x, z, T4) => T4.fbm(x, z, 12, 3, 71),
+      river: (x, z, T3) => T3.fbm(x, z, 12, 3, 71),
       riverMax: 40
     }
   };
 
   // src/world/fields.js
   function computeRows(id, N4, y0, y1) {
-    const m = MAPS[id], T4 = tools(m.seed), W12 = N4, h2 = new Float32Array(W12 * (y1 - y0)), H3 = N4 >> 1, r0 = Math.ceil(y0 / 2), r1 = Math.ceil(y1 / 2), f = new Float32Array(H3 * (r1 - r0) * 5), s2 = SIZE / N4;
+    const m = MAPS[id], T3 = tools(m.seed), W12 = N4, h2 = new Float32Array(W12 * (y1 - y0)), H3 = N4 >> 1, r0 = Math.ceil(y0 / 2), r1 = Math.ceil(y1 / 2), f = new Float32Array(H3 * (r1 - r0) * 5), s2 = SIZE / N4;
     for (let j = y0; j < y1; j++) {
       const z = j * s2 - SIZE / 2;
-      for (let i = 0; i < W12; i++) h2[(j - y0) * W12 + i] = m.height(i * s2 - SIZE / 2, z, T4);
+      for (let i = 0; i < W12; i++) h2[(j - y0) * W12 + i] = m.height(i * s2 - SIZE / 2, z, T3);
     }
     for (let j = r0; j < r1; j++) {
       const z = j * s2 * 2 - SIZE / 2;
       for (let i = 0; i < H3; i++) {
         const x = i * s2 * 2 - SIZE / 2, k = ((j - r0) * H3 + i) * 5;
-        f[k] = m.river(x, z, T4);
-        f[k + 1] = T4.fbm(x, z, 13, 2, 61, 0.35);
-        f[k + 2] = T4.fbm(x, z, 11, 2, 77, 0.35);
-        f[k + 3] = T4.fbm(x, z, 26, 4, 83, 0.55);
-        f[k + 4] = T4.fbm(x, z, 12, 3, 97, 0.5);
+        f[k] = m.river(x, z, T3);
+        f[k + 1] = T3.fbm(x, z, 13, 2, 61, 0.35);
+        f[k + 2] = T3.fbm(x, z, 11, 2, 77, 0.35);
+        f[k + 3] = T3.fbm(x, z, 26, 4, 83, 0.55);
+        f[k + 4] = T3.fbm(x, z, 12, 3, 97, 0.5);
       }
     }
     return { y0, y1, h: h2, f };
@@ -9719,14 +9719,14 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
     /** Box standing on y. size [w,h,d]; t tapers the top; o.top colours the roof. */
     box([x, y, z], [w, h2, d], col, o = {}) {
       const a = w / 2, b = d / 2, t = o.taper ?? 1, tx = o.tx ?? t, tz = o.tz ?? t, sx = o.sx ?? 0, sz = o.sz ?? 0, f = o.f ?? 0;
-      const B4 = [[-a, 0, b], [a, 0, b], [a, 0, -b], [-a, 0, -b]], T4 = [[-a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, -b * tz + sz], [-a * tx + sx, h2, -b * tz + sz]];
+      const B4 = [[-a, 0, b], [a, 0, b], [a, 0, -b], [-a, 0, -b]], T3 = [[-a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, b * tz + sz], [a * tx + sx, h2, -b * tz + sz], [-a * tx + sx, h2, -b * tz + sz]];
       const go = () => {
         const L = [w, d, w, d];
         for (let i = 0; i < 4; i++) {
           const j = (i + 1) % 4;
-          this.poly([B4[i], B4[j], T4[j], T4[i]], col, f, [[0, 0], [L[i], 0], [L[i], h2], [0, h2]]);
+          this.poly([B4[i], B4[j], T3[j], T3[i]], col, f, [[0, 0], [L[i], 0], [L[i], h2], [0, h2]]);
         }
-        this.poly([T4[0], T4[1], T4[2], T4[3]], o.top ?? col, o.ft ?? 0);
+        this.poly([T3[0], T3[1], T3[2], T3[3]], o.top ?? col, o.ft ?? 0);
         if (o.under) this.poly([B4[3], B4[2], B4[1], B4[0]], col);
       };
       if (o.rx || o.rz) return this.tilt(x, y, z, o.ry ?? 0, o.rx ?? 0, o.rz ?? 0, go);
@@ -10240,8 +10240,8 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
     /** Fixed array looking for aircraft far away: two sloped faces on a tall block. */
     watch: (b) => {
       b.box([0, 0, 0], [30, 27, 24], "#a7a89f", { f: F.ribbed, tx: 0.72, tz: 0.52, sz: 3.4, top: "#77796f" });
-      const T4 = 0.372;
-      for (const [x, y, z, ry, w] of [[0, 3.4, -12.4, 0, 20]]) b.tilt(x, y, z, ry, T4, 0, () => {
+      const T3 = 0.372;
+      for (const [x, y, z, ry, w] of [[0, 3.4, -12.4, 0, 20]]) b.tilt(x, y, z, ry, T3, 0, () => {
         b.box([0, 0, 0], [w, 20.5, 0.7], "#c9cabf");
         b.box([0, 1.2, -0.25], [w - 3, 17.6, 0.7], "#5d655f", { f: F.ribbed });
         b.cyl([0, 10, -0.3], [0, 10, -0.75], 8.4, 8.4, "#737c74", 28);
@@ -10741,9 +10741,9 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
     constructor(terrain, q, base) {
       this.t = terrain;
       this.group = new THREE11.Group();
-      const kind = terrain.map.tree, T4 = TREES[kind], n2 = q.trees;
+      const kind = terrain.map.tree, T3 = TREES[kind], n2 = q.trees;
       if (!n2) return;
-      const M = 16, side3 = Math.max(4, Math.round(n2 / M)), ts = M * T4.sp, rad = (side3 / 2 - 0.5) * ts, P = terrain.map.pal;
+      const M = 16, side3 = Math.max(4, Math.round(n2 / M)), ts = M * T3.sp, rad = (side3 / 2 - 0.5) * ts, P = terrain.map.pal;
       this.ts = ts;
       this.rad = rad;
       this.side = side3;
@@ -10761,7 +10761,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       };
       this.geo = [mk(false), mk(true)];
       const f = P.forest, up2 = (k, r = 1, b = 1) => new THREE11.Color(f[0] * k * r, f[1] * k, f[2] * k * b);
-      const u = { ...base, ...terrain.u, tHa: { value: terrain.tH[0] }, szA: { value: 2048 }, sp: { value: T4.sp }, rad: { value: rad }, hgt: { value: new THREE11.Vector2(...T4.h) }, leafA: { value: up2(1.35) }, leafB: { value: up2(1.75, 1.25, 0.9) }, bark: { value: new THREE11.Color(0.07, 0.05, 0.035) } };
+      const u = { ...base, ...terrain.u, tHa: { value: terrain.tH[0] }, szA: { value: 2048 }, sp: { value: T3.sp }, rad: { value: rad }, hgt: { value: new THREE11.Vector2(...T3.h) }, leafA: { value: up2(1.35) }, leafB: { value: up2(1.75, 1.25, 0.9) }, bark: { value: new THREE11.Color(0.07, 0.05, 0.035) } };
       this.mat = new THREE11.ShaderMaterial({ uniforms: u, vertexShader: TREE_VS, fragmentShader: TREE_FS, side: kind === "palm" ? THREE11.DoubleSide : THREE11.FrontSide, defines: { LEAFY: kind === "palm" ? "0." : "1." } });
       this.tiles = [];
       for (let i = 0; i < side3 * side3; i++) {
@@ -10966,10 +10966,10 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
     makeTowns() {
       const t = this.t, S4 = STYLES[t.map.style ?? t.map.tree], set = townSet(t.map.style ?? t.map.tree), C7 = 0.88 / 0.99769, D = 0.47 / 0.99769, dens = this.q.town;
       const homes = set.filter((s2) => s2.kind === "home" || s2.kind === "row");
-      for (const T4 of t.towns) {
-        const r = rng(T4.seed), lists = set.map(() => []), at = (s2, X5, Y10, turn, col) => {
-          const x = X5 * C7 - Y10 * D, z = X5 * D + Y10 * C7, d = Math.hypot(x - T4.x, z - T4.z);
-          if (d > T4.r * 1.02 || t.sampleL(x, z, 1) < 0.5) return false;
+      for (const T3 of t.towns) {
+        const r = rng(T3.seed), lists = set.map(() => []), at = (s2, X5, Y10, turn, col) => {
+          const x = X5 * C7 - Y10 * D, z = X5 * D + Y10 * C7, d = Math.hypot(x - T3.x, z - T3.z);
+          if (d > T3.r * 1.02 || t.sampleL(x, z, 1) < 0.5) return false;
           const rd2 = Math.min(Math.abs(t.sampleD(x, z, 1)), Math.abs(t.sampleD(x, z, 2)));
           if (rd2 < s2.r * 0.7 + 5 || Math.abs(t.sampleD(x, z, 0)) < 120 + s2.r) return false;
           const y = t.height(x, z);
@@ -10977,13 +10977,13 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
           lists[set.indexOf(s2)].push([x, y - 0.35, z, -Math.atan2(D, C7) + turn, r.range(0.92, 1.1), col]);
           return true;
         };
-        const cx = Math.round((T4.x * C7 + T4.z * D) / 92), cy = Math.round((-T4.x * D + T4.z * C7) / 128), n2 = Math.ceil(T4.r / 92) + 1;
+        const cx = Math.round((T3.x * C7 + T3.z * D) / 92), cy = Math.round((-T3.x * D + T3.z * C7) / 128), n2 = Math.ceil(T3.r / 92) + 1;
         let tall = 0, works = 0;
         for (let j = -n2; j <= n2; j++) for (let i = -n2; i <= n2; i++) {
-          const X5 = (cx + i + 0.5) * 92, Y10 = (cy + j + 0.5) * 128, x = X5 * C7 - Y10 * D, z = X5 * D + Y10 * C7, d = Math.hypot(x - T4.x, z - T4.z) / T4.r;
+          const X5 = (cx + i + 0.5) * 92, Y10 = (cy + j + 0.5) * 128, x = X5 * C7 - Y10 * D, z = X5 * D + Y10 * C7, d = Math.hypot(x - T3.x, z - T3.z) / T3.r;
           if (d > 1.05) continue;
           const k = r();
-          if (d < 0.5 && k < 0.13 && T4.r > 600) {
+          if (d < 0.5 && k < 0.13 && T3.r > 600) {
             at(set.find((s2) => s2.kind === "tower"), X5, Y10, 0, r.pick(["#8f979c", "#a59c8c", "#6f7a82"]));
             at(homes[homes.length - 1], X5 - 30, Y10 + 34, 0, r.pick(S4.walls));
             continue;
@@ -11030,7 +11030,7 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
           g.add(m);
         }
         this.group.add(g);
-        this.towns.push({ ...T4, g, s: new THREE11.Sphere(new THREE11.Vector3(T4.x, T4.y, T4.z), T4.r * 1.15) });
+        this.towns.push({ ...T3, g, s: new THREE11.Sphere(new THREE11.Vector3(T3.x, T3.y, T3.z), T3.r * 1.15) });
       }
     }
     flatShadows() {
@@ -11104,10 +11104,10 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
     update(cam2, frustum) {
       this.forest.update(cam2.position, frustum);
       const p2 = cam2.position;
-      for (const T4 of this.towns) {
-        const d = Math.max(0, p2.distanceTo(T4.s.center) - T4.r), vis = d < 15e3 && frustum.intersectsSphere(T4.s);
-        T4.g.visible = vis;
-        if (vis) for (const m of T4.g.children) m.count = Math.ceil(m.userData.n * (m.userData.big ? 1 : clamp(1.35 - d / 9e3, 0.25, 1) * clamp(0.4 + this.q.town * 0.6)));
+      for (const T3 of this.towns) {
+        const d = Math.max(0, p2.distanceTo(T3.s.center) - T3.r), vis = d < 15e3 && frustum.intersectsSphere(T3.s);
+        T3.g.visible = vis;
+        if (vis) for (const m of T3.g.children) m.count = Math.ceil(m.userData.n * (m.userData.big ? 1 : clamp(1.35 - d / 9e3, 0.25, 1) * clamp(0.4 + this.q.town * 0.6)));
       }
       for (const m of this.insts) m.visible = p2.distanceTo(_p.copy(m.boundingSphere.center)) < 7e4;
       this.shadowMesh.visible = p2.y < 4e3;
@@ -11147,24 +11147,24 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
   function hull2(b, o) {
     const { L, W: W12, H: H3, bow = 3, wd = W12 * 1.06, eD = 0.34, eW = 0.5, tD = 0.86, tW = 0.8, rake = L * 0.045, step, col = US2, boot: boot2 = BLK, deck: deck2 = UDECK, n: n2 = 30, fl = 1.7, lid: lid2 = true } = o;
     const full = (t2, e, p2) => t2 < e ? 1 - (1 - t2 / e) ** p2 : 1, aft = (t2, k) => 1 - (1 - k) * smooth(0.62, 1, t2), hd = (t2) => H3 + bow * Math.max(0, 1 - t2 / 0.42) ** 1.8 - (step && t2 > step[0] ? step[1] : 0), dw = (t2) => wd / 2 * Math.max(0.012, full(t2, eD, 2.1) * aft(t2, tD)), ww = (t2) => W12 / 2 * Math.max(6e-3, full(t2, eW, 1.75) * aft(t2, tW));
-    const T4 = [];
-    for (let i = 0; i <= n2; i++) T4.push((i / n2) ** 1.25);
-    if (step) T4.push(step[0], step[0] + 4e-4);
-    T4.sort((p2, q) => p2 - q);
+    const T3 = [];
+    for (let i = 0; i <= n2; i++) T3.push((i / n2) ** 1.25);
+    if (step) T3.push(step[0], step[0] + 4e-4);
+    T3.sort((p2, q) => p2 - q);
     const LV = [-7, 0, 1.15, 0.3, 0.55, 0.8, 1], at = (t2, j) => {
       const h2 = hd(t2), y = j < 3 ? LV[j] : 1.15 + (h2 - 1.15) * LV[j], k = clamp((y - 1.15) / (h2 - 1.15)), f = lerp(fl, 0.8, smooth(0.05, 0.45, t2)), w = j === 0 ? ww(t2) * 0.7 : lerp(ww(t2), dw(t2), k ** f), z = -L / 2 + t2 * L + rake * Math.max(0, 1 - y / h2) * Math.max(0, 1 - t2 / 0.3) ** 2;
       return [w, y, z];
     };
-    const G6 = T4.map((t2) => LV.map((_, j) => at(t2, j))), N4 = G6.map((r, i) => r.map((_, j) => {
+    const G6 = T3.map((t2) => LV.map((_, j) => at(t2, j))), N4 = G6.map((r, i) => r.map((_, j) => {
       const a = G6[Math.max(0, i - 1)][j], c = G6[Math.min(G6.length - 1, i + 1)][j], d = r[Math.max(0, j - 1)], e = r[Math.min(6, j + 1)], u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [e[0] - d[0], e[1] - d[1], e[2] - d[2]], q = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]];
       return q[0] < 0 ? q.map((x) => -x) : q;
     }));
-    for (let i = 0; i < T4.length - 1; i++) for (let j = 0; j < 6; j++) for (const s2 of [1, -1]) {
+    for (let i = 0; i < T3.length - 1; i++) for (let j = 0; j < 6; j++) for (const s2 of [1, -1]) {
       const q = [[i + 1, j], [i, j], [i, j + 1], [i + 1, j + 1]].map(([p2, r]) => [G6[p2][r], N4[p2][r]]);
       if (s2 < 0) q.reverse();
       b.poly(q.map(([v]) => [v[0] * s2, v[1], v[2]]), j < 1 ? RED : j < 2 ? boot2 : col, j < 2 ? 0 : F.hull, q.map(([v]) => [v[2] + s2 * 500, v[1]]), q.map(([, v]) => [v[0] * s2, v[1], v[2]]));
     }
-    if (lid2) for (let i = 0; i < T4.length - 1; i++) {
+    if (lid2) for (let i = 0; i < T3.length - 1; i++) {
       const a = G6[i][6], c = G6[i + 1][6], dy = 0.35;
       b.poly([[-a[0], a[1] - dy, a[2]], [-c[0], c[1] - dy, c[2]], [c[0], c[1] - dy, c[2]], [a[0], a[1] - dy, a[2]]], deck2, F.deck);
     }
@@ -11757,11 +11757,11 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
   function sub2(b, L, r, yc, [zs, w, hs, ls], col, wide = 1) {
     const n2 = 26, m = 16, R4 = (t) => r * (t < 0.1 ? Math.sqrt(1 - (1 - t / 0.1) ** 2.1) : t > 0.66 ? 1 - ((t - 0.66) / 0.34) ** 2 * 0.96 : 1);
     for (let i = 0; i < n2; i++) for (let j = 0; j < m; j++) {
-      const T4 = [(i / n2) ** 1.2, ((i + 1) / n2) ** 1.2], p2 = (t, k) => {
+      const T3 = [(i / n2) ** 1.2, ((i + 1) / n2) ** 1.2], p2 = (t, k) => {
         const a = k / m * Math.PI * 2;
         return [[Math.sin(a) * R4(t) * wide, yc + Math.cos(a) * R4(t), -L / 2 + t * L], [Math.sin(a), Math.cos(a), 0]];
       };
-      const A2 = p2(T4[1], j), B4 = p2(T4[1], j + 1), C7 = p2(T4[0], j + 1), D = p2(T4[0], j);
+      const A2 = p2(T3[1], j), B4 = p2(T3[1], j + 1), C7 = p2(T3[0], j + 1), D = p2(T3[0], j);
       b.poly([A2[0], B4[0], C7[0], D[0]], j > 3 && j < 12 ? "#4a2a26" : col, F.hull, [[A2[0][2], 9], [B4[0][2], 9], [C7[0][2], 9], [D[0][2], 9]], [A2[1], B4[1], C7[1], D[1]]);
     }
     const top2 = yc + r;
@@ -13722,9 +13722,9 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
       this.spool = approach(this.spool, ask, dt * rate2);
       this.ab = approach(this.ab, this.spool > 0.96 ? abC : 0, dt * 1.6);
       const dry = P.thrust(M, A2, 1), wet = P.ab ? P.thrust(M, A2, 2) : dry, health = 1 - e0;
-      const T4 = ((0.03 + 0.97 * Math.pow(this.spool, 1.25)) * dry * lift3 * (out ? 0 : 1) + this.ab * Math.max(0, wet - dry)) * health * (this.boost ?? 1);
-      this.thrust = T4;
-      const burn = (T4 - this.ab * Math.max(0, wet - dry) * health) * 23e-6 + this.ab * wet * health * 34e-6;
+      const T3 = ((0.03 + 0.97 * Math.pow(this.spool, 1.25)) * dry * lift3 * (out ? 0 : 1) + this.ab * Math.max(0, wet - dry)) * health * (this.boost ?? 1);
+      this.thrust = T3;
+      const burn = (T3 - this.ab * Math.max(0, wet - dry) * health) * 23e-6 + this.ab * wet * health * 34e-6;
       let used = (burn + this.leak) * dt;
       if (this.tankFuel > 0) {
         const u = Math.min(this.tankFuel, used);
@@ -13760,17 +13760,17 @@ void main(){ vec3 n=normalize(vN), wp=cameraPosition+vR; float d=length(vR), lf=
         _S.copy(this.right);
       }
       const na = this.nozzle * DEG, cn = Math.cos(na), sn = Math.sin(na);
-      F3.addScaledVector(this.fwd, T4 * cn);
-      if (sn) F3.addScaledVector(this.up, T4 * sn);
+      F3.addScaledVector(this.fwd, T3 * cn);
+      if (sn) F3.addScaledVector(this.up, T3 * sn);
       this.acc.copy(F3).divideScalar(m);
       _a.copy(this.acc);
       _a.y += G0;
       const nz = _a.dot(this.up) / G0;
       this.n += (nz - this.n) * Math.min(1, dt * 12);
       this.limits();
-      const pathP = clamp(this.acc.dot(_L) / Math.max(V4, 28), -2.5, 2.5), pathY = clamp(this.acc.dot(_S) / Math.max(V4, 28), -2, 2), hc = 1 - 0.65 * h2.ctl, tv = s2.tvc ? 0.55 * clamp(T4 / (m * G0 * 0.9)) : 0, qa = clamp(q / 9500) * hc, auth = clamp(Math.pow(qa, 0.8) + tv, 0, 1.15);
+      const pathP = clamp(this.acc.dot(_L) / Math.max(V4, 28), -2.5, 2.5), pathY = clamp(this.acc.dot(_S) / Math.max(V4, 28), -2, 2), hc = 1 - 0.65 * h2.ctl, tv = s2.tvc ? 0.55 * clamp(T3 / (m * G0 * 0.9)) : 0, qa = clamp(q / 9500) * hc, auth = clamp(Math.pow(qa, 0.8) + tv, 0, 1.15);
       const g1 = clamp(_L.y, -1, 1), lvl = clamp(g1 * 1, -0.2, 1), n0 = this.gear > 0.5 && this.onGround ? 0.2 : lvl, nCmd = c.pitch >= 0 ? lerp(n0, this.nMax, c.pitch) : lerp(n0, s2.g[1], -c.pitch);
-      const need = (nCmd * m * G0 - T4 * (sn + cn * Math.sin(Math.max(0, al)))) / Math.max(qS, 1);
+      const need = (nCmd * m * G0 - T3 * (sn + cn * Math.sin(Math.max(0, al)))) / Math.max(qS, 1);
       let ac = (need - flapCL) / (cla * wingLoss);
       {
         const x = Math.min(1, Math.abs(ac) / acl);
@@ -17682,7 +17682,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         k.loft([[5.27, 0.055, -0.5, -0.64, -0.57, 5, 5, 1.2], [5.42, 0.075, -0.49, -0.65, -0.57, 4, 4, 1.2], [6.2, 0.012, -0.55, -0.6, -0.575, 2, 2, 1.25]], { n: 12, dz: 0.3, lines: false, capF: true, m: tint(MAT.dielectric, "#4d5a50", 0.5) });
         k.node(`can${S4}`, { pivot: [1.36, 0.29, 5.98] });
         k.in(`can${S4}`, () => {
-          const T4 = (x) => 6.61 + (x - 1.53) * 0.295, q = (x, z, t) => ({ x, y: 0.285 + (x - 1.397) * 0.15, z, c: T4(x) - z, t });
+          const T3 = (x) => 6.61 + (x - 1.53) * 0.295, q = (x, z, t) => ({ x, y: 0.285 + (x - 1.397) * 0.15, z, c: T3(x) - z, t });
           k.wing([q(1.3, 5.36, 0.055), q(1.44, 5.33, 0.055), q(2.49, 6.245, 0.045), q(2.59, 6.36, 0.042), q(2.655, 6.54, 0.035)]);
         });
         k.loft([[6.5, 0.27, -0.02, -0.24, -0.13, 1.2, 1.4, 1.25], [6.72, 0.39, 0.05, -0.3, -0.135, 1.2, 1.4, 1.25], [7.05, 0.46, 0.1, -0.35, -0.14, 1.2, 1.4, 1.25], [7.77, 0.61, 0.135, -0.41, -0.15, 1.2, 1.4, 1.25], [9.2, 0.63, 0.145, -0.42, -0.155, 1.2, 1.4, 1.25], [10.4, 0.62, 0.135, -0.41, -0.155, 1.2, 1.4, 1.25], [11.3, 0.54, 0.11, -0.38, -0.15, 1.4, 1.6, 1.25], [12, 0.29, 0.08, -0.33, -0.14, 2.4, 2.4, 1.25], [12.9, 0.25, 0.045, -0.28, -0.125, 3.5, 3.5, 1.25], [13.67, 0.24, 0.02, -0.24, -0.11, 5, 5, 1.25]], { n: 22, dz: 0.3, lines: false, capB: true });
@@ -18252,7 +18252,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.both((s2, S4) => {
         k.rod([0.15, 0.225, 2.03], [0.115, 0.7, 2.62], 0.014, 0.012, MAT.paint, 8);
         k.patch(D, 3.98, 4.08, () => [0.75, 1.15], { m: MAT.lens, out: 0.014, th: 8e-3, n: 5, dz: 0.1 });
-        const T4 = k.poly([
+        const T3 = k.poly([
           [3.5, [[0.505, 0.4], [0.665, 0.355], [0.825, 0.16], [0.895, -0.1], [0.825, -0.365], [0.665, -0.55], [0.505, -0.59]]],
           [3.9, [[0.46, 0.5], [0.67, 0.42], [0.85, 0.19], [0.918, -0.1], [0.85, -0.4], [0.68, -0.58], [0.44, -0.635]]],
           [4.6, [[0.35, 0.585], [0.67, 0.455], [0.87, 0.19], [0.925, -0.12], [0.87, -0.43], [0.69, -0.6], [0.35, -0.665]]],
@@ -18263,7 +18263,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         ], { closed: true, soft: [0.04, 0.2, 0.22, 0.22, 0.22, 0.2, 0.04], dz: 0.24, crease: 60, shearF: { k: -0.06, kx: 0.1, x: 0.7, y: -0.1, len: 0.5 }, mouth: { cut: 0, th: 0.022, depth: 2, r: 0.29, to: [0.5, -0.08], m: MAT.duct }, m: { ...MAT.paint, e: 10 }, lineStep: 0.9, lineOff: 0.85 });
         k.plate([[0.488, 0.35, 3.2], [0.488, 0.41, 3.56], [0.488, -0.6, 3.6], [0.488, -0.5, 3.24]], 0.02, MAT.paint);
         k.box([0.44, -0.1, 3.72], [0.08, 0.92, 0.3], MAT.dark);
-        k.patch(T4, 3.62, 3.71, () => [0.04, 3.1], { m: { ...tint(MAT.gear, "#a5262b", 0.5, 0.1), e: 10 }, out: 0.012, th: 8e-3, n: 28, dz: 0.09 });
+        k.patch(T3, 3.62, 3.71, () => [0.04, 3.1], { m: { ...tint(MAT.gear, "#a5262b", 0.5, 0.1), e: 10 }, out: 0.012, th: 8e-3, n: 28, dz: 0.09 });
         k.gunPort([0.665, -0.575, 4.72], 0.045, 1.5, { side: "B" });
         const w = k.wing([W3(0.5, LE6(0.5), 0.062), W3(0.97, LE6(0.97), 0.064), W3(1, LE6(1), 0.064), W3(3.1, LE6(3.1), 0.055), W3(3.115, 8.085, 0.054), W3(3.8, LO(3.8), 0.052)], { dev: [{ n: `slatA${S4}`, a: 1.05, b: 3.07, h: 0.076, h2: 0.155, le: true }, { n: `slatB${S4}`, a: 3.14, b: 3.77, h: 0.183, h2: 0.18, le: true }, { n: `flap${S4}`, a: 1.02, b: 2.66, h: 0.802, h2: 0.775 }, { n: `ailA${S4}`, a: 2.7, b: 3.77, h: 0.774, h2: 0.754 }] });
         k.node(`fold${S4}`, { pivot: [3.81, yW4(3.81) + 0.06, 10.1], axis: [0, 0, 1] });
@@ -18413,9 +18413,9 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           }
           (k.anchors.exhaust ||= []).push({ p: [x * s2, y - 0.24, zl + 0.9], r: 0.24, r0: 0.3, len: 0.3, petals: 0, open: 0.02, node: "hull" });
         }
-        const T4 = (x, d = 0) => ({ x, y: 1.7 - 0.035 * x, z: 39.85 + 0.906 * x + d, c: 4.9 - 0.346 * x - d * 1.4, t: 0.1 });
+        const T3 = (x, d = 0) => ({ x, y: 1.7 - 0.035 * x, z: 39.85 + 0.906 * x + d, c: 4.9 - 0.346 * x - d * 1.4, t: 0.1 });
         k.node(`tail${S4}`);
-        k.wing([T4(0.15), T4(7), { ...T4(7.32, 0.2), t: 0.08 }, { ...T4(7.47, 0.55), t: 0.06 }], { sub: 2, dev: [{ n: `elv${S4}`, a: 1.55, b: 6.95, h: 0.66, h2: 0.6 }] });
+        k.wing([T3(0.15), T3(7), { ...T3(7.32, 0.2), t: 0.08 }, { ...T3(7.47, 0.55), t: 0.06 }], { sub: 2, dev: [{ n: `elv${S4}`, a: 1.55, b: 6.95, h: 0.66, h2: 0.6 }] });
         k.detail(() => wicks(k, [3, 1.6, 46.5], [7.1, 1.45, 48.8], 4));
         k.ball([0.68, 0.44, 44.35], 0.3, MAT.lens, 14, [0.6, 1.1, 1.1]);
         k.loft([[30.9, 0.02, 0, -0.1, -0.05, 2, 2, 1.38], [31.15, 0.2, 0.12, -0.26, -0.07, 2, 2, 1.4], [31.7, 0.2, 0.12, -0.26, -0.07, 2, 2, 1.38], [32, 0.02, 0, -0.1, -0.05, 2, 2, 1.34]], { n: 12, lines: false, m: MAT.dielectric });
@@ -18559,10 +18559,10 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           k.rod([1.1, -0.35, 5.3], [1.32, -0.4, 5.3], 0.02, 0.015, MAT.steel, 6);
           k.probe([1.32, -0.4, 5.34], 0.3, 0.016);
         });
-        const T4 = (x, dz = 0, c) => ({ x, y: 3.14, z: 43.67 + 0.959 * x + dz, c: c ?? 6.3 - 0.6 * x, t: 0.058 });
+        const T3 = (x, dz = 0, c) => ({ x, y: 3.14, z: 43.67 + 0.959 * x + dz, c: c ?? 6.3 - 0.6 * x, t: 0.058 });
         k.node(`stab${S4}`, { pivot: [0.45, 3.14, 48.2] });
         k.in(`stab${S4}`, () => {
-          k.wing([T4(0.3), T4(6.1), { ...T4(6.4, 0.25, 2.25), t: 0.05 }, { ...T4(6.62, 0.75, 1.62), t: 0.035 }], { parent: `stab${S4}`, sub: 2 });
+          k.wing([T3(0.3), T3(6.1), { ...T3(6.4, 0.25, 2.25), t: 0.05 }, { ...T3(6.62, 0.75, 1.62), t: 0.035 }], { parent: `stab${S4}`, sub: 2 });
           k.detail(() => wicks(k, [3.4, 3.14, 51.2], [6.2, 3.14, 52.2], 4));
         });
         k.leg(`gear${S4}`, { top: [2.5, -0.75, 30], foot: [2.87, -3.9, 29.73], r: 0.62, w: 0.38, twin: 0.97, tandem: 2.76, axles: 3, strut: 0.19, axis: [1, 0, 0], up: -88, brace: [2.2, -0.85, 28.5], well: [28.6, 34.6, 1.42, 3.02], doors: [{ pts: [[3.05, -1.1, 28.7], [3.05, -1.06, 34.5], [1.4, -1.24, 34.5], [1.4, -1.25, 28.7]], open: 60 }] });
@@ -18848,7 +18848,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           const a = i * Math.PI / 10, m = i % 10 ? 1.012 : 1;
           return [x + rx * m * Math.sin(a), y + ry * m * Math.cos(a)];
         })];
-        const T4 = k.poly([
+        const T3 = k.poly([
           half(9.3, 0.74, 0.528, 0.51, -0.025),
           half(9.6, 0.7, 0.612, 0.56, -0.02),
           half(10.2, 0.6, 0.782, 0.637, -0.017),
@@ -18856,10 +18856,10 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           half(12.1, 0.42, 1.015, 0.795, 0.015),
           half(13.1, 0.42, 0.93, 0.76, 0.02)
         ], { closed: true, soft: [0.04, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.04], dz: 0.26, crease: 60, shearF: { k: -0.07, kx: 0, x: 1, y: 0, len: 0.5 }, mouth: { cut: 0, th: 0.02, depth: 2.7, r: 0.42, to: [0.88, 0], m: MAT.duct }, m: { ...MAT.paint, e: 10 }, lineStep: 0.95, lineOff: 10.1 });
-        k.patch(T4, 9.37, 9.42, () => [0.05, 3.09], { m: { ...tint(MAT.gear, "#a5262b", 0.5, 0.1), e: 10 }, out: 0.012, th: 8e-3, n: 44, dz: 0.05 });
+        k.patch(T3, 9.37, 9.42, () => [0.05, 3.09], { m: { ...tint(MAT.gear, "#a5262b", 0.5, 0.1), e: 10 }, out: 0.012, th: 8e-3, n: 44, dz: 0.05 });
         k.rev([[0, 2e-3], [0.34, 0.165], [0.95, 0.325], [1.5, 0.3], [2.1, 0.1]], { at: [0.735, -0.035, 8.95], m: tint(MAT.steel, "#7f868a", 0.4, 0.6), seg: 24 });
         k.plate([[0.715, 0.46, 9.16], [0.715, 0.55, 9.9], [0.715, -0.6, 9.9], [0.715, -0.52, 9.2]], 0.03, MAT.paint);
-        for (const [z, w2, a, b] of [[10.62, 0.13, 0.98, 1.2], [10.62, 0.13, 1.62, 1.9], [11, 0.2, 0.92, 1.05], [11, 0.2, 1.17, 1.3]]) k.patch(T4, z, z + w2, () => [a, b], { m: { ...MAT.dark, e: 10 }, out: 0.014, th: 8e-3, n: 4, dz: 0.2 });
+        for (const [z, w2, a, b] of [[10.62, 0.13, 0.98, 1.2], [10.62, 0.13, 1.62, 1.9], [11, 0.2, 0.92, 1.05], [11, 0.2, 1.17, 1.3]]) k.patch(T3, z, z + w2, () => [a, b], { m: { ...MAT.dark, e: 10 }, out: 0.014, th: 8e-3, n: 4, dz: 0.2 });
         k.poly([
           [10.9, [[1.3, -0.3], [1.4, -0.31], [1.43, -0.335], [1.43, -0.345], [1.35, -0.36], [1.2, -0.4], [1.1, -0.34]]],
           [11.6, [[1.2, -0.14], [1.43, -0.2], [1.54, -0.29], [1.54, -0.39], [1.4, -0.48], [1, -0.66], [0.9, -0.4]]],
@@ -18946,69 +18946,117 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
   };
 
   // src/aircraft/types/neuron.js
-  var T3 = 1;
-  var X12 = 3.6;
-  var X22 = 5.55;
-  var X32 = 6.24;
-  var LC2 = 9.3;
-  var le3 = (x) => T3 * x;
-  var te3 = (x) => x < X12 ? LC2 - T3 * x : x < X22 ? LC2 - T3 * X12 + T3 * (x - X12) : LC2 - T3 * X12 + T3 * (X22 - X12) - (x - X22) * 1;
-  var st5 = (x, t, y = 0) => ({ x, y, z: le3(x), c: te3(x) - le3(x), t });
+  var SW = 1.476;
+  var ST = 0.733;
+  var X12 = 2.18;
+  var X22 = 5.26;
+  var X32 = 6.25;
+  var Z1 = 9.3 - ST * X12;
+  var le3 = (x) => SW * x;
+  var te3 = (x) => x < X12 ? 9.3 - ST * x : x < X22 ? Z1 + ST * (x - X12) : Z1 + ST * (2 * X22 - X12 - x);
+  var st5 = (x, t) => ({ x, y: 0, z: le3(x), c: Math.max(0.03, te3(x) - le3(x)), t });
   var neuron_default = {
     id: "neuron",
-    cg: [0, 0, 4.95],
-    tally: [2.6, 0.2],
-    top: 1.02,
+    cg: [0, 0, 4.6],
+    tally: [2.9, 0.62],
+    top: 1.18,
     r: 1,
-    wing: [2, 7.5],
-    tip: [6.1, 0.02, 1.9],
+    wing: [2.5, 9],
+    tip: [5.8, 0, 5],
     move: { elv: 24, elvRoll: 18, flap: 0 },
     brakes: { brakeU: -50, brakeD: 50 },
     pods: [],
-    hull: [[0, -0.5, 1.4], [0, -0.68, 4.5], [0, -0.1, 9.1], [6.2, 0, 7], [-6.2, 0, 7]],
-    st: { b1: [[0.86, -0.32, 4.75]] },
+    hull: [[0, -0.05, 0.3], [0, -0.3, 4.5], [0, -0.02, 9.2], [6.1, 0, 9.2], [-6.1, 0, 9.2]],
+    st: { b1: [[0.79, -0.02, 4.9]] },
     build(k) {
-      const L = k.loft([[0.02, 0.04, -0.04, -0.08, -0.06], [0.3, 0.34, 0.12, -0.2, -0.06], [0.9, 0.75, 0.34, -0.42, -0.05], [1.7, 1.15, 0.56, -0.58, -0.04], [2.6, 1.45, 0.72, -0.66, -0.03], [3.8, 1.65, 0.84, -0.69, -0.02], [5.2, 1.6, 0.78, -0.68, -0.02], [6.6, 1.3, 0.56, -0.54, -0.02], [8, 0.75, 0.28, -0.3, -0.02], [9.2, 0.08, 0, -0.05, -0.02]], { n: 26, dz: 0.25, bell: [2.4, 1.5], bellB: [3.2, 1.4], lineStep: 1.2, lineOff: 1.8, longS: [0.5], longT: [-0.5, 0.5] });
-      k.loft([[2.05, 0.62, 0.78, 0.2, 0.44, 3, 4], [2.7, 0.72, 0.96, 0.25, 0.46, 3, 4], [3.8, 0.78, 1.02, 0.3, 0.48, 3, 4], [5.4, 0.74, 0.92, 0.3, 0.46, 3, 4], [6.8, 0.62, 0.66, 0.2, 0.36, 3, 4], [7.7, 0.52, 0.42, 0.14, 0.24, 3, 4]], { n: 26, dz: 0.22, lines: false, bell: [3, 1.2], shearF: { f: (x) => Math.abs(x) * 1 - 0.45, len: 1.2 }, mouth: { th: 0.03, depth: 1.5, r: 0.36, to: [0, 0.5], fan: false, m: tint(MAT.duct, "#6b7074") } });
-      k.plate([[-0.46, 0.13, 7.71], [0.46, 0.13, 7.71], [0.38, 0.36, 7.71], [-0.38, 0.36, 7.71]], 0.03, MAT.hot);
-      (k.anchors.exhaust ||= []).push({ p: [0, 0.26, 7.85], r: 0.22, r0: 0.5, len: 0.2, petals: 0, open: 0.02, node: "hull", flat: 3 });
+      let W12;
       k.both((s2, S4) => {
-        const w = k.wing([st5(0, 0.09, -0.05), st5(1, 0.105, -0.03), st5(2.2, 0.12), st5(X12, 0.13), st5(X22, 0.115), { x: X32, y: 0, z: le3(X32), c: te3(X32) - le3(X32), t: 0.08 }], { sub: 3, foilA: 0.62, foilB: 1, dev: [{ n: `elvA${S4}`, a: 0.3, b: 1.6, h: 0.9, h2: 0.87 }, { n: `elvB${S4}`, a: 1.8, b: 3.4, h: 0.86, h2: 0.7 }, { n: `elvC${S4}`, a: 3.8, b: 4.6, h: 0.72 }] });
-        const on = (x, z, up2 = 1, out = 8e-3) => {
-          const S0 = w.at(x), p2 = w.P(S0, Math.max(0, Math.min(1, (z - S0.z) / S0.c)), up2);
+        const w = k.wing([st5(0, 0.043), st5(1.1, 0.046), st5(X12, 0.066), st5(3.7, 0.076), st5(X22, 0.078), { x: X32, y: 0, z: le3(X32), c: 0.03, t: 0.1 }], { sub: 3, foilA: 0.6, foilB: 0.98, dev: [{ n: `elvA${S4}`, a: 2.34, b: 3.76, h: 0.886, h2: 0.842 }, { n: `elvB${S4}`, a: 3.86, b: 5.2, h: 0.836, h2: 0.705 }] });
+        if (s2 > 0) W12 = w;
+      });
+      const half = (x, z) => {
+        const S0 = W12.at(x), f = (z - S0.z) / S0.c;
+        return f > 0 && f < 1 ? W12.P(S0, f, 1)[1] : 0;
+      };
+      const swell2 = (z, x, w, h2, p2, q, back = 0) => {
+        const zz = z - back * x;
+        return half(x, zz) + (h2 - half(0, zz)) * Math.pow(1 - Math.pow(Math.min(1, x / w), p2), q);
+      };
+      const hump = (z, w, top2, p2 = 2, q = 1.6, soft = 0.3) => {
+        const back = ST * Math.max(0, 1 - (9.2 - z) / 1.3);
+        return [z, [...[0, 0.13, 0.26, 0.4, 0.54, 0.67, 0.78, 0.87, 0.94, 1].map((t) => [w * t, swell2(z, w * t, w, top2, p2, q, back) + 4e-3]), [w * 0.55, -0.02], [0, -0.02]], [...Array(7).fill(soft), 0.06, 0.03, 2e-3, 0.02, 0.02]];
+      };
+      const keel = (z, w, top2, bot) => [z, [...[0, 0.3, 0.55, 0.75, 0.9].map((t) => [w * t, swell2(z, w * t, w, top2, 3.6, 1.3)]), [w, 0], ...[0.9, 0.76, 0.6, 0.42, 0.22, 0].map((t) => [w * t, -swell2(z, w * t, w, bot, 2.4, 1.7) - 4e-3])], [0.2, 0.2, 0.2, 0.2, 0.1, 0.012, 0.1, 0.2, 0.2, 0.2, 0.2, 0.2]];
+      const F3 = k.poly([keel(0.03, 0.02, 0.012, 0.014), keel(0.12, 0.078, 0.05, 0.036), keel(0.35, 0.235, 0.15, 0.08), keel(0.65, 0.44, 0.25, 0.12), keel(1, 0.675, 0.335, 0.16), keel(1.35, 0.91, 0.38, 0.2), keel(1.7, 1.145, 0.39, 0.23), keel(2.1, 1.41, 0.36, 0.26), keel(2.6, 1.75, 0.22, 0.285), keel(3.5, 2.36, 0.19, 0.3), keel(4.5, 3, 0.2, 0.305), keel(5.5, 3.2, 0.2, 0.3), keel(6.5, 2.95, 0.19, 0.27), keel(7.3, 2.4, 0.14, 0.215), keel(8, 1.65, 0.09, 0.145), keel(8.6, 0.9, 0.05, 0.08), keel(9.1, 0.24, 0.015, 0.03), keel(9.27, 0.03, 5e-3, 0.01)], { dz: 0.22, crease: 60, lineStep: 1.5, lineOff: 1.2 });
+      const mouth = [1.55, [[0, 0.8], [0.17, 0.805], [0.34, 0.803], [0.5, 0.785], [0.545, 0.705], [0.59, 0.62], [0.635, 0.53], [0.68, 0.445], [0.725, 0.35], [0.77, 0.25], [0.42, 0.375], [0, 0.405]], [0.02, 0.05, 0.05, 0.05, 0.03, 0.03, 0.03, 0.03, 0.03, 0.02, 0.06, 0.05]];
+      const L = k.poly([mouth, hump(1.95, 1.22, 0.95, 2.1, 1.5, 0.12), hump(2.3, 1.42, 1.03, 2, 1.6, 0.2), hump(2.6, 1.6, 1.075), hump(2.9, 1.79, 1.11), hump(3.25, 2.004, 1.14), hump(3.6, 2.259, 1.16), hump(3.95, 2.504, 1.172), hump(4.3, 2.748, 1.175), hump(4.65, 2.993, 1.165), hump(5, 3.15, 1.14), hump(5.35, 3.2, 1.105), hump(5.7, 3.2, 1.06), hump(6.05, 3.1, 1), hump(6.4, 2.95, 0.925), hump(6.7, 2.77, 0.85), hump(7, 2.57, 0.765), hump(7.3, 2.36, 0.665), hump(7.6, 2.14, 0.55), hump(7.9, 1.87, 0.44), hump(8.2, 1.7, 0.345), hump(8.65, 1.38, 0.23, 2.4, 1.4), hump(9.2, 1.02, 0.13, 3.2, 1.1, 0.1)], { dz: 0.2, crease: 60, lineStep: 1.35, lineOff: 1.3, shearF: { k: 1.067, kx: 0.58, x: 0.77, y: 0.25, len: 1.1 }, shearB: { kx: -ST, len: 1.3 }, mouth: { th: 0.025, depth: 2.6, r: 0.34, to: [0, 0.56], fan: false, m: tint(MAT.duct, "#6b7074") } });
+      const T3 = (x, z, out = 0.012) => L.skin(z, L.over(z, x), out), pale = tint(MAT.gear, "#d3d7d7", 0.6, 0);
+      k.both((s2, S4) => {
+        const on = (x, z, up2 = 1, out = 0.01) => {
+          const S0 = W12.at(x), p2 = W12.P(S0, Math.max(0, Math.min(1, (z - S0.z) / S0.c)), up2);
           return [p2[0], p2[1] + out * up2, z];
         };
         for (const [n2, up2] of [["brakeU", 1], ["brakeD", -1]]) {
-          const a = on(4.65, le3(4.65) + 1.55, up2), b = on(5.45, le3(5.45) + 1.55, up2);
+          const h2 = (x) => te3(x) - (0.53 + (x - 3.86) * 0.1) + 0.06, a = on(4.2, h2(4.2), up2), b = on(5, h2(5), up2);
           k.node(`${n2}${S4}`, { pivot: a, axis: [b[0] - a[0], b[1] - a[1], b[2] - a[2]] });
           k.in(`${n2}${S4}`, () => {
-            const q = [a, b, on(5.45, te3(5.45) - 0.02, up2, 4e-3), on(4.65, te3(4.65) - 0.02, up2, 4e-3)];
-            k.plate(up2 > 0 ? q : q.slice().reverse(), 0.012);
+            const q = [a, b, on(5, te3(5) - 0.05, up2, 5e-3), on(4.2, te3(4.2) - 0.05, up2, 5e-3)];
+            k.plate(up2 > 0 ? q : q.slice().reverse(), 0.01);
           });
         }
-        k.bay("bay1", L, { z0: 3, z1: 6.55, x0: 0.44, x1: 1.24, roof: 0.16, th: 0.03 });
-        k.leg(`gear${S4}`, { top: [1.75, -0.18, 5.7], foot: [1.75, -1.22, 5.75], r: 0.27, w: 0.17, strut: 0.06, axis: [1, 0, 0], up: 88, brace: [1.75, -0.2, 5.1], well: [4.4, 6.05, 1.5, 2], doors: [{ pts: [[2.02, -0.36, 4.45], [2.02, -0.3, 6], [1.48, -0.42, 6], [1.48, -0.48, 4.45]], open: 88 }] });
-        lamp2(k, [6.12, 0.02, 7.1], s2, 0.026);
-        k.plate([on(0.55, 1.2, -1, 0.012), on(0.95, 1.6, -1, 0.012), on(0.6, 2, -1, 0.012), on(0.2, 1.6, -1, 0.012)], 0.01, MAT.lens);
+        k.bay("bay1", F3, { z0: 3.2, z1: 6.6, x0: 0.4, x1: 1.18, roof: 0.42, th: 0.03 });
+        k.leg(`gear${S4}`, { top: [1.52, -0.08, 5.22], foot: [1.56, -1, 5.08], r: 0.27, w: 0.16, strut: 0.055, axis: [1, 0, 0], up: 88, brace: [1.52, -0.12, 4.6], well: [3.95, 5.4, 1.27, 1.82], doors: [{ pts: [[1.8, -0.2, 4], [1.8, -0.235, 5.35], [1.28, -0.28, 5.35], [1.28, -0.268, 4]], open: 88 }] });
+        k.plate([[0.02, 0, 9.19], [0.98, 0, 8.485], [0.93, 0.03, 8.52], [0.02, 0.112, 9.19]].reverse(), 0.02, MAT.hot);
+        const run = (pts, d, m, up2) => {
+          for (let i = 0; i < pts.length - 1; i++) strip2(k, pts[i], pts[i + 1], d, m);
+        };
+        const over = (x, z, o) => {
+          const a = z < 7.4 && L.f(z)[0] > x ? T3(x, z, o) : on(x, z, 1, o), b = on(x, z, 1, o);
+          return a[1] > b[1] ? a : b;
+        }, js = Array.from({ length: 11 }, (_, i) => 4 + i * 0.35);
+        run(js.map((z) => over(X12 + 0.02, z, 0.012)), [0.045, -0.012, 0], MAT.dark);
+        run([[X12 + 0.02, 4], [X12 + 0.02, 7.3]].map(([x, z]) => on(x, z, -1, 0.012)), [0.045, 0, 0], MAT.dark);
+        k.detail(() => {
+          const hinge2 = (x) => te3(x) - (x < 3.8 ? 0.62 : 0.67 + (x - 3.86) * 0.1);
+          run([2.5, 3.1, 3.75, 4.4, 5.05].map((x) => on(x, hinge2(x), 1, 8e-3)), [0, 0, 0.045], pale);
+          for (const [x, z] of [[3.05, 7.2], [4.55, 8.35]]) {
+            const q = [[0, -0.16], [0.13, 0], [0.13, 0.12], [0, 0.26], [-0.1, 0.12], [-0.1, -0.02]].map(([a, b]) => on(x + a, z + b, 1, 8e-3));
+            for (let i = 0; i < 6; i++) k.rod(q[i], q[(i + 1) % 6], 0.012, 0.012, pale, 4);
+          }
+          for (const [x, z] of [[1.42, 2.85], [1.68, 3.2]]) k.plate(Array.from({ length: 14 }, (_, i) => {
+            const a = i * Math.PI / 7;
+            const X5 = x + 0.085 * Math.sin(a), Z4 = z + 0.085 * Math.cos(a);
+            return over(X5, Z4, 0.014);
+          }), 0.01, tint(MAT.dielectric, "#39424c"));
+          const lid2 = [[0.62, 3.35], [0.62, 4], [0.62, 4.7], [0.62, 5.4]];
+          for (let i = 0; i < 3; i++) strip2(k, T3(...lid2[i], 8e-3), T3(...lid2[i + 1], 8e-3), [0.04, -0.02, 0], pale);
+          for (const [z, d] of [[3, 0.35], [3.75, 0.2], [5.4, -0.25]]) for (let i = 0; i < 3; i++) {
+            const x0 = 0.62 * i / 3, x1 = 0.62 * (i + 1) / 3;
+            strip2(k, T3(x0 + 1e-3, z + d * x0 / 0.62, 8e-3), T3(x1, z + d * x1 / 0.62, 8e-3), [0, 0, 0.04], pale);
+          }
+          const G6 = (x, z, o) => F3.skin(z, F3.over(z, x), o);
+          for (let i = 0; i < 4; i++) {
+            const x0 = 0.215 * i + 1e-3, x1 = 0.215 * (i + 1), v = (x) => 0.78 + 1 * x;
+            strip2(k, G6(x0, v(x0), 8e-3), G6(x1, v(x1), 8e-3), [0, 0.01, 0.035], pale);
+          }
+        });
+        lamp2(k, [6.15, 0.01, 9.1], s2, 0.022);
       });
-      k.leg("gearN", { top: [0, -0.34, 2], foot: [0, -1.27, 1.9], r: 0.22, w: 0.14, strut: 0.05, up: -88, fork: true, light: true, brace: [0, -0.36, 2.6], well: [1.75, 2.75, -0.18, 0.18], doors: [{ pts: [[0.18, -0.56, 1.8], [0.18, -0.64, 2.72], [-0.18, -0.64, 2.72], [-0.18, -0.56, 1.8]], open: 92 }] });
-      k.anchor("gun", { p: [0, -0.06, 0] });
-      k.anchor("eye", { p: [0, 0.42, 1.9] });
-      k.detail(() => {
-        k.rod([0, -0.06, 0.05], [0, -0.06, -0.55], 0.018, 8e-3, MAT.steel, 8);
-        k.ball([0, 0.3, 1], 0.06, MAT.lens, 10);
-      });
+      (k.anchors.exhaust ||= []).push({ p: [0, 0.07, 9], r: 0.22, r0: 0.6, len: 0.2, petals: 0, open: 0.02, node: "hull", flat: 5 });
+      k.leg("gearN", { top: [0, -0.06, 1.12], foot: [0, -1.07, 1.42], r: 0.2, w: 0.11, twin: 0.26, strut: 0.048, up: -88, light: true, brace: [0, -0.1, 1.85], well: [1.2, 3, -0.3, 0.3], doors: [{ pts: [[0.3, -0.172, 1.2], [0.3, -0.29, 3], [0.01, -0.294, 3], [0.01, -0.184, 1.2]], open: 90 }, { pts: [[-0.3, -0.29, 3], [-0.3, -0.172, 1.2], [-0.01, -0.184, 1.2], [-0.01, -0.294, 3]], open: 90 }] });
+      k.anchor("gun", { p: [0, -0.02, 0] });
+      k.anchor("eye", { p: [0, 0.5, 1.15] });
     },
     marks: [
-      { k: "france", v: "T", z: 5.4, h: -3.4, s: 0.24 },
-      { k: "france", v: "B", z: 5.4, h: 3.4, s: 0.24 },
-      { k: "text", v: "T", z: 4.2, h: 2.2, t: "nEUROn", s: 0.34, rot: 180 },
-      { k: "stencils", v: "B", z: 4.6, h: 1.6, l: 4, n: 26, s: 0.035, both: true },
-      { k: "stencils", v: "T", z: 5, h: 2.6, l: 2.6, n: 14, s: 0.035, both: true }
+      { k: "france", v: "T", z: 4.55, h: -0.95, s: 0.13, both: true },
+      { k: "text", v: "T", z: 4.6, h: 1.75, t: "nEUROn", s: 0.17, rot: 180 },
+      { k: "stencils", v: "B", z: 4.8, h: 1.4, l: 4, n: 26, s: 0.035, both: true },
+      { k: "stencils", v: "T", z: 5.4, h: 1.5, l: 3.4, n: 18, s: 0.03, both: true },
+      { k: "stencils", v: "T", z: 7.6, h: 3.6, l: 2, n: 8, s: 0.03, both: true }
     ],
     schemes: [
-      { name: "Trials grey", type: 0, a: "#5a6268", u: "#5a6268", radome: "#50585e", accent: "#5a6268", die: "#4a5156", under: -9, soft: 0.1, gloss: 0.55, wear: 0.13, ink: "#c9cecf" },
-      { name: "Midnight", type: 0, a: "#262b2f", u: "#262b2f", radome: "#21262a", accent: "#262b2f", die: "#1e2225", under: -9, soft: 0.1, gloss: 0.6, wear: 0.13, ink: "#767f84" },
+      { name: "Trials grey", type: 0, a: "#858b8e", u: "#7d8488", radome: "#7b8286", accent: "#858b8e", die: "#4a5156", under: -0.1, fade: 0.4, soft: 0.1, gloss: 0.5, wear: 0.13, ink: "#30363a" },
+      { name: "Midnight", type: 0, a: "#2e3236", u: "#2e3236", radome: "#292d31", accent: "#2e3236", die: "#1e2225", under: -9, soft: 0.1, gloss: 0.6, wear: 0.13, ink: "#767f84" },
       { name: "Pale sky", type: 0, a: "#93a3ac", u: "#a9b7be", radome: "#8b9ba4", accent: "#93a3ac", die: "#8b9ba4", under: -0.1, fade: 0.4, soft: 0.1, gloss: 0.5, wear: 0.16, ink: "#2b3338" }
     ]
   };
@@ -20836,7 +20884,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     downwash(dt, f, fx) {
       const p2 = this.p, h2 = (f.agl ?? 99) + Math.min(...f.wheels.map((w) => w.y));
       if (h2 > 26 || f.spool < 0.35) return;
-      const k = (1 - h2 / 26) * smooth(30, 80, f.nozzle) * f.spool, T4 = this.v.b.ground ?? this.v.b.terrain, deck2 = f.deck, wet = !deck2 && T4.water(p2.pos.x, p2.pos.z), y = T4.surface(p2.pos.x, p2.pos.z, p2.pos.y);
+      const k = (1 - h2 / 26) * smooth(30, 80, f.nozzle) * f.spool, T3 = this.v.b.ground ?? this.v.b.terrain, deck2 = f.deck, wet = !deck2 && T3.water(p2.pos.x, p2.pos.z), y = T3.surface(p2.pos.x, p2.pos.z, p2.pos.y);
       this.dw = (this.dw ?? 0) + dt * 60 * k * (deck2 ? 0.5 : 1);
       while (this.dw > 1) {
         this.dw--;
@@ -21532,11 +21580,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const w = this.w, b = this.b;
       this.t += dt;
       const t = this.t - this.delay;
-      let T4 = 0, was = this.burning;
+      let T3 = 0, was = this.burning;
       this.burning = false;
       if (this.motor && t >= 0) {
         for (const [e, th, mf] of this.motor) if (t < e) {
-          T4 = th;
+          T3 = th;
           this.m -= mf * dt;
           this.burning = true;
           break;
@@ -21585,14 +21633,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           nLat = lim;
         }
       } else if (this.lp || w.kind === "aam") acc.set(0, w.kind === "gbu" ? 0 : G0 * 0.9, 0);
-      const Cl = nLat * this.m / Math.max(1, q * this.S), cd = table(CD, M) * (w.cd ?? 1) * (w.kind === "gbu" ? 1.3 : 1) * (T4 ? 0.82 : 1) + Cl * Cl * 0.022, D = q * this.S * cd;
+      const Cl = nLat * this.m / Math.max(1, q * this.S), cd = table(CD, M) * (w.cd ?? 1) * (w.kind === "gbu" ? 1.3 : 1) * (T3 ? 0.82 : 1) + Cl * Cl * 0.022, D = q * this.S * cd;
       {
         const l = acc.length(), k = l > 0.1 && this.t > 0.15 ? full * Math.tan((w.tv ? 34 : 19) * DEG) / l : 0;
         _a5.copy(dir).addScaledVector(acc, k).normalize();
         this.dir.lerp(this.t < 0.15 ? _b4.copy(this.dir) : _a5, Math.min(1, dt * 7)).normalize();
       }
       acc.addScaledVector(dir, -D / this.m);
-      if (T4) acc.addScaledVector(this.dir, T4 / this.m);
+      if (T3) acc.addScaledVector(this.dir, T3 / this.m);
       acc.y -= G0;
       _p0.copy(this.pos);
       this.vel.addScaledVector(acc, dt);
@@ -21917,7 +21965,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.b.ev(type, { p: own3 });
     }
     step(dt) {
-      const b = this.b, T4 = b.terrain;
+      const b = this.b, T3 = b.terrain;
       for (let i = this.decoys.length - 1; i >= 0; i--) {
         const d = this.decoys[i];
         d.t -= dt;
@@ -21964,7 +22012,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         o.vel.y -= G0 * dt;
         o.pos.addScaledVector(o.vel, dt);
         o.dir.copy(o.vel).normalize();
-        const g = T4.surface(o.pos.x, o.pos.z);
+        const g = T3.surface(o.pos.x, o.pos.z);
         if (w.kt) {
           const H3 = airburst(w.kt), h2 = o.pos.y - g - H3, down3 = Math.max(1, -o.vel.y);
           o.eta = Math.max(WAIT - o.t, h2 <= 0 ? 0 : o.vt ? h2 / Math.max(down3, o.vt * 0.9) : (Math.sqrt(down3 * down3 + 2 * G0 * h2) - down3) / G0);
@@ -22000,7 +22048,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           o.alive = false;
           o.pos.y = Math.max(o.pos.y, g);
           b.blast(o.pos, w.wh, o.own, w.kind, w, -o.vel.y);
-          b.ev("impact", { pos: o.pos.clone(), size: 3.5 + Math.sqrt(w.wh) * 1.9, water: hit?.vessel ? false : T4.water(o.pos.x, o.pos.z), big: w.wh > 60, u: hit?.vessel ? hit : null });
+          b.ev("impact", { pos: o.pos.clone(), size: 3.5 + Math.sqrt(w.wh) * 1.9, water: hit?.vessel ? false : T3.water(o.pos.x, o.pos.z), big: w.wh > 60, u: hit?.vessel ? hit : null });
           b.ev("mend", { m: o });
         } else if (o.t > 90) {
           this.bombs.splice(i, 1);
@@ -22041,10 +22089,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           }
         }
         if (!dead) {
-          const g = B4.pos.y < 3e3 ? T4.surface(B4.pos.x, B4.pos.z) : -1;
+          const g = B4.pos.y < 3e3 ? T3.surface(B4.pos.x, B4.pos.z) : -1;
           if (B4.pos.y <= g) {
             dead = true;
-            const w = T4.water(B4.pos.x, B4.pos.z);
+            const w = T3.water(B4.pos.x, B4.pos.z);
             for (const u of b.units) if (!u.dead && !u.vessel && u.team !== B4.team && Math.hypot(u.pos.x - B4.pos.x, u.pos.z - B4.pos.z) < u.size * 0.62 + 2.2) {
               u.hurt(B4.g.dmg * B4.k * (u.armor ? B4.g.ap ? 0.75 : 0.06 : 1) * 0.55, B4.own.kind === "plane" ? B4.own : null, "gun");
               if (B4.own.stats) B4.own.stats.hits += B4.k;
@@ -22356,7 +22404,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
     }
     step(dt) {
-      const f = this.f, b = this.b, T4 = this.trig;
+      const f = this.f, b = this.b, T3 = this.trig;
       if (this.out) return;
       if (this.down) this.falling(dt);
       const D = b.ground;
@@ -22411,7 +22459,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (f.leak > 0) f.leak = Math.max(0, f.leak - dt * 0.015);
       const n2 = f.n, tol = 6.2 + (this.ups.g ?? 0);
       this.gl = clamp(this.gl + dt * (n2 > tol ? (n2 - tol) * 0.085 : n2 < -1.5 ? -(n2 + 1.5) * 0.2 : -0.32), 0, 1.25);
-      const G6 = this.gun, g = G6.g, want = T4.gun && G6.ammo > 0 && !this.down && !this.gunOut && !b.hold;
+      const G6 = this.gun, g = G6.g, want = T3.gun && G6.ammo > 0 && !this.down && !this.gunOut && !b.hold;
       G6.spin = approach(G6.spin, want ? 1 : 0, dt / Math.max(0.05, g.spin ?? 0.05));
       G6.on = want && G6.spin >= 1;
       G6.heat = Math.max(0, G6.heat - dt * 0.25);
@@ -22431,27 +22479,27 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (want !== G6.was) {
         G6.was = want;
         b.ev(want ? "gunon" : "gunoff", { p: this });
-        if (T4.gun && G6.ammo <= 0) b.ev("empty", { p: this });
+        if (T3.gun && G6.ammo <= 0) b.ev("empty", { p: this });
       }
       if (this.tail) tailGun(this, dt);
       this.cm.t -= dt;
-      if ((T4.flare || T4.chaff) && this.cm.t <= 0 && !this.down) {
-        if (T4.flare && this.cm.flare > 0) {
+      if ((T3.flare || T3.chaff) && this.cm.t <= 0 && !this.down) {
+        if (T3.flare && this.cm.flare > 0) {
           this.cm.flare -= b.endless && this.player ? 0 : 2;
           b.shots.decoy(this, "flare");
           this.cm.t = 0.28;
         }
-        if (T4.chaff && this.cm.chaff > 0) {
+        if (T3.chaff && this.cm.chaff > 0) {
           this.cm.chaff -= b.endless && this.player ? 0 : 2;
           b.shots.decoy(this, "chaff");
           this.cm.t = 0.28;
         }
-        T4.flare = T4.chaff = false;
+        T3.flare = T3.chaff = false;
       }
       this.fireT = Math.max(0, this.fireT - dt);
       this.bayT = Math.max(0, this.bayT - dt);
       this.bayOpen = approach(this.bayOpen, this.bayT > 0 ? 1 : 0, dt * 3.5);
-      if (T4.fire && this.fireT <= 0 && !this.down) {
+      if (T3.fire && this.fireT <= 0 && !this.down) {
         this.release();
       }
       this.radar(dt);
@@ -22909,7 +22957,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Flies the way out in the mind: a moment to roll, then a pull as hard as the wing allows, straight on or turning. Overrides everything once that only just clears the ground. */
     avoid() {
-      const p2 = this.p, f = p2.f, T4 = this.b.terrain, V4 = Math.max(f.speed, 60), v = f.vel, P = f.pos, agl = P.y - T4.surface(P.x, P.z), dive = Math.max(0, -v.y / V4);
+      const p2 = this.p, f = p2.f, T3 = this.b.terrain, V4 = Math.max(f.speed, 60), v = f.vel, P = f.pos, agl = P.y - T3.surface(P.x, P.z), dive = Math.max(0, -v.y / V4);
       this.go = null;
       if (agl > 4500 && dive * V4 * 9 < P.y - 1500) return false;
       const n2 = clamp(0.8 * (f.ias / stallSpeed(f, 0)) ** 2, 1.3, (f.nMax ?? 7) * 0.52), w = G0 * (n2 - 0.9) / V4, lag = 0.55 + Math.abs(f.bank) * 0.3, hd = Math.atan2(v.x, v.z), g0 = Math.asin(clamp(v.y / V4, -1, 1)), top2 = clamp(0.12 + (V4 - 100) / 300, 0.12, 0.47), low3 = (this.mode === "attack" ? 70 : 190) * (this.b.time < (this.saveT ?? 0) ? 1.5 : 1), h2 = 0.55;
@@ -22925,7 +22973,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           x += Math.sin(a) * c;
           z += Math.cos(a) * c;
           y += Math.sin(g) * V4 * h2;
-          m = Math.min(m, y - T4.surface(x, z));
+          m = Math.min(m, y - T3.surface(x, z));
         }
         return m;
       };
@@ -23014,11 +23062,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return now < (this.lapEnd ?? 0);
     }
     think() {
-      const p2 = this.p, b = this.b, f = p2.f, T4 = p2.trig;
+      const p2 = this.p, b = this.b, f = p2.f, T3 = p2.trig;
       this.brk = 0;
       this.g = null;
       this.over = false;
-      T4.fire = false;
+      T3.fire = false;
       const agl = f.pos.y - b.terrain.surface(f.pos.x, f.pos.z);
       this.agl = agl;
       if (p2.drone) {
@@ -23703,10 +23751,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     constructor(b, type, team, x, z, ry, o = {}) {
       const k = KINDS[type] ?? SHIPS[type];
       Object.assign(this, { b, type, team, k, kind: "unit", ry, dead: false, hp: k.hp, size: k.size, armor: k.armor, pts: k.pts, ship: k.ship, name: k.name, ...o });
-      const T4 = b.terrain, y = k.ship ? 0 : T4.surface(x, z);
+      const T3 = b.terrain, y = k.ship ? 0 : T3.surface(x, z);
       this.pos = new V37(x, y, z);
       this.vel = new V37();
-      this.up = k.ship || k.upright ? void 0 : T4.normal(x, z, new V37());
+      this.up = k.ship || k.upright ? void 0 : T3.normal(x, z, new V37());
       this.tint = k.tint ? TINT[team][b.dry ? 1 : 0] : void 0;
       this.aimY = k.ship ? 5 : 1.4;
       this.mag = k.mag ?? 0;
@@ -23822,25 +23870,25 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
   };
   var _z3 = new V37();
-  var rough = (T4, x, z) => {
+  var rough = (T3, x, z) => {
     let m = 0;
     for (const [a, b] of RING) {
       const px = x + a, pz = z + b;
-      m = Math.max(m, Math.hypot(T4.base(px + 14, pz) - T4.base(px - 14, pz), T4.base(px, pz + 14) - T4.base(px, pz - 14)) / 28 + (T4.base(px, pz) < 4 ? 2 : 0));
+      m = Math.max(m, Math.hypot(T3.base(px + 14, pz) - T3.base(px - 14, pz), T3.base(px, pz + 14) - T3.base(px, pz - 14)) / 28 + (T3.base(px, pz) < 4 ? 2 : 0));
     }
     return m;
   };
   var RING = [[0, 0], [45, 0], [-45, 0], [0, 45], [0, -45], [70, 70], [-70, 70], [70, -70], [-70, -70], [105, 0], [-105, 0], [0, 105], [0, -105]];
-  function flatSpot(T4, x, z, r, R4, max = 0.09, wet = false) {
+  function flatSpot(T3, x, z, r, R4, max = 0.09, wet = false) {
     let best3 = null, low3 = 9;
     for (let i = 0; i < 320; i++) {
       const a = R4() * 6.283, d = Math.sqrt(R4()) * r * (0.4 + i / 150), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
       if (wet) {
-        if (T4.base(px, pz) < -14 && T4.base(px + 500, pz) < -8 && T4.base(px - 500, pz) < -8 && T4.base(px, pz + 500) < -8 && T4.base(px, pz - 500) < -8) return [px, pz];
+        if (T3.base(px, pz) < -14 && T3.base(px + 500, pz) < -8 && T3.base(px - 500, pz) < -8 && T3.base(px, pz + 500) < -8 && T3.base(px, pz - 500) < -8) return [px, pz];
         continue;
       }
-      if (T4.base(px, pz) < 5 || T4.towns?.some((t) => Math.hypot(t.x - px, t.z - pz) < t.r * 0.8) || T4.bases.some((b) => Math.hypot(b.x - px, b.z - pz) < 2600)) continue;
-      const s2 = rough(T4, px, pz);
+      if (T3.base(px, pz) < 5 || T3.towns?.some((t) => Math.hypot(t.x - px, t.z - pz) < t.r * 0.8) || T3.bases.some((b) => Math.hypot(b.x - px, b.z - pz) < 2600)) continue;
+      const s2 = rough(T3, px, pz);
       if (s2 < max * 1.3) return [px, pz];
       if (s2 < low3) {
         low3 = s2;
@@ -23849,9 +23897,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     return best3;
   }
-  var poor = (T4, x, z) => {
-    const h2 = T4.base(x, z);
-    return Math.max(Math.abs(T4.base(x + 14, z) - T4.base(x - 14, z)), Math.abs(T4.base(x, z + 14) - T4.base(x, z - 14))) / 28 + (h2 < 4 ? 5 : 0);
+  var poor = (T3, x, z) => {
+    const h2 = T3.base(x, z);
+    return Math.max(Math.abs(T3.base(x + 14, z) - T3.base(x - 14, z)), Math.abs(T3.base(x, z + 14) - T3.base(x, z - 14))) / 28 + (h2 < 4 ? 5 : 0);
   };
   var SITES = {
     column: (add3, R4) => {
@@ -23980,8 +24028,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.char = clamp(0.75 - h2) * 0.9;
       if ((this.dryT = (this.dryT ?? 0) - dt) < 0) {
         this.dryT = 4;
-        const T4 = this.b.terrain;
-        if (T4.base(this.pos.x + this.vel.x * 60, this.pos.z + this.vel.z * 60) > -9) this.halt = true;
+        const T3 = this.b.terrain;
+        if (T3.base(this.pos.x + this.vel.x * 60, this.pos.z + this.vel.z * 60) > -9) this.halt = true;
       }
       super.step(dt);
       if (!this.b.peace) {
@@ -24108,9 +24156,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     const rank = (id) => RANK[SHIPS[id].role] ?? 5, esc = Object.entries(ships).filter(([id]) => SHIPS[id]).flatMap(([id, n2]) => Array(Math.max(0, n2 | 0)).fill(id)).sort((x, y) => rank(x) - rank(y)), F3 = FORMS[form] ?? FORMS.ring, war = esc.filter((id) => rank(id) < 3), rest2 = esc.filter((id) => rank(id) >= 3);
     return [...carrier2 ? [[carrier2, 0, 0]] : [], ...war.map((id, i) => [id, ...F3.at(i, war.length)]), ...rest2.map((id, i) => [id, (i % 2 ? 1 : -1) * (620 + Math.floor(i / 2) * 420), 380 + i * 190])];
   }
-  function findSea(T4, R4, far = 32e3) {
-    const ok = T4.lanes ??= (() => {
-      const o = [], deep = (x, z) => T4.base(x, z) < -11;
+  function findSea(T3, R4, far = 32e3) {
+    const ok = T3.lanes ??= (() => {
+      const o = [], deep = (x, z) => T3.base(x, z) < -11;
       for (let x = -5e4; x <= 5e4; x += 2500) for (let z = -5e4; z <= 5e4; z += 2500) {
         if (!deep(x, z)) continue;
         for (let h2 = 0; h2 < 8; h2++) {
@@ -24325,14 +24373,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     return 0;
   }
   var loud = (id) => AIRCRAFT[id].rcs > 20 ? 4 : AIRCRAFT[id].rcs > 1 ? 3 : 0;
-  function hillSpot(T4, x, z, r, R4) {
+  function hillSpot(T3, x, z, r, R4) {
     let best3 = null, bs = 0;
     for (let i = 0; i < 700; i++) {
-      const a = R4() * 6.283, d = Math.sqrt(R4()) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, h2 = T4.base(px, pz);
-      if (h2 < 14 || T4.towns?.some((t) => hyp(t.x - px, t.z - pz) < t.r) || T4.bases.some((b) => hyp(b.x - px, b.z - pz) < 3200)) continue;
-      const gx = (T4.base(px + 40, pz) - T4.base(px - 40, pz)) / 80, gz = (T4.base(px, pz + 40) - T4.base(px, pz - 40)) / 80, g = hyp(gx, gz);
+      const a = R4() * 6.283, d = Math.sqrt(R4()) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, h2 = T3.base(px, pz);
+      if (h2 < 14 || T3.towns?.some((t) => hyp(t.x - px, t.z - pz) < t.r) || T3.bases.some((b) => hyp(b.x - px, b.z - pz) < 3200)) continue;
+      const gx = (T3.base(px + 40, pz) - T3.base(px - 40, pz)) / 80, gz = (T3.base(px, pz + 40) - T3.base(px, pz - 40)) / 80, g = hyp(gx, gz);
       if (g < 0.14 || g > 1) continue;
-      const ux = gx / g, uz = gz / g, up2 = (m) => T4.base(px + ux * m, pz + uz * m) - h2, u60 = up2(60), drop = -up2(-46), side3 = Math.abs(T4.base(px - uz * 30, pz + ux * 30) - T4.base(px + uz * 30, pz - ux * 30));
+      const ux = gx / g, uz = gz / g, up2 = (m) => T3.base(px + ux * m, pz + uz * m) - h2, u60 = up2(60), drop = -up2(-46), side3 = Math.abs(T3.base(px - uz * 30, pz + ux * 30) - T3.base(px + uz * 30, pz - ux * 30));
       if (up2(20) < 3.5 || u60 < 15 || drop > 10 || drop < -3 || side3 > 9) continue;
       const s2 = clamp(u60 / 38) + clamp(up2(170) / 110) + 0.8 * (1 - Math.abs(drop) / 10) - side3 * 0.04;
       if (s2 > bs) {
@@ -24343,21 +24391,21 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     return best3;
   }
   function covert(b) {
-    const o = b.o, R4 = b.R, T4 = b.terrain, k = b.skill, lv = o.mission?.watch ?? clamp(Math.round((k - 0.2) / 0.25), 0, 3), id = o.player.id, f = b.front[0], half = f.l * 0.5, m = b.mid, at = (d, w) => [m.x + f.x * d - f.z * w, m.z + f.z * d + f.x * w], M = o.mission, job = M?.job ?? jobFor(id, o.player.load ?? 0) ?? "blind", side3 = R4() < 0.5 ? 1 : -1, rank = AIRCRAFT[id].rank;
+    const o = b.o, R4 = b.R, T3 = b.terrain, k = b.skill, lv = o.mission?.watch ?? clamp(Math.round((k - 0.2) / 0.25), 0, 3), id = o.player.id, f = b.front[0], half = f.l * 0.5, m = b.mid, at = (d, w) => [m.x + f.x * d - f.z * w, m.z + f.z * d + f.x * w], M = o.mission, job = M?.job ?? jobFor(id, o.player.load ?? 0) ?? "blind", side3 = R4() < 0.5 ? 1 : -1, rank = AIRCRAFT[id].rank;
     b.job = job;
     const N4 = b.net = new Net(b), put2 = (type, x, z, r, ry) => {
-      const s2 = ry === void 0 ? flatSpot(T4, x, z, r, R4, 0.07) : [x, z];
+      const s2 = ry === void 0 ? flatSpot(T3, x, z, r, R4, 0.07) : [x, z];
       if (!s2) return null;
-      T4.cut?.(s2[0], s2[1], type === "deep" ? 130 : 170);
+      T3.cut?.(s2[0], s2[1], type === "deep" ? 130 : 170);
       const u = new Unit(b, type, 1, s2[0], s2[1], ry ?? R4() * 6.28);
       b.units.push(u);
       return u;
     };
     let [tx, tz] = at(half * lerp(0.62, 0.95, R4()), side3 * lerp(9e3, 15e3, R4()));
-    const hill = job === "deep" || job === "atom" ? hillSpot(T4, tx, tz, 7e3, R4) ?? hillSpot(T4, tx, tz, 13e3, R4) : null, goals = [];
+    const hill = job === "deep" || job === "atom" ? hillSpot(T3, tx, tz, 7e3, R4) ?? hillSpot(T3, tx, tz, 13e3, R4) : null, goals = [];
     if (hill) [tx, tz] = hill;
     else {
-      const s2 = flatSpot(T4, tx, tz, 4e3, R4, 0.07);
+      const s2 = flatSpot(T3, tx, tz, 4e3, R4, 0.07);
       if (s2) [tx, tz] = s2;
     }
     N4.T0 = { x: tx, z: tz };
@@ -24399,7 +24447,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     const ear = (kind, t0, t1, w0) => {
       let best3 = null, bs = -1e9;
       for (let i = 0; i < 40; i++) {
-        const t = lerp(t0, t1, R4()) * L, w = (R4() * 2 - 1) * w0, x = sx + dx * t - dz * w, z = sz + dz * t + dx * w, h2 = T4.base(x, z), s2 = h2 * 0.02 + (far(x, z, 9500) ? 40 : far(x, z, 6500) ? 15 : 0) - Math.abs(w) * 6e-4;
+        const t = lerp(t0, t1, R4()) * L, w = (R4() * 2 - 1) * w0, x = sx + dx * t - dz * w, z = sz + dz * t + dx * w, h2 = T3.base(x, z), s2 = h2 * 0.02 + (far(x, z, 9500) ? 40 : far(x, z, 6500) ? 15 : 0) - Math.abs(w) * 6e-4;
         if (h2 < 6 || hyp(x - tx, z - tz) < 2600 || hyp(x - sx, z - sz) < 15500) continue;
         if (s2 > bs) {
           bs = s2;
@@ -24444,12 +24492,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.b.me?.plane;
     }
     begin() {
-      const b = this.b, S4 = this.S, T4 = this.T0;
+      const b = this.b, S4 = this.S, T3 = this.T0;
       this.posts = b.units.filter((u) => u.team === 1 && (u.type === "radar" || u.type === "watch"));
       for (const u of this.posts) u.post = true;
-      const l = hyp(T4.x - S4.x, T4.z - S4.z), d = Math.min(27e3, l - 5e3);
-      this.E = { x: T4.x + (S4.x - T4.x) / l * d, z: T4.z + (S4.z - T4.z) / l * d, d };
-      this.chart(this.p.pos, T4);
+      const l = hyp(T3.x - S4.x, T3.z - S4.z), d = Math.min(27e3, l - 5e3);
+      this.E = { x: T3.x + (S4.x - T3.x) / l * d, z: T3.z + (S4.z - T3.z) / l * d, d };
+      this.chart(this.p.pos, T3);
       this.look(this.p);
     }
     /** Points the aircraft down the first leg. */
@@ -24627,7 +24675,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Where an aircraft begins. */
     place(p2, s2) {
-      const b = this.b, T4 = b.terrain, R4 = b.R, S4 = this.S, up2 = (x, z, y, a) => _a11.set(x, Math.max(T4.surface(x, z) + a, y), z), hd = Math.atan2(this.T0.x - S4.x, -(this.T0.z - S4.z)), c = Math.cos(hd), n2 = Math.sin(hd);
+      const b = this.b, T3 = b.terrain, R4 = b.R, S4 = this.S, up2 = (x, z, y, a) => _a11.set(x, Math.max(T3.surface(x, z) + a, y), z), hd = Math.atan2(this.T0.x - S4.x, -(this.T0.z - S4.z)), c = Math.cos(hd), n2 = Math.sin(hd);
       if (s2.player) {
         const lo = p2.spec.rcs > 0.5;
         p2.f.set(up2(S4.x, S4.z, lo ? this.over(S4, hd) + 260 : 8500, 260), hd, Math.min(0.86, p2.spec.vsl * 0.92) * (lo ? 330 : 305));
@@ -24669,11 +24717,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     /** Draws the quietest way from here to there on the chart: short, but far more afraid of radar than of a detour. */
     chart(A2, B4) {
       const b = this.b, n2 = 66, span = 8e4, c = span / n2, x0 = b.mid.x - span / 2, z0 = b.mid.z - span / 2, p2 = this.p, rcs = p2.spec.rcs, big2 = rcs > 0.5, q = Math.pow(rcs * (big2 ? 4 : 3.2) / 5, 0.25), lo = big2 ? 0.42 : 1, posts = this.posts.filter((u) => !u.dead && !u.hid).map((u) => [u.pos.x, u.pos.z, Math.min(27e3 * q * lo, 23e3) * 1.12, big2 ? 1.5 : 4]), sams = b.units.filter((u) => u.team === 1 && !u.dead && u.k.radar && u.k.sam && !u.hid).map((u) => [u.pos.x, u.pos.z, Math.min(u.k.sreach, Math.max(2600, 26e3 * q * lo)) * 1.1, big2 ? 3.5 : 7]), Z4 = [...posts, ...sams];
-      const T4 = b.terrain, risk = (x, z) => {
+      const T3 = b.terrain, risk = (x, z) => {
         let s3 = 0;
         for (const [a, e, r, w] of Z4) {
           const d = hyp(a - x, e - z);
-          if (d < r && !(big2 && d > 1500 && T4.blocked(_a11.set(a, T4.surface(a, e) + 14, e), _b10.set(x, T4.surface(x, z) + 170, z)))) s3 += w * (0.5 + 1.5 * (1 - d / r));
+          if (d < r && !(big2 && d > 1500 && T3.blocked(_a11.set(a, T3.surface(a, e) + 14, e), _b10.set(x, T3.surface(x, z) + 170, z)))) s3 += w * (0.5 + 1.5 * (1 - d / r));
         }
         return 1 + s3;
       }, cost = new Float32Array(n2 * n2), known2 = (x, z) => cost[clamp(Math.floor((z - z0) / c), 0, n2 - 1) * n2 + clamp(Math.floor((x - x0) / c), 0, n2 - 1)], G6 = new Float64Array(n2 * n2).fill(1e9), from = new Int32Array(n2 * n2).fill(-1);
@@ -25214,17 +25262,17 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     // ---- bombers ------------------------------------------------------------------------------------------------
     /** Chooses what comes next in a team battle: a raid to stop, bombers to see through, and late on a nuclear one for whoever is behind. */
     launchOp() {
-      const b = this.b, T4 = b.tickets, R4 = b.R;
-      if (Math.min(...T4) < 12) {
+      const b = this.b, T3 = b.tickets, R4 = b.R;
+      if (Math.min(...T3) < 12) {
         this.opT = b.time + 30;
         return;
       }
-      const n2 = this.ops, late = !this.atomic && n2 > 0 && (b.time > 420 || Math.min(...T4) < 52);
+      const n2 = this.ops, late = !this.atomic && n2 > 0 && (b.time > 420 || Math.min(...T3) < 52);
       let kind, team;
       if (late) {
         kind = "atom";
         this.atomic = true;
-        team = T4[0] < T4[1] - 8 ? 0 : T4[1] < T4[0] - 8 ? 1 : R4() < 0.5 ? 0 : 1;
+        team = T3[0] < T3[1] - 8 ? 0 : T3[1] < T3[0] - 8 ? 1 : R4() < 0.5 ? 0 : 1;
       } else {
         team = n2 === 0 ? R4() < 0.6 ? 1 : 0 : 1 - (this.prev ?? 0);
         kind = team ? "raid" : "escort";
@@ -25265,8 +25313,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (!op.slots.every((s2) => s2.run.gone || s2.run.done && b.time > s2.run.turn + 6 || !s2.plane.alive || s2.plane.out)) return;
       this.op = null;
       this.opT = b.time + 30 + b.R() * 30;
-      const T4 = b.tickets, hit = (t, v) => {
-        if (b.mode === "battle") T4[t] = Math.max(0, T4[t] - v);
+      const T3 = b.tickets, hit = (t, v) => {
+        if (b.mode === "battle") T3[t] = Math.max(0, T3[t] - v);
       }, atom = op.kind === "atom", done = op.drop > 0;
       if (op.team) {
         if (done) hit(0, atom ? 12 : 2.5 * op.drop);
@@ -25350,9 +25398,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     const q = sea ? L.filter(([l]) => has2(l, (w) => w.sea)) : ag ? L.filter(([l]) => has2(l, war)) : L.filter(([l]) => !has2(l, (w) => WAR.includes(w.kind)));
     return (q[0] ?? L[0] ?? [0, 0])[1];
   }
-  function lowWay(T4, a, b, { cell = 700, gap = 2600 } = {}) {
+  function lowWay(T3, a, b, { cell = 700, gap = 2600 } = {}) {
     const m = 9e3, x0 = Math.min(a.x, b.x) - m, z0 = Math.min(a.z, b.z) - m, W12 = Math.ceil((Math.abs(a.x - b.x) + 2 * m) / cell), H3 = Math.ceil((Math.abs(a.z - b.z) + 2 * m) / cell), N4 = W12 * H3, at = (p2) => clamp(Math.round((p2.z - z0) / cell), 0, H3 - 1) * W12 + clamp(Math.round((p2.x - x0) / cell), 0, W12 - 1), h2 = new Float32Array(N4), G6 = new Float64Array(N4).fill(1e12), from = new Int32Array(N4).fill(-1), done = new Uint8Array(N4);
-    for (let j = 0; j < H3; j++) for (let i = 0; i < W12; i++) h2[j * W12 + i] = T4.surface(x0 + i * cell, z0 + j * cell);
+    for (let j = 0; j < H3; j++) for (let i = 0; i < W12; i++) h2[j * W12 + i] = T3.surface(x0 + i * cell, z0 + j * cell);
     let low3 = 1e9;
     for (const v of h2) low3 = Math.min(low3, v);
     const S4 = at(a), E2 = at(b), Q3 = [[0, S4]], push2 = (v) => {
@@ -25597,12 +25645,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     /** Low through a row of gates, against the clock. */
     run: {
       place(M, c) {
-        const T4 = M.b.terrain, s2 = c.s, a = M.at(s2.from), b = M.at(s2.to), W12 = s2.straight ? [a, b] : lowWay(T4, a, b, { gap: s2.gap ?? 2800 });
+        const T3 = M.b.terrain, s2 = c.s, a = M.at(s2.from), b = M.at(s2.to), W12 = s2.straight ? [a, b] : lowWay(T3, a, b, { gap: s2.gap ?? 2800 });
         c.h = s2.h ?? 260;
         c.g = (s2.straight ? W12 : [a, ...W12]).map((q, i, l) => {
           const n2 = l[Math.min(i + 1, l.length - 1)], p2 = l[Math.max(0, i - 1)], d = hyp2(n2.x - p2.x, n2.z - p2.z) || 1;
           let top2 = -1e9;
-          for (let k = -2; k <= 2; k++) top2 = Math.max(top2, T4.surface(q.x + (n2.x - p2.x) / d * k * 160, q.z + (n2.z - p2.z) / d * k * 160));
+          for (let k = -2; k <= 2; k++) top2 = Math.max(top2, T3.surface(q.x + (n2.x - p2.x) / d * k * 160, q.z + (n2.z - p2.z) / d * k * 160));
           return { x: q.x, z: q.z, y: top2 + c.h * 0.55, g: top2, dx: (n2.x - p2.x) / d, dz: (n2.z - p2.z) / d };
         });
       },
@@ -25829,12 +25877,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Points to fly over, each on a spot worth looking at. */
     points(c) {
-      const T4 = this.T, R4 = this.b.R;
+      const T3 = this.T, R4 = this.b.R;
       c.pts = c.s.at.map(([t, w, n2, site]) => {
         let q = this.at([t, w]);
-        const s2 = site ? this.put(site, 1, t, w) : flatSpot(T4, q.x, q.z, 2500, R4, 0.2);
+        const s2 = site ? this.put(site, 1, t, w) : flatSpot(T3, q.x, q.z, 2500, R4, 0.2);
         if (s2) q = site ? { x: s2.x, z: s2.z } : { x: s2[0], z: s2[1] };
-        return { x: q.x, z: q.z, y: T4.surface(q.x, q.z), n: n2 ?? "Look here", done: false };
+        return { x: q.x, z: q.z, y: T3.surface(q.x, q.z), n: n2 ?? "Look here", done: false };
       });
     }
     /** Something of ours by name: the airfield, or a group that is put there now. */
@@ -26686,7 +26734,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (!this.over) this.rules(dt);
     }
     scan() {
-      const T4 = this.terrain, N4 = this.net;
+      const T3 = this.terrain, N4 = this.net;
       for (const p2 of this.planes) {
         if (!p2.alive || p2.out) continue;
         const tr = this.track[p2.team], foe = N4 && p2.team;
@@ -26695,9 +26743,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           if (t.team === p2.team || !t.alive || t.out) continue;
           const d = p2.pos.distanceTo(t.pos);
           let how = 0;
-          if (d < eyeRange(t, p2.pos) * (p2.player ? 1.15 : foe ? N4.eyes : 1) && !T4.blocked(p2.pos, t.pos) && !(this.clouds?.at && this.fogged(p2.pos, t.pos))) how = 1;
-          if (!how && !this.blind && radarSees(p2, t, T4)) how = 2;
-          if (!how && p2.spec.radar?.irst && d < irRange(p2.spec.radar.irst * (foe ? N4.on ? 0.24 : 0.09 : 0.6), t, p2.pos, this.clouds) && _a13.subVectors(t.pos, p2.pos).dot(p2.f.fwd) > d * 0.5 && !T4.blocked(p2.pos, t.pos)) how = 3;
+          if (d < eyeRange(t, p2.pos) * (p2.player ? 1.15 : foe ? N4.eyes : 1) && !T3.blocked(p2.pos, t.pos) && !(this.clouds?.at && this.fogged(p2.pos, t.pos))) how = 1;
+          if (!how && !this.blind && radarSees(p2, t, T3)) how = 2;
+          if (!how && p2.spec.radar?.irst && d < irRange(p2.spec.radar.irst * (foe ? N4.on ? 0.24 : 0.09 : 0.6), t, p2.pos, this.clouds) && _a13.subVectors(t.pos, p2.pos).dot(p2.f.fwd) > d * 0.5 && !T3.blocked(p2.pos, t.pos)) how = 3;
           if (how && foe && !N4.saw(p2, t, how)) how = 0;
           if (how) {
             const s2 = tr.get(t);
@@ -26716,7 +26764,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         }
       }
       for (const u of this.units) if (!u.dead && u.type === "radar" && !this.peace && !this.blind) {
-        for (const t of this.planes) if (t.team !== u.team && t.alive && !(N4 && t === N4.p) && u.pos.distanceTo(t.pos) < 38e3 * Math.pow(t.spec.rcs / 5, 0.25) && !T4.blocked(_b11.copy(u.pos).setY(u.pos.y + 12), t.pos)) {
+        for (const t of this.planes) if (t.team !== u.team && t.alive && !(N4 && t === N4.p) && u.pos.distanceTo(t.pos) < 38e3 * Math.pow(t.spec.rcs / 5, 0.25) && !T3.blocked(_b11.copy(u.pos).setY(u.pos.y + 12), t.pos)) {
           const tr = this.track[u.team], s2 = tr.get(t);
           if (s2) s2.t = this.time;
           else tr.set(t, { t: this.time, how: 2, by: u, t0: this.time });
@@ -27176,7 +27224,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Idle aircraft on the apron: light models that never move. */
     park(list2) {
-      const name = (q) => `${q.id}/${liveryKey(q.scheme ?? 0)}/${q.tally ?? 0}/${q.base ?? 0}/${q.spot ?? `${q.u},${q.v}`}`, want = new Map(list2.map((q) => [name(q), q])), T4 = this.w.terrain;
+      const name = (q) => `${q.id}/${liveryKey(q.scheme ?? 0)}/${q.tally ?? 0}/${q.base ?? 0}/${q.spot ?? `${q.u},${q.v}`}`, want = new Map(list2.map((q) => [name(q), q])), T3 = this.w.terrain;
       this.parked = this.parked.filter((j) => {
         if (want.delete(j.name)) return true;
         this.scene.remove(j.group);
@@ -27184,7 +27232,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return false;
       });
       want.forEach(({ id, base = 0, spot: spot2, scheme = 0, tally = 0, u: U0, v: V0 }, key) => {
-        const j = buildJet(id, { scheme, stand: true, folded: false, tally }), b = T4.bases[base], [u, v] = spot2 === void 0 ? [U0, V0] : PLAN.park[spot2];
+        const j = buildJet(id, { scheme, stand: true, folded: false, tally }), b = T3.bases[base], [u, v] = spot2 === void 0 ? [U0, V0] : PLAN.park[spot2];
         j.name = key;
         fieldPoint(b, u, v, j.group.position);
         j.group.position.y = b.y - j.box.y0 + 0.02;
@@ -27517,7 +27565,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (this.bits.length > 158) this.bits.splice(0, this.bits.length - 158).forEach((b) => b.trail?.stop());
     }
     debris(dt) {
-      const S4 = this.shards, T4 = this.b.ground;
+      const S4 = this.shards, T3 = this.b.ground;
       let n2 = 0;
       for (let i = this.bits.length - 1; i >= 0; i--) {
         const o = this.bits[i];
@@ -27531,11 +27579,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           o.trail.push(o.pos, clamp(o.t / 3));
           if (Math.random() < dt * 24) this.fx.spawn(1, o.pos, o.vel.x * 0.8, o.vel.y * 0.8, o.vel.z * 0.8, 0.3, 0.6, 1.7, 1, 1, 1, 1, 1, 1, rnd9());
         }
-        const g = T4.surface(o.pos.x, o.pos.z, o.pos.y);
+        const g = T3.surface(o.pos.x, o.pos.z, o.pos.y);
         if (o.t <= 0 || o.pos.y < g) {
           if (o.pos.y < g && this.fx.far(o.pos) < 6e3) {
-            this.fx.impact(o.pos.setY(g), o.burn ? 5 : 1.3, T4.water(o.pos.x, o.pos.z, g));
-            if (o.burn && !T4.water(o.pos.x, o.pos.z, g)) this.fx.fire(o.pos.clone(), 3, 14);
+            this.fx.impact(o.pos.setY(g), o.burn ? 5 : 1.3, T3.water(o.pos.x, o.pos.z, g));
+            if (o.burn && !T3.water(o.pos.x, o.pos.z, g)) this.fx.fire(o.pos.clone(), 3, 14);
           }
           o.trail?.stop();
           this.bits.splice(i, 1);
@@ -27742,7 +27790,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     mirage2000: { len: 14.36, z0: -8.55, z1: 5.81, span: 9.13, r: 0.9, top: 3.3, wing: [-2.55, 3.75], wheels: [{ x: 0, y: -1.765, z: -4.45 }, { x: 1.735, y: -1.755, z: 0.53 }, { x: -1.735, y: -1.755, z: 0.53 }], guns: [[0.34, -0.43, -3.35], [-0.34, -0.43, -3.35]], noz: [[0, 0.278, 5.83]], eye: [0, 0.77, -4.03], st: { c1: [[0, -1.12, 0.15]], f1: [[0.98, -0.8, -0.95]], f2: [[0.98, -0.8, 1.85]], w1: [[3.5, -0.68, 2.2]], w2: [[2.4, -0.84, 1.25]] } },
     mirage4p: { len: 23.5, z0: -14.1, z1: 9.4, span: 11.85, r: 1.2, top: 3.48, wing: [-2.1, 6.3], wheels: [{ x: 0, y: -2, z: -6.6 }, { x: 1.95, y: -2, z: 0.62 }, { x: -1.95, y: -2, z: 0.62 }], guns: [[0, -0.3, -13.1]], noz: [[0.525, 0.21, 8.38], [-0.525, 0.21, 8.38]], eye: [0, 0.65, -8.02], st: { w1: [[4.1, -0.84, 3.5]], w2: [[2.75, -0.88, 2.1]], f1: [[0.56, -1.14, 3.1]], c1: [[0, -1.22, 0.8]] } },
     miragef1: { len: 15.3, z0: -8.95, z1: 6.35, span: 8.44, r: 0.9, top: 2.95, wing: [-1.45, 2.95], wheels: [{ x: 0, y: -1.55, z: -4.1 }, { x: 1.24, y: -1.55, z: 0.6 }, { x: -1.24, y: -1.55, z: 0.6 }], guns: [[0.3, -0.475, -3.35], [-0.3, -0.475, -3.35]], noz: [[0, 0.18, 6.11]], eye: [0, 0.65, -3.99], st: { c1: [[0, -1.08, -0.05]], tip: [[4.36, 0.25, 2.55]], w1: [[3.05, -0.12, 1.5]], w2: [[2, -0.12, 0.8]] } },
-    neuron: { len: 9.3, z0: -4.95, z1: 4.35, span: 12.5, r: 1, top: 1.02, wing: [-2.95, 2.55], wheels: [{ x: 0, y: -1.49, z: -3.05 }, { x: 1.75, y: -1.49, z: 0.8 }, { x: -1.75, y: -1.49, z: 0.8 }], guns: [[0, -0.06, -4.95]], noz: [[0, 0.26, 2.9]], eye: [0, 0.42, -3.05], st: { b1: [[0.86, -0.32, -0.2]] }, hull: [[0, -0.5, -3.55], [0, -0.68, -0.45], [0, -0.1, 4.15], [6.2, 0, 2.05], [-6.2, 0, 2.05]] },
+    neuron: { len: 9.3, z0: -4.6, z1: 4.7, span: 12.5, r: 1, top: 1.18, wing: [-2.1, 4.4], wheels: [{ x: 0, y: -1.27, z: -3.18 }, { x: 1.56, y: -1.27, z: 0.48 }, { x: -1.56, y: -1.27, z: 0.48 }], guns: [[0, -0.02, -4.6]], noz: [[0, 0.07, 4.4]], eye: [0, 0.5, -3.45], st: { b1: [[0.79, -0.02, 0.3]] }, hull: [[0, -0.05, -4.3], [0, -0.3, -0.1], [0, -0.02, 4.6], [6.1, 0, 4.6], [-6.1, 0, 4.6]] },
     pakda: { len: 23, z0: -11.5, z1: 11.5, span: 53.4, r: 1.8, top: 2.2, wing: [-7.5, 7.5], wheels: [{ x: 0, y: -3.43, z: -5.7 }, { x: 6.4, y: -3.43, z: 2.15 }, { x: -6.4, y: -3.43, z: 2.15 }], guns: [[0, -0.1, -11.5]], noz: [[5.3, 0.62, 5.3], [-5.3, 0.62, 5.3]], eye: [-0.64, 1.4, -7.34], st: { b1: [[1.2, -0.5, -0.3]] }, hull: [[0, -1.2, -8.3], [0, -1.62, -1.5], [0, -0.2, 10.5], [26.5, 0, 7.1], [-26.5, 0, 7.1]] },
     rafale: { len: 15.27, z0: -9.3, z1: 5.97, span: 10.86, r: 1.25, top: 3.27, wing: [-1.5, 3.6], wheels: [{ x: 0, y: -2.07, z: -4.8 }, { x: 1.34, y: -2.07, z: 0.55 }, { x: -1.34, y: -2.07, z: 0.55 }], guns: [[1.385, -0.27, -3.25]], noz: [[0.735, -0.035, 4.89], [-0.735, -0.035, 4.89]], eye: [0, 0.975, -4.98], st: { c1: [[0, -1.3, -0.7]], f2: [[0.98, -0.8, 2]], tip: [[5.5, -0.45, 2.2]], w1: [[4.24, -0.76, 2]], w2: [[2.96, -0.78, 1.1]] } },
     seaharrier: { len: 14.5, z0: -7.4, z1: 7.1, span: 7.7, r: 0.9, top: 2.36, wing: [-0.8, 2.8], wheels: [{ x: 0, y: -1.8, z: -2.18 }, { x: 0, y: -1.8, z: 1.28 }, { x: 3.4, y: -1.8, z: 2.02 }, { x: -3.4, y: -1.8, z: 2.02 }], guns: [[0.42, -1.03, -2], [-0.42, -1.03, -2]], noz: [[0.82, -0.17, 1.32], [-0.82, -0.17, 1.32]], eye: [0, 0.84, -3.15], st: { c1: [[0, -1.42, 0]], w1: [[2.82, -0.45, 1.5]], w2: [[1.85, -0.45, 1.2]] } },
@@ -27977,9 +28025,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.cruise = { x: f.fwd.x / l, z: f.fwd.z / l, y: this.p.pos.y };
     }
     hands() {
-      const c = this.cruise, q = this.p.pos, T4 = this.g.battle.ground;
+      const c = this.cruise, q = this.p.pos, T3 = this.g.battle.ground;
       let top2 = 0;
-      for (let d = 0; d <= 6e3; d += 750) top2 = Math.max(top2, T4.surface(q.x + c.x * d, q.z + c.z * d, 1e5) - d * 0.12);
+      for (let d = 0; d <= 6e3; d += 750) top2 = Math.max(top2, T3.surface(q.x + c.x * d, q.z + c.z * d, 1e5) - d * 0.12);
       this.aim.set(c.x, clamp((Math.max(c.y, top2 + 350) - q.y) / 1800, -0.1, 0.55), c.z).normalize();
     }
     settle() {
@@ -28161,22 +28209,22 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         }
       }
       c.over = I2.held("brake") && c.pitch > 0.9 && p2.spec.tvc;
-      const T4 = p2.trig;
-      T4.gun = I2.held("gun") && !away3;
+      const T3 = p2.trig;
+      T3.gun = I2.held("gun") && !away3;
       if (I2.held("fire") && !away3) {
         if (p2.arms && (p2.arms.w.kind === "rocket" || p2.arms.w.kind === "bomb") ? true : !this.fq) {
-          T4.fire = true;
+          T3.fire = true;
           this.fq = true;
         }
       } else {
         this.fq = false;
-        T4.fire = false;
+        T3.fire = false;
       }
       if (I2.held("flare")) {
-        T4.flare = true;
-        if (I2.touch?.on) T4.chaff = true;
+        T3.flare = true;
+        if (I2.touch?.on) T3.chaff = true;
       }
-      if (I2.held("chaff")) T4.chaff = true;
+      if (I2.held("chaff")) T3.chaff = true;
       p2.look = this.aim;
       const t = this.target;
       if (t && (!t.alive || t.out)) this.target = null;
@@ -29213,11 +29261,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Claims a patch of screen for a label. False if another label already has it. */
     claim(x, y, w, h2, force) {
-      const T4 = this.taken;
+      const T3 = this.taken;
       if (!force) {
-        for (const q of T4) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < (q[3] + h2) / 2) return false;
+        for (const q of T3) if (Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < (q[3] + h2) / 2) return false;
       }
-      T4.push([x, y, w, h2]);
+      T3.push([x, y, w, h2]);
       return true;
     }
     draw(dt) {
@@ -30328,7 +30376,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (used) this.last = "pad";
       if (this.last !== "pad") return;
       this.pad = A2;
-      const map = { gun: 5, fire: 4, lock: 0, flare: 1, chaff: 1, next: 2, yawL: 14, yawR: 15, gear: 12, flap: 13, brake: 10, padlock: 11, pause: 9 }, M = this.modal, was = this.padWas, now = performance.now(), T4 = this.padT ??= {};
+      const map = { gun: 5, fire: 4, lock: 0, flare: 1, chaff: 1, next: 2, yawL: 14, yawR: 15, gear: 12, flap: 13, brake: 10, padlock: 11, pause: 9 }, M = this.modal, was = this.padWas, now = performance.now(), T3 = this.padT ??= {};
       this.padHeld = {};
       this.padHit = {};
       if (M) this.menu = { d: (b(13) && !was[13] ? 1 : 0) - (b(12) && !was[12] ? 1 : 0), ok: b(0) && !was[0], no: b(1) && !was[1] };
@@ -30339,7 +30387,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (d && !was[map[k]]) this.padHit[k] = true;
       }
       for (const [i, tap, hold] of [[3, "cam", "ride"], [8, "map", "radio"]]) {
-        const t = T4[i] ??= { at: 0, long: false };
+        const t = T3[i] ??= { at: 0, long: false };
         if (b(i)) {
           if (!was[i]) {
             t.at = now;
@@ -30751,13 +30799,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         g.say(t, sub3, time2);
         g.sound?.ui("goal");
       }
-      const T4 = this.taking;
-      if (T4) {
-        T4.t += dt;
-        this.dark = smooth(0, 0.28, T4.t);
-        if (T4.t > 0.34) {
+      const T3 = this.taking;
+      if (T3) {
+        T3.t += dt;
+        this.dark = smooth(0, 0.28, T3.t);
+        if (T3.t > 0.34) {
           this.taking = null;
-          if (!M.takeOver(T4.s)) M.takeOver(M.heirs()[0]);
+          if (!M.takeOver(T3.s)) M.takeOver(M.heirs()[0]);
         }
       } else {
         this.dark = Math.max(0, this.dark - dt * 1.5);
@@ -31338,11 +31386,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const f = p2.f;
       if (!f.onGround && f.gear < 0.5) {
         _a19.copy(p2.pos).addScaledVector(f.vel, 3.4);
-        const T4 = b.ground;
+        const T3 = b.ground;
         let hit = false;
         for (let k = 1; k <= 4; k++) {
           _a19.copy(p2.pos).addScaledVector(f.vel, 0.9 * k);
-          if (_a19.y < T4.surface(_a19.x, _a19.z, p2.pos.y) + 12) {
+          if (_a19.y < T3.surface(_a19.x, _a19.z, p2.pos.y) + 12) {
             hit = true;
             break;
           }
@@ -31520,18 +31568,18 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var Y9 = new V316(0, 1, 0);
   var Armada = class {
     constructor(game, nation) {
-      const w = game.world, T4 = w.terrain;
+      const w = game.world, T3 = w.terrain;
       this.g = game;
       this.ships = [];
       this.run = 0;
       this.p = null;
-      findSea(T4, rng(5));
+      findSea(T3, rng(5));
       let best3 = null, bs = -1;
-      for (const l of T4.lanes) {
+      for (const l of T3.lanes) {
         let land = 0;
         for (let i = 0; i < 16; i++) {
           const a = i / 16 * TAU;
-          for (const r of [8e3, 12e3]) if (T4.base(l[0] + Math.cos(a) * r, l[1] + Math.sin(a) * r) > 20) land++;
+          for (const r of [8e3, 12e3]) if (T3.base(l[0] + Math.cos(a) * r, l[1] + Math.sin(a) * r) > 20) land++;
         }
         if (land > bs) {
           bs = land;
@@ -31540,7 +31588,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       this.from = { x: best3[0], z: best3[1], ry: best3[2] };
       this.lead = { pos: { x: best3[0], y: 0, z: best3[1] }, ry: best3[2] };
-      this.b = { terrain: T4, clouds: w.clouds, mode: "free", peace: true, nations: [nation, nation === "us" ? "ru" : "us"], planes: [], units: this.ships, sites: [], shots: { missiles: [], decoys: [], bullets: [] }, R: Math.random, time: 0, ev() {
+      this.b = { terrain: T3, clouds: w.clouds, mode: "free", peace: true, nations: [nation, nation === "us" ? "ru" : "us"], planes: [], units: this.ships, sites: [], shots: { missiles: [], decoys: [], bullets: [] }, R: Math.random, time: 0, ev() {
       }, on() {
       }, track: [/* @__PURE__ */ new Map(), /* @__PURE__ */ new Map()] };
       this.b.ground = new Ground(this.b);
@@ -31989,7 +32037,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     mirage2000: ["M-1-173l2 0l0 8l6 22l1 19l2 0l1-2l0 6l-2 1l0 38l2 1l2 7l7 0l0 9l3 3l0 10l62 98l5 10l2 10l0 4l-7 0l0 3l-2 0l0-3l-7 0l-1 4l-2-4l-5 0l-2 1l0 4l-2-4l-7 0l0 4l-2 0l0-3l-35 2l-3 4l0 5l-5 7l-2 26l-20-1l-2-25l-6-7l0-8l-2-1l-35-2l0 3l-2 0l0-3l-5-1l-2 0l-2 4l0-4l-2-1l-6 0l0 4l-2-4l-7 0l0 3l-2 0l0-3l-7 0l1-11l5-12l62-98l1-11l3-3l0-9l7 0l2-7l2-1l0-38l-2-1l0-6l3 0l2-20l5-19z", "M-4-114l8 0l2 2l2 19l0 23l-16 0l0-29z", "M-8 16l24 0l6-2l2-2l24-1l7 3l10 0l2 0l1-4l38-3l1-2l10-1l0-19l-8-2l5-3l-12-3l7-28l2 0l0-4l-1-1l1-10l-2 0l-13 0l-14 11l-7 1l-1 5l-28 21l-22 9l-16 2l-46-2l-1-4l-2 0l-3 4l-48-2l-4 1l-16 9l-10-6l-14 0l-1 2l13 1l9 3l0 2l-30 6l-20 7l-7 0l0 2l7 0l5 2l20 3l29 0l1 2l6-2l2 3l1 0l1-3l73 0l9 1l1 2z"],
     mirage4p: ["M-1-283l2 2l1 40l5 28l4-1l-3 9l5 31l1 70l4 7l8 1l3 36l56 99l5 10l23 37l6 13l0 22l-1 2l-5 0l0 4l-2 0l0-4l-13 0l-1 5l-1-5l-6 0l-1 2l-6 0l-2 3l0-3l-10-1l-1 2l-3 1l0 3l-2-4l-3 0l-9 1l-2 3l-1-2l-7 0l-10-3l-1 3l-3 0l-2 2l-2 6l0 22l-2 5l-1-1l-2 2l0 4l-15 0l-1 7l-3 1l0 10l-2 0l0-10l-3-1l-1-7l-15 0l0-4l-2-2l-1 1l-1-5l-1-22l-2-6l-2-2l-3 0l-1-3l-10 3l-7-1l-1 3l-1-3l-13-1l-1 4l0-2l-4-2l-1-2l-9 1l-1 3l-2-3l-6 0l-1-2l-6 0l-1 5l-1-5l-13 0l0 4l-2 0l0-3l-5-1l-1-2l1-25l28-47l5-10l56-99l3-36l8-1l4-7l1-70l5-31l-2-9l3 0l5-27z", "M-1-186l2 0l8 18l0 15l-18 0l0-15z", "M-3 21l43 0l8-3l5 1l20 0l7-1l1-2l37-1l38-6l12-4l0-18l7-2l0-10l-7 0l0-7l4-6l5 0l-3-3l8-19l2 0l0-3l2-4l-21-3l-16 1l-21 10l-9-1l1 2l3 0l0 2l-64 35l-8 3l-130 0l-1-4l-2 0l-3 4l-82 0l0 2l-20 10l-48 11l-1-3l-2 0l-3 5l-42 3l2 2l41 0l2 3l2 0l0-3l4 0l12 2l21 1l2 2l3 0l2-2l29 1l4 2l8 0l3-2l52 0l18 1l3 3l2 0l0-3l12 0l7 2l41-2l1 2z"],
     miragef1: ["M-1-181l2 1l0 18l4 16l2 24l2 1l-1 2l1 50l3 6l6 1l1 2l1 34l18 19l3-3l42 51l1-1l0-15l2 0l0 47l-2 0l-1-5l-2 0l-1 3l-2-4l-8-2l-1 3l-2-4l-6-2l-2 0l-2 3l-2-5l-7-2l-2 3l-1-5l-9 0l-1 2l-1-4l-9-2l-1 3l-2-4l-5 0l-2 17l3 3l0 6l31 35l1 14l-4 3l0 3l-1-4l-5 0l-1 3l-1-4l-5-1l-1 3l-1-3l-18-4l-2-3l-2 1l0 4l-8 0l-2 3l0-3l-8 0l-1-7l-3 5l-16 3l-2 1l0 3l-2-3l-3 0l-2 2l0 3l-2-3l-5 0l-1 4l0-2l-4-3l0-9l2-8l31-34l-1-6l2-2l0-14l-1-4l-6 1l-1 4l-1-3l-9 2l-1 4l-1-2l-7 0l-3 2l0 3l-2-3l-7 2l-2 1l0 4l-2-4l-9 3l-1 4l-1-3l-8 2l-2 4l-1-3l-2 0l-1 5l-2 0l0-47l2 1l0 14l1 1l41-49l2-2l2 3l18-19l1-36l6-1l4-6l1-43l0-7l-1-2l2-1l2-25l4-16z", "M-1-113l2 0l3 3l2 6l1 38l-14 0l0-33l2-10z", "M70 21l32-7l3-6l18-3l0-4l5 0l0-2l-5-1l0-11l-8-1l-1-2l4-1l0-1l-7-2l15-34l-1-2l-7-4l-7 0l-11 5l-56 37l-69 0l-1-3l-3 0l-2 3l-52 0l-9 2l-19 10l-3-2l0 2l-2 2l-44 10l-21 1l82 5l1 2l6-2l2 3l1 0l1-3l61 0l7 1l2 2l6 2l25 0l7-2l0-2l20 0l5 2l8 0l3-3l7 0z"],
-    neuron: ["M0-110l1 11l8 9l116 115l0 16l-13 13l-41-38l-22 20l-4 4l0 3l-46 44l-43-43l-2-6l-6-3l-20-19l-39 38l-10-10l-2 0l-2-3l0-17l124-123z", "", "M-23 14l38 0l17-2l54-10l0-2l-10-3l-19-4l-3-2l-6-2l-33-7l-22-3l-44 1l-16 4l-1 1l7 1l0 2l-15 3l-14 5l-9 4l-11 0l0 2l12 0l10 5l19 5z"],
+    neuron: ["M-1-92l2 0l5 7l119 176l0 3l-18 13l-2 1l-4-3l-16-11l-4-5l-6-3l-31-23l-43 31l-4-1l-40-30l-29 21l-5 3l-1 0l-26 21l-2 0l-19-14l1-5z", "", "M-32 7l70-1l39-4l26-1l3 0l0-2l-14-1l-2-2l-21-4l-24-9l-23-5l-22-2l-32 1l-27 7l0 1l4 1l-4 5l-8 0l-2 2l-8 1l-15 5l1 2l7 2z"],
     pakda: ["M-1-230l4 1l531 358l-6 6l1 3l0 2l-2 0l-1-3l-33 31l-6 3l-206-138l-58 39l-21 11l-2 6l-198 133l-3 0l-198-133l-3-6l-21-11l-60-39l-204 138l-4-1l-33-32l-2 0l-2 2l0-5l-6-6z", "M-15-178l30 0l7 12l8 18l5 24l-70 0l5-24l8-18z", "M-20 33l65-2l50-6l44-7l68-14l11-1l3 0l0-2l-5-3l-92-18l-117-19l-54-5l-50 0l-27 2l-23 6l-33 17l-33 11l-17 9l1 3l19 9l18 6l44 9l57 5z"],
     rafale: ["M0-190l6 27l2 1l2 24l6-1l4-5l1-9l3-1l0 10l-2 3l-5 4l-5 2l-1 3l11 34l2 11l5 3l0 4l2 2l21 18l2 5l0 8l-17-5l-4 1l5 20l65 65l1 0l2-15l2 0l0 3l0 52l-4-1l-1-6l-4 1l0 3l-2-3l-8 0l-1 4l-1-4l-8 0l-1 5l-1-5l-7 0l-2 5l-1-4l-8 0l0 5l-2 0l0-4l-2 1l-6 0l-1 4l-1-3l-8 0l-1 4l-1-3l-6 0l-1 14l-6 1l-2 10l-15 0l-1-8l-2 0l0 14l-2 0l0 16l-4 0l0-16l-2 0l0-13l-2 0l-1 7l-16 0l-1-10l-6-1l-1-14l-6 0l-2 3l0-4l-8 0l-1 3l-1-4l-6 0l-2-1l-1 4l-1-5l-8 0l0 4l-2 0l-1-5l-7 0l-1 5l-1-5l-8 0l-1 4l-1-4l-8 0l-1 3l-1-3l-5-1l0 7l-4 0l1-55l1 0l2 3l0 12l1 1l66-66l4-21l-20 5l0-10l3-5l21-18l0-4l4-2l2-11l11-31l5-30l-1-4l2-1z", "M-2-139l4 0l4 3l3 13l1 24l-1 42l-18 0l0-59l2-18z", "M-30 22l33 0l8-2l1-4l12 2l1-3l41-2l32-5l-1-15l7-1l0-5l-8 0l-1-2l17-35l4-3l4 0l0-6l-12-6l-8 0l-8 5l-8 0l-1 1l0 7l-42 29l-14 6l-17 4l-22-1l-1-3l-7 2l-25-5l-11-4l-6 2l-21-4l-19 1l-11 2l-21 11l-3-1l-4-6l-12-1l0 3l10 0l4 5l-2 3l-7 1l-4 2l-38 13l54 5l1 2l3-1l12 0l22 0l15 4l43 0l1 3z"],
     seaharrier: ["M-1-148l2 0l0 9l6 17l1 14l2 1l-1 1l1 38l11 3l3 6l0 24l-1 4l2 5l1 11l-3 2l48 39l5 7l2 6l0 16l-2 2l-5 0l-2 15l-3 0l-1-17l-4 0l-2 2l-1-4l-7-1l-1 3l-1-4l-32-8l-2 1l-6 12l-3 32l32 22l5 6l0 9l-38-5l-2 3l0 16l-2 4l-5-4l0-18l-1-1l-38 5l0-9l2-3l35-25l-3-33l-6-11l-3-1l-31 8l-1 4l-1-3l-7 1l-2 4l-1-2l-4 0l-2 17l-2 0l-2-15l-5 0l-1-2l0-19l5-9l49-40l-3-2l1-10l2-5l-2-25l3-9l12-4l0-39l2-1l4-24l3-7z", "M-2-96l4 0l3 2l3 12l1 20l-3 13l-12 0l-3-7l1-28l2-8z", "M-11 24l36 0l14-5l4-5l21-2l12-4l6 0l12 5l15 3l10 0l1-11l5 0l-1-6l15-1l4-3l-3-4l-18-2l5-26l4 0l0-3l-4-1l2-7l-8 1l-10 6l-9 0l0 4l3 0l1 1l-17 14l-15 6l-10 1l-1 2l-36-2l0-5l-2 0l-2 4l-62-2l-1-5l-1 0l-2 5l-18-4l-18 1l-18 13l-2-1l1-2l-3 0l0 4l-16 1l-31-3l0 2l5 0l25 3l1 1l-2 1l-20 7l2 3l10 3l28 4l3 3l9-1l14 2l32 0l0 2l7 0l6 3z"],
@@ -34284,13 +34332,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var top;
   var tops = () => top ??= { v: best2((a) => a.valt), t: best2((a) => turnRate(a.id)), p: best2(push), r: best2((a) => a.radar?.rng ?? 0), roll: best2((a) => a.roll) };
   function figures(id) {
-    const a = AIRCRAFT[id], T4 = tops(), t = turnRate(id), p2 = push(a);
+    const a = AIRCRAFT[id], T3 = tops(), t = turnRate(id), p2 = push(a);
     return [
-      { n: "Top speed", v: `Mach ${a.valt.toFixed(1)}`, k: a.valt / T4.v },
-      { n: "Best turn", v: `${t.toFixed(0)}\xB0/s`, k: t / T4.t },
-      { n: "Roll", v: `${a.roll}\xB0/s`, k: a.roll / T4.roll },
-      { n: "Thrust/weight", v: p2.toFixed(2), k: p2 / T4.p },
-      { n: "Radar", v: a.radar ? `${a.radar.rng} km` : "None", k: (a.radar?.rng ?? 0) / T4.r },
+      { n: "Top speed", v: `Mach ${a.valt.toFixed(1)}`, k: a.valt / T3.v },
+      { n: "Best turn", v: `${t.toFixed(0)}\xB0/s`, k: t / T3.t },
+      { n: "Roll", v: `${a.roll}\xB0/s`, k: a.roll / T3.roll },
+      { n: "Thrust/weight", v: p2.toFixed(2), k: p2 / T3.p },
+      { n: "Radar", v: a.radar ? `${a.radar.rng} km` : "None", k: (a.radar?.rng ?? 0) / T3.r },
       { n: "Hard to detect", v: a.rcs < 0.1 ? "Very" : a.rcs < 1 ? "Yes" : a.rcs < 5 ? "Somewhat" : "No", k: clamp(1 - (Math.log10(a.rcs) + 2.4) / 3.8, 0.04, 1) }
     ];
   }
@@ -34996,7 +35044,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     // ---- the base --------------------------------------------------------------------------------------------------
     /** Left: what has happened, what is in the post, and what Ines wants done. */
     desk() {
-      const c = this.co, d = c.d, E2 = d.ev && letter(d.ev.id), who = (k) => PEOPLE[k]?.n ?? (PILOTS[k] ? `${PILOTS[k].n}, \u201C${PILOTS[k].c}\u201D` : k), T4 = c.tasks(), next = c.story().find((q) => q.state === "open"), first = !d.stats.fly;
+      const c = this.co, d = c.d, E2 = d.ev && letter(d.ev.id), who = (k) => PEOPLE[k]?.n ?? (PILOTS[k] ? `${PILOTS[k].n}, \u201C${PILOTS[k].c}\u201D` : k), T3 = c.tasks(), next = c.story().find((q) => q.state === "open"), first = !d.stats.fly;
       return [
         h("div", { class: "view3d" }),
         h("div", { id: "pins", "aria-label": "Buildings" }, Object.entries(BUILD).map(([k, B4]) => h("button", { id: `pin-${k}`, class: `pin off ${this.bld === k ? "here" : ""}`, "aria-pressed": String(this.bld === k), onclick: () => this.look(k) }, B4.n))),
@@ -35023,7 +35071,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             } }, h("b", {}, q.t), h("span", {}, no2 ?? q.d(c)));
           }))) : null,
           first && next ? h("section", { class: "hint" }, h("h3", {}, "Never flown before?"), h("p", { class: "note" }, "Ten minutes over the bay with an instructor, and nobody shoots back. It costs nothing and no day passes."), h("button", { id: "camp-school", class: "btn small", onclick: () => this.lesson() }, "Take a flying lesson")) : null,
-          T4.length ? h("section", { class: "wishes" }, h("h3", {}, "Ines\u2019s list"), h("ul", { class: "ticks" }, T4.map((t) => h("li", {}, h("i", { "aria-hidden": "true" }), h("span", {}, h("b", {}, t.t), h("small", {}, t.d), t.have ? meter(t.have[0] / t.have[1], `${t.have[0]} of ${t.have[1]}`) : null), h("em", {}, `+${cash2(t.v)}`))))) : null
+          T3.length ? h("section", { class: "wishes" }, h("h3", {}, "Ines\u2019s list"), h("ul", { class: "ticks" }, T3.map((t) => h("li", {}, h("i", { "aria-hidden": "true" }), h("span", {}, h("b", {}, t.t), h("small", {}, t.d), t.have ? meter(t.have[0] / t.have[1], `${t.have[0]} of ${t.have[1]}`) : null), h("em", {}, `+${cash2(t.v)}`))))) : null
         )
       ];
     }
@@ -35390,8 +35438,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     crew() {
       const c = this.co, d = c.d, all = Object.keys(d.pilots).sort((x, y) => d.pilots[y].k - d.pilots[x].k), hire = c.hires(), beds = c.val("rooms");
       const card = (id, body2, st6) => {
-        const P = PILOTS[id], p2 = d.pilots[id], k = p2?.k ?? P.k, T4 = TRAITS[P.q];
-        return h("li", { class: `card person ${st6 ?? ""}` }, h("div", { class: "top2" }, lid(id, 74), h("div", {}, h("h3", {}, P.c), h("p", { class: "note" }, P.n), h("p", { class: "grade" }, h("b", {}, `Grade ${grade(k)}`), meter(k * 10 % 1 || 0.02, `Grade ${grade(k)} of 10`)))), h("p", {}, P.d), h("p", { class: "trait" }, h("b", {}, T4.n), `. ${T4.d}.`), body2);
+        const P = PILOTS[id], p2 = d.pilots[id], k = p2?.k ?? P.k, T3 = TRAITS[P.q];
+        return h("li", { class: `card person ${st6 ?? ""}` }, h("div", { class: "top2" }, lid(id, 74), h("div", {}, h("h3", {}, P.c), h("p", { class: "note" }, P.n), h("p", { class: "grade" }, h("b", {}, `Grade ${grade(k)}`), meter(k * 10 % 1 || 0.02, `Grade ${grade(k)} of 10`)))), h("p", {}, P.d), h("p", { class: "trait" }, h("b", {}, T3.n), `. ${T3.d}.`), body2);
       };
       return h(
         "div",
@@ -35994,9 +36042,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     mesa: [["Piedra ", "Agua ", "Mesa ", "Pe\xF1a ", "Punta "], ["Roja", "Honda", "Vieja", "Alta", "Seca", "Brava", "Larga", "Corrada"]],
     ember: [["Ash", "Cinder", "Black", "Soot", "Flint", "Kettle", "Ember"], ["haven", "ness", "mouth", "cove", "head", "wick", "stone"]]
   };
-  function placeNames(T4) {
-    const [a, b] = PARTS[T4.map.names ?? T4.map.tree], used = /* @__PURE__ */ new Set();
-    return T4.towns.map((t) => {
+  function placeNames(T3) {
+    const [a, b] = PARTS[T3.map.names ?? T3.map.tree], used = /* @__PURE__ */ new Set();
+    return T3.towns.map((t) => {
       const r = rng(t.seed);
       let n2;
       do
@@ -36007,16 +36055,16 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     });
   }
   var FIELDS = { skarnvik: ["Skarnvik", "Tornes"], ostermark: ["Ostermark", "Velden"], dahrat: ["Dahrat", "Qasr Amun"], meridian: ["Meridian", "Port Lanu"], luma: ["Luma", "Ban Sarai"], isfall: ["Isfall", "Kvithavn"], corrada: ["Corrada", "Agua Honda"], ember: ["Ember Head", "Ashhaven"] };
-  function paintChart(T4, px, span, cx = 0, cz = 0, { labels = 1, lines = 1 } = {}) {
+  function paintChart(T3, px, span, cx = 0, cz = 0, { labels = 1, lines = 1 } = {}) {
     const cv = document.createElement("canvas");
     cv.width = cv.height = px;
-    const g = cv.getContext("2d"), im = g.createImageData(px, px), D = im.data, S4 = px + 1, h2 = new Float32Array(S4 * S4), n2 = Math.sqrt(T4.h.length), at = (i) => i, mpp = span / px, x0 = cx - span / 2, z0 = cz - span / 2, tints = T4.map.chart === "ice" ? ICE : T4.map.tree === "scrub" ? SAND : GREEN2;
+    const g = cv.getContext("2d"), im = g.createImageData(px, px), D = im.data, S4 = px + 1, h2 = new Float32Array(S4 * S4), n2 = Math.sqrt(T3.h.length), at = (i) => i, mpp = span / px, x0 = cx - span / 2, z0 = cz - span / 2, tints = T3.map.chart === "ice" ? ICE : T3.map.tree === "scrub" ? SAND : GREEN2;
     void at;
     for (let j = 0; j < S4; j++) {
       const gz = ((z0 + j * mpp) / SIZE + 0.5) * n2, b = Math.floor(gz), v = gz - b, r0 = (b & n2 - 1) * n2, r1 = (b + 1 & n2 - 1) * n2;
       for (let i = 0; i < S4; i++) {
         const gx = ((x0 + i * mpp) / SIZE + 0.5) * n2, a = Math.floor(gx), u = gx - a, a0 = a & n2 - 1, a1 = a + 1 & n2 - 1;
-        h2[j * S4 + i] = (T4.h[r0 + a0] * (1 - u) + T4.h[r0 + a1] * u) * (1 - v) + (T4.h[r1 + a0] * (1 - u) + T4.h[r1 + a1] * u) * v;
+        h2[j * S4 + i] = (T3.h[r0 + a0] * (1 - u) + T3.h[r0 + a1] * u) * (1 - v) + (T3.h[r1 + a0] * (1 - u) + T3.h[r1 + a1] * u) * v;
       }
     }
     const mix = (o, c2, k) => {
@@ -36034,7 +36082,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         while (t < tints.length - 1 && y > tints[t][0]) t++;
         const [h0, c0] = tints[t - 1], [h1, c1] = tints[t], q = clamp((y - h0) / (h1 - h0));
         for (let w = 0; w < 3; w++) c[w] = c0[w] + (c1[w] - c0[w]) * q;
-        if (T4.map.snow > 0 && y > T4.map.snow * 1.15) mix(c, snow, clamp((y - T4.map.snow * 1.15) / 400) * 0.6);
+        if (T3.map.snow > 0 && y > T3.map.snow * 1.15) mix(c, snow, clamp((y - T3.map.snow * 1.15) / 400) * 0.6);
         const sh = clamp(1 + (e - y + (s2 - y)) / mpp * 0.34, 0.68, 1.22);
         c[0] *= sh;
         c[1] *= sh;
@@ -36046,10 +36094,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       if (lines && !wet) {
         const x = x0 + i * mpp, z = z0 + j * mpp;
-        if (T4.sampleL(x, z, 1) > 0.5) mix(c, town, 0.85);
+        if (T3.sampleL(x, z, 1) > 0.5) mix(c, town, 0.85);
         else {
-          if (Math.abs(T4.sampleD(x, z, 0)) < rw && y < T4.map.riverMax) mix(c, T4.map.dryRiver ? brown2 : blue, T4.map.dryRiver ? 0.4 : 0.8);
-          if (y < 700 && (Math.abs(T4.sampleD(x, z, 1)) < rw * 0.7 || Math.abs(T4.sampleD(x, z, 2)) < rw * 0.7) && Math.hypot(e - y, s2 - y) / mpp < 0.12) mix(c, road, 0.6);
+          if (Math.abs(T3.sampleD(x, z, 0)) < rw && y < T3.map.riverMax) mix(c, T3.map.dryRiver ? brown2 : blue, T3.map.dryRiver ? 0.4 : 0.8);
+          if (y < 700 && (Math.abs(T3.sampleD(x, z, 1)) < rw * 0.7 || Math.abs(T3.sampleD(x, z, 2)) < rw * 0.7) && Math.hypot(e - y, s2 - y) / mpp < 0.12) mix(c, road, 0.6);
         }
       }
       if (wet !== e < 0 || wet !== s2 < 0) mix(c, shore, 0.75);
@@ -36088,12 +36136,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       g.fillStyle = col;
       g.fillText(t, x, y);
     };
-    const nm = placeNames(T4);
-    T4.towns.forEach((t, i) => {
+    const nm = placeNames(T3);
+    T3.towns.forEach((t, i) => {
       const [x, y] = P(t.x, t.z);
       if (x > 20 && y > 20 && x < px - 20 && y < px - 20) word(nm[i], x, y - (t.r / mpp + 9 * f), 15, INK2);
     });
-    T4.bases.forEach((b, i) => {
+    T3.bases.forEach((b, i) => {
       const [x, y] = P(b.x, b.z), col = i ? MAG : BLUE2;
       g.save();
       g.translate(x, y);
@@ -36111,7 +36159,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       g.lineWidth = 5 * f;
       g.stroke();
       g.restore();
-      word(FIELDS[T4.id][i], x, y + 27 * f, 19, col, 700);
+      word(FIELDS[T3.id][i], x, y + 27 * f, 19, col, 700);
     });
     return cv;
   }
@@ -36134,21 +36182,21 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.g.input.touch?.on;
     }
     plan() {
-      const g = this.g, K = (a) => g.keyName(a), T4 = this.touch, P = () => g.player.p, b = g.battle, heat = () => P().groups.find((q) => q.w.k === "ir" && q.n > 0);
+      const g = this.g, K = (a) => g.keyName(a), T3 = this.touch, P = () => g.player.p, b = g.battle, heat = () => P().groups.find((q) => q.w.k === "ir" && q.n > 0);
       return [
-        { t: "Fly where you point", d: T4 ? "Drag with your thumb on the left. The jet turns towards the large ring. Make a full turn." : "Move the mouse. The jet turns towards the large ring. Make a full turn.", on: (dt) => {
+        { t: "Fly where you point", d: T3 ? "Drag with your thumb on the left. The jet turns towards the large ring. Make a full turn." : "Move the mouse. The jet turns towards the large ring. Make a full turn.", on: (dt) => {
           const f = P().f, h2 = Math.atan2(f.fwd.x, -f.fwd.z);
           if (this.h0 != null) this.turned += Math.abs(Math.atan2(Math.sin(h2 - this.h0), Math.cos(h2 - this.h0)));
           this.h0 = h2;
           void dt;
           return this.turned / 5.2;
         } },
-        { t: "Open the throttle", d: T4 ? "Slide the throttle right to the top for reheat." : `Hold ${K("thrUp")} until the throttle reads \u201CReheat\u201D. ${K("thrDn")} closes it again.`, on: () => P().f.ab > 0.5 ? (this.t2 = (this.t2 ?? 0) + 1 / 60) / 2 : 0 },
+        { t: "Open the throttle", d: T3 ? "Slide the throttle right to the top for reheat." : `Hold ${K("thrUp")} until the throttle reads \u201CReheat\u201D. ${K("thrDn")} closes it again.`, on: () => P().f.ab > 0.5 ? (this.t2 = (this.t2 ?? 0) + 1 / 60) / 2 : 0 },
         { t: "Climb", d: "Point above the horizon and climb 800 metres. Watch the speed on the left fall as the height on the right grows.", start: () => {
           this.y0 = P().pos.y;
         }, on: () => (P().pos.y - this.y0) / 800 },
-        { t: "Find the target", d: T4 ? "A slow practice jet is flying ahead. Point towards the red marker, then press Lock." : `A slow practice jet is flying ahead. Point towards the red marker, then press ${K("lock")}.`, start: () => this.bring(), on: () => g.player.target || P().lock ? 1 : 0 },
-        { t: "Fire a missile", d: () => `Get behind it with the target inside the circle. At \u201CSeeker locked\u201D press ${T4 ? "the missile button" : K("fire")}.`, start: () => {
+        { t: "Find the target", d: T3 ? "A slow practice jet is flying ahead. Point towards the red marker, then press Lock." : `A slow practice jet is flying ahead. Point towards the red marker, then press ${K("lock")}.`, start: () => this.bring(), on: () => g.player.target || P().lock ? 1 : 0 },
+        { t: "Fire a missile", d: () => `Get behind it with the target inside the circle. At \u201CSeeker locked\u201D press ${T3 ? "the missile button" : K("fire")}.`, start: () => {
           const p2 = P(), i = p2.groups.findIndex((q) => q.w.k === "ir");
           if (i >= 0) p2.pick(i);
           this.n0 = heat()?.n ?? 0;
@@ -36156,10 +36204,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           const q = P().groups.find((x) => x.w.k === "ir");
           return !q || q.n < this.n0 ? 1 : 0;
         } },
-        { t: "Drop flares", d: T4 ? "Somebody will do the same to you. Press the flare button." : `Somebody will do the same to you. Tap ${K("flare")}.`, start: () => {
+        { t: "Drop flares", d: T3 ? "Somebody will do the same to you. Press the flare button." : `Somebody will do the same to you. Tap ${K("flare")}.`, start: () => {
           this.f0 = P().cm.flare;
         }, on: () => P().cm.flare < this.f0 ? 1 : 0 },
-        { t: "Use the gun", d: T4 ? "Fly within 1000 m of the next target and put your nose on the small ring. Hold the gun button when it turns red." : `Fly within 1000 m of the next target and put your nose on the small ring. Hold ${K("gun")} when it turns red.`, start: () => {
+        { t: "Use the gun", d: T3 ? "Fly within 1000 m of the next target and put your nose on the small ring. Hold the gun button when it turns red." : `Fly within 1000 m of the next target and put your nose on the small ring. Hold ${K("gun")} when it turns red.`, start: () => {
           this.bring(1700);
           this.k0 = b.me.stats.air;
           this.h1 = 0;
@@ -36845,7 +36893,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** The landing officer's book: how every return to the ship went. */
     landings() {
-      const T4 = this.log.traps, t = this.save.d.total, l = T4.slice(-6);
+      const T3 = this.log.traps, t = this.save.d.total, l = T3.slice(-6);
       return h("div", { class: "traps" }, h("h3", {}, "Landings"), h("table", { class: "why" }, h("tbody", {}, l.map((q) => h("tr", {}, h("th", { scope: "row" }, q.spot ? `${q.off.toFixed(1)} m from the spot` : `Wire ${q.wire} of ${q.of}`), h("td", { class: `g${q.pts >= 86 ? 3 : q.pts >= 68 ? 2 : q.pts >= 45 ? 1 : 0}` }, q.grade), h("td", {}, q.pts))))), h("p", { class: "note" }, `${num(t.traps ?? 0)} deck ${t.traps === 1 ? "landing" : "landings"} so far, ${num(t.perfect ?? 0)} of them perfect.`));
     }
     report(r, { win, left, free, stats, b, flat: flat2 = 1 }) {
@@ -37501,38 +37549,38 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     },
     /** A lift fan seen from its open door: a chord of blade tones over torn air. */
     fan: (r) => {
-      const T4 = 3, n2 = N3(T4), x = new Float32Array(n2), fs = [[214, 0.7], [321, 0.5], [428, 0.42], [642, 0.26], [856, 0.16], [1284, 0.09]];
+      const T3 = 3, n2 = N3(T3), x = new Float32Array(n2), fs = [[214, 0.7], [321, 0.5], [428, 0.42], [642, 0.26], [856, 0.16], [1284, 0.09]];
       for (const [f, g] of fs) {
-        const w = TAU * Math.round(f * T4) / T4, a = r() * TAU, m = TAU * (3 + Math.floor(r() * 7)) / T4, b = r() * TAU;
+        const w = TAU * Math.round(f * T3) / T3, a = r() * TAU, m = TAU * (3 + Math.floor(r() * 7)) / T3, b = r() * TAU;
         for (let i = 0; i < n2; i++) {
           const t = i / SR;
           x[i] += g * (1 + 0.22 * Math.sin(m * t + b)) * Math.sin(w * t + a);
         }
       }
-      const air2 = loop(filt(pink(N3(T4 + 0.4), r), "bp", 720, 0.5), n2), low3 = loop(filt(brown(N3(T4 + 0.4), r), "lp", 170), n2);
+      const air2 = loop(filt(pink(N3(T3 + 0.4), r), "bp", 720, 0.5), n2), low3 = loop(filt(brown(N3(T3 + 0.4), r), "lp", 170), n2);
       for (let i = 0; i < n2; i++) x[i] = x[i] * 0.5 + air2[i] * 1.9 + low3[i] * 1.1;
       return drive(scale(x, 0.3 / rms(x)), 1.4);
     },
     /** Eight blades turning one way and eight the other: a slow, heavy beat that never settles. */
     prop: (r) => {
-      const T4 = 4, n2 = N3(T4), x = new Float32Array(n2), base = 50;
+      const T3 = 4, n2 = N3(T3), x = new Float32Array(n2), base = 50;
       for (let h2 = 1; h2 <= 16; h2++) {
         const g = (h2 % 2 ? 0.8 : 1.15) / h2 ** 0.72;
         for (const [d, q] of [[-0.75, 1], [0.75, 0.9]]) {
-          const f = Math.round((base + d * 0.5) * h2 * T4) / T4, a = r() * TAU, w = TAU * f;
+          const f = Math.round((base + d * 0.5) * h2 * T3) / T3, a = r() * TAU, w = TAU * f;
           for (let i = 0; i < n2; i++) x[i] += g * q * Math.sin(w * i / SR + a);
         }
       }
-      const air2 = loop(filt(pink(N3(T4 + 0.4), r), "bp", 420, 0.5), n2);
+      const air2 = loop(filt(pink(N3(T3 + 0.4), r), "bp", 420, 0.5), n2);
       for (let i = 0; i < n2; i++) {
         const t = i / SR;
-        x[i] = x[i] * 0.22 * (1 + 0.24 * Math.sin(TAU * 3 * t / T4 * 2)) + air2[i] * (1.1 + 0.5 * Math.sin(TAU * 50 * t));
+        x[i] = x[i] * 0.22 * (1 + 0.24 * Math.sin(TAU * 3 * t / T3 * 2)) + air2[i] * (1.1 + 0.5 * Math.sin(TAU * 50 * t));
       }
       return drive(scale(filt(x, "lp", 2100), 0.3 / rms(x)), 1.5);
     },
     /** Open sea along a steel hull. */
     sea: (r) => {
-      const T4 = 6, n2 = N3(T4), m = N3(T4 + 0.8), wash = filt(pink(m, r), "bp", 620, 0.4), hiss = filt(white(m, r), "hp", 2600), slow = filt(brown(m, r, 0.9998), "lp", 0.7), w = 1 / peak(slow), x = new Float32Array(m);
+      const T3 = 6, n2 = N3(T3), m = N3(T3 + 0.8), wash = filt(pink(m, r), "bp", 620, 0.4), hiss = filt(white(m, r), "hp", 2600), slow = filt(brown(m, r, 0.9998), "lp", 0.7), w = 1 / peak(slow), x = new Float32Array(m);
       for (let i = 0; i < m; i++) {
         const k = 0.6 + slow[i] * w * 0.5;
         x[i] = wash[i] * 2 * k + hiss[i] * 0.16 * k * k;
@@ -38682,7 +38730,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       G6.f.Q.setTargetAtTime(k === 2 ? 2.6 : 1.8, t, 0.03);
     }
     warnings(dt, g, p2, b) {
-      const W12 = g.warn, T4 = TONES[p2.spec.nation ?? AIRCRAFT[p2.id].nation] ?? TONES.us, now = b.time;
+      const W12 = g.warn, T3 = TONES[p2.spec.nation ?? AIRCRAFT[p2.id].nation] ?? TONES.us, now = b.time;
       this.growl(p2.seek?.on && !p2.f.onGround ? p2.seek.ok ? 2 : 1 : 0);
       this.beepT -= dt;
       const hot = W12.missiles.length > 0 || W12.list.some((w) => w.s === 3);
@@ -38690,19 +38738,19 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (hot) {
           if (this.beepT <= 0) {
             this.beepT = 0.17;
-            this.blip(T4[3], 0.08, T4[5], { type: T4[0] });
-            this.blip(T4[4], 0.08, T4[5], { type: T4[0], when: 0.085 });
+            this.blip(T3[3], 0.08, T3[5], { type: T3[0] });
+            this.blip(T3[4], 0.08, T3[5], { type: T3[0], when: 0.085 });
           }
         } else if (W12.locked) {
           if (this.beepT <= 0) {
             this.beepT = 0.3;
-            this.blip(T4[2], 0.11, T4[5] * 0.75, { type: T4[0] });
+            this.blip(T3[2], 0.11, T3[5] * 0.75, { type: T3[0] });
           }
         } else for (const w of W12.list) {
           const k = w.n;
           if (now - (this.heard.get(k) ?? -99) > 9 && this.beepT <= 0) {
             this.beepT = 0.25;
-            this.blip(T4[1], 0.05, T4[5] * 0.6, { type: T4[0] });
+            this.blip(T3[1], 0.05, T3[5] * 0.6, { type: T3[0] });
           }
           this.heard.set(k, now);
         }
