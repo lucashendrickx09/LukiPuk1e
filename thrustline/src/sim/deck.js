@@ -79,7 +79,7 @@ export function stand(p, u) {
 /** Moves an aircraft that is held, thrown, guided along its line or caught by a wire. Runs after the flight model. */
 export function ride(p, dt) {
   const R = p.rail, u = R.u, f = p.f, b = p.b; if (u.dead || p.out) { p.rail = null; return; } const yaw = u.ry + R.a, dx = -Math.sin(yaw), dz = -Math.cos(yaw); R.t += dt;
-  const go = (w) => { R.phase = w; R.pt = 0; b.ev('deck', { p, u, what: w, R }); }; R.pt += dt;
+  f.gearT = 1; const go = (w) => { R.phase = w; R.pt = 0; b.ev('deck', { p, u, what: w, R }); }; R.pt += dt;
   if (R.kind === 'trap') {
     if (R.phase === 'run') { R.v = R.v0 * Math.sqrt(Math.max(0, 1 - R.s / R.len)); if (R.v < 1.1) { R.v = 0; go('stop'); } R.s += R.v * dt; R.lat *= Math.exp(-dt * 0.5); } else { f.ctl.wheel = 1; if (R.pt > 1.4) f.hookT = 0; if (R.pt > 2.2 && f.ctl.thr < 0.3 && !R.keep) R.keep = true; }
   } else if (R.phase === 'ready') {
@@ -87,9 +87,16 @@ export function ride(p, dt) {
     const full = f.ctl.thr >= 0.98 && f.spool > 0.93 && (p.pilot || !(p.spec.T[1] > p.spec.T[0] * 1.05 && R.kind === 'run' && !p.spec.vtol) || f.ab > 0.6) && R.t > (R.wait ?? 0) && (!p.spec.vtol || (f.nozzle > 40 && f.conv > (p.spec.stovl ? 0.97 : -1))); R.pw = full ? (R.pw ?? 0) + dt : 0; if (R.pw > 0.5) go(R.kind === 'cat' ? 'salute' : 'roll');
   } else if (R.phase === 'salute') { if (f.ctl.thr < 0.9) { go('ready'); R.pw = 0; } else if (R.pt > 1.25) { R.ve = catSpeed(p, u); R.acc = (R.ve * R.ve) / (2 * R.len); go('stroke'); } }
   else if (R.phase === 'stroke') { R.v = Math.min(R.ve, R.v + R.acc * dt); R.s += R.v * dt; if (R.s >= R.len) { away(p, R); return; } }
-  else if (R.phase === 'roll') { R.v = Math.max(0, (f.vel.x - u.vel.x) * dx + (f.vel.z - u.vel.z) * dz); R.s += R.v * dt; f.ctl.wheel = 0; const z = R.z - Math.cos(R.a) * R.s; R.up = f.onGround ? 0 : (R.up ?? 0) + dt; if (R.up > 0.1 || z < R.lip + 1.5) { away(p, R); return; } }
+  else if (R.phase === 'roll') { R.v = Math.max(0, (f.vel.x - u.vel.x) * dx + (f.vel.z - u.vel.z) * dz); R.s += R.v * dt; f.ctl.wheel = 0; const D = u.D, x = R.x - Math.sin(R.a) * R.s, z = R.z - Math.cos(R.a) * R.s; R.up = f.onGround ? 0 : (R.up ?? 0) + dt; if ((R.up > 0.1 && !D.ramp) || z < R.lip + 1.5) { away(p, R); return; }
+  }
   // hold place and heading on the moving deck; height, pitch and roll stay with the wheels
-  const c = toWorld(u, R.x, R.z), l = R.lat; f.pos.x = c.x + dx * (R.s + R.off) - dz * l; f.pos.z = c.z + dz * (R.s + R.off) + dx * l; f.vel.x = u.vel.x + dx * R.v; f.vel.z = u.vel.z + dz * R.v; const hd = Math.atan2(f.fwd.x, -f.fwd.z), e = wrapPi(-yaw - hd), k = R.kind === 'trap' ? Math.min(1, dt * 2.5) : 1; f.quat.premultiply(_q.setFromAxisAngle(Y, -e * k)); f.w.y = 0; if (R.phase !== 'roll') { f.w.z *= 1 - dt * 5; } f.gspeed = R.v; if (R.phase === 'stroke' || R.phase === 'run') f.acc.set(dx, 0, dz).multiplyScalar(R.phase === 'stroke' ? R.acc : -(R.v0 * R.v0) / (2 * R.len));
+  const c = toWorld(u, R.x, R.z), l = R.lat; f.pos.x = c.x + dx * (R.s + R.off) - dz * l; f.pos.z = c.z + dz * (R.s + R.off) + dx * l; f.vel.x = u.vel.x + dx * R.v; f.vel.z = u.vel.z + dz * R.v; if (R.phase === 'roll' && u.D.ramp) press(p, u, R, dt); const hd = Math.atan2(f.fwd.x, -f.fwd.z), e = wrapPi(-yaw - hd), k = R.kind === 'trap' ? Math.min(1, dt * 2.5) : 1; f.quat.premultiply(_q.setFromAxisAngle(Y, -e * k)); f.w.y = 0; if (R.phase !== 'roll') { f.w.z *= 1 - dt * 5; } f.gspeed = R.v; if (R.phase === 'stroke' || R.phase === 'run') f.acc.set(dx, 0, dz).multiplyScalar(R.phase === 'stroke' ? R.acc : -(R.v0 * R.v0) / (2 * R.len));
+}
+/** On a ski-jump the wheels stay down to its end, however much lift there is, or the ramp would come up under the tail. */
+function press(p, u, R, dt) {
+  const f = p.f; let gap = 1e9; for (const w of f.wheels) { _v.set(w.x, w.y, w.z).applyQuaternion(f.quat); const q = toShip(u, f.pos.x + _v.x, f.pos.z + _v.z), d = deckY(u.D, q.x, q.z); if (d === d) gap = Math.min(gap, f.pos.y + _v.y - lift(u, q.x, q.z, d)); }
+  if (gap > 0.03 && gap < 1e8) { const q = toShip(u, f.pos.x, f.pos.z); f.pos.y -= Math.min(gap - 0.03, dt * 5); f.vel.y = Math.min(f.vel.y, u.vel.y + R.v * rampSlope(u.D, q.x, q.z)); }
+  f.onGround = true;
 }
 function away(p, R) { R.phase = 'away'; p.rail = null; p.helpT = 3.4; p.helpA = (R.u.D.ramp && R.kind === 'run' ? 11 : 9) * DEG; p.offT = p.b.time; p.b.ev('deck', { p, u: R.u, what: 'away', R }); }
 /** Just after leaving the deck: wings level and the nose held up until the wing carries. */

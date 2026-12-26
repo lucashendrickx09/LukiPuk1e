@@ -1,7 +1,8 @@
 // Traces every finished model from above and from the side into small SVG paths for menus and charts.
 //   node dev/outlines.mjs            writes src/data/outlines.js
+//   node dev/outlines.mjs ships      writes src/data/silhouettes.js
 import { writeFile, readdir } from 'node:fs/promises'; import * as THREE from 'three'; import { Kit } from '../src/aircraft/kit.js'; import { setGear } from '../src/aircraft/index.js';
-const RES = 0.035, UNIT = 0.05, out = {}, only = process.argv.slice(2); void setGear;
+let RES = 0.035, UNIT = 0.05; const out = {}, ships = process.argv[2] === 'ships', only = process.argv.slice(2); void setGear;
 
 /** Fills triangles into a grid, then walks round the filled cells. */
 function trace(tris, flip) {
@@ -17,8 +18,12 @@ function trace(tris, flip) {
   let s = ''; for (const l of loops.filter((q) => Math.abs(area(q)) > big * 0.0015).sort((p, q) => Math.abs(area(q)) - Math.abs(area(p)))) { let far = 0, fd = 0; l.forEach(([x, y], i) => { const d = (x - l[0][0]) ** 2 + (y - l[0][1]) ** 2; if (d > fd) { fd = d; far = i; } }); const r = [...rdp(l.slice(0, far + 1), 1.5).slice(0, -1), ...rdp([...l.slice(far), l[0]], 1.5).slice(0, -1)]; if (r.length < 3) continue; let px = 0, py = 0; r.forEach(([x, y], i) => { const X = Math.round((x * RES + a0) / UNIT), Y = Math.round(((y * RES + b0) * (flip ? -1 : 1)) / UNIT), dx = X - px, dy = Y - py; if (i && !dx && !dy) return; s += (i ? 'l' : 'M') + dx + (dy < 0 ? '' : ' ') + dy; px = X; py = Y; }); s += 'z'; }
   return s;
 }
-for (const f of (await readdir('src/aircraft/types')).sort()) { const id = f.replace('.js', ''); if (only.length && !only.includes(id)) continue; const def = (await import(`../src/aircraft/types/${f}`)).default, k = new Kit({ lod: 0 }); def.build(k); const m = new THREE.MeshBasicMaterial(), b = k.finish(def.cg, { material: m, glass: m, merge: false }), top = [], side = [], glass = []; for (const n of Object.values(b.nodes)) if (n.gear) hide(b.group, n.name); b.group.updateMatrixWorld(true);
+if (ships) {
+  const { shipGeo } = await import('../src/world/ships.js'), { SHIPS } = await import('../src/data/ships.js'); UNIT = 0.5;
+  for (const id of Object.keys(SHIPS)) { RES = SHIPS[id].L / 900; const g = shipGeo(id), P = g.attributes.position, I = g.index, n = I ? I.count : P.count, top = [], side = []; for (let i = 0; i < n; i += 3) { const v = [0, 1, 2].map((k) => { const j = I ? I.getX(i + k) : i + k; return [P.getX(j), P.getY(j), P.getZ(j)]; }); if (v.every((q) => q[1] < 0.2)) continue; for (const q of v) { top.push(q[0], q[2]); side.push(q[2], Math.max(-1.5, q[1])); } } out[id] = [trace(top), trace(side, true)]; console.log(id.padEnd(11), out[id].map((q) => q.length).join(' ')); }
+  await writeFile('src/data/silhouettes.js', `// Ships traced from the models by dev/outlines.mjs: from above, from the side.\n// One unit is half a metre; the bow points to negative y from above and to the left from the side.\nexport const SILHOUETTES = {\n${Object.entries(out).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n')}\n};\n`);
+} else for (const f of (await readdir('src/aircraft/types')).sort()) { const id = f.replace('.js', ''); if (only.length && !only.includes(id)) continue; const def = (await import(`../src/aircraft/types/${f}`)).default, k = new Kit({ lod: 0 }); def.build(k); const m = new THREE.MeshBasicMaterial(), b = k.finish(def.cg, { material: m, glass: m, merge: false }), top = [], side = [], glass = []; for (const n of Object.values(b.nodes)) if (n.gear) hide(b.group, n.name); b.group.updateMatrixWorld(true);
   b.group.traverse((o) => { if (!o.isMesh || !o.visible || o.hid) return; const P = o.geometry.attributes.position, I = o.geometry.index, v = new THREE.Vector3(), n = I ? I.count : P.count; for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, I ? I.getX(i) : i).applyMatrix4(o.matrixWorld); top.push(v.x, v.z); side.push(v.z, v.y); if (o.renderOrder === 5) glass.push(v.x, v.z); } });
   out[id] = [trace(top), glass.length ? trace(glass) : '', trace(side, true)]; console.log(id.padEnd(11), out[id].map((s) => s.length).join(' ')); }
 function hide(g, name) { g.traverse((o) => { if (o.name === name) o.traverse((q) => { q.hid = true; }); }); }
-if (!only.length) await writeFile('src/data/outlines.js', `// Outlines traced from the models by dev/outlines.mjs: from above, canopy from above, from the side.\n// One unit is 5 cm; x is right (or aft in the side view), the nose points to negative y.\nexport const OUTLINES = {\n${Object.entries(out).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n')}\n};\n`);
+if (!only.length && !ships) await writeFile('src/data/outlines.js', `// Outlines traced from the models by dev/outlines.mjs: from above, canopy from above, from the side.\n// One unit is 5 cm; x is right (or aft in the side view), the nose points to negative y.\nexport const OUTLINES = {\n${Object.entries(out).map(([k, v]) => `  ${k}: ${JSON.stringify(v)},`).join('\n')}\n};\n`);

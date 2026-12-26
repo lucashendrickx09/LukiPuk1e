@@ -3,7 +3,7 @@
 // Also the four naval missions.
 import * as THREE from 'three';
 import { AIRCRAFT, NATIONS } from '../data/aircraft.js';
-import { DECKS, FLEETS, FORMS, SHIPS, carrierFor } from '../data/ships.js';
+import { CLASS_MAX, DECKS, FLEETS, FLEET_MAX, FORMS, SHIPS, carrierFor, costOf } from '../data/ships.js';
 import { GUNS, WEAPONS } from '../data/weapons.js';
 import { approach, clamp, lerp, smooth } from '../lib/util.js';
 import { hullDist, swell, toShip, toWorld } from './deck.js';
@@ -32,11 +32,11 @@ export class Ship extends Unit {
   defend(dt) {
     const K = this.k, b = this.b; if ((this.inT -= dt) <= 0) {
       this.inT = 0.25; let best = null, bs = 1e9; for (const m of b.shots.missiles) { if (m.team === this.team || !m.w.sea && m.w.kind !== 'agm') continue; const d = m.pos.distanceTo(this.pos), s = d - (m.tgt === this ? 2600 : 0); if (s < bs) { bs = s; best = m; this.inD = d; } } this.inb = best;
-      if (best && K.sam && K.sreach > 14000 && this.mag > 0 && this.inD < 10500 && this.inD > 1800 && !b.blind && b.time > (this.antiT ?? 0) && b.shotsAt(best) < 1) { const w = WEAPONS[K.sam]; this.aim.subVectors(best.pos, this.pos).normalize().add(_b.set(0, 0.45, 0)).normalize(); b.shots.launch(this, w, this.pos.clone().addScaledVector(this.aim, 4).setY(this.pos.y + 15), best, null); this.mag--; if (this.mag <= 0) this.rl = K.reload; this.antiT = b.time + lerp(17, 9, b.skill) * (0.7 + b.R() * 0.6); }
+      if (best && K.sam && K.sreach > 14000 && this.mag > 0 && this.inD < (best.w.low && best.w.low < 60 ? 6500 : 9500) && this.inD > 1800 && !b.blind && b.time > (this.antiT ?? 0) && b.shotsAt(best) < 1) { const w = WEAPONS[K.sam]; this.aim.subVectors(best.pos, this.pos).normalize().add(_b.set(0, 0.45, 0)).normalize(); b.shots.launch(this, w, this.pos.clone().addScaledVector(this.aim, 4).setY(this.pos.y + 15), best, null); this.mag--; if (this.mag <= 0) this.rl = K.reload; this.antiT = b.time + lerp(18, 10, b.skill) * (0.7 + b.R() * 0.6); }
     }
     const m = this.inb; if (!m || !m.alive || !K.ciws || (this.inD = m.pos.distanceTo(this.pos)) > 2300 + K.L * 0.4) { if (this.brr) { this.brr = false; b.ev('ciws', { u: this, on: false }); } return; } if (!this.brr) { this.brr = true; b.ev('ciws', { u: this, on: true }); }
     this.gun -= dt; const G = GUNS.aa30; while (this.gun <= 0) { this.gun += 0.045; const i = (this.mt = ((this.mt ?? 0) + 1) % K.ciws), z = K.L * (K.ciws < 2 ? 0.24 : lerp(-0.36, 0.42, i / (K.ciws - 1))), at = toWorld(this, (i % 2 ? 1 : -1) * K.W * 0.36, z), from = _c.set(at.x, this.pos.y + (this.D ? this.D.y - 1 : K.H * 0.7), at.z).clone(), s = lead(from, Z0, m, G.v * 0.9, _a, 1); if (s > 2.6) continue; _a.normalize().add(_b.set(rnd(), rnd(), rnd()).multiplyScalar(0.007)).normalize(); const B = b.shots.shell(this, from, _a, G, 1); B.life = s * 1.12; B.g = G; if ((this.shot2 = (this.shot2 ?? 0) + 1) % 3 === 0) b.ev('aagun', { u: this, g: G, from }); }
-    if (Math.random() < dt * K.ciws * (m.own.player ? 0.6 : 1) * lerp(0.07, 0.19, b.skill * (this.team ? 1 : 0.4) + (this.team ? 0 : 0.35)) * (m.vel.length() > 420 ? 0.45 : 1) * smooth(2600, 500, this.inD)) { m.end(true); b.ev('intercept', { u: this, m, how: 'guns' }); }
+    if (Math.random() < dt * 1.5 * Math.sqrt(K.ciws) * (m.own.player ? 0.6 : 1) * lerp(0.045, 0.13, b.skill * (this.team ? 1 : 0.4) + (this.team ? 0 : 0.35)) * (m.vel.length() > 420 ? 0.45 : 1) * smooth(2600, 500, this.inD)) { m.end(true); b.ev('intercept', { u: this, m, how: 'guns' }); }
   }
 
   /** Orders a salvo against another ship. */
@@ -47,10 +47,15 @@ export class Ship extends Unit {
 }
 
 /** One fleet: the carrier (or leader) in the middle, everyone else at a station around it. */
-export function placeNavy(b, team, at, { carrier = null, ships = {}, form = 'ring', speed = 13.5 } = {}) {
-  const esc = Object.entries(ships).flatMap(([id, n]) => Array(Math.max(0, n | 0)).fill(id)).filter((id) => SHIPS[id]), rank = (id) => ({ cruiser: 0, destroyer: 1, frigate: 2, submarine: 3, support: 4 })[SHIPS[id].role] ?? 5; esc.sort((x, y) => rank(x) - rank(y)); const all = []; let flag = null; if (carrier) { flag = new Ship(b, carrier, team, at.x, at.z, at.ry, { speed }); flag.flag = true; all.push(flag); } const o = flag ?? { pos: { x: at.x, z: at.z }, ry: at.ry }, F = FORMS[form] ?? FORMS.ring, war = esc.filter((id) => rank(id) < 3), rest = esc.filter((id) => rank(id) >= 3);
-  war.forEach((id, i) => { const [x, z] = F.at(i, war.length), w = toWorld(o, x, z); all.push(new Ship(b, id, team, w.x, w.z, at.ry, { speed })); }); rest.forEach((id, i) => { const w = toWorld(o, (i % 2 ? 1 : -1) * (620 + Math.floor(i / 2) * 420), 380 + i * 190); all.push(new Ship(b, id, team, w.x, w.z, at.ry, { speed })); });
+export function placeNavy(b, team, at, F) {
+  const speed = F.speed ?? 13.5, all = []; let flag = null; for (const [id, x, z] of stations(F)) { const w = toWorld({ pos: at, ry: at.ry }, x, z), u = new Ship(b, id, team, w.x, w.z, at.ry, { speed }); all.push(u); if (id === F.carrier && !flag) { flag = u; u.flag = true; } }
   b.units.push(...all); const site = { kind: 'fleet', team, x: at.x, z: at.z, units: all, name: 'Fleet' }; b.sites.push(site); (b.fleets ??= [])[team] = { ships: all, flag, start: all.reduce((a, u) => a + u.pts, 0) }; return b.fleets[team];
+}
+const RANK = { cruiser: 0, destroyer: 1, frigate: 2, submarine: 3, support: 4 };
+/** Who sails where: [class, x, z] with the leader at 0, 0 and the bow towards -z. Warships keep the formation, the rest stay close behind. */
+export function stations({ carrier = null, ships = {}, form = 'ring' } = {}) {
+  const rank = (id) => RANK[SHIPS[id].role] ?? 5, esc = Object.entries(ships).filter(([id]) => SHIPS[id]).flatMap(([id, n]) => Array(Math.max(0, n | 0)).fill(id)).sort((x, y) => rank(x) - rank(y)), F = FORMS[form] ?? FORMS.ring, war = esc.filter((id) => rank(id) < 3), rest = esc.filter((id) => rank(id) >= 3);
+  return [...(carrier ? [[carrier, 0, 0]] : []), ...war.map((id, i) => [id, ...F.at(i, war.length)]), ...rest.map((id, i) => [id, (i % 2 ? 1 : -1) * (620 + Math.floor(i / 2) * 420), 380 + i * 190])];
 }
 
 /** Two stretches of open water with room to sail, some thirty kilometres apart. */
@@ -63,7 +68,12 @@ export function findSea(T, R, far = 32000) {
 const seaLoads = (id) => AIRCRAFT[id].loads.map((l, i) => [l, i]).filter(([l]) => l.it.some(([w]) => WEAPONS[w].sea) && !l.it.some(([w]) => WEAPONS[w].kt)).map(([, i]) => i);
 const deckJets = (n) => [...N(n)].filter((id) => AIRCRAFT[id].cv), N = (n) => { const o = NATIONS[n]; return [o.start, ...o.air, ...o.multi, ...o.bomb, ...o.sea]; };
 const own = (b) => { const o = b.o, n = b.nations[0], F = FLEETS[n], sp = AIRCRAFT[o.player.id]; return { carrier: sp.cv ? carrierFor(sp, o.fleet?.carrier) : o.fleet?.carrier ?? F.carriers[0], ships: o.fleet?.ships ?? F.std, form: o.fleet?.form ?? 'ring' }; };
-const theirs = (b) => { const F = FLEETS[b.nations[1]], R = b.R, s = { ...F.std }, k = Object.keys(s); if (R() < 0.6) { const i = k[Math.floor(R() * k.length)]; s[i]++; } return { carrier: F.carriers[Math.floor(R() * F.carriers.length)], ships: s, form: ['ring', 'wedge', 'wall', 'ring'][Math.floor(R() * 4)] }; };
+/** The other side sails with about as much as the player does: a little less for beginners, more for those who asked for it. */
+const theirs = (b) => {
+  const F = FLEETS[b.nations[1]], R = b.R, s = { ...F.std }, k = Object.keys(s), want = clamp(Math.round(costOf(own(b).ships) * lerp(0.75, 1.15, b.skill)), 7, FLEET_MAX + 4); let c = costOf(s), n = 0;
+  while (c !== want && n++ < 60) { const i = k[Math.floor(R() * k.length)], d = SHIPS[i].cost; if (c > want && s[i] > 0 && c - d >= want - 1) { s[i]--; c -= d; } else if (c < want && s[i] < CLASS_MAX && c + d <= want + 1 && SHIPS[i].war) { s[i]++; c += d; } else if (Math.abs(c - want) <= 1) break; }
+  return { carrier: F.carriers[Math.floor(R() * F.carriers.length)], ships: s, form: ['ring', 'wedge', 'wall', 'ring'][Math.floor(R() * 4)] };
+};
 /** A carrier jet for a computer pilot; strikers carry something that hurts ships. */
 function crew(b, team, k, strike, o = {}) { const u = b.fleets?.[team]?.flag, l = deckJets(b.nations[team]).filter((id) => !u || carrierFor(AIRCRAFT[id], u.type) === u.type), all = l.length ? l : deckJets(b.nations[team]), hit = all.filter((id) => seaLoads(id).length), id = strike && hit.length ? hit[Math.floor(b.R() * hit.length)] : all[Math.floor(b.R() * all.length)], s = seaLoads(id), load = strike && s.length ? s[Math.floor(b.R() * s.length)] : b.bestLoad(id, k, false); return b.slot({ team, id, load, skill: clamp(k + (b.R() - 0.5) * 0.3, 0.05, 1), scheme: Math.floor(b.R() * 3), lives: 99, i: b.slots.filter((q) => q.team === team).length, striker: strike, ...o }); }
 const me = (b, lives) => b.slot({ team: 0, player: true, name: 'You', lives, skill: 1, i: 0, first: b.o.start ?? 'deck', ...b.o.player });
@@ -71,7 +81,7 @@ const me = (b, lives) => b.slot({ team: 0, player: true, name: 'You', lives, ski
 export const MISSIONS = {
   /** Take-offs and landings as often as you like. */
   school(b) {
-    b.peace = true; b.endless = true; placeNavy(b, 0, b.bases[0], own(b)); me(b, 9999); const L = b.bases[0], at = { x: L.x - Math.cos(L.ry) * 9000 + 1500, z: L.z + Math.sin(L.ry) * 9000 + 1500, ry: L.ry }; placeNavy(b, 1, at, { ships: { [FLEETS[b.nations[1]].ships.at(-1)]: 2, [FLEETS[b.nations[1]].ships[2]]: 1 }, form: 'column', speed: 7 }); for (let i = 0; i < 2; i++) crew(b, 1, 0.05, false, { drone: true, lives: 9999 }); b.pass = []; for (const s of b.slots) b.spawn(s); b.begin();
+    b.peace = true; b.endless = true; placeNavy(b, 0, b.bases[0], own(b)); me(b, 9999); const L = b.bases[0], q = b.terrain.lanes.reduce((a, l) => { const s = Math.abs(Math.hypot(l[0] - L.x, l[1] - L.z) - 11000) + Math.abs(Math.sin(l[2] - L.ry)) * 1500; return s < a[0] ? [s, l] : a; }, [1e9, null])[1], at = { x: q[0], z: q[1], ry: q[2] }; placeNavy(b, 1, at, { ships: { [FLEETS[b.nations[1]].ships.at(-1)]: 2, [FLEETS[b.nations[1]].ships[2]]: 1 }, form: 'column', speed: 7 }); for (let i = 0; i < 2; i++) crew(b, 1, 0.05, false, { drone: true, lives: 9999 }); b.pass = []; for (const s of b.slots) b.spawn(s); b.begin();
   },
   /** Both fleets with everything they have. */
   fleet(b) {
@@ -83,8 +93,8 @@ export const MISSIONS = {
   },
   /** A group of enemy ships to sink. */
   hunt(b) {
-    const k = b.skill, n = Math.max(3, Math.round((b.o.size ?? 8) * 0.6)), E = theirs(b), big = b.R() < 0.6; placeNavy(b, 0, b.bases[0], own(b)); if (!big) { E.carrier = null; } placeNavy(b, 1, b.bases[1], E); const all = b.fleets[1].ships.filter((u) => !u.k.sub).sort((x, y) => y.pts - x.pts), goal = all.slice(0, Math.max(3, Math.ceil(all.length * 0.55))); for (const u of goal) u.goal = true; b.goal = goal; b.need = goal.length; b.done = 0; b.lost = 0; b.allow = n + 3;
-    me(b, 3); for (let i = 1; i < n; i++) crew(b, 0, 0.6, i % 2 === 1, { deck: i < 3 }); for (let i = 0; i < n; i++) { const s = crew(b, 1, k, false, { lives: 3, deck: i < 2 && big }); s.out = true; s.wait = i < 2 ? 34 + i * 6 : 80 + i * 24; } for (const s of b.slots) if (!s.out) b.spawn(s); b.begin();
+    const k = b.skill, n = Math.max(3, Math.round((b.o.size ?? 8) * 0.6)), E = theirs(b), big = b.R() < 0.6; placeNavy(b, 0, b.bases[0], own(b)); if (!big) { E.carrier = null; } placeNavy(b, 1, b.bases[1], E); const all = b.fleets[1].ships.filter((u) => !u.k.sub).sort((x, y) => y.pts - x.pts), goal = all.slice(0, clamp(Math.ceil(all.length * 0.5), 3, 4)); for (const u of goal) u.goal = true; b.goal = goal; b.need = goal.length; b.done = 0; b.lost = 0; b.allow = n + 6; b.duelT = 70 + b.R() * 20;
+    me(b, 4); for (let i = 1; i < n; i++) crew(b, 0, 0.6, i % 3 !== 2, { deck: i < 3 }); for (let i = 0; i < n; i++) { const s = crew(b, 1, k, false, { lives: 3, deck: i < 2 && big }); s.out = true; s.wait = i < 2 ? 34 + i * 6 : 80 + i * 24; } for (const s of b.slots) if (!s.out) b.spawn(s); b.begin();
   },
 };
 
@@ -93,12 +103,18 @@ export function navyRules(b, dt) {
   const F = b.fleets, f0 = F[0]?.flag; const mode = b.mode; if (mode === 'school') return;
   if (f0?.dead && !b.over && (b.sunkT = (b.sunkT ?? 0) + dt) > 4) return b.finish(1);
   if (mode === 'fleet') {
-    const f1 = F[1]?.flag; if (f1?.dead && (b.sunkT1 = (b.sunkT1 ?? 0) + dt) > 4) return b.finish(0); if ((b.duelT -= dt) < 0) { b.duelT = 60 + b.R() * 45; for (const t of [0, 1]) { const S = F[t].ships.filter((u) => !u.dead && u.asm > 0 && !u.volley), E = F[1 - t].ships.filter((u) => !u.dead); if (!S.length || !E.length) continue; const s = S[Math.floor(b.R() * S.length)], w = E.filter((u) => s.pos.distanceTo(u.pos) < 52000), q = w.sort((x, y) => (y.flag ? 1 : 0) * b.R() - (x.flag ? 1 : 0) * b.R())[Math.floor(b.R() * w.length * 0.6)]; if (q && s.salvo(q, 2 + Math.floor(b.R() * 3))) b.ev('salvo', { u: s, t: q, team: t }); } }
+    const f1 = F[1]?.flag; if (f1?.dead && (b.sunkT1 = (b.sunkT1 ?? 0) + dt) > 4) return b.finish(0); duel(b, dt, [0, 1]);
     if (b.tickets[1] <= 0) return b.finish(0); if (b.tickets[0] <= 0) return b.finish(1);
   }
+  if (mode === 'hunt') duel(b, dt, [0]);
   if (mode === 'guard') {
     const on = b.planes.filter((p) => p.team === 1 && p.alive && !p.out), left = on.some((p) => p.groups.some((g) => g.n > 0 && g.w.sea)), sky = b.shots.missiles.some((m) => m.w.sea && m.team === 1); if (b.waveT != null) { if ((b.waveT -= dt) <= 0) { b.waveT = null; b.wave++; attackers(b); } } else if (!left && !sky && on.length < 2 || (b.quiet = left || sky ? 0 : (b.quiet ?? 0) + dt) > 45) { b.quiet = 0; if (b.wave >= b.waves) return b.finish(0); b.waveT = b.wave ? 14 : 5; b.ev('wave', { n: b.wave, of: b.waves, done: true }); } if (b.tickets[0] <= 0) return b.finish(1);
   }
+}
+/** Now and then a ship lets go of its own missiles against the other fleet. */
+function duel(b, dt, teams) {
+  if ((b.duelT -= dt) > 0) return; b.duelT = (teams.length > 1 ? 60 : 75) + b.R() * 45; const F = b.fleets;
+  for (const t of teams) { const S = F[t].ships.filter((u) => !u.dead && u.asm > 0 && !u.volley), E = F[1 - t].ships.filter((u) => !u.dead && (teams.length > 1 || u.goal)); if (!S.length || !E.length) continue; const s = S[Math.floor(b.R() * S.length)], w = E.filter((u) => s.pos.distanceTo(u.pos) < 52000), q = w.sort((x, y) => (y.flag ? 1 : 0) * b.R() - (x.flag ? 1 : 0) * b.R())[Math.floor(b.R() * w.length * 0.6)]; if (q && s.salvo(q, 2 + Math.floor(b.R() * 3))) b.ev('salvo', { u: s, t: q, team: t }); }
 }
 function attackers(b) {
   const k = b.skill, w = b.wave, n = Math.min(7, 2 + Math.round(w * 0.7 + k * 1.6)), e = Math.min(4, Math.floor(w * 0.7 + k)), nat = b.nations[1], pool = N(nat).filter((id) => seaLoads(id).length && AIRCRAFT[id].rank <= Math.max(1, b.rank + (w > 3 ? 1 : 0))), hit = pool.length ? pool : N(nat).filter((id) => seaLoads(id).length), side = (b.R() - 0.5) * 1.5, id = hit[Math.floor(b.R() * hit.length)]; for (let i = 0; i < n + e; i++) { const st = i < n, j = st ? (w > 2 && i > n / 2 ? hit[Math.floor(b.R() * hit.length)] : id) : b.pickJet(1, i, b.rank, false), L = seaLoads(j), s = b.slot({ team: 1, id: j, load: st ? L[Math.floor(b.R() * L.length)] : b.bestLoad(j, k, false), skill: clamp(k + (b.R() - 0.5) * 0.3, 0.05, 1), scheme: Math.floor(b.R() * 3), lives: 1, i, striker: st, raid: { side, i, n, st, w } }); b.spawn(s); } b.ev('wave', { n: w, of: b.waves, count: n, id, side });

@@ -140,7 +140,7 @@ jet('tornado', { name: 'Tornado F.3', maker: 'Panavia', nation: 'eu', from: 'Uni
   radar: { name: 'Foxhunter', rng: 160, gim: 60, pd: 1, tws: 6 }, rwr: 3, cm: [90, 120], gun: { id: 'bk27', n: 1, ammo: 180 },
   loads: [load('Interceptor', 1, [['skyflash', ['f1', 'f2']], ['aim9l', ['w1', 'w2']]]), load('1000 lb bombs', 2, [['sc1000', ['f1', 'f2']], ['aim9l', ['w1', 'w2']]]), load('Long patrol', 3, [['skyflash', ['f1', 'f2']], ['aim9m', ['w1', 'w2']], ['t1400', ['w3']]]), load('Late standard', 5, [['aim120b', ['f1', 'f2']], ['asraam', ['w1', 'w2']]]), load('Sea Eagle (GR.1B fit)', 3, [['seaeagle', ['f1']], ['aim9l', ['w1', 'w2']]]), load('Storm Shadow (GR.4 fit)', 4, [['scalp', ['f1']], ['aim9m', ['w1', 'w2']]]), load('WE.177 (nuclear, GR.1 fit)', 5, [['we177', ['f1'], 1, 'one'], ['aim9m', ['w1', 'w2']]])],
   text: 'Made to wait far out over the sea and shoot first. Fast and stable at low level, and heavy in a turn.' });
-jet('rafale', { name: 'Rafale C', maker: 'Dassault', nation: 'eu', from: 'France', year: 2006, rank: 3, line: 'multi', role: 'Omnirole fighter', m: 9850, fuel: 4700, len: 15.27, S: 45.7, span: 10.86, k: 0.185, cla: 2.95, amax: 32, T: [50000, 75000], n: 2, vsl: 1.13, valt: 1.8, g: [9, -3.2], roll: 270, pit: 4.3, cv: 'cat', rcs: 0.6, hot: 1.0, cd0: 0.0182, fbw: 1, sup: 1,
+jet('rafale', { name: 'Rafale C', atSea: 'Rafale M', maker: 'Dassault', nation: 'eu', from: 'France', year: 2006, rank: 3, line: 'multi', role: 'Omnirole fighter', m: 9850, fuel: 4700, len: 15.27, S: 45.7, span: 10.86, k: 0.185, cla: 2.95, amax: 32, T: [50000, 75000], n: 2, vsl: 1.13, valt: 1.8, g: [9, -3.2], roll: 270, pit: 4.3, cv: 'cat', rcs: 0.6, hot: 1.0, cd0: 0.0182, fbw: 1, sup: 1,
   radar: { name: 'RBE2', rng: 170, gim: 60, pd: 1, tws: 8, aesa: 1, irst: 70 }, rwr: 3, cm: [80, 112], gun: { id: 'm791', n: 1, ammo: 125 }, hmd: 1,
   loads: [load('Air defence', 1, [['micair', ['tip']], ['micaem', ['w1', 'f2']]]), load('Hammer', 2, [['micair', ['tip']], ['micaem', ['f2']], ['aasm', ['w2'], 3]]), load('Eight MICA', 3, [['micair', ['tip', 'w1']], ['micaem', ['w2', 'f2']]]), load('Exocet', 4, [['micair', ['tip']], ['micaem', ['w1', 'f2']], ['am39', ['c1']]]), load('Meteor', 5, [['micair', ['tip', 'w1']], ['micaem', ['w2']], ['meteor', ['f2']]]), load('Exocet', 3, [['micair', ['tip']], ['micaem', ['f2', 'w1']], ['am39', ['c1']]]), load('SCALP', 4, [['micair', ['tip']], ['micaem', ['f2']], ['scalp', ['w2']]]), load('ASMP (nuclear)', 5, [['micair', ['tip']], ['micaem', ['f2', 'w1']], ['asmp', ['c1']]])],
   text: 'Does everything on one sortie. Agile, well armed and very good at not being hit.' });
@@ -174,6 +174,8 @@ export const NATIONS = {
 export const COST = [0, 2600, 7200, 15000];
 /** The jet that must be owned first. */
 export const parentOf = (id) => { const a = A[id], n = NATIONS[a.nation]; if (a.line === 'start') return null; const l = n[a.line], i = l.indexOf(id); return i ? l[i - 1] : n.start; };
+/** What an aircraft is called; some have another letter when they fly from a carrier. */
+export const nameOf = (id, sea) => (sea && A[id].atSea) || A[id].name;
 export const treeOf = (n) => { const N = NATIONS[n]; return [N.start, ...N.air, ...N.multi, ...N.bomb, ...N.sea]; };
 /** Aircraft that can fight other aircraft. */
 export const fightersOf = (n) => treeOf(n).filter((id) => A[id].line !== 'bomb');

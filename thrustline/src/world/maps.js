@@ -22,7 +22,7 @@ const pal = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, hx(v
 
 export const MAPS = {
   skarnvik: {
-    name: 'Skarnvik', blurb: 'Fjords, snow peaks and a cold sea', seed: 71, tree: 'conifer',
+    sea: true, name: 'Skarnvik', blurb: 'Fjords, snow peaks and a cold sea', seed: 71, tree: 'conifer',
     pal: pal({ grassA: '#4f5a35', grassB: '#6e6a42', dry: '#7d7048', forest: '#3a4a2c', rockA: '#5a5852', rockB: '#7a766d', sand: '#8d8672', soil: '#5b4c39', deep: '#0a2733', shallow: '#2f6a6d', cropA: '#6d7340', cropB: '#8b8250', cropC: '#5a6a3a' }),
     snow: 720, farm: 0.3, wood: 0.5, ground: [0.09, 0.1, 0.07], clouds: { cover: 0.52, base: 1500, top: 3600 },
     bases: [{ x: -4500, z: 21500, h: 0.35 }, { x: 9500, z: -21500, h: -0.25 }],
@@ -53,7 +53,7 @@ export const MAPS = {
     river: (x, z, T) => T.fbm(x, z, 4, 4, 31, 0.42), riverMax: 190,
   },
   dahrat: {
-    name: 'Dahrat Basin', blurb: 'Mesas, dunes and a warm gulf', seed: 57, tree: 'scrub',
+    sea: true, name: 'Dahrat Basin', blurb: 'Mesas, dunes and a warm gulf', seed: 57, tree: 'scrub',
     pal: pal({ grassA: '#a08a5e', grassB: '#b89e6d', dry: '#c7a873', forest: '#6d6a3e', rockA: '#7d5a40', rockB: '#a87c56', sand: '#d0b27c', soil: '#96754f', deep: '#0d3d4e', shallow: '#3f9a93', cropA: '#5f7a3a', cropB: '#7f8a45', cropC: '#a48b5a' }),
     snow: 9000, farm: 0.14, wood: 0.12, ground: [0.3, 0.22, 0.13], clouds: { cover: 0.24, base: 2600, top: 4300 }, haze: 1.7,
     bases: [{ x: -9000, z: 20500, h: 0.1 }, { x: 3000, z: -22500, h: -0.4 }],
@@ -70,7 +70,7 @@ export const MAPS = {
     river: (x, z, T) => T.fbm(x, z, 5, 3, 41), riverMax: 70, dryRiver: true,
   },
   meridian: {
-    name: 'Meridian Isles', blurb: 'Volcanic islands and shallow lagoons', seed: 91, tree: 'palm',
+    sea: true, name: 'Meridian Isles', blurb: 'Volcanic islands and shallow lagoons', seed: 91, tree: 'palm',
     pal: pal({ grassA: '#465f31', grassB: '#687a45', dry: '#8b8655', forest: '#38562b', rockA: '#4a443d', rockB: '#6b6156', sand: '#e2d3a8', soil: '#5f4630', deep: '#06405c', shallow: '#35b5ab', cropA: '#6f8a3c', cropB: '#8c9a4a', cropC: '#7a6a44' }),
     snow: 9000, farm: 0.4, wood: 0.66, ground: [0.05, 0.1, 0.11], clouds: { cover: 0.42, base: 900, top: 3000 },
     bases: [{ x: -11000, z: 20000, h: 0.55 }, { x: 8500, z: -20500, h: 0.2 }],

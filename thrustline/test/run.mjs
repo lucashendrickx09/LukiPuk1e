@@ -55,6 +55,9 @@ Math.random = ((a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a
 part('Every aircraft in the air');
 for (const id of ids) { const b = arena({ mode: 'free', nation: AIRCRAFT[id].nation, foes: 0, player: { id, load: 0 } }), p = b.planes[0]; b.peace = true; p.pilot = new Pilot(p, b, 0.7); let top = 0; while (b.time < 40) { b.step(DT); top = Math.max(top, p.f.speed); } ok(`${id} flies for 40 s`, p.alive && Number.isFinite(p.pos.x + p.pos.y + p.pos.z) && top > 120, `alive ${p.alive}, ${top.toFixed(0)} m/s`); }
 
+part('Computer pilots');
+{ const b = arena({ mode: 'free', foes: 0, player: { id: 'f16c', load: 0 } }); let nuke = 0; for (const id of ids) for (let i = 0; i < 60; i++) { const L = AIRCRAFT[id].loads[b.bestLoad(id, (i % 10) / 9, i % 2 === 0)]; if (L.it.some(([w]) => WEAPONS[w].kt) && AIRCRAFT[id].loads.some((l) => !l.it.some(([w]) => WEAPONS[w].kt))) nuke++; } ok('they never choose nuclear weapons', nuke === 0, nuke); }
+
 part('Battles');
 for (const o of [{ mode: 'battle', size: 4 }, { mode: 'strike', size: 4 }, { mode: 'duel', foe: { id: 'mig29' } }]) {
   const b = arena({ skill: 0.6, player: { id: 'f16c', load: 0 }, ...o }), count = { launch: 0, kill: 0, unitdead: 0 }; b.on((e) => { if (e in count) count[e]++; }); const me = b.planes[0]; me.pilot = new Pilot(me, b, 0.6); const t0 = Date.now(); let sick = 0, guns = 0;

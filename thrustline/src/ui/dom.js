@@ -20,6 +20,6 @@ export const time = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).p
 
 /** A row of choices that behaves like radio buttons. */
 export function choice({ id, label, items, value, set, cls = 'seg' }) {
-  const pick = (v) => { if (v !== value) set(v); }, on = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const ok = items.filter((i) => !i.off), n = ok[(ok.findIndex((i) => i.v === value) + d + ok.length) % ok.length]; pick(n.v); $(`${id}-${n.v}`)?.focus(); };
-  return h('div', { class: cls, role: 'radiogroup', 'aria-label': label, onkeydown: on }, items.map((i) => h('button', { id: `${id}-${i.v}`, role: 'radio', 'aria-checked': String(i.v === value), tabindex: i.v === value ? 0 : -1, disabled: i.off, title: i.title, onclick: () => pick(i.v) }, i.body ?? i.t)));
+  const pick = (v) => { if (v !== value) set(v); }, on = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const ok = items.filter((i) => !i.off), at = ok.findIndex((i) => i.v === value), n = ok[((at < 0 ? (d > 0 ? -1 : 0) : at) + d + ok.length) % ok.length]; pick(n.v); $(`${id}-${n.v}`)?.focus(); };
+  const first = items.some((i) => i.v === value) ? undefined : items.find((i) => !i.off)?.v; return h('div', { class: cls, role: 'radiogroup', 'aria-label': label, onkeydown: on }, items.map((i) => h('button', { id: `${id}-${i.v}`, role: 'radio', 'aria-checked': String(i.v === value), tabindex: i.v === value || i.v === first ? 0 : -1, disabled: i.off, title: i.title, onclick: () => pick(i.v) }, i.body ?? i.t)));
 }

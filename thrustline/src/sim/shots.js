@@ -79,7 +79,7 @@ export class Missile {
 
   /** Closest approach during the last step decides whether the fuse fires. */
   fuse(dt) {
-    if (this.t < 0.6) return; const w = this.w; if (this.tgt?.kind === 'missile') { const o = this.tgt, d = this.pos.distanceTo(o.pos); if (d < 10 + _a.subVectors(this.vel, o.vel).length() * dt * 0.6) { this.end(false); if (Math.random() < (o.own.player ? 0.4 : 0.6)) { o.end(true); this.b.ev('intercept', { u: this.own, m: o, how: 'missile' }); } } return; } const R = w.kind === 'aam' ? 3.5 + Math.sqrt(w.wh) * 1.45 : 2.5; for (const p of w.kind === 'aam' ? this.b.planes : [])  {
+    if (this.t < 0.6) return; const w = this.w; if (this.tgt?.kind === 'missile') { const o = this.tgt, d = this.pos.distanceTo(o.pos); if (d < 10 + _a.subVectors(this.vel, o.vel).length() * dt * 0.6) { this.end(false); if (Math.random() < (o.own.player ? 0.2 : 0.36)) { o.end(true); this.b.ev('intercept', { u: this.own, m: o, how: 'missile' }); } } return; } const R = w.kind === 'aam' ? 3.5 + Math.sqrt(w.wh) * 1.45 : 2.5; for (const p of w.kind === 'aam' ? this.b.planes : [])  {
       if (p.out || p === this.own || (p.team === this.team && p !== this.goal)) continue; _a.subVectors(p.pos, _p0); const reach = R + p.r; _b.copy(this.vel).sub(p.vel).multiplyScalar(dt); const L2 = _b.lengthSq(); _a.addScaledVector(p.vel, -dt); const k = clamp(_a.dot(_b) / (L2 || 1)), dd = _c.copy(_a).addScaledVector(_b, -k).length(); if (dd > reach) { continue; }
       // distance to the airframe itself, not just its centre
       _p1.copy(_p0).addScaledVector(p.vel, dt); _f.copy(_p1).add(_b); const hit = p.struck(_p1, _f, 0.4), near = hit ? 0 : Math.max(0, dd - p.shape.r * 1.4), closing = _a.dot(_b) > 0 && k >= 0.999; if (!hit && (near > R || closing)) continue;
