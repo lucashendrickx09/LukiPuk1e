@@ -40,9 +40,9 @@ air force.
   volcanic islands, each at dawn, by day, in the evening or at night.
 - **Help in combat** at three levels: none, some or full (Settings, Fighting). Hold one
   key and the jet flies after its target, the gun steadies on the mark, the display says
-  when a missile will hit, flares go out in time, wheels and flaps look after
-  themselves, and opponents take turns. New players
-  start with full help; good opponents hold less back.
+  when a missile will hit, flares go out in time, take-off, wheels and flaps look
+  after themselves, and opponents take turns. New players start with full help; good
+  opponents hold less back.
 - **Two cameras for weapons.** Follow a missile from the rail to its target, or look
   down through the bombing camera, which lines the jet up, counts down to the drop and
   goes down with the bombs.
@@ -96,6 +96,8 @@ npm test          # checks aircraft, battles, missions, the campaign and its pag
 ```
 
 `node build.mjs --dev` also builds the model and terrain viewers in `dev/`. `node dev/cards.cjs` takes the small aircraft pictures in `src/data/cards.js` again after a model has changed.
+
+`node dev/chief.mjs '{"id":"sk1,sk5","who":"new"}'` lets a simulated person fly missions of the campaign and prints how long it takes until something happens, how long it is quiet, and how often the mission is won. `node dev/camp.mjs` and `node dev/pace.mjs` do the same with a computer pilot, `node dev/economy.mjs` plays the book-keeping of a whole campaign.
 
 A graphics card may answer "not a number" where a formula gets something it is not made for, and one such pixel can spread through the glare into a black box. `node dev/strict.cjs` starts scenes in a browser made as strict as such a card and reports every broken pixel; `npm test shades` checks the formulas themselves.
 

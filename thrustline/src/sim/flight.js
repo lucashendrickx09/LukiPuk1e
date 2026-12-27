@@ -53,6 +53,8 @@ export function polar(P, M, t, aa, out = POL) {
 /** Load factor the wing could give now against the limit: 1 at the best turning speed, more when too fast. */
 export function edge(f) { return (polar(f.P, f.mach, f.sweep, f.aLim ?? 0.4).CL * (f.grip ?? 1) * f.q * f.s.S) / (f.mass * G0 * (f.nMax ?? 7)); }
 export function stallSpeed(f, flap = 1) { const CL = polar(f.P, 0.2, 0, f.P.acl, _pol).CL + flap * (f.s.hl ?? 0.5); return Math.sqrt((2 * f.mass * G0) / (1.225 * f.s.S * CL)); }
+/** Speed at which a jet can leave the runway with the flaps out this far. */
+export const offSpeed = (f, flap = 0.5) => clamp(stallSpeed(f, flap) * 0.98, 56, 96);
 const _pol = { CL: 0, CD: 0, cla: 0 };
 
 const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3(), _L = new THREE.Vector3(), _S = new THREE.Vector3(), _a = new THREE.Vector3(), _q = new THREE.Quaternion(), _t = new THREE.Vector3(), _p = new THREE.Vector3(), _w = new THREE.Vector3(), _n = new THREE.Vector3(), _i = new THREE.Quaternion();

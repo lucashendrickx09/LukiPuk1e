@@ -20,6 +20,8 @@ const GO = ['Sign here, here and here. Off you go.', 'The client is watching fro
 
 const down = (t, foes, o = {}) => ({ k: 'down', t, foes, ...o }), strike = (from) => ({ job: 'strike', from });
 /** q: {j, R, reg, who (the client), l, foe(), side()} → the mission, without what all of them share. */
+/** Seconds for the extra goal of being quick, before the level is added: about twice what somebody needs who knows the job. */
+const HASTE = { patrol: 120, bounty: 120, warehouse: 120, ears: 120, rescue: 150, ship: 270, postcards: 330 };
 const KINDS = {
   patrol: {
     w: 3, texts: [['Noise Complaint', '{c} has sent us a noise complaint about the Cordon. It is nice to be the right department for once.'], ['Window Shopping', '{c} says the same jets have been circling since Tuesday and never buy anything. Ask them to leave.'], ['Lane Closure', 'The Cordon has closed a corridor that we happen to be using. Open it.'], ['Empty Sky, Please', '{c} is moving something fragile tomorrow and would like the sky empty first.'], ['Spring Cleaning', 'There are Cordon fighters over the valley again. {c} asks if we could do the corners as well this time.']],
@@ -79,7 +81,7 @@ const KINDS = {
   },
   quiet: {
     w: 2, at: 4, covert: 1, texts: [['After Hours', 'A place that is not on any map, and a client who is not in any telephone book. In at night, out at night.'], ['Lights Out', '{c} says that the Cordon keeps something behind the hills that hums all night. It would be nice if it stopped humming.'], ['A Visit Nobody Made', 'If this goes well, there will be no pictures, no story and no invoice. Well. One invoice.']],
-    make: (q) => ({ kit: 'covert', covert: true, when: 'night', watch: Math.min(1, q.l - 1), guards: q.l - 1, ease: 0.6, solo: 1, pool: q.reg.foes, steps: [{ k: 'covert', t: 'Destroy the target unseen', say: [['ines', 'I have not seen you, and I have not said that.']] }], bonus: [{ k: 'ghost' }, { k: 'time', t: 620 }] }),
+    make: (q) => ({ kit: 'covert', covert: true, when: 'night', watch: q.l > 2 ? 1 : 0, guards: 0, ease: 0.45, solo: 1, pool: q.reg.foes, steps: [{ k: 'covert', t: 'Destroy the target unseen', say: [['ines', 'I have not seen you, and I have not said that.']] }], bonus: [{ k: 'ghost' }, { k: 'time', t: 450 }] }),
   },
   rescue: {
     w: 0, texts: [['Walking Home', '{p} came down behind the lines and has not phoned. Find the smoke, and keep the Cordon busy until the boat is there.']],
@@ -94,7 +96,7 @@ function helper(j, camp) {
   const R = rng(hashStr(`${j.k}/${j.s}/${j.r}`)), reg = REGIONS[j.r], who = R.pick(WHO[reg.id]), q = {
     j, R, reg, who, l: j.l, foe: () => R.pick(reg.foes), side: (w) => Math.round((R() < 0.5 ? -1 : 1) * w * (0.6 + 0.4 * R())), at: (a, b) => Math.round((a + (b - a) * R()) * 100) / 100, go: () => ['ines', R.pick(GO)], ok: () => ['ines', R.pick(OK)], toll: () => ['toll', R.pick(FOE), 1],
     guests: () => [{ hit: 1, at: 70, foes: [[q.foe(), Math.min(2, j.l), { skill: -0.03 }]], say: [q.toll()] }, ...(j.l > 2 ? [{ at: 170, foes: [[q.foe(), 1]] }] : [])], ace: WANTED[Math.floor(R() * WANTED.length)], lost: j.who ? PILOTS[j.who].c : 'the pilot',
-    two: (...k) => { const N = { kills: { n: Math.min(3, j.l + 1) }, gun: { n: 1 }, ground: { n: 2 }, time: { t: 240 + 60 * j.l + (['road', 'warehouse', 'ears', 'boats', 'ship'].includes(j.k) ? 60 : 0) }, low: { n: 1 } }, l = [...k].sort(() => R() - 0.5).slice(0, 2); return l.map((e) => ({ k: e, ...(N[e] ?? {}) })); },
+    two: (...k) => { const N = { kills: { n: Math.min(3, j.l + 1) }, gun: { n: 1 }, ground: { n: 2 }, time: { t: (HASTE[j.k] ?? 180) + 30 * j.l }, low: { n: 1 } }, l = [...k].sort(() => R() - 0.5).slice(0, 2); return l.map((e) => ({ k: e, ...(N[e] ?? {}) })); },
   }; return q;
 }
 /** Writes a job out in full. */

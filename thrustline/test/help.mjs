@@ -63,6 +63,16 @@ part('Wheels and flaps');
   { const g = set(2, { id: 'fa18e', start: 'deck', spec: { map: 'meridian', naval: true, fleet: { ships: { burke: 1 } } } }), P = g.player; ok('from a deck as well', go(g, 60, (p) => !p.rail && !p.f.onGround && !P.gearDown && P.p.f.hookT === 0) > 0); }
 }
 
+part('Taking off');
+{
+  const N = new THREE.Vector3(0, 0, -1), D = new THREE.Vector3(), set = (help, id = 'f5e') => { const b = new Battle({ mode: 'mission', mission: { map: 'skarnvik', start: 'runway', steps: [{ k: 'wait', t: 'x', s: 9999 }] }, terrain: mapTerrain('skarnvik'), clouds: { at: () => 0 }, player: { id, load: 0, craft: 'c0', scheme: 0 }, squad: [], nation: 'us', enemy: 'ru', when: 'day', skill: 0.3, seed: 5, start: 'runway' }), g = table(b, { help }); g.player.take(b.me.plane); return g; };
+  /** Nothing but full power, in one of the ways to steer. */
+  const run = (g, secs, how = {}) => { const b = g.battle, P = g.player, I = g.input; if (how.pad) { I.pad = { x: 0, y: how.push ?? 0, lx: 0, ly: 0, thr: 1 }; I.last = 'pad'; } if (how.cursor) I.locked = false; let off = -1, top = 0, low = 1e9; for (let i = 0; i < secs / DT; i++) { if (!how.pad) I.hold('thrUp', !how.idle); P.frame(DT); b.step(DT); I.flush(); const f = P.p.f; if (off < 0 && i * DT > 2 && !f.onGround && f.agl > 7) off = i * DT; if (off >= 0) { top = Math.max(top, f.agl); if (i * DT > off + 3) low = Math.min(low, f.agl); } } return { off, top, low, P, f: P.p.f }; };
+  for (const id of ['f5e', 'f15a', 'a10a', 'su25', 'mig31', 'tornado', 'vulcan']) { const r = run(set(2, id), 40); ok(`${id} lifts off with nothing but the throttle`, r.off > 0 && r.P.p.alive && r.top > 60 && r.low > 8 && !r.P.gearDown, `${r.off.toFixed(1)} s, ${r.low | 0}–${r.top | 0} m`); }
+  ok('with some help as well', run(set(1), 40).off > 0); ok('without help it stays down', run(set(0), 25).off < 0); ok('without power too', run(set(2), 20, { idle: true }).off < 0); for (const k of ['pad', 'cursor']) { const r = run(set(2), 40, { [k]: 1 }); ok(`steered with the ${k}`, r.off > 0 && r.P.p.alive && r.top > 45, `${r.off} ${r.top | 0}`); }
+  { const g = set(1), P = g.player; run(g, 40); const p = P.p, h = Math.atan2(p.f.fwd.x, -p.f.fwd.z), y = p.pos.y; ok('well above the ground the hand has it again', !P.as.lifting); for (let i = 0; i < 4 / DT; i++) { P.aimQ.setFromUnitVectors(N, D.set(Math.sin(h), -0.1, -Math.cos(h)).normalize()); P.frame(DT); g.battle.step(DT); } ok('and may go down', p.f.fwd.y < 0, `${p.f.fwd.y} ${y} ${p.pos.y}`); }
+}
+
 part('Settings');
 {
   const c = (set) => clean({ v: 1, set }).set; ok('full help is where everybody starts', clean({ v: 1 }).set.help === 2 && c({}).trigger === 'touch' && c({}).ride === 'key'); ok('a choice is kept', c({ help: 0 }).help === 0 && c({ trigger: 'always' }).trigger === 'always' && c({ ride: 'auto' }).ride === 'auto'); ok('nonsense is not', c({ help: 7 }).help === 2 && c({ help: 'x' }).help === 2 && c({ trigger: 5 }).trigger === 'touch' && c({ ride: {} }).ride === 'key');

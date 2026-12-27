@@ -3,12 +3,14 @@
 // No pictures in here: the display and the camera show what this works out.
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../lib/util.js';
-import { edge, stallSpeed } from '../sim/flight.js';
+import { edge, offSpeed, stallSpeed } from '../sim/flight.js';
 import { Pilot } from '../sim/pilot.js';
 import { tailCos } from '../sim/sensors.js';
 import { aimGun } from '../sim/shots.js';
 
-const V3 = THREE.Vector3, Q = THREE.Quaternion, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new Q(), _r = new Q(), ONE = new Q(), UP = new V3(0, 1, 0);
+const V3 = THREE.Vector3, Q = THREE.Quaternion, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new Q(), _r = new Q(), ONE = new Q(), UP = new V3(0, 1, 0), X = new V3(1, 0, 0), FWD = new V3(0, 0, -1);
+/** How far the nose goes up at take-off, as a share of straight up. */
+const NOSE_UP = 0.155;
 
 /**
  * How much help there is. pull: the nose is drawn onto the aiming mark within this many radians;
@@ -18,20 +20,27 @@ const V3 = THREE.Vector3, Q = THREE.Quaternion, _a = new V3(), _b = new V3(), _c
  */
 export const HELP = [
   { n: 'Off', d: 'You do everything yourself', pull: 0, hold: 0, bend: 0, pad: 0.45, tol: 0, push: 1, grip: 1, luck: 1 },
-  { n: 'Some', d: 'The next target is picked for you, the gun is a little steadier, and wheels and flaps look after themselves', auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 0.007, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
-  { n: 'Full', d: 'The gun is steadied, speed, flares, wheels and the ground are looked after, and the jet turns a little tighter', auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 },
+  { n: 'Some', d: 'The next target is picked for you, the gun is a little steadier, and take-off, wheels and flaps look after themselves', auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 0.007, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
+  { n: 'Full', d: 'The gun is steadied, speed, flares, take-off, wheels and the ground are looked after, and the jet turns a little tighter', auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 },
 ];
 /** Metres within which the gun is worth firing. */
 export const GUN = 1050;
 
 export class Assist {
   constructor(P) { this.P = P; this.level = 2; this.trig = 'touch'; this.L = new V3(); this.R = new V3(); this.acc = new V3(); this.dir = new V3(0, 0, -1); this.viewQ = new Q(); this.last = new V3(); this.I = new V3(); this.reset(); }
-  reset() { Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0, wT: 0, wAt: -9, byKey: 0, told: false }); this.co = null; if (this.P.sol) this.P.sol.fire = false; }
+  reset() { Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0, wT: 0, wAt: -9, byKey: 0, told: false, lifting: false }); this.co = null; if (this.P.sol) this.P.sol.fire = false; }
   get H() { return HELP[this.level]; }
   /** Does the gun fire by itself when it will hit? trig: never, touch (only on touch screens) or always. */
   get trigger() { return this.trig === 'always' || (this.trig === 'touch' && !!this.P.in?.touch?.on); }
 
   // ---- once per picture ----------------------------------------------------------------------------
+  /** Fast enough on the runway with the power up, the nose rises by itself and stays up until the ground is some way below. */
+  lift(dt) {
+    const P = this.P, p = P.p, f = p.f, on = this.H.wheels && !p.rail && P.thr > 0.8 && !(f.nozzle > 5) && !(f.nozT > 5) && !P.g.carrier.auto; this.lifting = !!on && (f.onGround ? !f.deck && f.ias > offSpeed(f, P.flap) * 1.05 : this.lifting && f.agl < 45);
+    if (this.lifting && P.mode === 'mouse' && P.aim.y < NOSE_UP) { P.aimQ.multiply(_q.setFromAxisAngle(X, Math.min(dt * 0.3, NOSE_UP - P.aim.y))); P.aim.copy(FWD).applyQuaternion(P.aimQ); }
+  }
+  /** What the elevator does at least while the jet lifts off by itself. */
+  floor(pitch) { return this.lifting ? Math.max(pitch, clamp((NOSE_UP - this.P.p.f.fwd.y) * 2.4, -0.1, 0.5)) : pitch; }
   /** Wheels and flaps: up once the jet climbs away, out again on the way in to land. Whoever moves them by hand has them until the next landing. Without help there is only a reminder. */
   wheels(dt) {
     const P = this.P, p = P.p, f = p.f, b = p.b, g = P.g; if (f.onGround || p.rail) { this.wT = this.byKey = 0; this.told = false; return; } if (g.carrier.auto || f.aid || f.nozT > 20 || f.nozzle > 20) return;

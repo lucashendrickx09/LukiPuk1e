@@ -9112,10 +9112,10 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       o.w = 0.41;
       this.fresh = true;
       if (!p2 || !this.on) return;
-      const k = (this.shadowU.cvB.value.x - p2.y) / Math.max(sun.y, 0.08), X6 = p2.x + sun.x * k, Z4 = p2.z + sun.z * k, thick = (dx, dz) => {
+      const k = (this.shadowU.cvB.value.x - p2.y) / Math.max(sun.y, 0.08), X7 = p2.x + sun.x * k, Z4 = p2.z + sun.z * k, thick = (dx, dz) => {
         let m4 = 0;
         for (let i = 0; i < 9; i++) {
-          const u = ((X6 + dx + (i ? Math.cos(i * 0.785) * 420 : 0)) / TILE + 0.13) * CW, v = ((Z4 + dz + (i ? Math.sin(i * 0.785) * 420 : 0)) / TILE + 0.41) * CW;
+          const u = ((X7 + dx + (i ? Math.cos(i * 0.785) * 420 : 0)) / TILE + 0.13) * CW, v = ((Z4 + dz + (i ? Math.sin(i * 0.785) * 420 : 0)) / TILE + 0.41) * CW;
           m4 = Math.max(m4, this.cov[((Math.floor(v) & 255) * CW + (Math.floor(u) & 255)) * 4] / 255);
         }
         return m4;
@@ -9202,9 +9202,9 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       n: (x, z, P2, o = 0) => n3(u(x) * P2 + o * 3.17, u(z) * P2 + o * 7.31, P2),
       fbm(x, z, P2, oct2, o = 0, gain = 0.5) {
         let s2 = 0, a = 1, w = 0;
-        const X6 = u(x), Z4 = u(z);
+        const X7 = u(x), Z4 = u(z);
         for (let i = 0; i < oct2; i++) {
-          s2 += n3(X6 * P2 + o + i * 5.3, Z4 * P2 + o * 2 + i * 9.7, P2) * a;
+          s2 += n3(X7 * P2 + o + i * 5.3, Z4 * P2 + o * 2 + i * 9.7, P2) * a;
           w += a;
           a *= gain;
           P2 *= 2;
@@ -9214,9 +9214,9 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       /** Eroded-looking mountains: octaves are damped where the slope is already steep. The slope fades through zero on a crest, where a sudden change of sign would tear a cliff along every ridge. */
       alps(x, z, P2, oct2, o = 0) {
         let s2 = 0, a = 1, w = 0, dx = 0, dz = 0;
-        const X6 = u(x), Z4 = u(z);
+        const X7 = u(x), Z4 = u(z);
         for (let i = 0; i < oct2; i++) {
-          const v = n3(X6 * P2 + o + i * 5.3, Z4 * P2 + o * 2 + i * 9.7, P2), r = 1 - Math.abs(v), g = -v / Math.sqrt(v * v + 0.012);
+          const v = n3(X7 * P2 + o + i * 5.3, Z4 * P2 + o * 2 + i * 9.7, P2), r = 1 - Math.abs(v), g = -v / Math.sqrt(v * v + 0.012);
           dx += n3.d[0] * g * a * 0.55;
           dz += n3.d[1] * g * a * 0.55;
           s2 += r * r * a / (1 + dx * dx + dz * dz);
@@ -9228,12 +9228,12 @@ void main(){ vec4 c=texture(tC,vUv); if(linW(texture(tDepth,vUv).r)<400.){ o=c; 
       },
       /** Steep-sided rocks, at most one to a cell: how far they rise above the ground here. many (0..1) is the share of cells that hold one. */
       rocks(x, z, P2, o, r0, r1, h0, h1, many2) {
-        const c = SIZE / P2, X6 = u(x) * P2, Z4 = u(z) * P2, i0 = Math.floor(X6), j0 = Math.floor(Z4);
+        const c = SIZE / P2, X7 = u(x) * P2, Z4 = u(z) * P2, i0 = Math.floor(X7), j0 = Math.floor(Z4);
         let best3 = 0;
         for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) {
           const a = (i % P2 + P2) % P2, b = (j % P2 + P2) % P2;
           if (dice(a, b, o) > many2) continue;
-          const dx = X6 - (i + 0.5 + (dice(a, b, o + 1) - 0.5) * 0.72), dz = Z4 - (j + 0.5 + (dice(a, b, o + 2) - 0.5) * 0.72), q2 = dice(a, b, o + 3), R7 = lerp(r0, r1, q2), d = Math.sqrt(dx * dx + dz * dz) * c / R7;
+          const dx = X7 - (i + 0.5 + (dice(a, b, o + 1) - 0.5) * 0.72), dz = Z4 - (j + 0.5 + (dice(a, b, o + 2) - 0.5) * 0.72), q2 = dice(a, b, o + 3), R7 = lerp(r0, r1, q2), d = Math.sqrt(dx * dx + dz * dz) * c / R7;
           if (d >= 1) continue;
           const H3 = lerp(h0, h1, q2 * 0.45 + dice(a, b, o + 4) * 0.55);
           best3 = Math.max(best3, H3 * (1 - smooth(0.36, 1, d)) * (0.42 + 0.58 * Math.sqrt(1 - d * d)));
@@ -10513,8 +10513,8 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
           y *= s2;
           z *= s2;
         }
-        const X6 = x * c + z * n3, Z4 = -x * n3 + z * c;
-        x = X6;
+        const X7 = x * c + z * n3, Z4 = -x * n3 + z * c;
+        x = X7;
         z = Z4;
         if (!dir) {
           x += tx;
@@ -10595,8 +10595,8 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
           y -= ty;
           z -= tz;
         }
-        const X6 = x * c - z * n3, Z4 = x * n3 + z * c;
-        x = X6;
+        const X7 = x * c - z * n3, Z4 = x * n3 + z * c;
+        x = X7;
         z = Z4;
         if (!dir) {
           x /= s2;
@@ -11950,8 +11950,8 @@ void main(){
       const s2 = kind === "scrub" ? 0.42 : 1, C7 = Math.cos(t), S4 = Math.sin(t);
       b.cyl([x, 0, z], [x, h2 * 0.5 * s2, z], 0.26, 0.17, "#5d4a35", 6, { cap: false });
       for (const [dx, y, dz, q2] of [[0, 0.6, 0, 0.3], [0.2, 0.46, 0.08, 0.22], [-0.2, 0.5, 0.06, 0.21], [0.04, 0.47, -0.22, 0.21], [-0.06, 0.44, 0.23, 0.2], [0.1, 0.72, 0.04, 0.2], [-0.12, 0.7, -0.08, 0.18]]) {
-        const X6 = x + (dx * C7 - dz * S4) * h2, Z4 = z + (dx * S4 + dz * C7) * h2;
-        b.dome([X6, h2 * y * s2, Z4], h2 * q2 * (0.92 + r() * 0.2) * (kind === "scrub" ? 0.8 : 1), c(), 9, { f: P.leaf, from: -0.95 });
+        const X7 = x + (dx * C7 - dz * S4) * h2, Z4 = z + (dx * S4 + dz * C7) * h2;
+        b.dome([X7, h2 * y * s2, Z4], h2 * q2 * (0.92 + r() * 0.2) * (kind === "scrub" ? 0.8 : 1), c(), 9, { f: P.leaf, from: -0.95 });
       }
     }
   };
@@ -12055,14 +12055,14 @@ void main(){
     b.box([0, 0, 0], [w + 0.3, 0.4, d + 0.3], CONC, { f: P.conc });
     const n3 = Math.round(w / 3);
     for (let i = 0; i < n3; i++) {
-      const X6 = -w / 2 + w / n3 * (i + 0.5);
+      const X7 = -w / 2 + w / n3 * (i + 0.5);
       if (i === n3 >> 1) {
-        b.box([X6, 0.35, -d / 2 - 0.02], [1.2, 2.2, 0.12], L.trim, { f: P.plank });
-        b.box([X6, 0, -d / 2 - 0.9], [2, 0.2, 1.4], CONC);
-        b.box([X6, 2.85, -d / 2 - 0.8], [2.4, 0.12, 1.7], L.roof);
-        b.box([X6, 2.65, -d / 2 - 0.2], [0.26, 0.16, 0.26], GLOW, { f: P.lamp });
-        for (const s2 of [-1, 1]) b.cyl([X6 + s2 * 1.1, 0, -d / 2 - 1.5], [X6 + s2 * 1.1, 2.9, -d / 2 - 1.5], 0.06, 0.06, L.trim, 4);
-      } else win(b, X6, 1.35, -d / 2 - 0.04, 1.3, 1.25, L.trim, P.pane4);
+        b.box([X7, 0.35, -d / 2 - 0.02], [1.2, 2.2, 0.12], L.trim, { f: P.plank });
+        b.box([X7, 0, -d / 2 - 0.9], [2, 0.2, 1.4], CONC);
+        b.box([X7, 2.85, -d / 2 - 0.8], [2.4, 0.12, 1.7], L.roof);
+        b.box([X7, 2.65, -d / 2 - 0.2], [0.26, 0.16, 0.26], GLOW, { f: P.lamp });
+        for (const s2 of [-1, 1]) b.cyl([X7 + s2 * 1.1, 0, -d / 2 - 1.5], [X7 + s2 * 1.1, 2.9, -d / 2 - 1.5], 0.06, 0.06, L.trim, 4);
+      } else win(b, X7, 1.35, -d / 2 - 0.04, 1.3, 1.25, L.trim, P.pane4);
     }
     for (const s2 of [-1, 1]) {
       b.box([s2 * (w / 2 + 0.02), 0.35, -d / 2 + 0.02], [0.2, h2, 0.2], L.trim);
@@ -12099,9 +12099,9 @@ void main(){
     }
     b.box([0, 3.5, -11.8], [6, 0.45, 0.6], YEL, { f: P.stripe });
     b.box([0, 4.1, -11.7], [0.5, 0.2, 0.5], GLOW, { f: P.lamp });
-    for (const [X6, Z4] of [[0, 0], [0, 6]]) {
-      b.cyl([X6, 5.4, Z4], [X6, 7, Z4], 0.24, 0.24, "#8f9187", 7);
-      b.cyl([X6, 7, Z4], [X6, 7.3, Z4], 0.42, 0.15, "#8f9187", 7);
+    for (const [X7, Z4] of [[0, 0], [0, 6]]) {
+      b.cyl([X7, 5.4, Z4], [X7, 7, Z4], 0.24, 0.24, "#8f9187", 7);
+      b.cyl([X7, 7, Z4], [X7, 7.3, Z4], 0.42, 0.15, "#8f9187", 7);
     }
   });
   var pit = (b, x, z) => b.at(x, 0, z, 0, () => {
@@ -12398,8 +12398,8 @@ void main(){
       const y = (x, z) => 3.9 - 0.9 * Math.min(1, Math.max(Math.abs(x) / 6.6, Math.abs(z) / 4.6)) - (x && z ? 0.25 : 0), n3 = 4;
       for (let i = -n3; i < n3; i++) for (let j = -n3; j < n3; j++) {
         const p2 = (a, c) => {
-          const X6 = a / n3 * 7.4, Z4 = c / n3 * 5.6;
-          return [X6, y(X6, Z4), Z4];
+          const X7 = a / n3 * 7.4, Z4 = c / n3 * 5.6;
+          return [X7, y(X7, Z4), Z4];
         };
         b.poly([p2(i, j), p2(i, j + 1), p2(i + 1, j + 1), p2(i + 1, j)], "#5a6038", P.net, [p2(i, j), p2(i, j + 1), p2(i + 1, j + 1), p2(i + 1, j)].map((q2) => [q2[0], q2[2]]));
       }
@@ -12882,9 +12882,9 @@ void main(){
       const l = this.levels, V4 = [], U2 = [], C7 = [], I2 = [], N4 = [];
       for (const [f, x, z, hw, hh, ry, k, part2, lv] of GROUND) {
         if (part2 && l[part2] < lv) continue;
-        const paint = f >= 4 && f !== G2.bay, m4 = f === G2.sign ? 0 : paint ? 0.35 : k, ring4 = f === G2.ring, X6 = (ring4 ? hw + 0.6 : hw) + m4, Z4 = (ring4 ? hw + 0.6 : hh) + m4, c = Math.cos(ry), s2 = Math.sin(ry), n3 = V4.length / 3;
+        const paint = f >= 4 && f !== G2.bay, m4 = f === G2.sign ? 0 : paint ? 0.35 : k, ring4 = f === G2.ring, X7 = (ring4 ? hw + 0.6 : hw) + m4, Z4 = (ring4 ? hw + 0.6 : hh) + m4, c = Math.cos(ry), s2 = Math.sin(ry), n3 = V4.length / 3;
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-          const px = a * X6, pz = b * Z4;
+          const px = a * X7, pz = b * Z4;
           V4.push(x + px * c + pz * s2, 0.03, z - px * s2 + pz * c);
           N4.push(0, 1, 0);
           if (f === G2.sign) U2.push(0.5654 + (a < 0 ? 1 : 0) * 0.2363, b < 0 ? 4e-3 : 0.4766, f);
@@ -12913,7 +12913,7 @@ void main(){
           this.at(x, z, 0, q2);
           const a = (q2.x / S4 + 0.5) * N4, b = (q2.z / S4 + 0.5) * N4, R7 = Math.ceil(r * 1.4 / 64);
           for (let j = -R7; j <= R7; j++) for (let i = -R7; i <= R7; i++) {
-            const X6 = Math.round(a) + i, Z4 = Math.round(b) + j, d = Math.hypot(X6 - a, Z4 - b) * 64, k = ((Z4 & N4 - 1) * N4 + (X6 & N4 - 1)) * 4 + 3;
+            const X7 = Math.round(a) + i, Z4 = Math.round(b) + j, d = Math.hypot(X7 - a, Z4 - b) * 64, k = ((Z4 & N4 - 1) * N4 + (X7 & N4 - 1)) * 4 + 3;
             if (d > r * 1.4) continue;
             if (!this.wood.has(k)) this.wood.set(k, T4.nrm[k]);
             T4.nrm[k] = Math.max(T4.nrm[k], 215 * smooth(r * 1.4, r * 0.8, d));
@@ -13414,8 +13414,8 @@ void main(){ ${SPOT("tile")}
       const cx = Math.floor(cam2.x / s2) - n3 / 2 + 1, cz = Math.floor(cam2.z / s2) - n3 / 2 + 1;
       let k = 0;
       for (let j = 0; j < n3; j++) for (let i = 0; i < n3; i++) {
-        const m4 = this.tiles[k++], x = (cx + i - (n3 & 1 ? 0.5 : 0)) * s2, z = (cz + j - (n3 & 1 ? 0.5 : 0)) * s2, X6 = Math.round(x / s2) * s2, Z4 = Math.round(z / s2) * s2, mx = X6 + s2 / 2, mz = Z4 + s2 / 2, d = Math.hypot(mx - cam2.x, mz - cam2.z);
-        let vis = d < R7 + s2 * 0.7 && Math.max(this.dense(mx, mz), this.dense(X6, Z4), this.dense(X6 + s2, Z4), this.dense(X6, Z4 + s2), this.dense(X6 + s2, Z4 + s2)) > 60;
+        const m4 = this.tiles[k++], x = (cx + i - (n3 & 1 ? 0.5 : 0)) * s2, z = (cz + j - (n3 & 1 ? 0.5 : 0)) * s2, X7 = Math.round(x / s2) * s2, Z4 = Math.round(z / s2) * s2, mx = X7 + s2 / 2, mz = Z4 + s2 / 2, d = Math.hypot(mx - cam2.x, mz - cam2.z);
+        let vis = d < R7 + s2 * 0.7 && Math.max(this.dense(mx, mz), this.dense(X7, Z4), this.dense(X7 + s2, Z4), this.dense(X7, Z4 + s2), this.dense(X7 + s2, Z4 + s2)) > 60;
         if (vis) {
           const y = this.t.base(mx, mz);
           _s2.center.set(mx, y + 10, mz);
@@ -13424,7 +13424,7 @@ void main(){ ${SPOT("tile")}
         }
         m4.visible = vis;
         if (vis) {
-          m4.matrix.makeTranslation(X6, 0, Z4);
+          m4.matrix.makeTranslation(X7, 0, Z4);
           m4.matrixWorldNeedsUpdate = true;
           m4.geometry = this.geo[d < 260 + s2 ? 0 : 1];
         }
@@ -13568,8 +13568,8 @@ void main(){ ${SPOT("tile")}
       const t = this.t, S4 = STYLES[t.map.style ?? t.map.tree], set = townSet(t.map.style ?? t.map.tree), C7 = 0.88 / 0.99769, D = 0.47 / 0.99769, dens = this.q.town;
       const homes = set.filter((s2) => s2.kind === "home" || s2.kind === "row");
       for (const T4 of t.towns) {
-        const r = rng(T4.seed), lists = set.map(() => []), at2 = (s2, X6, Y14, turn2, col) => {
-          const x = X6 * C7 - Y14 * D, z = X6 * D + Y14 * C7, d = Math.hypot(x - T4.x, z - T4.z);
+        const r = rng(T4.seed), lists = set.map(() => []), at2 = (s2, X7, Y14, turn2, col) => {
+          const x = X7 * C7 - Y14 * D, z = X7 * D + Y14 * C7, d = Math.hypot(x - T4.x, z - T4.z);
           if (d > T4.r * 1.02 || t.sampleL(x, z, 1) < 0.5) return false;
           const rd2 = Math.min(Math.abs(t.sampleD(x, z, 1)), Math.abs(t.sampleD(x, z, 2)));
           if (rd2 < s2.r * 0.7 + 5 || Math.abs(t.sampleD(x, z, 0)) < 120 + s2.r) return false;
@@ -13581,38 +13581,38 @@ void main(){ ${SPOT("tile")}
         const cx = Math.round((T4.x * C7 + T4.z * D) / 92), cy = Math.round((-T4.x * D + T4.z * C7) / 128), n3 = Math.ceil(T4.r / 92) + 1;
         let tall = 0, works = 0;
         for (let j = -n3; j <= n3; j++) for (let i = -n3; i <= n3; i++) {
-          const X6 = (cx + i + 0.5) * 92, Y14 = (cy + j + 0.5) * 128, x = X6 * C7 - Y14 * D, z = X6 * D + Y14 * C7, d = Math.hypot(x - T4.x, z - T4.z) / T4.r;
+          const X7 = (cx + i + 0.5) * 92, Y14 = (cy + j + 0.5) * 128, x = X7 * C7 - Y14 * D, z = X7 * D + Y14 * C7, d = Math.hypot(x - T4.x, z - T4.z) / T4.r;
           if (d > 1.05) continue;
           const k = r();
           if (d < 0.5 && k < 0.13 && T4.r > 600) {
-            at2(set.find((s2) => s2.kind === "tower"), X6, Y14, 0, r.pick(["#8f979c", "#a59c8c", "#6f7a82"]));
-            at2(homes[homes.length - 1], X6 - 30, Y14 + 34, 0, r.pick(S4.walls));
+            at2(set.find((s2) => s2.kind === "tower"), X7, Y14, 0, r.pick(["#8f979c", "#a59c8c", "#6f7a82"]));
+            at2(homes[homes.length - 1], X7 - 30, Y14 + 34, 0, r.pick(S4.walls));
             continue;
           }
           if (d < 0.7 && k < 0.36) {
             const s2 = set.find((q2) => q2.kind === "block");
-            at2(s2, X6 - 21, Y14 + r.range(-14, 14), 0, S4.flat);
-            at2(s2, X6 + 21, Y14 + r.range(-14, 14), 0, S4.flat);
+            at2(s2, X7 - 21, Y14 + r.range(-14, 14), 0, S4.flat);
+            at2(s2, X7 + 21, Y14 + r.range(-14, 14), 0, S4.flat);
             continue;
           }
           if (d < 0.35 && !tall) {
-            tall = at2(set.find((s2) => s2.kind === "tall"), X6, Y14, 0, "#ffffff");
+            tall = at2(set.find((s2) => s2.kind === "tall"), X7, Y14, 0, "#ffffff");
             if (tall) continue;
           }
           if (d > 0.72 && k < 0.16) {
-            at2(set.find((s2) => s2.kind === "shed"), X6, Y14, 0, "#ffffff");
+            at2(set.find((s2) => s2.kind === "shed"), X7, Y14, 0, "#ffffff");
             if (!works && k < 0.05) works = 1;
             continue;
           }
           if (d > 0.62 && !works && k > 0.94) {
-            works = at2(set.find((s2) => s2.kind === "works"), X6, Y14, 0, "#ffffff");
+            works = at2(set.find((s2) => s2.kind === "works"), X7, Y14, 0, "#ffffff");
             if (works) continue;
           }
           for (const sx of [-1, 1]) for (let v = -50; v <= 50; v += 17 / Math.max(0.6, dens)) {
             if (r() < 0.2 + d * 0.32) continue;
             const s2 = homes[r() < 0.45 ? 0 : r() < 0.72 ? 1 : homes.length - 1];
             if (s2.kind === "row" && (Math.abs(v) > 40 || r() < 0.5)) continue;
-            at2(s2, X6 + sx * r.range(27, 33), Y14 + v, (sx > 0 ? Math.PI / 2 : -Math.PI / 2) + (r() < 0.2 ? Math.PI / 2 : 0), r.pick(S4.walls));
+            at2(s2, X7 + sx * r.range(27, 33), Y14 + v, (sx > 0 ? Math.PI / 2 : -Math.PI / 2) + (r() < 0.2 ? Math.PI / 2 : 0), r.pick(S4.walls));
             if (s2.kind === "row") v += 18;
           }
         }
@@ -13643,7 +13643,7 @@ void main(){ ${SPOT("tile")}
       const d = this.w.atmo.dir, k = 1 / Math.max(0.16, d.y), P2 = [], sx = -d.x * k, sz = -d.z * k;
       for (const [bb, x, y, z, ry] of this.shade) {
         const c = Math.cos(ry), s2 = Math.sin(ry), pts = [];
-        for (const X6 of [bb.min.x, bb.max.x]) for (const Z4 of [bb.min.z, bb.max.z]) for (const h2 of [0, Math.min(bb.max.y, 26) * 0.93]) pts.push([x + X6 * c + Z4 * s2 + sx * h2, z - X6 * s2 + Z4 * c + sz * h2]);
+        for (const X7 of [bb.min.x, bb.max.x]) for (const Z4 of [bb.min.z, bb.max.z]) for (const h2 of [0, Math.min(bb.max.y, 26) * 0.93]) pts.push([x + X7 * c + Z4 * s2 + sx * h2, z - X7 * s2 + Z4 * c + sz * h2]);
         const H3 = hull(pts);
         for (let i = 1; i < H3.length - 1; i++) for (const q2 of [H3[0], H3[i + 1], H3[i]]) P2.push(q2[0], y + 0.06, q2[1]);
       }
@@ -14758,13 +14758,13 @@ void main(){ ${SPOT("tile")}
     cv.height = W16;
     const g = cv.getContext("2d");
     let sd = 7;
-    const R7 = () => (sd = sd * 16807 % 2147483647) / 2147483647, X6 = (z) => (z + L / 2) * k, Y14 = (x) => (x + 48) * k, line2 = (x0, z0, x1, z1, w, col, dash) => {
+    const R7 = () => (sd = sd * 16807 % 2147483647) / 2147483647, X7 = (z) => (z + L / 2) * k, Y14 = (x) => (x + 48) * k, line2 = (x0, z0, x1, z1, w, col, dash) => {
       g.strokeStyle = col;
       g.lineWidth = w * k;
       g.setLineDash(dash ? dash.map((d) => d * k) : []);
       g.beginPath();
-      g.moveTo(X6(z0), Y14(x0));
-      g.lineTo(X6(z1), Y14(x1));
+      g.moveTo(X7(z0), Y14(x0));
+      g.lineTo(X7(z1), Y14(x1));
       g.stroke();
       g.setLineDash([]);
     };
@@ -14780,8 +14780,8 @@ void main(){ ${SPOT("tile")}
     g.lineWidth = Math.max(1, 0.06 * k);
     g.beginPath();
     for (let z = -L / 2; z < L / 2; z += 11) {
-      g.moveTo(X6(z), 0);
-      g.lineTo(X6(z), W16);
+      g.moveTo(X7(z), 0);
+      g.lineTo(X7(z), W16);
     }
     for (let x = -46; x < 48; x += 5.5) {
       g.moveTo(0, Y14(x));
@@ -14794,18 +14794,18 @@ void main(){ ${SPOT("tile")}
       g.beginPath();
       l.forEach(([z, x], i) => {
         const q2 = x - Math.sign(x) * 0.7;
-        if (i) g.lineTo(X6(z), Y14(q2));
-        else g.moveTo(X6(z), Y14(q2));
+        if (i) g.lineTo(X7(z), Y14(q2));
+        else g.moveTo(X7(z), Y14(q2));
       });
       g.stroke();
     }
     for (const [x0, z0, x1, z1] of D.lifts) {
       g.fillStyle = "rgba(20,22,24,.32)";
-      g.fillRect(X6(z0), Y14(x0), (z1 - z0) * k, (x1 - x0) * k);
+      g.fillRect(X7(z0), Y14(x0), (z1 - z0) * k, (x1 - x0) * k);
       g.strokeStyle = yellow;
       g.lineWidth = 0.22 * k;
       g.setLineDash([1.2 * k, 0.9 * k]);
-      g.strokeRect(X6(z0), Y14(x0), (z1 - z0) * k, (x1 - x0) * k);
+      g.strokeRect(X7(z0), Y14(x0), (z1 - z0) * k, (x1 - x0) * k);
       g.setLineDash([]);
     }
     if (D.land) {
@@ -14845,12 +14845,12 @@ void main(){ ${SPOT("tile")}
         const s2 = R7() * l, o = (R7() - 0.5) * 7;
         g.fillStyle = `rgba(20,16,12,${0.05 + R7() * 0.1})`;
         g.beginPath();
-        g.ellipse(X6(z0 + uz * s2), Y14(x0 + ux * s2 + o), (0.6 + R7() * 3) * k, (0.3 + R7() * 0.8) * k, 0, 0, 7);
+        g.ellipse(X7(z0 + uz * s2), Y14(x0 + ux * s2 + o), (0.6 + R7() * 3) * k, (0.3 + R7() * 0.8) * k, 0, 0, 7);
         g.fill();
       }
       const bx = x0 - ux * 19, bz = z0 - uz * 19;
       g.save();
-      g.translate(X6(bz), Y14(bx));
+      g.translate(X7(bz), Y14(bx));
       g.rotate(Math.atan2(ux, uz));
       g.fillStyle = "#54595b";
       g.fillRect(-2.2 * k, -5.4 * k, 4.4 * k, 10.8 * k);
@@ -14884,18 +14884,18 @@ void main(){ ${SPOT("tile")}
     for (const [x, z] of D.spots) {
       const hot = !D.land;
       if (hot) {
-        const gr = g.createRadialGradient(X6(z), Y14(x), 0, X6(z), Y14(x), 8 * k);
+        const gr = g.createRadialGradient(X7(z), Y14(x), 0, X7(z), Y14(x), 8 * k);
         gr.addColorStop(0, "rgba(120,104,88,.5)");
         gr.addColorStop(0.5, "rgba(84,76,68,.28)");
         gr.addColorStop(1, "rgba(80,72,66,0)");
         g.fillStyle = gr;
-        g.fillRect(X6(z) - 9 * k, Y14(x) - 9 * k, 18 * k, 18 * k);
+        g.fillRect(X7(z) - 9 * k, Y14(x) - 9 * k, 18 * k, 18 * k);
       }
       if (D.land && id !== "kuz") continue;
       g.strokeStyle = white2;
       g.lineWidth = 0.32 * k;
       g.beginPath();
-      g.arc(X6(z), Y14(x), 5.6 * k, 0, 7);
+      g.arc(X7(z), Y14(x), 5.6 * k, 0, 7);
       g.stroke();
       line2(x - 7, z, x + 7, z, 0.3, white2);
       line2(x, z - 1.6, x, z + 1.6, 0.3, white2);
@@ -14903,7 +14903,7 @@ void main(){ ${SPOT("tile")}
     if (D.mark) {
       const [t2, x, z, h2] = D.mark;
       g.save();
-      g.transform(0, -1, -1, 0, X6(z), Y14(x));
+      g.transform(0, -1, -1, 0, X7(z), Y14(x));
       g.fillStyle = "rgba(214,215,208,.86)";
       g.font = `700 ${h2 * k}px "Barlow Condensed",sans-serif`;
       g.textAlign = "center";
@@ -16275,6 +16275,7 @@ void main(){ ${SPOT("tile")}
     const CL = polar(f.P, 0.2, 0, f.P.acl, _pol).CL + flap * (f.s.hl ?? 0.5);
     return Math.sqrt(2 * f.mass * G0 / (1.225 * f.s.S * CL));
   }
+  var offSpeed = (f, flap = 0.5) => clamp(stallSpeed(f, flap) * 0.98, 56, 96);
   var _pol = { CL: 0, CD: 0, cla: 0 };
   var _v2 = new THREE17.Vector3();
   var _f = new THREE17.Vector3();
@@ -16961,9 +16962,9 @@ void main(){ ${SPOT("tile")}
     o.u = u;
     o.x = q2.x;
     o.z = q2.z;
-    const a = l.a * DEG, X6 = q2.x - l.x, Z4 = q2.z - l.z;
-    o.s = -X6 * Math.sin(a) - Z4 * Math.cos(a);
-    o.lat = X6 * Math.cos(a) - Z4 * Math.sin(a);
+    const a = l.a * DEG, X7 = q2.x - l.x, Z4 = q2.z - l.z;
+    o.s = -X7 * Math.sin(a) - Z4 * Math.cos(a);
+    o.lat = X7 * Math.cos(a) - Z4 * Math.sin(a);
     const wi = l.wires, aim = wi.length > 3 ? (wi[1] + wi[2]) / 2 : wi[1] - 5;
     o.aim = aim;
     o.d = aim - o.s;
@@ -17035,7 +17036,7 @@ void main(){ ${SPOT("tile")}
   function caught(p2, u, i, o) {
     const f = p2.f, l = u.D.land, b = p2.b, a = l.a * DEG, v = Math.max(8, _v3.subVectors(f.vel, u.vel).setY(0).length()), best3 = l.wires.length > 3 ? 2 : 1, eg = o.n > 1 ? o.eg / o.n : 1, el = o.n > 1 ? o.el / o.n : 1;
     const pts = Math.round(clamp(104 - Math.abs(i - best3) * 11 - Math.max(0, eg - 0.18) * 34 - Math.max(0, el - 0.2) * 26 - Math.max(0, -(o.vs ?? -3) - 4.6) * 12 - Math.abs(o.lat) * 1.6, 12, 100));
-    const o2 = toShip(u, f.pos.x, f.pos.z, { x: 0, z: 0 }), X6 = o2.x - l.x, Z4 = o2.z - l.z, s2 = -X6 * Math.sin(a) - Z4 * Math.cos(a), lat = X6 * Math.cos(a) - Z4 * Math.sin(a);
+    const o2 = toShip(u, f.pos.x, f.pos.z, { x: 0, z: 0 }), X7 = o2.x - l.x, Z4 = o2.z - l.z, s2 = -X7 * Math.sin(a) - Z4 * Math.cos(a), lat = X7 * Math.cos(a) - Z4 * Math.sin(a);
     p2.rail = { u, kind: "trap", i, x: l.x - Math.sin(a) * s2, z: l.z - Math.cos(a) * s2, a, s: 0, v, v0: v, off: 0, len: 92, lat, lat0: o.lat, phase: "run", t: 0, pt: 0, hook: o.s };
     p2.trapped = { wire: i + 1, of: l.wires.length, pts, grade: rate(pts), high: eg > 0.5 ? o.gs > NOM ? "high" : "low" : "", line: Math.abs(o.lat) > 3.5 ? o.lat > 0 ? "right" : "left" : "", t: b.time };
     p2.stats.land = (p2.stats.land ?? 0) + 1;
@@ -19961,7 +19962,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       deck(k, [[5.48, 0.342, 0.965, 0.55, 0.66, 2.1, 3], [6.1, 0.275, 0.91, 0.55, 0.68, 2.1, 3], [6.8, 0.185, 0.878, 0.58, 0.69, 2.2, 3], [7.3, 0.145, 0.87, 0.58, 0.69, 2.6, 3], [9.4, 0.14, 0.858, 0.58, 0.69, 2.8, 3], [10.3, 0.14, 0.86, 0.58, 0.69, 2.4, 3]], { m: MAT.paint, dz: 0.4 });
       k.plate([[-0.31, 0.56, 5.42], [0.31, 0.56, 5.42], [0.24, 0.9, 5.43], [-0.24, 0.9, 5.43]], 0.02, MAT.dark);
       k.cockpit({ z: 4.58, y: 0.45, w: 0.32, floor: -0.84, panelZ: -0.66, screens: 3, seat: "mb", head: 0.35, coaming: 0.07 });
-      const Y14 = 0.135, X6 = (x) => 0.94 + (x - 0.94) * 1.04;
+      const Y14 = 0.135, X7 = (x) => 0.94 + (x - 0.94) * 1.04;
       k.both((s2, S4) => {
         k.poly([lip(4.54, 0.525, 0.415, 0.815, 0.395, 0.815, -0.355, 0.525, -0.375), lip(5, 0.52, 0.47, 0.905, 0.44, 0.905, -0.4, 0.52, -0.41, 0.2), lip(5.6, 0.45, 0.555, 0.94, 0.47, 0.94, -0.42, 0.45, -0.42, 0.22), lip(6.6, 0.4, 0.66, 0.94, 0.48, 0.935, -0.43, 0.4, -0.43, 0.22), lip(7.5, 0.35, 0.68, 0.915, 0.47, 0.905, -0.43, 0.35, -0.42, 0.22), lip(8.6, 0.3, 0.6, 0.78, 0.42, 0.78, -0.38, 0.3, -0.38, 0.22)], { closed: true, dz: 0.3, crease: 50, shearF: { kx: 0.42, k: -0.09, x: 0.67, y: 0.02, len: 0.8 }, mouth: { cut: 0, th: 0.026, depth: 2.4, r: 0.29, to: [0.62, 0], m: MAT.duct }, m: { ...MAT.paint, e: 10 }, lineStep: 0.9, lineOff: 0.95 });
         k.plate([[0.505, 0.45, 4.4], [0.505, -0.385, 4.46], [0.51, -0.4, 5.3], [0.51, 0.49, 5.3]], 0.018);
@@ -19970,7 +19971,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         k.in(`can${S4}`, () => k.wing([{ x: 0.955, y: 0.34, z: 4.95, c: 1.81, t: 0.045 }, { x: 1.16, y: 0.363, z: 5.27, c: 1.49, t: 0.045 }, { x: 2.15, y: 0.481, z: 6.81, c: 0.485, t: 0.04 }, { x: 2.2, y: 0.487, z: 6.92, c: 0.4, t: 0.03 }]));
         k.loft([[6.72, 0.02, 0.16, 0.1, 0.13, 2, 2, 0.955], [7.2, 0.16, 0.245, 0.01, 0.13, 1.7, 1.7, 0.94], [8.1, 0.29, 0.325, -0.1, Y14, 1.6, 1.6, 0.925], [9, 0.345, 0.355, -0.16, Y14, 1.6, 1.6, 0.915], [10, 0.36, 0.345, -0.175, Y14, 1.6, 1.6, 0.915], [11, 0.335, 0.305, -0.155, Y14, 1.6, 1.6, 0.92], [11.8, 0.285, 0.245, -0.09, 0.13, 1.7, 1.7, 0.93], [12.06, 0.03, 0.18, 0.05, 0.12, 2, 2, 0.84]], { n: 18, dz: 0.35, lines: false });
         const TE7 = (x) => 11.84 - (x - 1.226) * 0.0564, W16 = (x, z, t) => ({ x, y: Y14, z, c: TE7(x) - z, t });
-        k.wing([W16(0.93, 6.97, 0.036), W16(X6(1.09), 7.18, 0.038), W16(X6(1.895), 8.25, 0.045), W16(X6(1.975), 8.36, 0.045), W16(X6(2.85), 9.31, 0.05), W16(X6(2.862), 9.16, 0.047), W16(X6(3.82), 10.47, 0.052), W16(X6(3.93), 10.42, 0.05)], { dev: [{ n: `slatA${S4}`, a: X6(1.98), b: X6(2.84), h: 0.13, h2: 0.17, le: true }, { n: `slatB${S4}`, a: X6(2.87), b: X6(3.81), h: 0.225, h2: 0.22, le: true }, { n: `elvA${S4}`, a: 0.98, b: 2.52, h: 0.862, h2: 0.8205 }, { n: `elvB${S4}`, a: 2.55, b: 3.92, h: 0.833, h2: 0.727 }] });
+        k.wing([W16(0.93, 6.97, 0.036), W16(X7(1.09), 7.18, 0.038), W16(X7(1.895), 8.25, 0.045), W16(X7(1.975), 8.36, 0.045), W16(X7(2.85), 9.31, 0.05), W16(X7(2.862), 9.16, 0.047), W16(X7(3.82), 10.47, 0.052), W16(X7(3.93), 10.42, 0.05)], { dev: [{ n: `slatA${S4}`, a: X7(1.98), b: X7(2.84), h: 0.13, h2: 0.17, le: true }, { n: `slatB${S4}`, a: X7(2.87), b: X7(3.81), h: 0.225, h2: 0.22, le: true }, { n: `elvA${S4}`, a: 0.98, b: 2.52, h: 0.862, h2: 0.8205 }, { n: `elvB${S4}`, a: 2.55, b: 3.92, h: 0.833, h2: 0.727 }] });
         k.loft([[9.12, 0.012, 0.15, 0.12, Y14, 2, 2, 4.135], [9.25, 0.055, 0.215, 0.055, Y14, 3, 3, 4.135], [9.7, 0.065, 0.235, 0.035, Y14, 4, 4, 4.135], [11.9, 0.065, 0.235, 0.035, Y14, 4, 4, 4.135], [12.26, 0.05, 0.2, 0.07, Y14, 4, 4, 4.135]], { n: 12, lines: false, capB: true });
         lamp2(k, [4.135, 0.24, 9.75], s2, 0.022);
         {
@@ -19979,8 +19980,8 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           k.in(`brake${S4}`, () => k.patch(L, 12.48, 13.12, () => [1.02, 1.86], { out: 0.02, th: 0.02 }));
         }
         k.leg(`gear${S4}`, { top: [0.74, -0.34, 9.2], foot: [1.2, -1.385, 9.1], r: 0.325, w: 0.2, strut: 0.065, axis: [1, 0, 0.3], up: 84, brace: [0.45, -0.36, 8.6], offset: 0.13, well: [7.75, 9.45, 0.34, 0.86], doors: [{ pts: [[0.9, -0.24, 7.85], [0.9, -0.24, 9.35], [0.36, -0.437, 9.35], [0.36, -0.437, 7.85]], open: 74 }] });
-        pylon(k, X6(2.79), 0.1, 8.85, 2.1, 0.34, 0.05);
-        pylon(k, X6(1.89), 0.08, 8.1, 2.6, 0.33, 0.05);
+        pylon(k, X7(2.79), 0.1, 8.85, 2.1, 0.34, 0.05);
+        pylon(k, X7(1.89), 0.08, 8.1, 2.6, 0.33, 0.05);
         k.detail(() => {
           wicks(k, [1.4, Y14, 11.82], [3.9, Y14, 11.69], 6);
           k.rod([0.45, 0.02, 3.16], [0.53, 0.04, 3.24], 0.014, 6e-3, MAT.steel, 6);
@@ -20294,9 +20295,9 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           const W16 = (x, t, z = LE3(x), e = TE2(x)) => ({ x, y: yW2(x), z, c: e - z, t });
           k.wing([W16(1.5, 0.08, 9.95), W16(1.95, 0.095, 9.74), W16(2.3, 0.1), W16(4.4, 0.095), W16(6.5, 0.085), W16(6.72, 0.075, 12.02), W16(6.88, 0.06, 12.45), W16(6.94, 0.05, 12.85)], { parent: `swing${S4}`, dev: [{ n: `slatA${S4}`, a: 2.42, b: 4.4, h: 0.13, le: true }, { n: `slatB${S4}`, a: 4.44, b: 6.42, h: 0.14, h2: 0.16, le: true }, { n: `flapA${S4}`, a: 1.72, b: 4.12, h: 0.79, h2: 0.77 }, { n: `flapB${S4}`, a: 4.16, b: 6.45, h: 0.77, h2: 0.74 }] });
           for (let i = 0; i < 2; i++) {
-            const x = 2.66 + i * 1.36, X6 = x + 1.3, z = (q2) => TE2(q2) - 0.8 + (q2 - 2.66) * 0.045, y = (q2) => yW2(q2) + 0.077 - (q2 - 2.66) * 0.011;
+            const x = 2.66 + i * 1.36, X7 = x + 1.3, z = (q2) => TE2(q2) - 0.8 + (q2 - 2.66) * 0.045, y = (q2) => yW2(q2) + 0.077 - (q2 - 2.66) * 0.011;
             k.node(`spoil${i}${S4}`, { parent: `swing${S4}`, pivot: [x, y(x), z(x)] });
-            k.in(`spoil${i}${S4}`, () => k.plate([[x, y(x), z(x)], [X6, y(X6), z(X6)], [X6, y(X6) - 0.03, z(X6) + 0.34], [x, y(x) - 0.035, z(x) + 0.36]], 0.012));
+            k.in(`spoil${i}${S4}`, () => k.plate([[x, y(x), z(x)], [X7, y(X7), z(X7)], [X7, y(X7) - 0.03, z(X7) + 0.34], [x, y(x) - 0.035, z(x) + 0.36]], 0.012));
           }
           lamp2(k, [6.92, yW2(6.92), 12.9], s2, 0.028);
           k.detail(() => wicks(k, [4.6, yW2(4.6), TE2(4.6)], [6.7, yW2(6.7), TE2(6.7)], 4));
@@ -20543,18 +20544,18 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       k.blade([0, -1.9, 32.6], 0.3, 0.3, { sweep: 0.6, down: true });
       k.bay("bay1", L, { z0: 15.9, z1: 24.5, x0: -1, x1: 1, roof: 0.72 });
       k.both((s2, S4) => {
-        const A2 = `flexA${S4}`, B5 = `flexB${S4}`, X6 = 11.9;
+        const A2 = `flexA${S4}`, B5 = `flexB${S4}`, X7 = 11.9;
         k.node(A2, { pivot: [1.3, 1.2, 17], axis: [0, 0, 1] });
-        k.node(B5, { parent: A2, pivot: [X6, Y2(X6), 23], axis: [0, 0, 1] });
+        k.node(B5, { parent: A2, pivot: [X7, Y2(X7), 23], axis: [0, 0, 1] });
         k.in(A2, () => {
-          k.wing([st(0.9, 0.152, 4), st(1.7, 0.15, 4), st(5, 0.132, 3.8), st(X6, 0.105, 3.2)], { parent: A2, sub: 2, dev: [{ n: `flapA${S4}`, a: 1.8, b: 8.9, h: 0.77, h2: 0.73 }] });
+          k.wing([st(0.9, 0.152, 4), st(1.7, 0.15, 4), st(5, 0.132, 3.8), st(X7, 0.105, 3.2)], { parent: A2, sub: 2, dev: [{ n: `flapA${S4}`, a: 1.8, b: 8.9, h: 0.77, h2: 0.73 }] });
           eng2(10.35, 0.05, 13.06, A2);
           pylon(k, 5.6, 0.95, 12.5, 6, 0.8, 0.13);
           k.loft([[11.5, 0.05, 0.3, 0.1, 0.2, 3, 3, 5.6], [12, 0.2, 0.36, 0.06, 0.2, 4, 4, 5.6], [17.8, 0.2, 0.36, 0.06, 0.2, 4, 4, 5.6], [18.3, 0.05, 0.3, 0.1, 0.2, 3, 3, 5.6]], { n: 9, lines: false, dz: 1.2 });
           for (let i = 0; i < 3; i++) spoil(i, 9.3 + i * 0.86, A2);
         });
         k.in(B5, () => {
-          k.wing([st(X6, 0.105, 3.2), st(20, 0.095, 2.2), st(27.4, 0.085, 1.2), { ...st(28.1, 0.06, 1.2), z: LE5(28.1) + 0.35, c: C4(28.1) - 0.45 }, { ...st(28.22, 0.04, 1.2), z: LE5(28.22) + 0.9, c: C4(28.22) - 1.5 }], { parent: B5, sub: 2, dev: [{ n: `flapB${S4}`, a: 12.1, b: 17.1, h: 0.72, h2: 0.7 }] });
+          k.wing([st(X7, 0.105, 3.2), st(20, 0.095, 2.2), st(27.4, 0.085, 1.2), { ...st(28.1, 0.06, 1.2), z: LE5(28.1) + 0.35, c: C4(28.1) - 0.45 }, { ...st(28.22, 0.04, 1.2), z: LE5(28.22) + 0.9, c: C4(28.22) - 1.5 }], { parent: B5, sub: 2, dev: [{ n: `flapB${S4}`, a: 12.1, b: 17.1, h: 0.72, h2: 0.7 }] });
           eng2(18.15, 0.27, 19.1, B5);
           for (let i = 3; i < 7; i++) spoil(i, 12 + (i - 3) * 1.24, B5, 1.18);
           pod(k, 24.4, 0.2, [[28.2, 0.03], [28.7, 0.24], [29.6, 0.4], [31.4, 0.43], [33.2, 0.33], [34.2, 0.12], [34.6, 0.02]], { n: 12 });
@@ -20694,8 +20695,8 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           k.detail(() => wicks(k, [12, WY2 - 0.05, 27.56], [19.8, WY2 - 0.1, 28.13], 6));
         });
         for (const e of [2.8, 4.5]) {
-          const o = e > 3.5, X6 = o ? [4.02, 4.18, 4.42, 4.5, 4.5, 4.5] : [2.98, 2.9, 2.82, 2.8, 2.8, 2.8];
-          k.loft([[22.8, 0.52, -0.66, -2, -1.36, 9, 9, X6[0]], [24.6, 0.66, -0.62, -2.2, -1.4, 7, 7, X6[1]], [27, 0.8, -0.58, -2.42, -1.42, 4, 4, X6[2]], [29.2, 0.84, -0.55, -2.5, -1.43, 3, 3, X6[3]], [30.6, 0.83, -0.57, -2.42, -1.43, 2.5, 2.5, X6[4]], [31.95, 0.77, -0.68, -2.2, -1.43, 2.05, 2.05, X6[5]]], { n: 20, dz: 0.45, shearF: { f: (x, y) => (y + 1.36) * -0.8 + (o ? 1 : -1) * x * 0.5, len: 2.8 }, mouth: { th: 0.035, depth: 2.4, r: 0.52, to: [o ? 4.1 : 2.92, -1.4], fan: false, cut: 0 }, lineStep: 1.3, longS: [0.3, 0.7] });
+          const o = e > 3.5, X7 = o ? [4.02, 4.18, 4.42, 4.5, 4.5, 4.5] : [2.98, 2.9, 2.82, 2.8, 2.8, 2.8];
+          k.loft([[22.8, 0.52, -0.66, -2, -1.36, 9, 9, X7[0]], [24.6, 0.66, -0.62, -2.2, -1.4, 7, 7, X7[1]], [27, 0.8, -0.58, -2.42, -1.42, 4, 4, X7[2]], [29.2, 0.84, -0.55, -2.5, -1.43, 3, 3, X7[3]], [30.6, 0.83, -0.57, -2.42, -1.43, 2.5, 2.5, X7[4]], [31.95, 0.77, -0.68, -2.2, -1.43, 2.05, 2.05, X7[5]]], { n: 20, dz: 0.45, shearF: { f: (x, y) => (y + 1.36) * -0.8 + (o ? 1 : -1) * x * 0.5, len: 2.8 }, mouth: { th: 0.035, depth: 2.4, r: 0.52, to: [o ? 4.1 : 2.92, -1.4], fan: false, cut: 0 }, lineStep: 1.3, longS: [0.3, 0.7] });
           k.nozzle({ x: e, under: true, y: -1.43, z: 31.85, r0: 0.745, r1: 0.55, len: 1.85, petals: 12, open: 0.26, inner: 2.2, node: `noz${o ? 1 : 0}${S4}`, m: tint(MAT.petal, "#5d5852") });
         }
         k.node(`stab${S4}`, { pivot: [0.3, 2.5, 41] });
@@ -20802,28 +20803,28 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
             k.plate(up4 > 0 ? q2 : q2.slice().reverse(), 0.02);
           });
         }
-        const X6 = 4.1;
-        k.loft([[6, 1.52, 1.06, 0.15, 0.36, 3, 4, X6], [7, 1.68, 1.12, 0.15, 0.34, 3, 4, X6], [9, 1.75, 1.08, 0.12, 0.32, 3, 4, X6], [11, 1.7, 0.9, 0.08, 0.28, 3, 4, X6], [13, 1.55, 0.62, 0.02, 0.2, 3, 4, X6], [14.6, 1.38, 0.4, -0.05, 0.12, 3, 4, X6], [15.1, 1.32, 0.33, -0.08, 0.08, 3, 4, X6]], { n: 30, dz: 0.3, lines: false, bell: [3.6, 1.35], shearF: { f: (x) => {
+        const X7 = 4.1;
+        k.loft([[6, 1.52, 1.06, 0.15, 0.36, 3, 4, X7], [7, 1.68, 1.12, 0.15, 0.34, 3, 4, X7], [9, 1.75, 1.08, 0.12, 0.32, 3, 4, X7], [11, 1.7, 0.9, 0.08, 0.28, 3, 4, X7], [13, 1.55, 0.62, 0.02, 0.2, 3, 4, X7], [14.6, 1.38, 0.4, -0.05, 0.12, 3, 4, X7], [15.1, 1.32, 0.33, -0.08, 0.08, 3, 4, X7]], { n: 30, dz: 0.3, lines: false, bell: [3.6, 1.35], shearF: { f: (x) => {
           const u = Math.abs(x) / 0.76;
           return u < 1 ? 0.55 * (1 - u) : 0.2 * (u - 1);
-        }, len: 2 }, mouth: { th: 0.05, depth: 2.3, r: 0.55, to: [X6, 0.5], fan: false, m: tint(MAT.duct, "#6b7074") } });
+        }, len: 2 }, mouth: { th: 0.05, depth: 2.3, r: 0.55, to: [X7, 0.5], fan: false, m: tint(MAT.duct, "#6b7074") } });
         k.detail(() => {
           const p2 = (i, d) => {
-            const x = X6 - 1.4 + i * 0.7;
+            const x = X7 - 1.4 + i * 0.7;
             return on(x, 5.52 + (i % 2 ? 0.42 : 0) * -1 + 0.2 + d);
           };
           for (let i = 0; i < 4; i++) k.plate([p2(i, 0), p2(i + 1, 0), p2(i + 1, 0.2), p2(i, 0.2)].reverse(), 0.02, MAT.dark);
         });
         const hot = tint(MAT.titan, "#5a5550", 0.55, 0.45);
-        for (const [a, b] of [[2.85, X6], [X6, 5.42]]) {
-          const f = (x) => 14.75 + Math.abs(x - X6) * 0.62, g = (x) => te(x) - 0.5, q2 = [on(a, f(a), 1, 0.016), on(b, f(b), 1, 0.016), on(b, g(b), 1, 0.016), on(a, g(a), 1, 0.016)];
+        for (const [a, b] of [[2.85, X7], [X7, 5.42]]) {
+          const f = (x) => 14.75 + Math.abs(x - X7) * 0.62, g = (x) => te(x) - 0.5, q2 = [on(a, f(a), 1, 0.016), on(b, f(b), 1, 0.016), on(b, g(b), 1, 0.016), on(a, g(a), 1, 0.016)];
           k.plate(q2.slice().reverse(), 0.024, hot);
         }
         k.detail(() => {
           for (const x of [3.2, 3.65, 4.55, 5]) k.plate([on(x - 0.03, 15.5, 1, 0.024), on(x + 0.03, 15.5, 1, 0.024), on(x + 0.03, te(x) - 0.55, 1, 0.024), on(x - 0.03, te(x) - 0.55, 1, 0.024)].reverse(), 0.012, MAT.dark);
         });
         k.plate([[2.95, 0, 15.11], [5.25, 0, 15.11], [4.95, 0.3, 15.11], [3.25, 0.3, 15.11]], 0.05, MAT.hot);
-        (k.anchors.exhaust ||= []).push({ p: [X6 * s2, 0.28, 15.3], r: 0.36, r0: 1.2, len: 0.4, petals: 0, open: 0.02, node: "hull", flat: 3 });
+        (k.anchors.exhaust ||= []).push({ p: [X7 * s2, 0.28, 15.3], r: 0.36, r0: 1.2, len: 0.4, petals: 0, open: 0.02, node: "hull", flat: 3 });
         k.bay("bay1", L, { z0: 6.2, z1: 12.5, x0: 0.12, x1: 1.7, roof: 0.66, cham: 0.34 });
         k.leg(`gear${S4}`, { top: [6.1, -0.22, 11], foot: [6.1, -2.81, 11.1], r: 0.56, w: 0.34, twin: 0.72, tandem: 1.24, strut: 0.15, axis: [1, 0, 0], up: 88, brace: [6.1, -0.25, 9.7], well: [7.3, 11.9, 5.45, 6.8], doors: [{ pts: [[6.84, -0.74, 7.35], [6.84, -0.66, 11.85], [5.42, -0.76, 11.85], [5.42, -0.86, 7.35]], open: 88 }] });
         lamp2(k, [25.6, 0.02, 17.9], s2, 0.045);
@@ -21129,18 +21130,18 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
       });
       k.bay("bay1", L, { z0: 16.95, z1: 24.25, x0: -1.12, x1: 1.12, roof: 0.5 });
       k.both((s2, S4) => {
-        const A2 = `flexA${S4}`, B5 = `flexB${S4}`, X6 = 9;
+        const A2 = `flexA${S4}`, B5 = `flexB${S4}`, X7 = 9;
         k.node(A2, { pivot: [1.3, 0.28, 17], axis: [0, 0, 1] });
-        k.node(B5, { parent: A2, pivot: [X6, Y3(X6), 21.5], axis: [0, 0, 1] });
+        k.node(B5, { parent: A2, pivot: [X7, Y3(X7), 21.5], axis: [0, 0, 1] });
         const fence2 = (x, a, b) => k.plate([[x, Y3(x) + 0.1, LE7(x) + a], [x, Y3(x) + 0.5, LE7(x) + a + 0.5], [x, Y3(x) + 0.46, LE7(x) + b * 0.6], [x, Y3(x) + 0.12, LE7(x) + b]], 0.03);
         k.in(A2, () => {
-          k.wing([st3(0.9, 0.135, 2.5), st3(6.4, 0.13, 2), st3(X6, 0.125, 1.6)], { parent: A2, sub: 2, dev: [{ n: `flapA${S4}`, a: 1.6, b: 5.45, h: 0.82, h2: 0.8 }, { n: `flapB${S4}`, a: 7.25, b: 8.95, h: 0.78, h2: 0.77 }] });
+          k.wing([st3(0.9, 0.135, 2.5), st3(6.4, 0.13, 2), st3(X7, 0.125, 1.6)], { parent: A2, sub: 2, dev: [{ n: `flapA${S4}`, a: 1.6, b: 5.45, h: 0.82, h2: 0.8 }, { n: `flapB${S4}`, a: 7.25, b: 8.95, h: 0.78, h2: 0.77 }] });
           eng2(6.35, 10.68, -0.57, true);
           hang(3.5, 14.9);
           fence2(8.96, 0.15, 5.4);
         });
         k.in(B5, () => {
-          k.wing([st3(X6, 0.125, 1.6), st3(13.2, 0.12, 1.2), st3(18, 0.11, 0.8), st3(24.45, 0.1, 0), { ...st3(24.8, 0.08, 0), z: LE7(24.8) + 0.12, c: C5(24.8) - 0.3 }, { ...st3(25.02, 0.06, 0), z: LE7(25) + 0.5, c: C5(25) - 0.95 }], { parent: B5, sub: 2, dev: [{ n: `flapC${S4}`, a: 9.05, b: 14.3, h: 0.77, h2: 0.745 }, { n: `ailA${S4}`, a: 14.5, b: 19.6, h: 0.76, h2: 0.74 }, { n: `ailB${S4}`, a: 19.65, b: 24.4, h: 0.74, h2: 0.72 }] });
+          k.wing([st3(X7, 0.125, 1.6), st3(13.2, 0.12, 1.2), st3(18, 0.11, 0.8), st3(24.45, 0.1, 0), { ...st3(24.8, 0.08, 0), z: LE7(24.8) + 0.12, c: C5(24.8) - 0.3 }, { ...st3(25.02, 0.06, 0), z: LE7(25) + 0.5, c: C5(25) - 0.95 }], { parent: B5, sub: 2, dev: [{ n: `flapC${S4}`, a: 9.05, b: 14.3, h: 0.77, h2: 0.745 }, { n: `ailA${S4}`, a: 14.5, b: 19.6, h: 0.76, h2: 0.74 }, { n: `ailB${S4}`, a: 19.65, b: 24.4, h: 0.74, h2: 0.72 }] });
           eng2(12.2, 13.98, -0.45, false);
           hang(9.3, 19.3);
           lamp2(k, [24.98, -0.5, 30.4], s2, 0.05);
@@ -21534,12 +21535,12 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
             k.plate(up4 > 0 ? q2 : q2.slice().reverse(), 0.02);
           });
         }
-        const X6 = 5.3;
-        k.loft([[6.5, 1.35, 1.12, 0.3, 0.6, 3, 4, X6], [7.9, 1.6, 1.5, 0.3, 0.62, 3, 4, X6], [10, 1.75, 1.62, 0.3, 0.64, 3, 4, X6], [12.6, 1.7, 1.4, 0.3, 0.62, 3, 4, X6], [15, 1.5, 1, 0.25, 0.5, 3, 4, X6], [16.6, 1.3, 0.72, 0.2, 0.42, 3, 4, X6]], { n: 26, dz: 0.35, lines: false, bell: [3.2, 1.3], shearF: { f: (x) => x * 0.6745, len: 2.4 }, mouth: { th: 0.05, depth: 2.4, r: 0.55, to: [X6, 0.75], fan: false, m: tint(MAT.duct, "#6b7074") } });
-        const tr = [on(X6 - 1.2, 16, 1, 0.02), on(X6 + 1.2, 16, 1, 0.02), on(X6 + 1.1, 17.9, 1, 0.02), on(X6 - 1.1, 18.9, 1, 0.02)];
+        const X7 = 5.3;
+        k.loft([[6.5, 1.35, 1.12, 0.3, 0.6, 3, 4, X7], [7.9, 1.6, 1.5, 0.3, 0.62, 3, 4, X7], [10, 1.75, 1.62, 0.3, 0.64, 3, 4, X7], [12.6, 1.7, 1.4, 0.3, 0.62, 3, 4, X7], [15, 1.5, 1, 0.25, 0.5, 3, 4, X7], [16.6, 1.3, 0.72, 0.2, 0.42, 3, 4, X7]], { n: 26, dz: 0.35, lines: false, bell: [3.2, 1.3], shearF: { f: (x) => x * 0.6745, len: 2.4 }, mouth: { th: 0.05, depth: 2.4, r: 0.55, to: [X7, 0.75], fan: false, m: tint(MAT.duct, "#6b7074") } });
+        const tr = [on(X7 - 1.2, 16, 1, 0.02), on(X7 + 1.2, 16, 1, 0.02), on(X7 + 1.1, 17.9, 1, 0.02), on(X7 - 1.1, 18.9, 1, 0.02)];
         k.plate(tr.slice().reverse(), 0.03, tint(MAT.titan, "#4a4744", 0.6, 0.4));
-        k.plate([[X6 - 1.15, 0.36, 16.62], [X6 + 1.15, 0.36, 16.62], [X6 + 0.95, 0.64, 16.62], [X6 - 0.95, 0.64, 16.62]], 0.05, MAT.hot);
-        (k.anchors.exhaust ||= []).push({ p: [X6 * s2, 0.62, 16.8], r: 0.42, r0: 1.2, len: 0.4, petals: 0, open: 0.02, node: "hull", flat: 3 });
+        k.plate([[X7 - 1.15, 0.36, 16.62], [X7 + 1.15, 0.36, 16.62], [X7 + 0.95, 0.64, 16.62], [X7 - 0.95, 0.64, 16.62]], 0.05, MAT.hot);
+        (k.anchors.exhaust ||= []).push({ p: [X7 * s2, 0.62, 16.8], r: 0.42, r0: 1.2, len: 0.4, petals: 0, open: 0.02, node: "hull", flat: 3 });
         k.bay("bay1", L, { z0: 7, z1: 15.2, x0: 0.14, x1: 2.24, roof: 0.62 });
         k.leg(`gear${S4}`, { top: [6.4, -0.35, 13.6], foot: [6.4, -2.85, 13.65], r: 0.58, w: 0.36, twin: 0.76, tandem: 1.3, strut: 0.16, axis: [1, 0, 0], up: 88, brace: [6.4, -0.35, 12.2], well: [10.1, 14.5, 5.7, 7.1], doors: [{ pts: [[7.14, -0.95, 10.15], [7.14, -0.82, 14.45], [5.68, -0.98, 14.45], [5.68, -1.1, 10.15]], open: 88 }] });
         lamp2(k, [26.4, 0.02, 18.4], s2, 0.045);
@@ -21637,18 +21638,18 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
         k.in(`brakeD${S4}`, () => k.plate(flap.map(([x, z]) => on(x, z, -1)).reverse(), 0.022));
         for (const x of [2.54, 4.83]) k.loft([[17.5, 8e-3, yW5(x) - 0.05, yW5(x) - 0.09, yW5(x) - 0.07, 2, 2, x], [18.2, 0.06, yW5(x) + 0.02, yW5(x) - 0.25, yW5(x) - 0.08, 2, 2, x], [18.9, 0.08, yW5(x) + 0.03, yW5(x) - 0.33, yW5(x) - 0.09, 2, 2, x], [19.5, 0.06, yW5(x) + 0.02, yW5(x) - 0.24, yW5(x) - 0.08, 2, 2, x], [20.15, 8e-3, yW5(x) - 0.04, yW5(x) - 0.08, yW5(x) - 0.06, 2, 2, x]], { n: 12, dz: 0.3, lines: false });
         {
-          const N4 = k.lod ? 16 : 32, X6 = 0.525, Y14 = 0.21, O3 = 0.21, edge2 = (a) => {
+          const N4 = k.lod ? 16 : 32, X7 = 0.525, Y14 = 0.21, O3 = 0.21, edge2 = (a) => {
             let r = 0.4;
             const c = Math.sin(a), d = Math.cos(a);
             for (let q2 = 0.4; q2 < 1.4; q2 += 0.01) {
-              const x = X6 + c * q2, y = Y14 + d * q2, h2 = y > O3 ? 0.565 : 0.57;
+              const x = X7 + c * q2, y = Y14 + d * q2, h2 = y > O3 ? 0.565 : 0.57;
               if (x < 0 || (x / 1.08) ** 3 + (Math.abs(y - O3) / h2) ** 3 > 1) break;
               r = q2;
             }
-            return [Math.max(0, X6 + c * r), Y14 + d * r, 22.2];
+            return [Math.max(0, X7 + c * r), Y14 + d * r, 22.2];
           };
           const at2 = Array.from({ length: N4 }, (_, i) => i / N4 * Math.PI * 2);
-          k.rings([at2.map(edge2), at2.map((a) => [X6 + Math.sin(a) * 0.46, Y14 + Math.cos(a) * 0.46, 22.17])], { m: tint(MAT.burnt, "#6a655d", 0.55, 0.5), crease: 30 });
+          k.rings([at2.map(edge2), at2.map((a) => [X7 + Math.sin(a) * 0.46, Y14 + Math.cos(a) * 0.46, 22.17])], { m: tint(MAT.burnt, "#6a655d", 0.55, 0.5), crease: 30 });
         }
         k.nozzle({ x: 0.525, y: 0.21, z: 22.12, r0: 0.5, r1: 0.468, len: 0.36, petals: 24, open: 0.1, inner: 2, node: `noz1${S4}`, ridge: 6e-3, m: tint(MAT.petal, "#3d3a37") });
         for (const [x, y, z] of [[1.17, 0.5, 21.45], [1.05, -0.32, 21.5]]) k.loft([[z, 0.01, y + 0.01, y - 0.01, y, 2, 2, x], [z + 0.14, 0.05, y + 0.055, y - 0.055, y, 2, 2, x], [z + 0.55, 0.035, y + 0.04, y - 0.04, y, 2, 2, x - 0.02], [z + 0.75, 6e-3, y + 0.01, y - 0.01, y, 2, 2, x - 0.04]], { n: 10, dz: 0.3, lines: false });
@@ -21781,8 +21782,8 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
           }
           for (const [x, z] of [[1.42, 2.85], [1.68, 3.2]]) k.plate(Array.from({ length: 14 }, (_, i) => {
             const a = i * Math.PI / 7;
-            const X6 = x + 0.085 * Math.sin(a), Z4 = z + 0.085 * Math.cos(a);
-            return over(X6, Z4, 0.014);
+            const X7 = x + 0.085 * Math.sin(a), Z4 = z + 0.085 * Math.cos(a);
+            return over(X7, Z4, 0.014);
           }), 0.01, tint(MAT.dielectric, "#39424c"));
           const lid2 = [[0.62, 3.35], [0.62, 4], [0.62, 4.7], [0.62, 5.4]];
           for (let i = 0; i < 3; i++) strip2(k, T4(...lid2[i], 8e-3), T4(...lid2[i + 1], 8e-3), [0.04, -0.02, 0], pale);
@@ -22735,22 +22736,22 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
     }
     boxBase(k, i, r) {
-      const { x, y, w, h: h2, t } = i, b = t === "lamps" || t === "arms" || t === "gear" ? 6 : 19, X6 = x - w / 2, Y14 = y - h2 / 2;
+      const { x, y, w, h: h2, t } = i, b = t === "lamps" || t === "arms" || t === "gear" ? 6 : 19, X7 = x - w / 2, Y14 = y - h2 / 2;
       k.fillStyle = "rgba(0,0,0,.42)";
-      rr2(k, X6 - b + 2, Y14 - b + 5, w + b * 2, h2 + b * 2, 9);
+      rr2(k, X7 - b + 2, Y14 - b + 5, w + b * 2, h2 + b * 2, 9);
       k.fill();
       const g = k.createLinearGradient(0, Y14 - b, 0, Y14 + h2 + b);
       g.addColorStop(0, "#3d4144");
       g.addColorStop(0.2, "#24272a");
       g.addColorStop(1, "#1b1d1f");
       k.fillStyle = g;
-      rr2(k, X6 - b, Y14 - b, w + b * 2, h2 + b * 2, 9);
+      rr2(k, X7 - b, Y14 - b, w + b * 2, h2 + b * 2, 9);
       k.fill();
       k.strokeStyle = "rgba(255,255,255,.13)";
       k.lineWidth = 1.2;
       k.stroke();
       k.fillStyle = "#050807";
-      rr2(k, X6, Y14, w, h2, 4);
+      rr2(k, X7, Y14, w, h2, 4);
       k.fill();
       if (b > 6) {
         const key = (a, c, d, e) => {
@@ -22762,14 +22763,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           k.fillRect(a, c, d, 1.4);
         }, nx = w > 330 ? 7 : 5, ny = h2 > 250 ? 5 : h2 > 120 ? 4 : 0;
         for (let j = 0; j < nx; j++) {
-          const q2 = X6 + w * (j + 0.5) / nx - 9;
+          const q2 = X7 + w * (j + 0.5) / nx - 9;
           key(q2, Y14 - 14, 18, 9);
           if (ny) key(q2, Y14 + h2 + 5, 18, 9);
         }
         for (let j = 0; j < ny; j++) {
           const q2 = Y14 + h2 * (j + 0.5) / ny - 9;
-          key(X6 - 14, q2, 9, 18);
-          key(X6 + w + 5, q2, 9, 18);
+          key(X7 - 14, q2, 9, 18);
+          key(X7 + w + 5, q2, 9, 18);
         }
       }
     }
@@ -22976,10 +22977,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     lamps(k, i, f, p2) {
       const { x, y, w, h: h2 } = i, hp = p2.hp / p2.maxHp, on = [[p2.fire > 0, "FIRE", RED4], [hp < 0.7 || f.hurt.eng[0] > 0.4 || f.hurt.eng[1] > 0.4, "CAUTION", AMB2], [f.fuel < f.s.fuel * 0.12, "FUEL LOW", AMB2]], q2 = w / 3;
       on.forEach(([v, t, c], j) => {
-        const X6 = x - w / 2 + q2 * j;
+        const X7 = x - w / 2 + q2 * j;
         k.fillStyle = v && (c !== RED4 || this.t % 0.5 < 0.3) ? c : "#191512";
-        k.fillRect(X6 + 2, y - h2 / 2 + 2, q2 - 4, h2 - 4);
-        this.txt(k, t, X6 + q2 / 2, y + 1, h2 * 0.5, v ? "#120a06" : "#4d4438", "center", 700);
+        k.fillRect(X7 + 2, y - h2 / 2 + 2, q2 - 4, h2 - 4);
+        this.txt(k, t, X7 + q2 / 2, y + 1, h2 * 0.5, v ? "#120a06" : "#4d4438", "center", 700);
       });
     }
     gear(k, i, f) {
@@ -23029,18 +23030,18 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.metric() ? `${Math.round(d / 1e3)}` : `${Math.round(d / 1852)}`;
     }
     radar(k, i, f, p2) {
-      const { x, y, w, h: h2 } = i, X6 = x - w / 2, Y14 = y - h2 / 2, C7 = this.colour ? CYN : GRN, L = this.colour ? "#1d5f78" : DGR, s2 = Math.min(w, h2) / 270, R7 = this.v.game?.hud.reach ?? 3e4;
+      const { x, y, w, h: h2 } = i, X7 = x - w / 2, Y14 = y - h2 / 2, C7 = this.colour ? CYN : GRN, L = this.colour ? "#1d5f78" : DGR, s2 = Math.min(w, h2) / 270, R7 = this.v.game?.hud.reach ?? 3e4;
       k.beginPath();
-      k.rect(X6, Y14, w, h2);
+      k.rect(X7, Y14, w, h2);
       k.clip();
       k.strokeStyle = L;
       k.lineWidth = 1.4;
       k.beginPath();
       for (const q2 of [0.25, 0.5, 0.75]) {
-        k.moveTo(X6 + w * q2, Y14);
-        k.lineTo(X6 + w * q2, Y14 + h2);
-        k.moveTo(X6, Y14 + h2 * q2);
-        k.lineTo(X6 + w, Y14 + h2 * q2);
+        k.moveTo(X7 + w * q2, Y14);
+        k.lineTo(X7 + w * q2, Y14 + h2);
+        k.moveTo(X7, Y14 + h2 * q2);
+        k.lineTo(X7 + w, Y14 + h2 * q2);
       }
       k.stroke();
       if (p2.radarOut || !p2.radarOn) {
@@ -23084,18 +23085,18 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         } else k.fillRect(U2 - 6 * s2, V4 - 3.5 * s2, 12 * s2, 7 * s2);
       }
       const l = p2.lock;
-      this.txt(k, l ? "STT" : "TWS", X6 + 8, Y14 + 13 * s2, 16 * s2, C7, "left");
-      this.txt(k, this.km(R7), X6 + w - 8, Y14 + 13 * s2, 16 * s2, C7, "right");
+      this.txt(k, l ? "STT" : "TWS", X7 + 8, Y14 + 13 * s2, 16 * s2, C7, "left");
+      this.txt(k, this.km(R7), X7 + w - 8, Y14 + 13 * s2, 16 * s2, C7, "right");
       if (l?.pos) {
         const d = l.pos.distanceTo(p2.pos), v = l.f ? -(((l.pos.x - p2.pos.x) * (l.f.vel.x - f.vel.x) + (l.pos.y - p2.pos.y) * (l.f.vel.y - f.vel.y) + (l.pos.z - p2.pos.z) * (l.f.vel.z - f.vel.z)) / d) : 0;
-        this.txt(k, `R ${(d / (this.metric() ? 1e3 : 1852)).toFixed(1)}`, X6 + 8, Y14 + h2 - 14 * s2, 17 * s2, C7, "left");
-        this.txt(k, `VC ${Math.round(v * (this.metric() ? 3.6 : kt))}`, X6 + w - 8, Y14 + h2 - 14 * s2, 17 * s2, C7, "right");
+        this.txt(k, `R ${(d / (this.metric() ? 1e3 : 1852)).toFixed(1)}`, X7 + 8, Y14 + h2 - 14 * s2, 17 * s2, C7, "left");
+        this.txt(k, `VC ${Math.round(v * (this.metric() ? 3.6 : kt))}`, X7 + w - 8, Y14 + h2 - 14 * s2, 17 * s2, C7, "right");
       }
     }
     map(k, i, f, p2) {
-      const { x, y, w, h: h2 } = i, X6 = x - w / 2, Y14 = y - h2 / 2, cy = Y14 + h2 * 0.66, R7 = 16e3, u = h2 * 0.62 / R7, hd = Math.atan2(f.fwd.x, -f.fwd.z), s2 = Math.min(w, h2) / 270;
+      const { x, y, w, h: h2 } = i, X7 = x - w / 2, Y14 = y - h2 / 2, cy = Y14 + h2 * 0.66, R7 = 16e3, u = h2 * 0.62 / R7, hd = Math.atan2(f.fwd.x, -f.fwd.z), s2 = Math.min(w, h2) / 270;
       k.beginPath();
-      k.rect(X6, Y14, w, h2);
+      k.rect(X7, Y14, w, h2);
       k.clip();
       const c = this.v.game?.chart;
       if (c) {
@@ -23107,7 +23108,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.drawImage(c.im, (c.x - c.span / 2 - p2.pos.x) * u, (c.z - c.span / 2 - p2.pos.z) * u, q2, q2);
         k.restore();
         k.fillStyle = "rgba(4,14,20,.42)";
-        k.fillRect(X6, Y14, w, h2);
+        k.fillRect(X7, Y14, w, h2);
       }
       k.strokeStyle = "rgba(220,240,255,.55)";
       k.lineWidth = 1.3;
@@ -23164,14 +23165,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.txt(k, String(Math.round(D) % 360).padStart(3, "0"), x, Y14 + 15 * s2, 18 * s2, WHT, "center", 700);
     }
     sms(k, i, f, p2) {
-      const { x, y, w, h: h2 } = i, X6 = x - w / 2, Y14 = y - h2 / 2, S4 = p2.shape, u = Math.min(w * 0.8 / S4.span, h2 * 0.5 / S4.len), cy = Y14 + h2 * 0.29, zc = (S4.z0 + S4.z1) / 2, C7 = this.colour ? CYN : GRN, L = (q3) => {
+      const { x, y, w, h: h2 } = i, X7 = x - w / 2, Y14 = y - h2 / 2, S4 = p2.shape, u = Math.min(w * 0.8 / S4.span, h2 * 0.5 / S4.len), cy = Y14 + h2 * 0.29, zc = (S4.z0 + S4.z1) / 2, C7 = this.colour ? CYN : GRN, L = (q3) => {
         k.beginPath();
         q3.forEach(([a2, b2], j) => (j ? k.lineTo : k.moveTo).call(k, x + a2 * u, cy + (b2 - zc) * u));
         k.closePath();
         k.stroke();
       };
       k.beginPath();
-      k.rect(X6, Y14, w, h2);
+      k.rect(X7, Y14, w, h2);
       k.clip();
       k.strokeStyle = this.colour ? "#4b8ea6" : DGR;
       k.lineWidth = 1.8;
@@ -23189,32 +23190,32 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (sel) {
           k.strokeStyle = "#ffe98f";
           k.lineWidth = 1.4;
-          k.strokeRect(X6 + 4, Q4 - q2 * 0.46, w - 8, q2 * 0.92);
+          k.strokeRect(X7 + 4, Q4 - q2 * 0.46, w - 8, q2 * 0.92);
         }
-        this.txt(k, (g ? g.w.name : "Gun").slice(0, Math.floor(w / (q2 * 0.52)) - 4), X6 + 10, Q4 + 1, q2 * 0.66, c, "left");
-        this.txt(k, String(g ? g.n : p2.gun.ammo), X6 + w - 10, Q4 + 1, q2 * 0.66, c, "right", 700);
+        this.txt(k, (g ? g.w.name : "Gun").slice(0, Math.floor(w / (q2 * 0.52)) - 4), X7 + 10, Q4 + 1, q2 * 0.66, c, "left");
+        this.txt(k, String(g ? g.n : p2.gun.ammo), X7 + w - 10, Q4 + 1, q2 * 0.66, c, "right", 700);
       }
     }
     eng(k, i, f, p2) {
-      const { x, y, w, h: h2 } = i, X6 = x - w / 2, Y14 = y - h2 / 2, n3 = p2.spec.n, rows2 = [["RPM", (e) => GAUGE.rpm().two(f, e), 110, "%"], ["TEMP", (e) => GAUGE.temp().two(f, e) * 100, 1100, ""], ["NOZ", () => GAUGE.noz().two(f), 100, "%"], ["FUEL", () => f.fuel / f.s.fuel * 100, 100, "%"]], q2 = Math.min(h2 / 4.4, 66);
+      const { x, y, w, h: h2 } = i, X7 = x - w / 2, Y14 = y - h2 / 2, n3 = p2.spec.n, rows2 = [["RPM", (e) => GAUGE.rpm().two(f, e), 110, "%"], ["TEMP", (e) => GAUGE.temp().two(f, e) * 100, 1100, ""], ["NOZ", () => GAUGE.noz().two(f), 100, "%"], ["FUEL", () => f.fuel / f.s.fuel * 100, 100, "%"]], q2 = Math.min(h2 / 4.4, 66);
       rows2.forEach(([t, v, hi, un], j) => {
         const Q4 = Y14 + (h2 - q2 * 4) / 2 + q2 * (j + 0.5);
-        this.txt(k, t, X6 + 10, Q4, Math.min(18, q2 * 0.4), CYN, "left");
+        this.txt(k, t, X7 + 10, Q4, Math.min(18, q2 * 0.4), CYN, "left");
         const m4 = j === 3 ? 1 : n3;
         for (let e = 0; e < m4; e++) {
-          const z = v(e), bh = q2 * 0.56 / m4, b0 = X6 + w * 0.32, bw = w * 0.4, yy = Q4 - q2 * 0.28 + e * bh;
+          const z = v(e), bh = q2 * 0.56 / m4, b0 = X7 + w * 0.32, bw = w * 0.4, yy = Q4 - q2 * 0.28 + e * bh;
           k.fillStyle = "#12303a";
           k.fillRect(b0, yy + 1, bw, bh - 2);
           k.fillStyle = z / hi > 0.93 && j < 2 ? AMB2 : j === 3 && z < 12 ? RED4 : GRN;
           k.fillRect(b0, yy + 1, bw * clamp(z / hi), bh - 2);
-          if (!e) this.txt(k, Math.round(z) + un, X6 + w - 8, Q4, Math.min(19, q2 * 0.42), WHT, "right");
+          if (!e) this.txt(k, Math.round(z) + un, X7 + w - 8, Q4, Math.min(19, q2 * 0.42), WHT, "right");
         }
       });
     }
     pfd(k, i, f) {
-      const { x, y, w, h: h2 } = i, X6 = x - w / 2, Y14 = y - h2 / 2, m4 = this.metric();
+      const { x, y, w, h: h2 } = i, X7 = x - w / 2, Y14 = y - h2 / 2, m4 = this.metric();
       k.beginPath();
-      k.rect(X6, Y14, w, h2);
+      k.rect(X7, Y14, w, h2);
       k.clip();
       this.horizon(k, x, y, Math.min(w, h2) * 0.52, f, true);
       const tape = (a, v, st6, lab) => {
@@ -23243,21 +23244,21 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.strokeRect(a, y - 13, wd, 26);
         this.txt(k, String(Math.round(v)), a + wd / 2, y + 1, 17, WHT, "center", 700);
       };
-      tape(X6, f.ias * (m4 ? 3.6 : kt), m4 ? 50 : 20, 0);
-      tape(X6 + w * 0.8, f.pos.y * (m4 ? 1 : ft), m4 ? 100 : 200, 1);
+      tape(X7, f.ias * (m4 ? 3.6 : kt), m4 ? 50 : 20, 0);
+      tape(X7 + w * 0.8, f.pos.y * (m4 ? 1 : ft), m4 ? 100 : 200, 1);
       const hd = (Math.atan2(f.fwd.x, -f.fwd.z) / DEG + 360) % 360;
       k.fillStyle = "rgba(0,0,0,.6)";
-      k.fillRect(X6, Y14, w, 26);
+      k.fillRect(X7, Y14, w, 26);
       for (let a = Math.ceil((hd - 30) / 10) * 10; a < hd + 30; a += 10) this.txt(k, { 0: "N", 90: "E", 180: "S", 270: "W" }[(a + 360) % 360] ?? String((a + 360) % 360 / 10), x + (a - hd) / 30 * w * 0.46, Y14 + 14, 15, WHT);
-      this.txt(k, `M ${f.mach.toFixed(2)}`, X6 + 6, Y14 + h2 - 14, 15, GRN, "left", 700);
+      this.txt(k, `M ${f.mach.toFixed(2)}`, X7 + 6, Y14 + h2 - 14, 15, GRN, "left", 700);
     }
     ded(k, i, f, p2) {
-      const { x, y, w, h: h2 } = i, X6 = x - w / 2, Y14 = y - h2 / 2, b = this.b?.terrain?.bases?.[0], [, d] = b ? this.rel(p2, b) : [0, 0], brg = b ? (Math.atan2(b.x - p2.pos.x, -(b.z - p2.pos.z)) / DEG + 360) % 360 : 0, t = this.b?.time ?? 0, c = this.colour ? "#ffd06b" : GRN, q2 = h2 / 3;
+      const { x, y, w, h: h2 } = i, X7 = x - w / 2, Y14 = y - h2 / 2, b = this.b?.terrain?.bases?.[0], [, d] = b ? this.rel(p2, b) : [0, 0], brg = b ? (Math.atan2(b.x - p2.pos.x, -(b.z - p2.pos.z)) / DEG + 360) % 360 : 0, t = this.b?.time ?? 0, c = this.colour ? "#ffd06b" : GRN, q2 = h2 / 3;
       k.fillStyle = "#0b0904";
-      k.fillRect(X6, Y14, w, h2);
-      this.txt(k, `BASE ${String(Math.round(brg) % 360).padStart(3, "0")}/${this.km(d)}`, X6 + 10, Y14 + q2 * 0.55, q2 * 0.62, c, "left");
-      this.txt(k, `M ${f.mach.toFixed(2)}  G ${f.n.toFixed(1)}`, X6 + 10, Y14 + q2 * 1.5, q2 * 0.62, c, "left");
-      this.txt(k, `T+ ${String(t / 60 | 0).padStart(2, "0")}:${String(t % 60 | 0).padStart(2, "0")}  FL ${p2.cm.flare}`, X6 + 10, Y14 + q2 * 2.45, q2 * 0.62, c, "left");
+      k.fillRect(X7, Y14, w, h2);
+      this.txt(k, `BASE ${String(Math.round(brg) % 360).padStart(3, "0")}/${this.km(d)}`, X7 + 10, Y14 + q2 * 0.55, q2 * 0.62, c, "left");
+      this.txt(k, `M ${f.mach.toFixed(2)}  G ${f.n.toFixed(1)}`, X7 + 10, Y14 + q2 * 1.5, q2 * 0.62, c, "left");
+      this.txt(k, `T+ ${String(t / 60 | 0).padStart(2, "0")}:${String(t % 60 | 0).padStart(2, "0")}  FL ${p2.cm.flare}`, X7 + 10, Y14 + q2 * 2.45, q2 * 0.62, c, "left");
     }
     rwr(k, i, f, p2) {
       const { x, y, r } = i, hd = Math.atan2(f.fwd.x, -f.fwd.z), g = this.v.game;
@@ -24001,8 +24002,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (this.runner) {
         const r = this.runner, on = p2 && p2.rail.phase === "stop";
         r.pose = on ? p2.rail.pt < 0.9 ? "run" : "thumb" : p2 ? "brace" : "hands";
-        const X6 = on ? 4 : 0;
-        r.x += clamp(r.X - X6 - r.x, -dt * 5, dt * 5);
+        const X7 = on ? 4 : 0;
+        r.x += clamp(r.X - X7 - r.x, -dt * 5, dt * 5);
       }
       for (const q2 of b.planes) {
         if (q2.f.hook > 0.8 && q2.f.onGround && q2.f.deck === u && !q2.rail && q2.f.gspeed > 12) {
@@ -27516,9 +27517,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (g > G10[i2]) continue;
         const x = i2 % n3, z = i2 / n3 | 0;
         for (let dz = -1; dz < 2; dz++) for (let dx = -1; dx < 2; dx++) {
-          const X6 = x + dx, Y14 = z + dz;
-          if (!dx && !dz || X6 < 0 || Y14 < 0 || X6 >= n3 || Y14 >= n3) continue;
-          const j = Y14 * n3 + X6, v = g + hyp(dx, dz) * (cost[i2] + cost[j]) * 0.5;
+          const X7 = x + dx, Y14 = z + dz;
+          if (!dx && !dz || X7 < 0 || Y14 < 0 || X7 >= n3 || Y14 >= n3) continue;
+          const j = Y14 * n3 + X7, v = g + hyp(dx, dz) * (cost[i2] + cost[j]) * 0.5;
           if (v < G10[j]) {
             G10[j] = v;
             from[j] = i2;
@@ -29656,8 +29657,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         p2.f.set(_p4.set(q2.x, Math.max(this.terrain.surface(q2.x, q2.z) + 700, r.st ? 2600 + r.i * 120 : 6200), q2.z), W16.hd, Math.min(0.85, p2.spec.vsl * 0.8) * 320);
         return;
       }
-      const h2 = this.homeOf(0), f = this.front[1], a = Math.atan2(-f.x, -f.z) + r.side, d = 47e3 + (r.st ? 0 : -3500), x = h2.x + Math.sin(a) * d, z = h2.z + Math.cos(a) * d, w = (r.i - (r.n - 1) / 2) * 900, X6 = x + Math.cos(a) * w, Z4 = z - Math.sin(a) * w;
-      p2.f.set(_p4.set(X6, Math.max(this.terrain.surface(X6, Z4) + 700, r.st ? 2600 + r.i * 120 : 6200), Z4), Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(0.85, p2.spec.vsl * 0.8) * 320);
+      const h2 = this.homeOf(0), f = this.front[1], a = Math.atan2(-f.x, -f.z) + r.side, d = 47e3 + (r.st ? 0 : -3500), x = h2.x + Math.sin(a) * d, z = h2.z + Math.cos(a) * d, w = (r.i - (r.n - 1) / 2) * 900, X7 = x + Math.cos(a) * w, Z4 = z - Math.sin(a) * w;
+      p2.f.set(_p4.set(X7, Math.max(this.terrain.surface(X7, Z4) + 700, r.st ? 2600 + r.i * 120 : 6200), Z4), Math.atan2(-Math.sin(a), Math.cos(a)), Math.min(0.85, p2.spec.vsl * 0.8) * 320);
     }
     pickJet(team, i, rank, ground) {
       const n3 = this.nations[team], N4 = NATIONS[n3], R7 = this.R, r = clamp(rank + (R7() < 0.3 ? R7() < 0.5 ? -1 : 1 : 0), 0, 3);
@@ -31086,10 +31087,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var _r2 = new Q();
   var ONE2 = new Q();
   var UP2 = new V315(0, 1, 0);
+  var X = new V315(1, 0, 0);
+  var FWD2 = new V315(0, 0, -1);
+  var NOSE_UP = 0.155;
   var HELP = [
     { n: "Off", d: "You do everything yourself", pull: 0, hold: 0, bend: 0, pad: 0.45, tol: 0, push: 1, grip: 1, luck: 1 },
-    { n: "Some", d: "The next target is picked for you, the gun is a little steadier, and wheels and flaps look after themselves", auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 7e-3, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
-    { n: "Full", d: "The gun is steadied, speed, flares, wheels and the ground are looked after, and the jet turns a little tighter", auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 }
+    { n: "Some", d: "The next target is picked for you, the gun is a little steadier, and take-off, wheels and flaps look after themselves", auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 7e-3, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
+    { n: "Full", d: "The gun is steadied, speed, flares, take-off, wheels and the ground are looked after, and the jet turns a little tighter", auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 }
   ];
   var GUN = 1050;
   var Assist = class {
@@ -31107,7 +31111,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.reset();
     }
     reset() {
-      Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0, wT: 0, wAt: -9, byKey: 0, told: false });
+      Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0, wT: 0, wAt: -9, byKey: 0, told: false, lifting: false });
       this.co = null;
       if (this.P.sol) this.P.sol.fire = false;
     }
@@ -31119,6 +31123,19 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.trig === "always" || this.trig === "touch" && !!this.P.in?.touch?.on;
     }
     // ---- once per picture ----------------------------------------------------------------------------
+    /** Fast enough on the runway with the power up, the nose rises by itself and stays up until the ground is some way below. */
+    lift(dt) {
+      const P2 = this.P, p2 = P2.p, f = p2.f, on = this.H.wheels && !p2.rail && P2.thr > 0.8 && !(f.nozzle > 5) && !(f.nozT > 5) && !P2.g.carrier.auto;
+      this.lifting = !!on && (f.onGround ? !f.deck && f.ias > offSpeed(f, P2.flap) * 1.05 : this.lifting && f.agl < 45);
+      if (this.lifting && P2.mode === "mouse" && P2.aim.y < NOSE_UP) {
+        P2.aimQ.multiply(_q12.setFromAxisAngle(X, Math.min(dt * 0.3, NOSE_UP - P2.aim.y)));
+        P2.aim.copy(FWD2).applyQuaternion(P2.aimQ);
+      }
+    }
+    /** What the elevator does at least while the jet lifts off by itself. */
+    floor(pitch) {
+      return this.lifting ? Math.max(pitch, clamp((NOSE_UP - this.P.p.f.fwd.y) * 2.4, -0.1, 0.5)) : pitch;
+    }
     /** Wheels and flaps: up once the jet climbs away, out again on the way in to land. Whoever moves them by hand has them until the next landing. Without help there is only a reminder. */
     wheels(dt) {
       const P2 = this.P, p2 = P2.p, f = p2.f, b = p2.b, g = P2.g;
@@ -31526,14 +31543,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var _q13 = new Q2();
   var _r3 = new Q2();
   var STICK = {};
-  var X = new V316(1, 0, 0);
+  var X4 = new V316(1, 0, 0);
   var Y4 = new V316(0, 1, 0);
   var Z2 = new V316(0, 0, 1);
-  var FWD2 = new V316(0, 0, -1);
+  var FWD3 = new V316(0, 0, -1);
   function level(q2, rate2) {
-    _a18.copy(X).applyQuaternion(q2);
+    _a18.copy(X4).applyQuaternion(q2);
     _b16.copy(Y4).applyQuaternion(q2);
-    _c12.copy(FWD2).applyQuaternion(q2);
+    _c12.copy(FWD3).applyQuaternion(q2);
     const k = 1 - _c12.y * _c12.y;
     if (k < 0.02) return;
     q2.multiply(_q13.setFromAxisAngle(Z2, -Math.atan2(_a18.y, _b16.y) * clamp(rate2 * k))).normalize();
@@ -31594,7 +31611,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.aimQ.copy(p2.f.quat);
       level(this.aimQ, 1);
       this.baseQ.copy(this.aimQ);
-      this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+      this.aim.copy(FWD3).applyQuaternion(this.aimQ);
       this.wheel = p2.f.onGround ? 1 : 0;
       this.target = null;
       this.keyPitch = 0;
@@ -31614,7 +31631,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.aimQ.copy(f.quat);
       level(this.aimQ, 1);
       this.baseQ.copy(this.aimQ);
-      this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+      this.aim.copy(FWD3).applyQuaternion(this.aimQ);
     }
     /** While the aircraft flies itself, the view drifts back to where it is going. */
     follow(dt) {
@@ -31626,11 +31643,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (this.in.touch) this.in.touch.thr = this.thr;
       this.aimQ.slerp(f.quat, 1 - Math.exp(-dt * 2.2));
       level(this.aimQ, dt * 3);
-      this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+      this.aim.copy(FWD3).applyQuaternion(this.aimQ);
     }
     /** Turns a view some of the way towards a direction, and keeps it upright. */
     look1(d, q2, k) {
-      _a18.copy(FWD2).applyQuaternion(q2);
+      _a18.copy(FWD3).applyQuaternion(q2);
       _q13.setFromUnitVectors(_a18, d);
       _r3.identity().slerp(_q13, k);
       q2.premultiply(_r3).normalize();
@@ -31682,7 +31699,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       if (!p2 || p2.out || !p2.alive) return;
       const f = p2.f;
-      _a18.copy(FWD2).applyQuaternion(this.baseQ);
+      _a18.copy(FWD3).applyQuaternion(this.baseQ);
       this.baseQ.premultiply(_q13.setFromUnitVectors(_a18, f.fwd));
       level(this.baseQ, dt * 2.6);
       if (this.g.skip?.on) {
@@ -31705,13 +31722,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return;
       }
       if (m4 === "mouse") {
-        this.aimQ.multiply(_q13.setFromAxisAngle(Y4, -dx)).multiply(_q13.setFromAxisAngle(X, -dy));
+        this.aimQ.multiply(_q13.setFromAxisAngle(Y4, -dx)).multiply(_q13.setFromAxisAngle(X4, -dy));
         level(this.aimQ, dt * 2.2);
-        this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+        this.aim.copy(FWD3).applyQuaternion(this.aimQ);
         const a = this.aim.angleTo(f.fwd), top2 = 1.75;
         if (a > top2) {
           this.aimQ.slerp(this.baseQ, clamp((a - top2) / a));
-          this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+          this.aim.copy(FWD3).applyQuaternion(this.aimQ);
         }
       } else {
         let x = 0, y = 0;
@@ -31726,8 +31743,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         }
         y *= inv;
         const r = Math.hypot(x, y), dead = m4 === "touch" ? 0.08 : 0.05, k = r < dead ? 0 : (r - dead) / (1 - dead) / r, ang = 0.62 * (0.55 + 0.45 * r) * z;
-        this.aimQ.copy(this.baseQ).multiply(_q13.setFromAxisAngle(Y4, -x * k * ang * 1.15)).multiply(_q13.setFromAxisAngle(X, -y * k * ang));
-        this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+        this.aimQ.copy(this.baseQ).multiply(_q13.setFromAxisAngle(Y4, -x * k * ang * 1.15)).multiply(_q13.setFromAxisAngle(X4, -y * k * ang));
+        this.aim.copy(FWD3).applyQuaternion(this.aimQ);
       }
       const A2 = this.as;
       A2.update(dt);
@@ -31735,6 +31752,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (A2.latch && !A2.can()) A2.latch = false;
       A2.key(I2.touch?.on ? A2.latch : I2.held("chase"), dt);
       if (m4 === "mouse" && !A2.chasing) A2.carry(dt);
+      A2.lift(dt);
       this.actions(dt);
     }
     actions(dt) {
@@ -31824,7 +31842,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.aimQ.copy(f.quat);
       level(this.aimQ, 1);
       this.baseQ.copy(this.aimQ);
-      this.aim.copy(FWD2).applyQuaternion(this.aimQ);
+      this.aim.copy(FWD3).applyQuaternion(this.aimQ);
     }
     /** The hook goes down with the wheels when a friendly deck with wires is near. */
     hooked(p2, b) {
@@ -31999,7 +32017,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           c.roll = 0;
           const L = _a18.copy(this.aim).applyQuaternion(_q13.copy(f.quat).conjugate());
           c.yaw = clamp(Math.atan2(L.x, -L.z) * 2.2, -1, 1);
-          this.vr = clamp(stallSpeed(f, this.flap) * 0.98, 56, 96);
+          this.vr = offSpeed(f, this.flap);
           c.pitch = f.ias > this.vr ? clamp(L.y * 2.2, -0.2, 0.55) : 0;
         }
         if (sight) this.keyPitch = 0;
@@ -32012,6 +32030,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           c.pitch = this.keyPitch > 0 ? this.keyPitch : this.keyPitch * 0.8;
         }
       }
+      if (!away3) c.pitch = A2.floor(c.pitch);
       c.over = I2.held("brake") && c.pitch > 0.9 && p2.spec.tvc;
       if (A2.thr !== null && !f.onGround) {
         c.thr = A2.thr;
@@ -32116,7 +32135,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var _c13 = new V317();
   var _q14 = new THREE42.Quaternion();
   var _m12 = new THREE42.Matrix4();
-  var X4 = new V317(1, 0, 0);
+  var X5 = new V317(1, 0, 0);
   var Y5 = new V317(0, 1, 0);
   var O = new V317();
   var W9 = "#f3fff6";
@@ -32283,7 +32302,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     C7.q.setFromRotationMatrix(_m12);
     c.quaternion.copy(C7.q);
     const a = g.still ? 0 : (g.world.fx.shake * 0.02 + (r.o.burning && !dead ? 22e-4 : 0)) * (g.settings.shake ?? 1), t = C7.t;
-    if (a > 1e-5) c.quaternion.multiply(_q14.setFromAxisAngle(X4, a * Math.sin(t * 71))).multiply(_q14.setFromAxisAngle(Y5, a * Math.sin(t * 83 + 2)));
+    if (a > 1e-5) c.quaternion.multiply(_q14.setFromAxisAngle(X5, a * Math.sin(t * 71))).multiply(_q14.setFromAxisAngle(Y5, a * Math.sin(t * 83 + 2)));
     c.position.copy(C7.pos);
     C7.rf = damp(C7.rf ?? 60, dead ? 56 : 58 + clamp((r.o.vel?.length() ?? 0) / 1100) * 16, 3, dt);
     const nf = C7.rf * (c.aspect < 1 ? 1.18 : 1);
@@ -32341,8 +32360,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var _q15 = new Q3();
   var _r4 = new Q3();
   var _m13 = new THREE43.Matrix4();
-  var FWD3 = new V318(0, 0, -1);
-  var X5 = new V318(1, 0, 0);
+  var FWD4 = new V318(0, 0, -1);
+  var X6 = new V318(1, 0, 0);
   var Y6 = new V318(0, 1, 0);
   var Z3 = new V318(0, 0, 1);
   var VIEWS = ["Chase", "Cockpit", "Nose", "Fly-by"];
@@ -32423,8 +32442,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       if (!mine) {
         this.orbit += dt * 0.16;
-        _a20.copy(FWD3).applyQuaternion(this.q);
-        _q15.setFromAxisAngle(Y6, this.orbit + P2.look.x).multiply(_r4.setFromAxisAngle(X5, -0.2 + P2.look.y * 0.6));
+        _a20.copy(FWD4).applyQuaternion(this.q);
+        _q15.setFromAxisAngle(Y6, this.orbit + P2.look.x).multiply(_r4.setFromAxisAngle(X6, -0.2 + P2.look.y * 0.6));
         this.q.slerp(_q15, 1 - Math.exp(-dt * 2.2));
         const d = L * 1.9 + 12;
         this.pos.copy(Z3).applyQuaternion(this.q).multiplyScalar(d).add(pos);
@@ -32436,7 +32455,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           const k = A2.lean(dt);
           if (k > 0.01 && target2) {
             _a20.subVectors(target2.pos, pos).normalize();
-            _b18.copy(FWD3).applyQuaternion(_q15);
+            _b18.copy(FWD4).applyQuaternion(_q15);
             P2.look1(_a20, _q15, Math.min(k, 0.6 / Math.max(0.05, _a20.angleTo(_b18))));
           }
         }
@@ -32448,7 +32467,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         this.q.slerp(_q15, this.fresh ? 1 : 1 - Math.exp(-dt * (own3 ? 13 : 6)));
         _r4.copy(this.q);
         if (P2.look.x || P2.look.y) {
-          _r4.multiply(_q15.setFromAxisAngle(Y6, P2.look.x)).multiply(_q15.setFromAxisAngle(X5, P2.look.y));
+          _r4.multiply(_q15.setFromAxisAngle(Y6, P2.look.x)).multiply(_q15.setFromAxisAngle(X6, P2.look.y));
         }
         this.back = damp(this.back, clamp(f.ab * 0.09 + f.acc.dot(f.fwd) * 4e-3, -0.08, 0.16), 3, dt);
         const d = (L * 1.02 + 6.2) * (1 + this.back) * lerp(1, 1.15, zoom), h2 = (L * 0.15 + 1.5) * lerp(1, 0.75, zoom);
@@ -32476,7 +32495,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         this.gs = damp(this.gs ?? 0, clamp(f.n - 1, -3, 8), 5, dt);
         _b18.set(e[0] - Math.sin(this.hy) * 0.09 * (view2 === 1 ? 1 : 0), e[1] - this.gs * 4e-3, e[2] - 0.02).applyQuaternion(quat);
         this.pos.copy(pos).add(_b18);
-        this.q.copy(quat).multiply(_q15.setFromAxisAngle(Y6, this.hy)).multiply(_q15.setFromAxisAngle(X5, this.hp - (view2 === 1 ? 0.03 : 0)));
+        this.q.copy(quat).multiply(_q15.setFromAxisAngle(Y6, this.hy)).multiply(_q15.setFromAxisAngle(X6, this.hp - (view2 === 1 ? 0.03 : 0)));
         fov = view2 === 1 ? 72 : 66;
         c.quaternion.copy(this.q);
       } else {
@@ -32507,7 +32526,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const sh = g.settings.shake ?? 1, buf = mine ? f.stall * 0.5 + smooth(5, 8.5, f.n) * 0.12 + (f.onGround ? smooth(5, 70, f.gspeed ?? f.speed) * 0.12 : 0) + (p2.rail?.phase === "stroke" ? 0.75 : p2.rail?.phase === "run" ? 0.55 * smooth(0, 25, p2.rail.v) : p2.rail && f.spool > 0.8 ? 0.07 : 0) + f.brake * smooth(150, 300, f.speed) * 0.14 + (p2.gun.on ? 0.16 * (p2.gun.g.cal / 25) : 0) + f.ab * 0.03 : 0, a = (g.world.fx.shake * 0.02 + buf * 8e-3) * sh * lerp(1, 0.4, zoom) * (g.still ? 0 : 1);
       if (a > 1e-5) {
         const t = this.t;
-        c.quaternion.multiply(_q15.setFromAxisAngle(X5, a * (Math.sin(t * 71) + Math.sin(t * 113 + 1) * 0.6))).multiply(_q15.setFromAxisAngle(Y6, a * (Math.sin(t * 83 + 2) + Math.sin(t * 131) * 0.6))).multiply(_q15.setFromAxisAngle(Z3, a * Math.sin(t * 59)));
+        c.quaternion.multiply(_q15.setFromAxisAngle(X6, a * (Math.sin(t * 71) + Math.sin(t * 113 + 1) * 0.6))).multiply(_q15.setFromAxisAngle(Y6, a * (Math.sin(t * 83 + 2) + Math.sin(t * 131) * 0.6))).multiply(_q15.setFromAxisAngle(Z3, a * Math.sin(t * 59)));
       }
       c.position.copy(this.pos);
       const want = view2 === 3 ? fov : lerp(fov, fov * 0.33, zoom), asp = c.aspect < 1 ? 1.18 : 1;
@@ -32966,14 +32985,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       void p2;
       if (F4.cfg.calls) {
         const c = F4.calls, w = 9 * s2, g = 3.4 * s2, hot = this.hot;
-        let X6 = x;
+        let X7 = x;
         for (let i = 0; i < CALL_MAX; i++) {
           const v = clamp(c - i), full = v > 0.999;
           k.beginPath();
-          k.moveTo(X6 + 2.6 * s2, y - 5 * s2);
-          k.lineTo(X6 + w + 2.6 * s2, y - 5 * s2);
-          k.lineTo(X6 + w, y + 5 * s2);
-          k.lineTo(X6, y + 5 * s2);
+          k.moveTo(X7 + 2.6 * s2, y - 5 * s2);
+          k.lineTo(X7 + w + 2.6 * s2, y - 5 * s2);
+          k.lineTo(X7 + w, y + 5 * s2);
+          k.lineTo(X7, y + 5 * s2);
           k.closePath();
           k.fillStyle = "rgba(4,12,16,.5)";
           k.fill();
@@ -32981,14 +33000,14 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             k.save();
             k.clip();
             k.fillStyle = full ? hot > 0 && i === Math.floor(c + 1e-6) - 1 ? "#fff" : Y7 : "rgba(255,211,107,.45)";
-            k.fillRect(X6, y - 5 * s2, (w + 2.6 * s2) * v, 10 * s2);
+            k.fillRect(X7, y - 5 * s2, (w + 2.6 * s2) * v, 10 * s2);
             k.restore();
           }
-          X6 += w + g + ((i + 1) % 3 ? 0 : 3.5 * s2);
+          X7 += w + g + ((i + 1) % 3 ? 0 : 3.5 * s2);
         }
         if (!tc) {
           const any = F4.list().some((q2) => c + 1e-6 >= CALLS[q2].cost && F4.can(q2));
-          H3.text(`${this.key("radio", "%k")}  Radio`, X6 + 5 * s2, y, { c: any ? W10 : DIM2, s: 12, f: LAB2, w: any ? 700 : 500 });
+          H3.text(`${this.key("radio", "%k")}  Radio`, X7 + 5 * s2, y, { c: any ? W10 : DIM2, s: 12, f: LAB2, w: any ? 700 : 500 });
         }
         y += (tc ? 17 : -18) * s2;
       } else if (!tc && F4.wing().length) {
@@ -33183,11 +33202,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     const cam2 = H3.g.world.camera.position, r = (clamp(900 / d * 9, 7, 26) + 9 + 26 * (1 - H3.shotT) ** 2) * s2, a = 6.5 * s2;
     void cam2;
     for (const [i, e] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-      const X6 = m.x + i * r * 0.8, Y1 = m.y + e * r * 0.8;
+      const X7 = m.x + i * r * 0.8, Y1 = m.y + e * r * 0.8;
       k.beginPath();
-      k.moveTo(X6, Y1);
-      k.lineTo(X6 + i * a * 1.5, Y1 + e * a * 0.45);
-      k.lineTo(X6 + i * a * 0.45, Y1 + e * a * 1.5);
+      k.moveTo(X7, Y1);
+      k.lineTo(X7 + i * a * 1.5, Y1 + e * a * 0.45);
+      k.lineTo(X7 + i * a * 0.45, Y1 + e * a * 1.5);
       k.closePath();
       k.fillStyle = R3;
       k.fill();
@@ -33605,13 +33624,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         const y = o.y, x = o.x, r = clamp(900 / d * 9, 7, 26) * s2;
         if (vip) {
           this.line([x - 8 * s2, y - r - 11 * s2, x, y - r - 3 * s2, x + 8 * s2, y - r - 11 * s2], B3, 2.4);
-          const v = clamp(t.hp / t.maxHp), w2 = 44 * s2, [X6, Y1] = this.spot(x, y - r - 29 * s2, y + r + 22 * s2, Math.max(70, t.name.length * 7) * s2, 32 * s2, true);
-          this.text(t.name, X6, Y1 - 9 * s2, { c: B3, s: 14, a: "center", f: LAB4, w: 700 });
-          this.text(this.rng(d), X6, Y1 + 4 * s2, { c: B3, s: 11, a: "center" });
+          const v = clamp(t.hp / t.maxHp), w2 = 44 * s2, [X7, Y1] = this.spot(x, y - r - 29 * s2, y + r + 22 * s2, Math.max(70, t.name.length * 7) * s2, 32 * s2, true);
+          this.text(t.name, X7, Y1 - 9 * s2, { c: B3, s: 14, a: "center", f: LAB4, w: 700 });
+          this.text(this.rng(d), X7, Y1 + 4 * s2, { c: B3, s: 11, a: "center" });
           k.fillStyle = "rgba(4,12,16,.5)";
-          k.fillRect(X6 - w2 / 2, Y1 + 11 * s2, w2, 3.4 * s2);
+          k.fillRect(X7 - w2 / 2, Y1 + 11 * s2, w2, 3.4 * s2);
           k.fillStyle = v < 0.35 ? R4 : B3;
-          k.fillRect(X6 - w2 / 2, Y1 + 11 * s2, w2 * v, 3.4 * s2);
+          k.fillRect(X7 - w2 / 2, Y1 + 11 * s2, w2 * v, 3.4 * s2);
           continue;
         }
         if (mine) {
@@ -33820,20 +33839,20 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       k.lineWidth = 1.3;
       k.stroke();
       for (const [a, b, c, d] of D.isl) {
-        const [X7, Y14] = at2(a, b);
+        const [X8, Y14] = at2(a, b);
         k.fillStyle = "rgba(20,28,32,.85)";
-        k.fillRect(X7, Y14, (c - a) * z, (d - b) * z);
+        k.fillRect(X8, Y14, (c - a) * z, (d - b) * z);
       }
       for (const [a, b] of D.spots) {
-        const [X7, Y14] = at2(a, b), on = a === q2.spot[0] && b === q2.spot[1];
+        const [X8, Y14] = at2(a, b), on = a === q2.spot[0] && b === q2.spot[1];
         k.beginPath();
-        k.arc(X7, Y14, 6 * z, 0, TAU);
+        k.arc(X8, Y14, 6 * z, 0, TAU);
         k.lineWidth = on ? 2.2 : 1;
         k.strokeStyle = on ? Y9 : "rgba(243,255,246,.45)";
         k.stroke();
         if (on) {
           k.beginPath();
-          k.arc(X7, Y14, 1.6 * s2, 0, TAU);
+          k.arc(X8, Y14, 1.6 * s2, 0, TAU);
           k.fillStyle = Y9;
           k.fill();
         }
@@ -33841,13 +33860,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       for (const t of this.g.battle.planes) if (t !== p2 && t.f.deck === u && !t.out) {
         const v2 = C7.g.battle.ground, dx = t.pos.x - u.pos.x, dz = t.pos.z - u.pos.z, c = Math.cos(u.ry), n3 = Math.sin(u.ry);
         void v2;
-        const [X7, Y14] = at2(dx * c - dz * n3, dx * n3 + dz * c);
+        const [X8, Y14] = at2(dx * c - dz * n3, dx * n3 + dz * c);
         k.fillStyle = B3;
-        k.fillRect(X7 - 3 * s2, Y14 - 3 * s2, 6 * s2, 6 * s2);
+        k.fillRect(X8 - 3 * s2, Y14 - 3 * s2, 6 * s2, 6 * s2);
       }
-      const [X6, Y1] = at2(q2.x, q2.z);
+      const [X7, Y1] = at2(q2.x, q2.z);
       k.save();
-      k.translate(X6, Y1);
+      k.translate(X7, Y1);
       k.rotate(q2.hd);
       k.beginPath();
       k.moveTo(0, -8 * s2);
@@ -33858,7 +33877,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       k.fillStyle = W12;
       k.fill();
       k.restore();
-      this.line([X6, Y1, X6 + q2.vx * 3.2 * s2, Y1 + q2.vz * 3.2 * s2], G7, 1.8);
+      this.line([X7, Y1, X7 + q2.vx * 3.2 * s2, Y1 + q2.vz * 3.2 * s2], G7, 1.8);
       k.restore();
       const v = f.vel.y - f.deckV.y, bad = v < -4.5 && q2.h < 25;
       this.text(q2.over ? `${Math.max(0, q2.h).toFixed(q2.h < 10 ? 1 : 0)} m above deck` : `${Math.max(0, q2.h).toFixed(0)} m over deck height`, x, y + R0 + 14 * s2, { c: W12, s: 13, a: "center", f: LAB4, w: 700 });
@@ -33982,9 +34001,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.rect(cx - ww, y - 30 * s2, ww * 2, 40 * s2);
         k.clip();
         for (let a = Math.ceil((hd - 40) / 5) * 5; a < hd + 40; a += 5) {
-          const X6 = cx + (a - hd) / 40 * ww, m4 = (a % 360 + 360) % 360, big2 = m4 % 30 === 0;
-          this.line([X6, y, X6, y - (big2 ? 8 : 4) * s2], G7, 1.2);
-          if (big2) this.text({ 0: "N", 90: "E", 180: "S", 270: "W" }[m4] ?? m4, X6, y - 17 * s2, { s: 11, a: "center" });
+          const X7 = cx + (a - hd) / 40 * ww, m4 = (a % 360 + 360) % 360, big2 = m4 % 30 === 0;
+          this.line([X7, y, X7, y - (big2 ? 8 : 4) * s2], G7, 1.2);
+          if (big2) this.text({ 0: "N", 90: "E", 180: "S", 270: "W" }[m4] ?? m4, X7, y - 17 * s2, { s: 11, a: "center" });
         }
         k.restore();
         this.line([cx - 5 * s2, y + 8 * s2, cx, y + 2 * s2, cx + 5 * s2, y + 8 * s2], W12, 1.8);
@@ -34026,15 +34045,15 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.fill();
       }
       const at2 = (q2) => {
-        const dx = q2.x - p2.pos.x, dz = q2.z - p2.pos.z, X6 = dx * c + dz * n3, Y1 = -dx * n3 + dz * c;
-        const l = Math.hypot(X6, Y1) / R0, m4 = l > 0.96 ? 0.96 / l : 1;
-        return [x + X6 / R0 * r * m4, y + Y1 / R0 * r * m4, l > 1];
+        const dx = q2.x - p2.pos.x, dz = q2.z - p2.pos.z, X7 = dx * c + dz * n3, Y1 = -dx * n3 + dz * c;
+        const l = Math.hypot(X7, Y1) / R0, m4 = l > 0.96 ? 0.96 / l : 1;
+        return [x + X7 / R0 * r * m4, y + Y1 / R0 * r * m4, l > 1];
       };
       if (b.net) {
-        const N4 = b.net, seg = (X6, Y1, q2, a0, a1, f2, l) => {
+        const N4 = b.net, seg = (X7, Y1, q2, a0, a1, f2, l) => {
           k.beginPath();
-          if (a1 - a0 < 6.2) k.moveTo(X6, Y1);
-          k.arc(X6, Y1, q2, a0, a1);
+          if (a1 - a0 < 6.2) k.moveTo(X7, Y1);
+          k.arc(X7, Y1, q2, a0, a1);
           k.closePath();
           k.fillStyle = f2;
           k.fill();
@@ -34050,12 +34069,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.arc(x, y, r, 0, TAU);
         k.clip();
         for (const u of N4.posts) if (!u.dead && !u.hid && u.rr) {
-          const [X6, Y1] = raw(u.pos), h2 = u.see > 0;
-          seg(X6, Y1, u.rr / R0 * r, 0, TAU, h2 ? "rgba(255,90,60,.3)" : "rgba(255,190,90,.15)", h2 ? R4 : "rgba(255,190,90,.6)");
+          const [X7, Y1] = raw(u.pos), h2 = u.see > 0;
+          seg(X7, Y1, u.rr / R0 * r, 0, TAU, h2 ? "rgba(255,90,60,.3)" : "rgba(255,190,90,.15)", h2 ? R4 : "rgba(255,190,90,.6)");
         }
         for (const q2 of b.planes) if (q2.team && q2.alive && !q2.out) {
-          const [X6, Y1] = raw(q2.pos), v = N4.cone(q2, p2), a = Math.atan2(q2.f.fwd.x, -q2.f.fwd.z) - hd - Math.PI / 2;
-          seg(X6, Y1, v.r / R0 * r, a - v.a, a + v.a, "rgba(255,90,60,.17)", "rgba(255,90,60,.4)");
+          const [X7, Y1] = raw(q2.pos), v = N4.cone(q2, p2), a = Math.atan2(q2.f.fwd.x, -q2.f.fwd.z) - hd - Math.PI / 2;
+          seg(X7, Y1, v.r / R0 * r, a - v.a, a + v.a, "rgba(255,90,60,.17)", "rgba(255,90,60,.4)");
         }
         if (N4.route.length) {
           k.beginPath();
@@ -34070,19 +34089,19 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.restore();
       }
       for (const u of b.units) if (!u.dead && u.team && !u.hid && (u.goal || u.k.sam)) {
-        const [X6, Y1, o] = at2(u.pos), sr = b.net ? b.net.arm(u, p2) : u.k.sreach;
+        const [X7, Y1, o] = at2(u.pos), sr = b.net ? b.net.arm(u, p2) : u.k.sreach;
         if (!o) {
           k.fillStyle = u.goal ? Y9 : "rgba(255,170,90,.8)";
-          k.fillRect(X6 - 1.8 * s2, Y1 - 1.8 * s2, 3.6 * s2, 3.6 * s2);
+          k.fillRect(X7 - 1.8 * s2, Y1 - 1.8 * s2, 3.6 * s2, 3.6 * s2);
           if (u.k.sam) {
             k.beginPath();
-            k.arc(X6, Y1, sr / R0 * r, 0, TAU);
+            k.arc(X7, Y1, sr / R0 * r, 0, TAU);
             k.save();
             k.beginPath();
             k.arc(x, y, r, 0, TAU);
             k.clip();
             k.beginPath();
-            k.arc(X6, Y1, sr / R0 * r, 0, TAU);
+            k.arc(X7, Y1, sr / R0 * r, 0, TAU);
             k.strokeStyle = "rgba(255,170,90,.2)";
             k.lineWidth = 1;
             k.stroke();
@@ -34095,10 +34114,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (t === p2 || !t.alive || t.out) continue;
         const m4 = t.team === 0, sn = tr.get(t);
         if (!m4 && (!sn || b.time - sn.t > 4)) continue;
-        const [X6, Y1, o] = at2(t.pos), h2 = Math.atan2(t.f.fwd.x, -t.f.fwd.z) - hd, hv = isHeavy(t), co = m4 ? B3 : t.slot?.ace ? GOLD : hv ? HEAVY : R4;
+        const [X7, Y1, o] = at2(t.pos), h2 = Math.atan2(t.f.fwd.x, -t.f.fwd.z) - hd, hv = isHeavy(t), co = m4 ? B3 : t.slot?.ace ? GOLD : hv ? HEAVY : R4;
         if (o && m4 && !hv) continue;
         k.save();
-        k.translate(X6, Y1);
+        k.translate(X7, Y1);
         k.rotate(h2);
         if (hv) k.scale(1.7, 1.7);
         k.beginPath();
@@ -34109,7 +34128,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         k.fillStyle = co;
         k.fill();
         k.restore();
-        if (t === p2.lock) this.ring(X6, Y1, 7 * s2, R4, 1.4);
+        if (t === p2.lock) this.ring(X7, Y1, 7 * s2, R4, 1.4);
       }
       k.beginPath();
       k.moveTo(x, y - 6 * s2);
@@ -34119,7 +34138,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       k.fillStyle = W12;
       k.fill();
       if (p2.spec.rwr !== 0) for (const w of [...this.g.warn.list].sort((q2, v) => v.s - q2.s)) {
-        const a = w.a - hd - Math.PI / 2, X6 = x + Math.cos(a) * (r + 1), Y1 = y + Math.sin(a) * (r + 1), hot = w.s > 1, bl = w.s === 3 && this.t % 0.3 < 0.15;
+        const a = w.a - hd - Math.PI / 2, X7 = x + Math.cos(a) * (r + 1), Y1 = y + Math.sin(a) * (r + 1), hot = w.s > 1, bl = w.s === 3 && this.t % 0.3 < 0.15;
         k.beginPath();
         k.arc(x, y, r + 3 * s2, a - 0.13, a + 0.13);
         k.lineWidth = (hot ? 5 : 3) * s2;
@@ -34133,9 +34152,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         }
       }
       for (const m4 of this.g.warn.missiles) {
-        const [X6, Y1] = at2(m4.pos);
+        const [X7, Y1] = at2(m4.pos);
         k.beginPath();
-        k.arc(X6, Y1, (2.4 + (this.t % 0.3 < 0.15 ? 1.2 : 0)) * s2, 0, TAU);
+        k.arc(X7, Y1, (2.4 + (this.t % 0.3 < 0.15 ? 1.2 : 0)) * s2, 0, TAU);
         k.fillStyle = "#ffffff";
         k.fill();
         k.strokeStyle = R4;
@@ -34266,6 +34285,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.h * (this.tall && this.g.input.touch?.on ? 0.3 : 0.24);
     }
     /** Height for the next line of words above the middle: where it belongs, or just under what stands there already. */
+    /** On the runway: power, the speed to wait for, and what to do then. */
+    takeoff(p2, cx) {
+      const P2 = this.g.player, I2 = this.g.input, tc = I2.touch?.on, pad2 = I2.last === "pad" && I2.pad, own3 = P2.as.H.wheels, at2 = offSpeed(p2.f, P2.flap) * 1.04, v = `${this.spd(at2)} ${this.u === "metric" ? "km/h" : "kt"}`, go = p2.f.ias > at2, pull2 = tc || pad2 ? "Pull back" : "Aim above the horizon";
+      this.text(go ? own3 ? "Here we go" : `${pull2} now` : p2.f.speed > 40 ? own3 ? `Keep the power up. Lift-off at ${v}` : `${pull2} at ${v}` : `${tc ? "Throttle all the way up" : pad2 ? "Hold the right trigger for full power" : `Hold ${this.g.keyName("thrUp")} for full power`}. ${own3 ? `The jet lifts off by itself at ${v}` : `${pull2} at ${v}`}`, cx, this.next(0.3, 17), { c: go && !own3 && this.t % 0.6 < 0.36 ? Y9 : W12, s: 17, a: "center", f: LAB4, w: 700 });
+    }
     next(at2, size2) {
       const s2 = this.s, G10 = this.big;
       this.col ??= G10 && this.t - G10.at <= G10.time ? this.bigY + (G10.sub ? 42 : 24) * s2 : 0;
@@ -34307,10 +34331,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.x.globalAlpha = 1;
       const C7 = this.g.carrier;
       if (live && C7.hint) this.text(C7.hint, cx, this.next(0.3, 17), { c: W12, s: 17, a: "center", f: LAB4, w: 700 });
-      else if (live && p2.f.onGround && !p2.f.deck && p2.f.speed < 40 && this.g.player.start) {
-        const v = `${this.spd(clamp(stallSpeed(p2.f, 0.5) * 1.02, 58, 98))} ${this.u === "metric" ? "km/h" : "kt"}`;
-        this.text(this.g.input.touch?.on ? `Throttle up, then pull back at ${v}` : `Hold ${this.g.keyName("thrUp")} for take-off power, aim above the horizon at ${v}`, cx, this.next(0.3, 16), { c: W12, s: 16, a: "center", f: LAB4, w: 500 });
-      }
+      else if (live && p2.f.onGround && !p2.f.deck && this.g.player.start && (p2.f.speed < 40 || this.g.player.thr > 0.6)) this.takeoff(p2, cx);
       if (live && C7.call) {
         const a = this.t - C7.call.at;
         this.x.globalAlpha = clamp((2.4 - a) * 2);
@@ -35109,9 +35130,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return;
       }
       const y = o.y - (clamp(900 / d * 9, 7, 26) + 15) * s2;
-      const [X6, Y1] = H3.spot(o.x, y - 7 * s2, 2 * o.y - y + 9 * s2, Math.max(84, L.o.n.length * 7.4) * s2, 32 * s2, true);
-      H3.text(L.o.n, X6, Y1 - 8 * s2, { c: W13, s: 14, a: "center", f: LAB5, w: 700 });
-      H3.text(pay, X6, Y1 + 7 * s2, { c: Y10, s: 13.5, a: "center", f: LAB5, w: 700 });
+      const [X7, Y1] = H3.spot(o.x, y - 7 * s2, 2 * o.y - y + 9 * s2, Math.max(84, L.o.n.length * 7.4) * s2, 32 * s2, true);
+      H3.text(L.o.n, X7, Y1 - 8 * s2, { c: W13, s: 14, a: "center", f: LAB5, w: 700 });
+      H3.text(pay, X7, Y1 + 7 * s2, { c: Y10, s: 13.5, a: "center", f: LAB5, w: 700 });
     }
     /** What there is to say about the goal in one line of figures. */
     count(v) {
@@ -36701,8 +36722,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         this.drop();
         this.zoom = 1;
       }
-      const out = this.line(list2), y = this.yard, X6 = out.map((q2) => q2.x);
-      this.yard = { list: list2, look, x: y?.x ?? null, jets: X6.length ? [Math.min(...X6), Math.max(...X6)] : [0, 40] };
+      const out = this.line(list2), y = this.yard, X7 = out.map((q2) => q2.x);
+      this.yard = { list: list2, look, x: y?.x ?? null, jets: X7.length ? [Math.min(...X7), Math.max(...X7)] : [0, 40] };
       if (first || y.look !== look) this.light();
       const key = JSON.stringify(out.map((q2) => [q2.id, q2.x, q2.z, liveryKey(q2.scheme), q2.tally]));
       if (key === this.lined && !first) return;
@@ -37486,7 +37507,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             { k: "find", t: "Find Magpie by his smoke", name: "Magpie", at: [[0.3, 4200], [0.4, -4200], [0.52, 3e3]], r: 950, top: 750, say: [["ines", "Three columns of smoke. Two of them are bait. Low and slow, Chief."]], done: [["wells", "Hello! Over here! The one who is not shooting at you!"]] },
             down("Keep them away from him", [["mig23ml", 1, { to: "spot" }], ["f5e", 1, { to: "spot" }]], { more: [{ left: 0, foes: [["f5e", 1, { to: "spot" }]], say: [["wells", "One more! And he looks annoyed! Is it something I said?"]] }], say: [["ines", "They have found him as well. Hold them off until the boat gets there."]], done: [["ines", "The boat has him. He is already telling them about it."]] })
           ],
-          bonus: [{ k: "self" }, { k: "time", t: 330 }],
+          bonus: [{ k: "self" }, { k: "time", t: 285 }],
           end: [["wells", "I saved the thermos. The aircraft, less so. Are you hiring?"]]
         },
         {
@@ -37577,7 +37598,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             { k: "photo", t: "Photograph the three places", r: 950, top: 900, at: [[0.4, -4300, "The brickworks", "camp"], [0.55, 2500, "The quarry", "depot"], [0.67, -2200, "The sugar mill", "camp"]], more: [{ at: 60, foes: [["mig23ml", 2]], say: [["ines", "Somebody has noticed the camera."]] }], done: [["ines", "The quarry. That is no quarry. That is a department store."]] },
             { k: "dash", t: "Bring the pictures home", to: [0.24, 0], n: "Our side of the river", foes: [["mig23ml", 2, { ir: 1 }]], say: [["ines", "They want the camera. Low and fast, Chief. Stop for nobody, or stop for them. Your choice."]], done: [["ines", "The pictures are in the bath. The developing bath. You know what I mean."]] }
           ],
-          bonus: [{ k: "time", t: 300 }, { k: "self" }]
+          bonus: [{ k: "time", t: 270 }, { k: "self" }]
         },
         {
           id: "os3",
@@ -37685,7 +37706,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           from: [0.14, -2e3, 2400],
           brief: "On paper it is a weather station. It has eleven aerials and forecasts nothing except us.",
           steps: [{ k: "hit", t: "Take down the aerials", need: 3, area: "Weather station", sites: [["watch", 0.5, -3800, { n: "the weather station", flak: 1 }], ["mast", 0.56, 2500, { k: 2, n: "the masts", flak: 1 }], ["depot", 0.6, -1500]], more: [{ at: 110, foes: [["mirage2000", 1, { skill: -0.04 }]], say: [["toll", "Expect heavy weather, freight company.", 1]] }, { at: 230, foes: [["miragef1", 1]] }], done: [["ines", "Tomorrow\u2019s forecast: nobody listening."]] }],
-          bonus: [{ k: "time", t: 330 }, { k: "ground", n: 2 }]
+          bonus: [{ k: "time", t: 300 }, { k: "ground", n: 2 }]
         },
         {
           id: "lu4",
@@ -37700,7 +37721,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             { k: "run", t: "Fly the box across", from: [0.14, 0], to: [0.78, 2500], h: 260, limit: 260, late: "The sky closed before the box arrived", say: [["ines", "Next gate, next gate, do not look at the scenery. All right, look once."]], done: [["ines", "Delivered. The nurse signed for it with a kiss mark. I am filing that."]] },
             down("Shake off the two behind you", [["miragef1", 2, { ir: 1 }]], { say: [["ines", "Two of them saw the box go. They think there is another one."]], done: [["ines", "They have stopped asking. Come home, there is soup."]] })
           ],
-          bonus: [{ k: "low", n: 2 }, { k: "time", t: 215 }]
+          bonus: [{ k: "low", n: 2 }, { k: "time", t: 240 }]
         },
         {
           id: "lu5",
@@ -37770,7 +37791,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             { k: "photo", t: "Photograph the four doors", r: 900, top: 800, at: [[0.34, 2600, "The first door", "camp"], [0.45, -2600, "The long door", "depot"], [0.58, 2300, "The low door", "camp"], [0.7, -1500, "The last door", "depot"]], more: [{ at: 70, foes: [["mig29", 2]], say: [["toll", "No photography beyond this point.", 1]] }], done: [["ines", "Beautiful hinges. I almost feel bad about what comes next."]] },
             { k: "dash", t: "Get out of the canyons", to: [0.24, 0], n: "The canyon mouth", foes: [["f16c", 1, { ir: 1 }], ["mig29", 1, { ir: 1 }]], say: [["ines", "All four doors have just opened. At once. Leave."]], done: [["ines", "You are out. They have gone back in and slammed everything."]] }
           ],
-          bonus: [{ k: "time", t: 360 }, { k: "whole" }]
+          bonus: [{ k: "time", t: 300 }, { k: "whole" }]
         },
         {
           id: "co3",
@@ -37887,7 +37908,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           brief: "A friend of Yusra\u2019s has left a B-2 in our hangar. Do not ask. It has to be back by six. While it is here: the Cordon\u2019s early-warning radar stands behind the mesas, and it has never once seen one of these.",
           tip: "Fly through the gaps between the radar circles, keep the doors shut until the target, and follow the marked way out.",
           steps: [{ k: "covert", t: "Destroy the early-warning radar unseen", say: [["yusra", "It belongs to somebody. Please do not scratch it."]] }],
-          bonus: [{ k: "ghost" }, { k: "time", t: 600 }],
+          bonus: [{ k: "ghost" }, { k: "time", t: 540 }],
           end: [["mats", "I have washed it. I have never washed something I could not see before."]]
         },
         {
@@ -37971,7 +37992,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           gain: { pilot: "holm" },
           brief: "Sunniva Holm has flown the mail between these islands for nineteen years. Yesterday she flew it through a Cordon formation and took two of them down with her. She is on one of three beaches, and she will be furious.",
           steps: [{ k: "find", t: "Find Gale by her smoke", name: "Gale", at: [[0.32, 5200], [0.46, -4600], [0.6, 3200]], r: 950, top: 750, done: [["holm", "You took your time! The mail is dry. Mostly."]] }, down("Keep them away from the beach", [["fa18e", 2, { to: "spot" }], ["superetendard", 1, { to: "spot" }]], { done: [["ines", "She is aboard. She has already complained about the coffee."]] })],
-          bonus: [{ k: "self" }, { k: "time", t: 360 }],
+          bonus: [{ k: "self" }, { k: "time", t: 210 }],
           end: [["holm", "Nineteen years and never a day late. Somebody will pay for this one."]]
         },
         {
@@ -37987,7 +38008,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             { k: "hit", t: "Destroy the two rigs", need: 2, area: "Customs house", sites: [["rig", 0.38, 2500, { k: 2, n: "the customs house" }], ["convoy", 0.42, 3500, { ships: ["frigate"] }]], goals: ["rig"], more: [{ at: 32, foes: [["su33", 2]], say: [["toll", "Anything to declare?", 1]] }], done: [["ines", "Nothing to declare."]] },
             down("See off the inspectors", [["su33", 1], ["fa18e", 1]], { say: [["toll", "That was a public building.", 1], ["ines", "It was a radar on a stick."]], done: [["ines", "No further questions, then."]] })
           ],
-          bonus: [{ k: "time", t: 420 }, { k: "whole" }]
+          bonus: [{ k: "time", t: 390 }, { k: "whole" }]
         },
         {
           id: "me5",
@@ -38129,7 +38150,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             { k: "photo", t: "Photograph the four places", r: 950, top: 850, at: [[0.36, 3e3, "The jetty", "depot"], [0.48, -3200, "The barracks", "camp"], [0.6, 2600, "The pay office", "depot"], [0.72, -1200, "The gate", "camp"]], more: [{ at: 65, foes: [["typhoon", 2]] }], done: [["ines", "She was right about everything. That is somehow worse."]] },
             { k: "dash", t: "Get off the island", to: [0.22, 0], n: "Open water", foes: [["su35", 2, { ir: 1 }]], say: [["toll", "You have something of ours. Slow down and we will come and get it.", 1]], done: [["yusra", "I have put the four pictures next to her drawing. She even got the chimneys right."]] }
           ],
-          bonus: [{ k: "time", t: 390 }, { k: "whole" }]
+          bonus: [{ k: "time", t: 285 }, { k: "whole" }]
         },
         {
           id: "em2",
@@ -38175,7 +38196,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           x: 1.4,
           brief: "His headquarters is fifteen metres inside a mountain. There is exactly one weapon that reaches it, it weighs thirteen tonnes, and Yusra\u2019s friend has just discovered that he is on our side.",
           steps: [{ k: "covert", t: "One clean hit on the portal", say: [["yusra", "He says keep it as long as you like. He says he never liked the colour."]] }],
-          bonus: [{ k: "ghost" }, { k: "time", t: 660 }],
+          bonus: [{ k: "ghost" }, { k: "time", t: 600 }],
           end: [["ines", "The mountain is still there. The office is not."]]
         },
         {
@@ -38218,6 +38239,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var FOE = ["This airspace has a tariff.", "You are trading without a licence.", "Turn around and we will forget the fine.", "Freight company, you are overdue.", "We have your number. It is painted on your tail."];
   var down2 = (t, foes, o = {}) => ({ k: "down", t, foes, ...o });
   var strike2 = (from) => ({ job: "strike", from });
+  var HASTE = { patrol: 120, bounty: 120, warehouse: 120, ears: 120, rescue: 150, ship: 270, postcards: 330 };
   var KINDS2 = {
     patrol: {
       w: 3,
@@ -38320,7 +38342,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       at: 4,
       covert: 1,
       texts: [["After Hours", "A place that is not on any map, and a client who is not in any telephone book. In at night, out at night."], ["Lights Out", "{c} says that the Cordon keeps something behind the hills that hums all night. It would be nice if it stopped humming."], ["A Visit Nobody Made", "If this goes well, there will be no pictures, no story and no invoice. Well. One invoice."]],
-      make: (q2) => ({ kit: "covert", covert: true, when: "night", watch: Math.min(1, q2.l - 1), guards: q2.l - 1, ease: 0.6, solo: 1, pool: q2.reg.foes, steps: [{ k: "covert", t: "Destroy the target unseen", say: [["ines", "I have not seen you, and I have not said that."]] }], bonus: [{ k: "ghost" }, { k: "time", t: 620 }] })
+      make: (q2) => ({ kit: "covert", covert: true, when: "night", watch: q2.l > 2 ? 1 : 0, guards: 0, ease: 0.45, solo: 1, pool: q2.reg.foes, steps: [{ k: "covert", t: "Destroy the target unseen", say: [["ines", "I have not seen you, and I have not said that."]] }], bonus: [{ k: "ghost" }, { k: "time", t: 450 }] })
     },
     rescue: {
       w: 0,
@@ -38349,7 +38371,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       ace: WANTED[Math.floor(R7() * WANTED.length)],
       lost: j.who ? PILOTS[j.who].c : "the pilot",
       two: (...k) => {
-        const N4 = { kills: { n: Math.min(3, j.l + 1) }, gun: { n: 1 }, ground: { n: 2 }, time: { t: 240 + 60 * j.l + (["road", "warehouse", "ears", "boats", "ship"].includes(j.k) ? 60 : 0) }, low: { n: 1 } }, l = [...k].sort(() => R7() - 0.5).slice(0, 2);
+        const N4 = { kills: { n: Math.min(3, j.l + 1) }, gun: { n: 1 }, ground: { n: 2 }, time: { t: (HASTE[j.k] ?? 180) + 30 * j.l }, low: { n: 1 } }, l = [...k].sort(() => R7() - 0.5).slice(0, 2);
         return l.map((e) => ({ k: e, ...N4[e] ?? {} }));
       }
     };
@@ -39027,8 +39049,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             d.pilots[m4.who].out = 0;
             inv.gain.push({ k: "back", id: m4.who });
           } else {
-            const X6 = extraOf(m4), t = X6?.give?.(this, m4, inv, L);
-            if (t) inv.gift = { sign: X6.sign, t };
+            const X7 = extraOf(m4), t = X7?.give?.(this, m4, inv, L);
+            if (t) inv.gift = { sign: X7.sign, t };
           }
         }
         d.press = Math.max(0, d.press - (m4.odd ? 4 : 7));
@@ -39543,10 +39565,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     return s("svg", { class: `jet ${cls}`, viewBox: `${x0} ${-S4.top * U - 14} ${w} ${(S4.top + 1.6) * U + 20}`, "aria-hidden": "true" }, s("path", { d: OUTLINES[id][2], "fill-rule": "evenodd" }));
   }
   function store(w, x, z) {
-    const L = (w.L ?? 3) * U, r = Math.max((w.d ?? 0.2) * U / 2, 1.9), y = z * U - L / 2, X6 = x * U;
-    if (w.kind === "aam" || w.kind === "agm") return s("path", { class: "store", d: `M${X6 - r} ${y + L}V${y + r * 3}L${X6} ${y}L${X6 + r} ${y + r * 3}V${y + L}zM${X6 - r * 3.4} ${y + L}L${X6 - r} ${y + L - r * 5}V${y + L}zM${X6 + r * 3.4} ${y + L}L${X6 + r} ${y + L - r * 5}V${y + L}z` });
-    if (w.kind === "rocket") return s("rect", { class: "store", x: X6 - r, y, width: r * 2, height: L, rx: r * 0.5 });
-    return s("ellipse", { class: "store", cx: X6, cy: z * U, rx: r, ry: L / 2 });
+    const L = (w.L ?? 3) * U, r = Math.max((w.d ?? 0.2) * U / 2, 1.9), y = z * U - L / 2, X7 = x * U;
+    if (w.kind === "aam" || w.kind === "agm") return s("path", { class: "store", d: `M${X7 - r} ${y + L}V${y + r * 3}L${X7} ${y}L${X7 + r} ${y + r * 3}V${y + L}zM${X7 - r * 3.4} ${y + L}L${X7 - r} ${y + L - r * 5}V${y + L}zM${X7 + r * 3.4} ${y + L}L${X7 + r} ${y + L - r * 5}V${y + L}z` });
+    if (w.kind === "rocket") return s("rect", { class: "store", x: X7 - r, y, width: r * 2, height: L, rx: r * 0.5 });
+    return s("ellipse", { class: "store", cx: X7, cy: z * U, rx: r, ry: L / 2 });
   }
   function rose(r) {
     const t = [];
@@ -39810,7 +39832,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       page("Your wing and the radio", P2(C7 ? "The pilots of your line-up fly with you, marked with two arrows. " : "Three pilots of your side fly with you, marked with two arrows. ", touch ? ["Tap ", K("radio")] : K("radio"), " opens the radio, ", touch ? "a tap" : "a number", " gives an order: attack my target, cover me, hit the ground targets, or form up. The same order again lets them go."), P2("Everything you shoot down or destroy also earns support, shown as slanted marks", touch ? "" : " above the scope", C7 ? ". Spend it on whatever your control tower can offer: a radar picture first, a quick rearm, two more fighters and a strike from the sea once it is bigger." : ". Spend it on a radar picture, a quick rearm in the air, two more pilots, a missile strike or, if you save up, a nuclear one."), P2("What you let go of can be followed to its target with ", K("ride"), ", whether it is yours or a strike you called.")),
       page("Runs, aces and raids", P2("Three aircraft in a row without losing your own and all your points count a quarter more. Five in a row, half more. Eight, double."), P2("Good flying earns patches: a head-on pass, a friend saved, a missile dodged. They bring points and are kept in the logbook."), P2("Sometimes a wanted ace comes looking for you, shown in gold. Hard to beat, and worth a lot."), P2("When the horn sounds, bombers are on their way to one of your positions. Most of them cross in front of you: fly straight at them, come in on their side and slide in behind them. Your side sends its own: keep the fighters off them and the enemy pays for it.")),
       C7 ? null : page("Wave after wave", P2("Three jets, one wingman, and attackers who keep coming, a few more and a little better each time. Every third wave an ace leads them."), P2("After each wave your weapons are filled up and the worst damage is patched. How far can you get?")),
-      page("Landing and rearming", P2("Out of missiles? Fly low over your own airfield for eight seconds and the ground crew sort it out. To repair damage you have to land."), P2(touch ? ["Tap ", K("gear"), " for the wheels, ", K("flap"), " for more lift and ", K("brake"), " to slow down. "] : [K("gear"), " lowers the wheels, ", K("flap"), " the flaps, ", K("brake"), " the airbrake. "], "With help in combat on, wheels and flaps look after themselves: they go up after the take-off and come out when you slow down in front of your own runway. Line up from five kilometres out at 300 m, slow to about 280 km/h, and raise the nose just before you touch. ", touch ? "Pull the throttle right down to brake." : ["Hold ", K("thrDn"), " to brake."]), P2("The Sea Harrier and the F-35B can stop in the air: ", touch ? ["tap ", K("nozzle"), " to turn their jets downwards."] : [K("nozzle"), " turns their jets downwards."])),
+      page("Landing and rearming", P2("Out of missiles? Fly low over your own airfield for eight seconds and the ground crew sort it out. To repair damage you have to land."), P2(touch ? ["Tap ", K("gear"), " for the wheels, ", K("flap"), " for more lift and ", K("brake"), " to slow down. "] : [K("gear"), " lowers the wheels, ", K("flap"), " the flaps, ", K("brake"), " the airbrake. "], "With help in combat on, full power is all a take-off needs, and wheels and flaps look after themselves: they go up after the take-off and come out when you slow down in front of your own runway. Line up from five kilometres out at 300 m, slow to about 280 km/h, and raise the nose just before you touch. ", touch ? "Pull the throttle right down to brake." : ["Hold ", K("thrDn"), " to brake."]), P2("The Sea Harrier and the F-35B can stop in the air: ", touch ? ["tap ", K("nozzle"), " to turn their jets downwards."] : [K("nozzle"), " turns their jets downwards."])),
       page("Off the carrier", P2(C7 ? "Some jobs over the sea start on a borrowed deck. " : "In the naval missions you start on the deck. ", "The crew does its work around you; you only need the throttle. ", touch ? "Push it all the way up" : ["Hold ", K("thrUp")], ", wait for the salute, and the catapult throws you off the bow. From a ski-jump you run off by yourself, in full reheat."), P2("Keep the nose a little up until the speed comes, then raise the wheels."), C7 ? null : P2("Choose your ships under \u201CFleet\u201D. They sail in formation and defend themselves, and your side loses if the carrier goes down.")),
       page("Back onto the deck", P2("Come in from behind, along the angled strip, at the speed shown. ", touch ? ["Tap Gear for the wheels and Hook for the hook."] : [K("gear"), " lowers the wheels and ", K("nozzle"), " the hook."], " Fly through the gates that mark the way down."), P2("Watch the light at the edge of the deck. The amber ball level with the green row means you are right; above it you are too high, below it too low. When it turns red, climb."), P2("Go to full throttle as you touch. If a wire has you, you stop anyway. If not, you fly off again and have another go. Stand still and the crew refuels, rearms and repairs you."), P2(K("auto"), " lands the aircraft by itself. Touch the stick to take over again.")),
       page("Straight up: F-35B and Sea Harrier", P2(K("nozzle"), " turns the jet downwards in steps; on the F-35B the doors of the lift fan open first. Once for a short run along the deck, twice to rise from where you stand."), P2("In the hover the throttle moves you up and down and the stick moves you over the deck. Let go of everything and the aircraft hangs still."), P2(K("nozzle"), " again turns it back to forward flight. Give it a little height first: it sinks while the wing takes over."), P2("To land, slow down beside the ship, turn the nozzles down, move over a painted spot and sink onto it. She cannot hover with a full load, so spare fuel is let out.")),
@@ -40168,8 +40190,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       let best3 = null;
       const y = clamp(n3.Y - 14, top2, low3), at2 = (dx, dy, w, cost) => {
         if (best3 && cost >= best3.cost) return;
-        const X6 = clamp(n3.X + dx, x0 + w / 2 + 6, x1 - w / 2 - 6), Y14 = clamp(y + dy, top2, low3);
-        if (free(X6, Y14, w)) best3 = { x: X6, y: Y14, w, dx, dy, cost };
+        const X7 = clamp(n3.X + dx, x0 + w / 2 + 6, x1 - w / 2 - 6), Y14 = clamp(y + dy, top2, low3);
+        if (free(X7, Y14, w)) best3 = { x: X7, y: Y14, w, dx, dy, cost };
       };
       if (n3.in) {
         if (n3.old && n3.old.dx !== void 0) at2(n3.old.dx, n3.old.dy, n3.old.w, n3.old.cost - 28);
@@ -40179,10 +40201,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (best3 && best3 === keep) best3.cost = n3.old.cost;
       }
       if (!best3 && (n3.in || side3)) {
-        const l = n3.X < mid === n3.d > 0, X6 = l ? x0 + sign / 2 + 6 : x1 - sign / 2 - 6;
+        const l = n3.X < mid === n3.d > 0, X7 = l ? x0 + sign / 2 + 6 : x1 - sign / 2 - 6;
         for (let i = 0; i < 60 && !best3; i++) {
           const Y14 = y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 10;
-          if (Y14 >= top2 && Y14 <= low3 && free(X6, Y14, sign)) best3 = { x: X6, y: Y14, w: sign, cost: 0 };
+          if (Y14 >= top2 && Y14 <= low3 && free(X7, Y14, sign)) best3 = { x: X7, y: Y14, w: sign, cost: 0 };
         }
         if (n3.in) sum += best3 ? 170 : 240;
       } else if (!best3 && n3.in) sum += 240;
@@ -40682,7 +40704,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     },
     /** Right: everything about the chosen mission. */
     brief() {
-      const c = this.co, d = c.d, m4 = this.mission(), st6 = this.state(m4), D = d.done[m4.id], R7 = REGIONS[m4.r], F4 = foesOf(m4), W16 = workOf(m4), loan = c.loan(m4), X6 = extraOf(m4, D), n3 = hardness(m4), can = this.onMap().filter((x) => x.st !== "shut"), at2 = can.findIndex((x) => x.q.id === m4.id), step = (k) => {
+      const c = this.co, d = c.d, m4 = this.mission(), st6 = this.state(m4), D = d.done[m4.id], R7 = REGIONS[m4.r], F4 = foesOf(m4), W16 = workOf(m4), loan = c.loan(m4), X7 = extraOf(m4, D), n3 = hardness(m4), can = this.onMap().filter((x) => x.st !== "shut"), at2 = can.findIndex((x) => x.q.id === m4.id), step = (k) => {
         const q2 = can[(at2 + k + can.length) % can.length]?.q;
         if (q2) this.take(q2.id);
         $(k > 0 ? "job-next" : "job-prev")?.focus({ preventScroll: true });
@@ -40694,7 +40716,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         h("header", {}, h("h2", { id: "bill-t" }, m4.n), h("p", {}, h("span", {}, `${R7.n}, ${TIMES[m4.when ?? "day"].label.toLowerCase()}${left === null ? "" : left > 0 ? `, ${days(left)} left` : ", last day"}`), h("span", { class: `hard h${n3}` }, HARD[n3 - 1], pips(n3, 5, `${n3} of 5`)))),
         h("div", { class: "order" }, face2("ines", 52), h("p", {}, m4.client ? h("b", {}, `For ${low2(m4.client).replace(/^(the|a|an) /i, (x) => x.toLowerCase())}`) : null, m4.brief)),
         h("section", {}, h("h3", {}, "Your job"), h("ol", { class: "goals" }, goals.map((t, i) => h("li", {}, h("i", {}, goals.length > 1 ? String(i + 1) : icon("target", 17)), h("span", {}, t)))), more.length ? h("ul", { class: "goals also" }, more.map((t) => h("li", {}, h("i", {}, icon("star", 17)), h("span", {}, t)))) : null),
-        h("section", {}, h("h3", {}, D ? "Reward, the second time" : "Reward"), h("div", { class: "pays" }, [1, 2, 3].map((k) => h("p", { class: D && D.s >= k ? "on" : "" }, stars(k, 14), h("b", {}, cash2(c.worthOf(m4, k)))))), X6 ? h("p", { class: "bonus" }, icon(X6.sign, 28), h("span", {}, h("b", {}, X6.t), X6.d)) : null, h("p", { class: "note" }, "And money for everything of theirs that you and your pilots destroy.")),
+        h("section", {}, h("h3", {}, D ? "Reward, the second time" : "Reward"), h("div", { class: "pays" }, [1, 2, 3].map((k) => h("p", { class: D && D.s >= k ? "on" : "" }, stars(k, 14), h("b", {}, cash2(c.worthOf(m4, k)))))), X7 ? h("p", { class: "bonus" }, icon(X7.sign, 28), h("span", {}, h("b", {}, X7.t), X7.d)) : null, h("p", { class: "note" }, "And money for everything of theirs that you and your pilots destroy.")),
         h("section", {}, h("h3", {}, "Good to know"), h("p", { class: "need" }, tag(NEEDS[m4.kit ?? "air"], `Take ${low2(KIT[m4.kit ?? "air"])}`)), F4.list.length ? h("div", { class: "foeline" }, F4.list.map((id) => h("figure", {}, pic(id), h("figcaption", {}, short3(id))))) : null, loan ? h("p", { class: "note" }, `Nothing you own can do this, so ${nameOf(loan.id)} is lent to you for the flight. Bring it back: losing it costs ${money(R7.pay * 0.6)}.`) : m4.solo ? h("p", { class: "note" }, "You fly this one alone.") : null, m4.tip ? h("p", { class: "tip" }, m4.tip) : null, D?.t ? h("p", { class: "note" }, `Best time ${time(D.t)}, flown ${D.n} ${D.n === 1 ? "time" : "times"}.`) : null)
       );
     },
@@ -40947,7 +40969,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         return { ...n3, X: n3.x * w, Y: n3.y * hh, W: e.w, old: e.old, here: n3.k === this.bld, in: n3.d > 5 && n3.x * w > x0 + 16 && n3.x * w < x1 - 16 && n3.y * hh > y0 - 30 && n3.y * hh < y1 };
       }).sort((a, b) => b.here - a.here || b.Y - a.Y), tall = Math.max(30, l[0]?.e.h ?? 44);
       settle(l, { x0, x1, y0, y1, tall, mid: w / 2, side: side3 }).forEach((q2, i) => {
-        const { e, X: X6, Y: Y14 } = l[i];
+        const { e, X: X7, Y: Y14 } = l[i];
         e.old = q2;
         e.classList.toggle("off", !q2);
         if (!q2) return;
@@ -40955,7 +40977,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         e.style.transform = `translate(${(q2.x - q2.w / 2).toFixed(1)}px,${(q2.y - tall).toFixed(1)}px)`;
         e.style.zIndex = Math.round(clamp(Y14, 0, 2e3));
         e.style.setProperty("--h", `${l[i].in ? Math.max(0, Y14 - q2.y).toFixed(0) : 0}px`);
-        e.style.setProperty("--x", `${(X6 - q2.x + q2.w / 2).toFixed(0)}px`);
+        e.style.setProperty("--x", `${(X7 - q2.x + q2.w / 2).toFixed(0)}px`);
       });
     }
     /** Something was done: say so, keep the 3D view in step, draw again. */
@@ -41854,10 +41876,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     g.strokeStyle = "rgba(23,34,44,.2)";
     g.lineWidth = 0.8 * f;
     for (let v = Math.ceil(x0 / 1e4) * 1e4; v < x0 + span; v += 1e4) {
-      const X6 = Math.round(P2(v, 0)[0]) + 0.5;
+      const X7 = Math.round(P2(v, 0)[0]) + 0.5;
       g.beginPath();
-      g.moveTo(X6, 0);
-      g.lineTo(X6, px);
+      g.moveTo(X7, 0);
+      g.lineTo(X7, px);
       g.stroke();
     }
     for (let v = Math.ceil(z0 / 1e4) * 1e4; v < z0 + span; v += 1e4) {
@@ -42371,11 +42393,11 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       x.textBaseline = "middle";
       const me2 = g.player.p;
       const boat2 = (u) => {
-        const [X6, Y14] = at2(u.pos), K = u.k, len2 = Math.max(K.L / C7.span * P2, u.flag ? 46 : 30) / (K.L * 2), c = u.dead ? "rgba(74,89,99,.5)" : u.goal ? "#e8b70c" : u.team ? MAG : BLUE2, l = K.deck && !u.team && u.D.land && !u.dead ? -(u.ry + u.D.land.a * Math.PI / 180) : null;
+        const [X7, Y14] = at2(u.pos), K = u.k, len2 = Math.max(K.L / C7.span * P2, u.flag ? 46 : 30) / (K.L * 2), c = u.dead ? "rgba(74,89,99,.5)" : u.goal ? "#e8b70c" : u.team ? MAG : BLUE2, l = K.deck && !u.team && u.D.land && !u.dead ? -(u.ry + u.D.land.a * Math.PI / 180) : null;
         if (l !== null) {
           x.beginPath();
-          x.moveTo(X6, Y14);
-          x.lineTo(X6 - Math.sin(l) * 130, Y14 + Math.cos(l) * 130);
+          x.moveTo(X7, Y14);
+          x.lineTo(X7 - Math.sin(l) * 130, Y14 + Math.cos(l) * 130);
           x.strokeStyle = BLUE2;
           x.lineWidth = 2;
           x.setLineDash([9, 7]);
@@ -42383,7 +42405,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           x.setLineDash([]);
         }
         x.save();
-        x.translate(X6, Y14);
+        x.translate(X7, Y14);
         x.rotate(-u.ry);
         x.scale(len2, len2);
         const o = new Path2D(SILHOUETTES[u.type][0]);
@@ -42397,16 +42419,16 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (b.net) {
         const N4 = b.net, k = P2 / C7.span;
         for (const u of N4.posts) if (!u.dead && !u.hid) {
-          const [X7, Y15] = at2(u.pos), r = Math.max(6, (u.rr ?? 0) * k);
+          const [X8, Y15] = at2(u.pos), r = Math.max(6, (u.rr ?? 0) * k);
           x.beginPath();
-          x.arc(X7, Y15, r, 0, 7);
+          x.arc(X8, Y15, r, 0, 7);
           x.fillStyle = u.see > 0 ? "rgba(214,51,108,.34)" : "rgba(214,51,108,.15)";
           x.fill();
           x.strokeStyle = MAG;
           x.lineWidth = 2;
           x.stroke();
           x.beginPath();
-          x.arc(X7, Y15, 5, 0, 7);
+          x.arc(X8, Y15, 5, 0, 7);
           x.fillStyle = MAG;
           x.fill();
         }
@@ -42424,9 +42446,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           x.stroke();
           x.setLineDash([]);
         }
-        const E2 = N4.phase === "out" ? N4.E : N4.T0, [X6, Y14] = at2(E2);
+        const E2 = N4.phase === "out" ? N4.E : N4.T0, [X7, Y14] = at2(E2);
         x.beginPath();
-        x.arc(X6, Y14, N4.phase === "out" ? 16 : 22, 0, 7);
+        x.arc(X7, Y14, N4.phase === "out" ? 16 : 22, 0, 7);
         x.strokeStyle = N4.phase === "out" ? BLUE2 : INK2;
         x.lineWidth = 3;
         x.stroke();
@@ -42436,9 +42458,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         const sr = b.net && me2 ? b.net.arm(u, me2) : u.k.sreach;
         if (u.vessel) {
           if (u.team === 1 && !u.dead && u.k.sam) {
-            const [X7, Y15] = at2(u.pos);
+            const [X8, Y15] = at2(u.pos);
             x.beginPath();
-            x.arc(X7, Y15, u.k.sreach / C7.span * P2, 0, 7);
+            x.arc(X8, Y15, u.k.sreach / C7.span * P2, 0, 7);
             x.strokeStyle = MAG;
             x.lineWidth = 1.2;
             x.setLineDash([5, 8]);
@@ -42448,10 +42470,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           continue;
         }
         if (u.dead || u.base) continue;
-        const [X6, Y14] = at2(u.pos), foe = u.team === 1;
+        const [X7, Y14] = at2(u.pos), foe = u.team === 1;
         if (u.k.sam && foe) {
           x.beginPath();
-          x.arc(X6, Y14, sr / C7.span * P2, 0, 7);
+          x.arc(X7, Y14, sr / C7.span * P2, 0, 7);
           x.strokeStyle = MAG;
           x.lineWidth = 1.6;
           x.setLineDash([7, 6]);
@@ -42460,35 +42482,35 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         }
         x.fillStyle = u.goal ? "#e8b70c" : foe ? MAG : BLUE2;
         const r = u.goal ? 7 : 4.5;
-        x.fillRect(X6 - r, Y14 - r, r * 2, r * 2);
+        x.fillRect(X7 - r, Y14 - r, r * 2, r * 2);
         if (u.goal) {
           x.strokeStyle = INK2;
           x.lineWidth = 1.5;
-          x.strokeRect(X6 - r, Y14 - r, r * 2, r * 2);
+          x.strokeRect(X7 - r, Y14 - r, r * 2, r * 2);
         }
       }
       for (const u of b.units) if (u.vessel && u.pos.y > -40) boat2(u);
       if (b.mission) this.mapGoals(x, at2, P2 / C7.span, b.mission, me2);
       const op = b.flair?.op, L = op && b.flair.lead(op);
       if (L) {
-        const [X6, Y14] = at2(op.site);
+        const [X7, Y14] = at2(op.site);
         x.beginPath();
         x.moveTo(...at2(L.pos));
         for (const v of L.slot?.run?.via ?? []) x.lineTo(...at2(v));
-        x.lineTo(X6, Y14);
+        x.lineTo(X7, Y14);
         x.strokeStyle = op.team ? MAG : BLUE2;
         x.lineWidth = 2.5;
         x.setLineDash([4, 7]);
         x.stroke();
         x.setLineDash([]);
         x.beginPath();
-        x.arc(X6, Y14, 17, 0, 7);
+        x.arc(X7, Y14, 17, 0, 7);
         x.stroke();
       }
       const jet2 = (p2, c, k) => {
-        const [X6, Y14] = at2(p2.pos);
+        const [X7, Y14] = at2(p2.pos);
         x.save();
-        x.translate(clamp(X6, 14, P2 - 14), clamp(Y14, 14, P2 - 14));
+        x.translate(clamp(X7, 14, P2 - 14), clamp(Y14, 14, P2 - 14));
         x.rotate(Math.atan2(p2.f.fwd.x, -p2.f.fwd.z));
         x.beginPath();
         x.moveTo(0, -12 * k);
@@ -42510,9 +42532,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         jet2(p2, p2.slot?.ace ? "#d58300" : p2.team ? MAG : BLUE2, isHeavy(p2) ? 1.9 : p2.slot?.ace ? 1.4 : 1.1);
       }
       if (me2 && me2.alive && !me2.out) {
-        const [X6, Y14] = at2(me2.pos);
+        const [X7, Y14] = at2(me2.pos);
         x.beginPath();
-        x.arc(X6, Y14, 25, 0, 7);
+        x.arc(X7, Y14, 25, 0, 7);
         x.strokeStyle = INK2;
         x.lineWidth = 2.5;
         x.stroke();
@@ -42534,32 +42556,32 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         x.setLineDash(dash);
         x.stroke();
         x.setLineDash([]);
-      }, name = (t2, X6, Y14, col) => {
+      }, name = (t2, X7, Y14, col) => {
         x.font = '700 21px "Barlow Condensed",sans-serif';
         x.lineWidth = 5;
         x.strokeStyle = "rgba(255,255,255,.92)";
-        x.strokeText(t2, X6, Y14);
+        x.strokeText(t2, X7, Y14);
         x.fillStyle = col;
-        x.fillText(t2, X6, Y14);
+        x.fillText(t2, X7, Y14);
       };
       if (v.gates) line2([...me2 && !me2.out ? [me2.pos] : [], ...v.gates.slice(v.at)], INK2, 3, [12, 8]);
       const t = c?.vip?.find((q2) => q2.plane?.alive && !q2.plane.out && !q2.run.home), F4 = t?.run?.ferry;
       if (F4) line2([t.plane.pos, ...F4.slice(t.run.left ?? 0)], BLUE2, 3, [12, 8]);
       for (const m4 of v.marks) {
-        const q2 = m4.pos.pos ?? m4.pos, [X6, Y14] = at2(q2), col = m4.ward ? BLUE2 : INK2;
+        const q2 = m4.pos.pos ?? m4.pos, [X7, Y14] = at2(q2), col = m4.ward ? BLUE2 : INK2;
         if (m4.r) {
           x.beginPath();
-          x.arc(X6, Y14, Math.max(12, m4.r * k), 0, 7);
+          x.arc(X7, Y14, Math.max(12, m4.r * k), 0, 7);
           x.fillStyle = "rgba(255,233,143,.6)";
           x.fill();
         }
         x.beginPath();
-        if (m4.ward) x.arc(X6, Y14, 13, 0, 7);
+        if (m4.ward) x.arc(X7, Y14, 13, 0, 7);
         else {
-          x.moveTo(X6, Y14 - 12);
-          x.lineTo(X6 + 12, Y14);
-          x.lineTo(X6, Y14 + 12);
-          x.lineTo(X6 - 12, Y14);
+          x.moveTo(X7, Y14 - 12);
+          x.lineTo(X7 + 12, Y14);
+          x.lineTo(X7, Y14 + 12);
+          x.lineTo(X7 - 12, Y14);
           x.closePath();
           x.fillStyle = "#ffe98f";
           x.fill();
@@ -42567,19 +42589,19 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         x.strokeStyle = col;
         x.lineWidth = 3;
         x.stroke();
-        if (!m4.quiet) name(m4.label, X6, Y14 - 25, col);
+        if (!m4.quiet) name(m4.label, X7, Y14 - 25, col);
       }
       const L = M.prize, P2 = L?.pos;
       if (P2) {
-        const [X6, Y14] = at2(P2);
+        const [X7, Y14] = at2(P2);
         x.beginPath();
-        x.arc(X6, Y14, 11, 0, 7);
+        x.arc(X7, Y14, 11, 0, 7);
         x.fillStyle = "#ffd36b";
         x.fill();
         x.strokeStyle = INK2;
         x.lineWidth = 3;
         x.stroke();
-        name(`${L.o.n}, ${L.o.cash.toLocaleString("en-US")} cr`, X6, Y14 - 25, INK2);
+        name(`${L.o.n}, ${L.o.cash.toLocaleString("en-US")} cr`, X7, Y14 - 25, INK2);
       }
     }
     // ---- the end ---------------------------------------------------------------------------------------------------

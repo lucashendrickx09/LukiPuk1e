@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { steer } from '../sim/steer.js';
 import { aimGun, fallPoint } from '../sim/shots.js';
-import { stallSpeed } from '../sim/flight.js';
+import { offSpeed } from '../sim/flight.js';
 import { outlook } from '../sim/foresee.js';
 import { radarSees } from '../sim/sensors.js';
 import { DEG, approach, clamp, lerp, smooth } from '../lib/util.js';
@@ -45,7 +45,7 @@ export class Player {
     if (m === 'mouse') { this.aimQ.multiply(_q.setFromAxisAngle(Y, -dx)).multiply(_q.setFromAxisAngle(X, -dy)); level(this.aimQ, dt * 2.2); this.aim.copy(FWD).applyQuaternion(this.aimQ); // the aim point may not run away behind the tail
       const a = this.aim.angleTo(f.fwd), top = 1.75; if (a > top) { this.aimQ.slerp(this.baseQ, clamp((a - top) / a)); this.aim.copy(FWD).applyQuaternion(this.aimQ); } } else {
       let x = 0, y = 0; if (m === 'cursor') { this.ease = I.seenMouse ? Math.min(1, (this.ease ?? 0) + dt * 0.7) : 0; x = I.cx * this.ease; y = I.cy * this.ease; if (this.free) x = y = 0; } else if (m === 'touch') { x = I.touch.x; y = I.touch.y; } y *= inv; const r = Math.hypot(x, y), dead = m === 'touch' ? 0.08 : 0.05, k = r < dead ? 0 : ((r - dead) / (1 - dead)) / r, ang = 0.62 * (0.55 + 0.45 * r) * z; this.aimQ.copy(this.baseQ).multiply(_q.setFromAxisAngle(Y, -x * k * ang * 1.15)).multiply(_q.setFromAxisAngle(X, -y * k * ang)); this.aim.copy(FWD).applyQuaternion(this.aimQ); }
-    const A = this.as; A.update(dt); if (I.pressed('chase') && I.touch?.on) A.latch = !A.chasing; if (A.latch && !A.can()) A.latch = false; A.key(I.touch?.on ? A.latch : I.held('chase'), dt); if (m === 'mouse' && !A.chasing) A.carry(dt); this.actions(dt);
+    const A = this.as; A.update(dt); if (I.pressed('chase') && I.touch?.on) A.latch = !A.chasing; if (A.latch && !A.can()) A.latch = false; A.key(I.touch?.on ? A.latch : I.held('chase'), dt); if (m === 'mouse' && !A.chasing) A.carry(dt); A.lift(dt); this.actions(dt);
   }
 
   actions(dt) {
@@ -104,8 +104,9 @@ export class Player {
     if (f.onGround) { if (up || this.thr > 0.12) this.wheel = 0; if (dn && this.thr <= 0.02) this.wheel = 1; } else this.wheel = 0; c.wheel = this.wheel;
     const roll = I.axis('rollL', 'rollR', 'ArrowLeft', 'ArrowRight'), yaw = I.axis('yawL', 'yawR'), pit = (I.held('pitchUp') ? 1 : 0) - (I.held('pitchDn') ? 1 : 0); this.keyPitch = approach(this.keyPitch, pit, dt * 5); const sight = this.g.sight.on, away = this.g.extras.riding || sight || !!this.g.skip?.on, to = away ? this.aim : A.point(p, dt); if (away) { A.thr = null; A.w = 0; p.guide = null; }
     if (I.pad && !away && !A.chasing) { const y = I.pad.y * (this.invert ? -1 : 1); c.pitch = Math.sign(y) * Math.abs(y) ** 1.4 * (y > 0 ? 1 : 0.7); c.roll = Math.sign(I.pad.x) * Math.abs(I.pad.x) ** 1.4; c.yaw = yaw; const k = A.saved > 0 ? 1 : A.w * 0.8 * (1 - 0.55 * Math.min(1, Math.hypot(I.pad.x, I.pad.y))); if (k > 0 && !f.onGround) { steer(f, to, STICK, { level: 1, gain: 3 }); c.pitch = lerp(c.pitch, STICK.pitch, k); c.roll = lerp(c.roll, STICK.roll, k); c.yaw = lerp(c.yaw, STICK.yaw, k); } } else {
-      steer(f, to, c, { level: 1, soft: 1, gain: 3, g: away ? undefined : A.cap }); if (f.onGround) { c.roll = 0; const L = _a.copy(this.aim).applyQuaternion(_q.copy(f.quat).conjugate()); c.yaw = clamp(Math.atan2(L.x, -L.z) * 2.2, -1, 1); this.vr = clamp(stallSpeed(f, this.flap) * 0.98, 56, 96); c.pitch = f.ias > this.vr ? clamp(L.y * 2.2, -0.2, 0.55) : 0; }
+      steer(f, to, c, { level: 1, soft: 1, gain: 3, g: away ? undefined : A.cap }); if (f.onGround) { c.roll = 0; const L = _a.copy(this.aim).applyQuaternion(_q.copy(f.quat).conjugate()); c.yaw = clamp(Math.atan2(L.x, -L.z) * 2.2, -1, 1); this.vr = offSpeed(f, this.flap); c.pitch = f.ias > this.vr ? clamp(L.y * 2.2, -0.2, 0.55) : 0; }
       if (sight) this.keyPitch = 0; else if (roll) { c.roll = roll; if (!pit) c.pitch *= 0.35; } if (yaw && !sight) c.yaw = yaw; if (this.keyPitch) { c.pitch = this.keyPitch > 0 ? this.keyPitch : this.keyPitch * 0.8; } }
+    if (!away) c.pitch = A.floor(c.pitch);
     c.over = I.held('brake') && c.pitch > 0.9 && p.spec.tvc; if (A.thr !== null && !f.onGround) { c.thr = A.thr; if (!this.brake) c.brake = A.brk; } const T = p.trig; T.gun = (I.held('gun') || (A.trigger && this.sol.fire)) && !away; A.decoys(p, T); if (sight) T.fire = this.g.sight.trigger(I.held('fire') || I.held('gun')); else if (I.held('fire') && !away) { if (p.arms && (p.arms.w.kind === 'rocket' || p.arms.w.kind === 'bomb') ? true : !this.fq) { T.fire = true; this.fq = true; } } else { this.fq = false; T.fire = false; } if (I.held('flare')) { T.flare = true; if (I.touch?.on) T.chaff = true; } if (I.held('chaff')) T.chaff = true;
     p.look = this.aim; const t = this.target; if (t && (!t.alive || t.out)) { this.target = null; A.byHand = false; A.pickT = 0; } if (this.target && !p.lock && p.spec.radar && p.radarOn && !p.radarOut && (this.rt = (this.rt ?? 0) - dt) < 0) { this.rt = 0.35; if (radarSees(p, this.target, this.g.battle.terrain)) p.lockOn(this.target); } p.aimAt = this.target; p.soft = this.target && this.g.battle.tracked(p.team, this.target) ? this.target : null; p.tgtOf = this.target; if (p.gtgt?.dead) p.gtgt = null;
   }
