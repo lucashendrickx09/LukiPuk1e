@@ -30,7 +30,9 @@ air force.
     next aircraft; levels bring better loadouts, new paint and small improvements.
   - *Campaign*: you run The Ferrymen, a small air freight company. Forty-six
     missions in eight regions, odd jobs that each bring something extra, a squadron
-    of pilots who learn and tire, and a market for aircraft. The base is a real place
+    of pilots who learn and tire, and a market for aircraft. Missions begin close to
+    the action, named opponents fight in stages, bombers cross in front of you instead
+    of coming head-on, and the empty stretches can be skipped. The base is a real place
     on the airfield: six buildings that grow through five levels, your own aircraft on
     the apron, and the company's sign over the door.
 - **Eight places** about 130 km across: a northern coast, farmland, a desert, an
@@ -38,7 +40,8 @@ air force.
   volcanic islands, each at dawn, by day, in the evening or at night.
 - **Help in combat** at three levels: none, some or full (Settings, Fighting). Hold one
   key and the jet flies after its target, the gun steadies on the mark, the display says
-  when a missile will hit, flares go out in time, and opponents take turns. New players
+  when a missile will hit, flares go out in time, wheels and flaps look after
+  themselves, and opponents take turns. New players
   start with full help; good opponents hold less back.
 - **Two cameras for weapons.** Follow a missile from the rail to its target, or look
   down through the bombing camera, which lines the jet up, counts down to the drop and
@@ -78,7 +81,8 @@ Every key can be changed under Settings.
 | Follow your missile | Z, tap or hold | Hold Y | Follow |
 | Bombing camera | U | Y with bombs chosen | Bombs |
 | Radio | Y | Hold Back | Radio |
-| End a finished mission (campaign) | Enter | | End |
+| Skip ahead to the next goal (campaign) | P | Hold D-pad up | Skip |
+| End a finished mission (campaign) | Enter | Hold D-pad down | End |
 | Pause | Esc | Start | Pause |
 
 The handbook in the game explains the weapons and how to land.

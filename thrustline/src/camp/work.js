@@ -10,7 +10,7 @@ export const WORK = {
   sea: { n: 'Ship attack', sign: 'ship' }, fleet: { n: 'Fleet defence', sign: 'deck' }, guard: { n: 'Defence', sign: 'shield' }, photo: { n: 'Reconnaissance', sign: 'camera' }, courier: { n: 'Low delivery', sign: 'letter' }, rescue: { n: 'Rescue', sign: 'buoy' }, quiet: { n: 'Stealth strike', sign: 'hush' }, raid: { n: 'Air raid', sign: 'siren' }, land: { n: 'Landing', sign: 'strip' },
 };
 const ODD = { patrol: 'air', intercept: 'intercept', freight: 'escort', road: 'road', warehouse: 'depot', ears: 'radar', boats: 'sea', guard: 'guard', postcards: 'photo', courier: 'courier', runner: 'chase', bounty: 'duel', ship: 'sea', deck: 'fleet', quiet: 'quiet', rescue: 'rescue', raid: 'raid' };
-const STEP = { down: 'air', ace: 'duel', raid: 'intercept', escort: 'escort', hold: 'guard', photo: 'photo', run: 'courier', find: 'rescue', sink: 'sea', guard: 'fleet', covert: 'quiet', land: 'land' };
+const STEP = { down: 'air', ace: 'duel', raid: 'intercept', escort: 'escort', hold: 'guard', photo: 'photo', run: 'courier', dash: 'courier', find: 'rescue', sink: 'sea', guard: 'fleet', covert: 'quiet', land: 'land' };
 /** What sort of mission this is: a key of WORK. */
 export function kindOf(m) {
   if (m.odd) return ODD[m.kind] ?? 'air'; const l = m.steps, k = l.find((q) => q.k !== 'down' && q.k !== 'wait' && q.k !== 'land') ?? l.find((q) => q.k === 'land' && l.length < 3) ?? l[0]; if (k.k !== 'hit') return STEP[k.k] ?? 'air'; if (m.kit === 'sea' || (k.sites ?? []).some((q) => q[3]?.ships)) return 'sea'; const g = (k.sites ?? []).map((q) => q[0]).join(); return /ear|radar/.test(g) ? 'radar' : /column|armor|road/.test(g) ? 'road' : 'depot';
@@ -38,7 +38,7 @@ export const kinds = () => Object.keys(ODD);
 /** Everything that flies for the other side in this mission: { heavy: [ids of bombers], list: [all ids] }, and who flies on ours and has to be looked after. */
 export function foesOf(m) {
   const heavy = [], list = [], put = (id) => { if (id && !list.includes(id)) list.push(id); }; let friend = null;
-  for (const q of m.steps) { if (q.bombers) { heavy.push(q.bombers[0]); put(q.bombers[0]); } if (q.k === 'ace') put(q.id); if (q.k === 'escort') friend = q.who?.[0] ?? null; for (const f of [...(q.foes ?? []), ...(q.more ?? []).flatMap((x) => x.foes ?? []), ...(q.waves ?? []).flat()]) put(f[0]); } return { heavy, list, friend, ace: m.steps.find((q) => q.k === 'ace')?.id ?? null };
+  for (const q of m.steps) { if (q.bombers) { heavy.push(q.bombers[0]); put(q.bombers[0]); } if (q.k === 'ace') put(q.id); if (q.k === 'escort') friend = q.who?.[0] ?? null; for (const f of [...(q.foes ?? []), ...(q.more ?? []).flatMap((x) => x.foes ?? []), ...(q.waves ?? []).flat(), ...(q.calls ?? []).flatMap((x) => x?.foes ?? (Array.isArray(x) ? x : []))]) put(f[0]); } return { heavy, list, friend, ace: m.steps.find((q) => q.k === 'ace')?.id ?? null };
 }
 /** How hard it will be, from 1 to 5. */
 export const hardness = (m) => Math.max(1, Math.min(5, m.odd ? Math.floor(m.r / 2) + (m.lv ?? 1) : 1 + Math.floor((m.r + 1) / 2) + (m.boss ? 1 : 0)));

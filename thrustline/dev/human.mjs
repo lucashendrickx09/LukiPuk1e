@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Battle, DT } from '../src/sim/battle.js';
 import { Player } from '../src/play/player.js';
 import { Sight } from '../src/play/sight.js';
+import { Skip } from '../src/play/skip.js';
 import { Cam } from '../src/play/cam.js';
 import { warnings } from '../src/play/warn.js';
 import { AIRCRAFT } from '../src/data/aircraft.js';
@@ -29,7 +30,7 @@ class Hands {
 /** The parts of the game that player, camera and warnings look at, without a picture. */
 export function table(b, set = {}) {
   const g = { battle: b, input: new Hands(), settings: set, still: true, extras: { riding: false, open: false, ride: null }, carrier: { auto: null, steer: () => false, toggle() {}, mode: null }, hud: { notes: [], note(t) { this.notes.push(t); }, score() {}, say() {}, t: 0 }, keyName: (a) => a, world: { camera: new THREE.PerspectiveCamera(64, 16 / 9, 0.1, 1e5), fx: { shake: 0 } }, stage: { jets: new Map() }, warn: { list: [], missiles: [], locked: false, say: null, t: 0 }, say() {} };
-  g.player = new Player(g); g.sight = new Sight(g); g.cam = new Cam(g); g.player.help = set.help ?? 0; b.control = (p, dt) => g.player.control(p, dt); return g;
+  g.player = new Player(g); g.sight = new Sight(g); g.cam = new Cam(g); g.goals = { v: null, taking: null }; g.skip = new Skip(g); g.player.help = set.help ?? 0; b.control = (p, dt) => g.player.control(p, dt); return g;
 }
 
 /** Can the person see this point now? */
@@ -53,7 +54,7 @@ export class Person {
     let m = this.mark && S.l.find((e) => e.t === this.mark.t); if (!m && S.l.length && (!this.mark || this.t - this.mark.at > 1.2)) { m = [...S.l].sort((x, y) => x.d * (1 + _a.subVectors(x.pos, p.pos).angleTo(P.aim)) - y.d * (1 + _a.subVectors(y.pos, p.pos).angleTo(P.aim)))[0]; }
     if (m) { this.mark = { t: m.t, pos: m.pos, vel: m.vel.clone(), at: this.t, d: m.d }; } else if (this.mark && (!this.mark.t.alive || this.mark.t.out)) this.mark = null;
     const gun = S.gun && S.who === this.mark?.t && S.range < 1500; if (gun) this.want.subVectors(S.gun, p.pos).normalize(); else if (m) { this.want.copy(m.pos).addScaledVector(m.vel, o.react * 0.7).sub(p.pos).normalize(); } else if (S.arrows.length) { const e = S.arrows.find((x) => x.t === this.mark?.t) ?? S.arrows.sort((x, y) => x.d - y.d)[0]; this.want.subVectors(e.pos, p.pos).normalize(); this.mark = { t: e.t, pos: e.pos, vel: e.t.vel.clone(), at: this.t, d: e.d }; } else if (this.mark && this.t - this.mark.at < 2.5) { this.want.copy(this.mark.pos).addScaledVector(this.mark.vel, this.t - this.mark.at).sub(p.pos).normalize(); } else if ((this.scopeT -= dt) <= 0) { // nothing in sight: a glance at the scope, and a turn that way
-      this.scopeT = o.wits * (0.8 + R() * 0.8); let bd = 1e9, e = null; for (const [t, s] of b.track[0]) if (t.alive && !t.out && b.time - s.t < 3) { const d = t.pos.distanceTo(p.pos); if (d < bd) { bd = d; e = t; } } if (e) { _a.subVectors(e.pos, p.pos); const a = Math.atan2(_a.x, _a.z) + this.n() * 0.22, y = clamp(_a.y / _a.length() + this.n() * 0.15, -0.35, 0.35); this.want.set(Math.sin(a), y, Math.cos(a)).normalize(); } else this.want.set(b.mid.x - p.pos.x, 0, b.mid.z - p.pos.z).normalize(); this.mark = null; }
+      this.scopeT = o.wits * (0.8 + R() * 0.8); let bd = 1e9, e = null; for (const [t, s] of b.track[0]) if (t.alive && !t.out && b.time - s.t < 3) { const d = t.pos.distanceTo(p.pos); if (d < bd) { bd = d; e = t; } } if (e) { _a.subVectors(e.pos, p.pos); const a = Math.atan2(_a.x, _a.z) + this.n() * 0.22, y = clamp(_a.y / _a.length() + this.n() * 0.15, -0.35, 0.35); this.want.set(Math.sin(a), y, Math.cos(a)).normalize(); } else { const q = this.idle?.() ?? b.mid; this.want.set(q.x - p.pos.x, 0, q.z - p.pos.z).normalize(); this.want.y = clamp(((q.high ?? 0) - p.pos.y) / 4000, -0.2, 0.2) * (q.high ? 1 : 0); this.want.normalize(); } this.mark = null; }
     if (S.say === 'Pull up' || p.pos.y - b.terrain.surface(p.pos.x, p.pos.z) < 260) { this.up = this.t + 1.1; } if (this.t < (this.up ?? 0)) { this.want.copy(f.vel).normalize(); this.want.y = Math.max(this.want.y, 0) + 0.7; this.want.normalize(); }
     // the hand: towards where the eye wants the ring, late, with slips and a tremor
     _a.copy(this.want).applyQuaternion(_q.copy(q).conjugate()); let ex = Math.atan2(_a.x, -_a.z), ey = Math.asin(clamp(_a.y, -1, 1)); if (_a.z > 0.2 && Math.abs(_a.x) < 0.3) ex = Math.sign(ex || 1) * 2; const k = Math.min(1, dt * 7); this.jit.x += this.n() * o.shake * 0.9 * Math.sqrt(k) - this.jit.x * k; this.jit.y += this.n() * o.shake * 0.9 * Math.sqrt(k) - this.jit.y * k; if ((this.slipT = (this.slipT ?? 0) - dt) < 0) { this.slipT = 0.25 + R() * 0.3; this.miss.x = this.n() * o.slip; this.miss.y = this.n() * o.slip; }

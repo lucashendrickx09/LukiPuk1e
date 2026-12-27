@@ -1,5 +1,5 @@
 // Help in a fight. It picks the enemy to go for, steadies the gun, flies after
-// the enemy while a key is held, and looks after speed, decoys and the ground.
+// the enemy while a key is held, and looks after speed, decoys, the ground and the wheels.
 // No pictures in here: the display and the camera show what this works out.
 import * as THREE from 'three';
 import { clamp, damp, lerp, smooth } from '../lib/util.js';
@@ -18,20 +18,28 @@ const V3 = THREE.Vector3, Q = THREE.Quaternion, _a = new V3(), _b = new V3(), _c
  */
 export const HELP = [
   { n: 'Off', d: 'You do everything yourself', pull: 0, hold: 0, bend: 0, pad: 0.45, tol: 0, push: 1, grip: 1, luck: 1 },
-  { n: 'Some', d: 'The next target is picked for you and the gun is a little steadier', auto: 1, pull: 0.1, hold: 0.55, bend: 0.007, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
-  { n: 'Full', d: 'The gun is steadied, speed, flares and the ground are looked after, and the jet turns a little tighter', auto: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 },
+  { n: 'Some', d: 'The next target is picked for you, the gun is a little steadier, and wheels and flaps look after themselves', auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 0.007, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
+  { n: 'Full', d: 'The gun is steadied, speed, flares, wheels and the ground are looked after, and the jet turns a little tighter', auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 },
 ];
 /** Metres within which the gun is worth firing. */
 export const GUN = 1050;
 
 export class Assist {
   constructor(P) { this.P = P; this.level = 2; this.trig = 'touch'; this.L = new V3(); this.R = new V3(); this.acc = new V3(); this.dir = new V3(0, 0, -1); this.viewQ = new Q(); this.last = new V3(); this.I = new V3(); this.reset(); }
-  reset() { Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0 }); this.co = null; if (this.P.sol) this.P.sol.fire = false; }
+  reset() { Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0, wT: 0, wAt: -9, byKey: 0, told: false }); this.co = null; if (this.P.sol) this.P.sol.fire = false; }
   get H() { return HELP[this.level]; }
   /** Does the gun fire by itself when it will hit? trig: never, touch (only on touch screens) or always. */
   get trigger() { return this.trig === 'always' || (this.trig === 'touch' && !!this.P.in?.touch?.on); }
 
   // ---- once per picture ----------------------------------------------------------------------------
+  /** Wheels and flaps: up once the jet climbs away, out again on the way in to land. Whoever moves them by hand has them until the next landing. Without help there is only a reminder. */
+  wheels(dt) {
+    const P = this.P, p = P.p, f = p.f, b = p.b, g = P.g; if (f.onGround || p.rail) { this.wT = this.byKey = 0; this.told = false; return; } if (g.carrier.auto || f.aid || f.nozT > 20 || f.nozzle > 20) return;
+    const v0 = stallSpeed(f, 0), up = f.vel.y > 1 && f.agl > 14 && P.thr > 0.8 && f.ias > Math.max(v0 * 1.02, 62); if (!this.H.wheels) { if (P.gearDown && up && !this.told && (this.wT += dt) > 5) { this.told = true; g.hud.note(`Wheels still down: ${g.keyName('gear')}`); } return; }
+    const h = b.homeOf(p.team), x = h.x - f.pos.x, z = h.z - f.pos.z, d = Math.hypot(x, z), home = d < 7000 && x * f.vel.x + z * f.vel.z > d * Math.hypot(f.vel.x, f.vel.z) * 0.86 && f.pos.y - h.y < 750 && f.vel.y < 2 && P.thr < 0.7 && f.ias < Math.max(v0 * 2, 125) && !this.chasing && !(this.near[0]?.d < 5000);
+    if (this.byKey & 1 || !(P.gearDown ? up : home)) this.wT = 0; else if ((this.wT += dt) > 0.8) { this.wT = 0; this.wAt = b.time; P.wheels(!P.gearDown); }
+    if (!(this.byKey & 2)) { if (P.flap && !P.gearDown && f.ias > v0 * 1.25) P.flap = 0; else if (P.gearDown && home && P.flap < 1 && f.ias < v0 * 1.7) P.flap = 1; }
+  }
   update(dt) {
     const P = this.P, p = P.p, b = P.g.battle, now = b.time, tr = b.track[p.team]; if ((this.pickT -= dt) > 0) return; this.pickT = 0.2; const l = []; let back = null, bd = 1900;
     for (const [t, s] of tr) { if (!t.alive || t.out || now - s.t > 3) continue; const d = t.pos.distanceTo(p.pos); if (d < 7000) l.push({ t, d }); if (d < bd && tailCos(p, t.pos) > 0.25 && _a.subVectors(p.pos, t.pos).normalize().dot(t.f.fwd) > 0.92) { bd = d; back = t; } } l.sort((x, y) => x.d - y.d); this.near = l; this.behind = back;

@@ -46,6 +46,7 @@ export const SAMPLES = {
   find: { map: 'isfall', steps: [{ k: 'find', t: 'Find Lantern', name: 'Lantern', at: [[0.35, 3000], [0.5, -4000], [0.6, 5000]] }] },
   run: { map: 'corrada', from: [0.11, 0, 700], steps: [{ k: 'run', t: 'Through the canyon', from: [0.15, 0], to: [0.75, 3000], limit: 300 }], bonus: [{ k: 'low', n: 1 }] },
   ace: { map: 'skarnvik', steps: [{ k: 'ace', t: 'Beat Grey Margrave', id: 'f15a', ace: { n: 'Grey Margrave', in: 'So.', win: 'Down.', out: 'Well.' } }], bonus: [{ k: 'self' }] },
+  dash: { map: 'corrada', from: [0.55, 0, 3000], steps: [{ k: 'dash', t: 'Get home with it', to: [0.1, 0], n: 'Home', foes: [['mig23ml', 2, { from: [0.8, 0, 3000] }]] }] },
   sink: { map: 'meridian', naval: true, fleet: { ships: { burke: 2 } }, foeFleet: { carrier: null, ships: { sovr: 1, udaloy: 1, chilikin: 2 } }, steps: [{ k: 'sink', t: 'Sink the marked ships', n: 2, foes: [['su33', 2, {}]] }] },
   guard: { map: 'meridian', naval: true, fleet: { ships: { burke: 1, tico: 1 } }, steps: [{ k: 'guard', t: 'Protect the carrier', waves: [[['superetendard', 2]], [['su33', 2, { load: 3 }], ['mig29', 1, { fight: 1 }]]] }] },
   covert: { map: 'isfall', when: 'night', covert: true, pool: ['mig29', 'f16c'], steps: [{ k: 'covert', t: 'Destroy the radar' }], bonus: [{ k: 'ghost' }] },

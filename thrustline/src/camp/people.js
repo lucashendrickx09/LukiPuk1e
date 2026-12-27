@@ -53,14 +53,14 @@ export const voice = (who) => (PEOPLE[who] ? (PEOPLE[who].foe ? PEOPLE[who].n : 
 
 /** Pilots of the Cordon with a price on their head, for the odd jobs. */
 export const WANTED = [
-  { n: 'Old Varnish', in: 'They still pay me by the hour.', win: 'That took nine minutes.', out: 'Well. Pension, then.' },
-  { n: 'The Auctioneer', in: 'Going once.', win: 'Sold.', out: 'Withdrawn from sale!' },
-  { n: 'Corporal Sleet', in: 'It is always me they send in bad weather.', win: 'Mind the ice.', out: 'I should have called in sick.' },
-  { n: 'Mister Nine', in: 'Eight before you. Let us round it up.', win: 'Nine.', out: 'Eight it is, then.' },
-  { n: 'The Understudy', in: 'The others were busy. This is my chance.', win: 'Did you see that? Did anybody see that?', out: 'Nobody will believe I was even here.' },
-  { n: 'Brass Kettle', in: 'I make a lot of noise before I boil.', win: 'There is the whistle.', out: 'Off the stove, off the stove.' },
-  { n: 'Lady Ballast', in: 'You look heavy. Let me help you down.', win: 'Lighter already.', out: 'Now I am the weight. Charming.' },
-  { n: 'Half Past', in: 'You are late.', win: 'Right on time.', out: 'Is it that late already?' },
-  { n: 'The Verger', in: 'Please take a seat. It will not be long.', win: 'Thank you for coming.', out: 'I shall see myself out.' },
-  { n: 'Two Coats', in: 'First coat: smoke.', win: 'Second coat: fire.', out: 'It is not even dry yet!' },
+  { n: 'Old Varnish', in: 'They still pay me by the hour.', mid: ['Careful. That was the original paint.', 'Now you are just being thorough.'], win: 'That took nine minutes.', out: 'Well. Pension, then.' },
+  { n: 'The Auctioneer', in: 'Going once.', mid: ['Going twice.', 'Do I hear a better offer? Anybody?'], win: 'Sold.', out: 'Withdrawn from sale!' },
+  { n: 'Corporal Sleet', in: 'It is always me they send in bad weather.', mid: ['There goes the heating.', 'I knew I should have swapped shifts.'], win: 'Mind the ice.', out: 'I should have called in sick.' },
+  { n: 'Mister Nine', in: 'Eight before you. Let us round it up.', mid: ['That does not count.', 'Let us call it eight and a half.'], win: 'Nine.', out: 'Eight it is, then.' },
+  { n: 'The Understudy', in: 'The others were busy. This is my chance.', mid: ['Nobody mentioned this part at rehearsal.', 'Is there an interval?'], win: 'Did you see that? Did anybody see that?', out: 'Nobody will believe I was even here.' },
+  { n: 'Brass Kettle', in: 'I make a lot of noise before I boil.', mid: ['Now I am warming up.', 'Right. Boiling.'], win: 'There is the whistle.', out: 'Off the stove, off the stove.' },
+  { n: 'Lady Ballast', in: 'You look heavy. Let me help you down.', mid: ['Oh, that took some weight off.', 'I am down to the good china now.'], win: 'Lighter already.', out: 'Now I am the weight. Charming.' },
+  { n: 'Half Past', in: 'You are late.', mid: ['A quarter to. Plenty of time.', 'Is that clock right?'], win: 'Right on time.', out: 'Is it that late already?' },
+  { n: 'The Verger', in: 'Please take a seat. It will not be long.', mid: ['No running in here, please.', 'We appear to have lost a window.'], win: 'Thank you for coming.', out: 'I shall see myself out.' },
+  { n: 'Two Coats', in: 'First coat: smoke.', mid: ['You have chipped it.', 'That will need sanding down.'], win: 'Second coat: fire.', out: 'It is not even dry yet!' },
 ];

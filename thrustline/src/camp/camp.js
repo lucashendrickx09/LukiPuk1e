@@ -6,6 +6,7 @@ import { COLOURS, EMBLEM } from '../data/emblems.js';
 import { clamp, hashStr, rng } from '../lib/util.js';
 import { TASKS, letter, letters } from './days.js';
 import { makeJob, pickJobs, scramble } from './jobs.js';
+import { lootOf } from './loot.js';
 import { FIRST, PILOTS, TRAITS } from './people.js';
 import { extraOf } from './work.js';
 import { REGIONS, STORY } from './regions.js';
@@ -134,7 +135,7 @@ export class Camp {
   num(c) { const n = parseInt(String(c?.k ?? '').slice(1), 10); return Number.isFinite(n) ? n + 1 : null; }
   /** Everything a battle needs to know. */
   orders(m, L) {
-    const R = REGIONS[m.r], c = this.craft(L.lead?.c), id = L.lead?.loan?.id ?? c.id, nation = AIRCRAFT[id].nation, help = HELP[this.lv('tower') - 1]; return { mode: 'mission', mission: m, grow: this.field, map: m.map ?? R.map, when: m.when ?? 'day', nation, enemy: nation === 'ru' ? 'us' : 'ru', skill: clamp(R.k + this.diff.k + (m.k ?? 0), 0.05, 0.95), soft: this.diff.soft, rate: this.rate(m.r) * this.diff.pay, start: m.start ?? 'air', seed: hashStr(`${this.d.seed}/${this.d.day}/${m.id}`), flair: { calls: 1, wing: this.seats(m), only: help, hand: this.lv('tower') === 5 ? 1 : 0 },
+    const R = REGIONS[m.r], c = this.craft(L.lead?.c), id = L.lead?.loan?.id ?? c.id, nation = AIRCRAFT[id].nation, help = HELP[this.lv('tower') - 1]; return { mode: 'mission', mission: m, grow: this.field, map: m.map ?? R.map, when: m.when ?? 'day', nation, enemy: nation === 'ru' ? 'us' : 'ru', skill: clamp(R.k + this.diff.k + (m.k ?? 0), 0.05, 0.95), soft: this.diff.soft, rate: this.rate(m.r) * this.diff.pay, prize: lootOf(m, R, R.pay * this.diff.pay), start: m.start ?? 'air', seed: hashStr(`${this.d.seed}/${this.d.day}/${m.id}`), flair: { calls: 1, wing: this.seats(m), only: help, hand: this.lv('tower') === 5 ? 1 : 0 },
       player: L.lead?.loan ? { id, load: L.lead.loan.load, craft: 'loan', scheme: 0, ups: {}, hp0: 1 } : { id, load: L.lead.load ?? 0, craft: c.k, scheme: this.paint(c), ups: this.ups(c), hp0: c.hp },
       squad: L.wing.map((w) => { const q = this.craft(w.c), P = PILOTS[w.p]; return { craft: q.k, mate: w.p, id: q.id, load: w.load ?? 0, name: P.c, skill: this.skill(w.p, m), scheme: this.paint(q), ups: this.ups(q, w.p), hp0: q.hp, ...(P.q === 'hot' ? { press: 0.8 } : {}), ...(P.q === 'tough' ? { stay: 0.16 } : {}) }; }) };
   }
@@ -147,7 +148,7 @@ export class Camp {
     const flew = L.wing.map((w) => w.p), star = flew.some((id) => PILOTS[id]?.q === 'star'), base = R.pay * (m.odd ? 1 : 1.5) * (m.x ?? 1) * this.diff.pay;
     if (r.win) { const again = D ? AGAIN : 1, main = base * again; put(D && !m.odd ? 'Pay for doing it again' : 'Pay for the job', round(main * STAR[1])); if (r.stars > 1) put(r.stars > 2 ? 'Both extra goals' : 'One extra goal', round(main * (STAR[r.stars] - STAR[1]))); if (star) put('Front page: they asked for Fable', round(main * 0.06)); }
     const rate = this.rate(m.r) * this.diff.pay, mine = r.kills.filter((k) => k.by === 'me').length + r.ground.filter((g) => g.by === 'me').length, theirs = r.kills.length + r.ground.length - mine; put(mine ? 'Destroyed by you' : 'Damage done by you', round(r.score * rate, 10), mine ? String(mine) : ''); put(theirs ? 'Destroyed by your pilots' : 'Damage done by your pilots', round(r.wing * rate * 0.5, 10), theirs ? String(theirs) : '');
-    const wrecks = r.kills.filter((k) => PILOTS[k.by]?.q === 'salvage').length; put('Scrap, sold by Magpie', wrecks * 150 * Math.max(1, Math.round(R.pay / 6400)));
+    const wrecks = r.kills.filter((k) => PILOTS[k.by]?.q === 'salvage').length; if (r.loot) put(r.loot.bill ?? r.loot.n, r.loot.cash); put('Scrap, sold by Magpie', wrecks * 150 * Math.max(1, Math.round(R.pay / 6400)));
     // what goes out
     let mend = 0; for (const [k, x] of Object.entries(r.craft)) { const c = this.craft(k), pid = L.wing.find((w) => w.c === k)?.p ?? null, q = pid ? PILOTS[pid].q : null; if (k === 'loan') { if (x.lost) put('The aircraft that was only lent', -round(R.pay * 0.6)); inv.craft.push({ k, id: L.lead.loan.id, loan: 1, hp0: 1, hp: x.lost ? 0 : x.hp, lost: x.lost, cost: 0 }); continue; } if (!c) continue; const hp0 = c.hp; let hit = Math.max(0, hp0 - x.hp); if (q === 'light') hit *= 0.67; if (q === 'hot') hit *= 1.15; c.hp = x.lost ? 0 : clamp(hp0 - hit); if (x.lost) { c.wreck = 1; d.stats.lost++; } const cost = x.lost ? 0 : round(MARKET_OF(c.id) * MEND * (hp0 - c.hp) * (q === 'mechanic' ? 0.5 : 1), 10); mend += cost; c.kills += r.kills.filter((e) => e.craft === k).length; inv.craft.push({ k, id: c.id, hp0, hp: c.hp, lost: x.lost, cost, p: pid }); }
     put('Repairs', -mend); put('Flying pay', -flew.reduce((a, id) => a + (this.d.pilots[id] ? fee(this.d.pilots[id].k, R.pay) : 0), 0), `${flew.length} ${flew.length === 1 ? 'pilot' : 'pilots'}`);
