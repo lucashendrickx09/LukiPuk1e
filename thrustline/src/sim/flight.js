@@ -50,6 +50,8 @@ export function polar(P, M, t, aa, out = POL) {
 }
 
 /** Slowest speed at which the wing still carries the aircraft at sea level, with this much flap. */
+/** Load factor the wing could give now against the limit: 1 at the best turning speed, more when too fast. */
+export function edge(f) { return (polar(f.P, f.mach, f.sweep, f.aLim ?? 0.4).CL * (f.grip ?? 1) * f.q * f.s.S) / (f.mass * G0 * (f.nMax ?? 7)); }
 export function stallSpeed(f, flap = 1) { const CL = polar(f.P, 0.2, 0, f.P.acl, _pol).CL + flap * (f.s.hl ?? 0.5); return Math.sqrt((2 * f.mass * G0) / (1.225 * f.s.S * CL)); }
 const _pol = { CL: 0, CD: 0, cla: 0 };
 
@@ -96,7 +98,7 @@ export class Flight {
     const m = this.mass;
     // ---- airflow
     _v.copy(this.vel).applyQuaternion(_q.copy(this.quat).conjugate()); const al = V > 3 ? Math.atan2(-_v.y, -_v.z) : 0, be = V > 3 ? Math.asin(clamp(_v.x / v1, -1, 1)) : 0; this.alpha = al; this.beta = be;
-    const aa = Math.abs(al), sg = al < 0 ? -1 : 1, acl = P.acl, pol = polar(P, M, this.sweep, aa), cla = pol.cla, wingLoss = 1 - 0.42 * h.wingL - 0.42 * h.wingR, flapCL = this.flap * (0.5 + ((s.hl ?? 0.5) - 0.5) * smooth(0, acl * 0.6, al)) * (1 - smooth(0.45, 0.8, M));
+    const aa = Math.abs(al), sg = al < 0 ? -1 : 1, acl = P.acl, pol = polar(P, M, this.sweep, aa), cla = pol.cla, wingLoss = (1 - 0.42 * h.wingL - 0.42 * h.wingR) * (this.grip ?? 1), flapCL = this.flap * (0.5 + ((s.hl ?? 0.5) - 0.5) * smooth(0, acl * 0.6, al)) * (1 - smooth(0.45, 0.8, M));
     const CL = (pol.CL * sg + flapCL) * wingLoss, CD = pol.CD + this.gear * 0.022 + this.flap * 0.05 + this.brake * 0.055 + this.storeCd + this.conv * 0.03 + be * be * 0.9 + (s.vmo ? Math.max(0, this.ias / (s.vmo * (s.valt > 1.1 ? lerp(1, 1.2, smooth(5000, 11000, this.pos.y)) : 1)) - 1) * 0.5 : 0) + (h.wingL + h.wingR + h.tail) * 0.03; this.stall = clamp((aa / acl - 0.8) / 0.3) * smooth(35, 70, V);
     const qS = q * s.S; this.CL = CL; this.CD = CD; this.lup = CL * qS * Math.max(0, this.up.y);
     // ---- forces

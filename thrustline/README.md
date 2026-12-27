@@ -34,6 +34,13 @@ air force.
 - **Eight places** about 130 km across: a northern coast, farmland, a desert, an
   island chain, a bay full of limestone towers, the Arctic, a canyon country and
   volcanic islands, each at dawn, by day, in the evening or at night.
+- **Help in combat** at three levels: none, some or full (Settings, Fighting). Hold one
+  key and the jet flies after its target, the gun steadies on the mark, the display says
+  when a missile will hit, flares go out in time, and opponents take turns. New players
+  start with full help; good opponents hold less back.
+- **Two cameras for weapons.** Follow a missile from the rail to its target, or look
+  down through the bombing camera, which lines the jet up, counts down to the drop and
+  goes down with the bombs.
 - **Ships.** 22 classes. Put together your own fleet and take off from and land on
   the carriers: catapult and wires, ski-jump, or straight up with the F-35B and
   the Sea Harrier.
@@ -61,11 +68,14 @@ Every key can be changed under Settings.
 | Fire weapon | Space | Left shoulder | Missile |
 | Change weapon | R, wheel, 1 to 9 | X | Weapon |
 | Lock target | T | A | Lock |
+| Fly after the target | Hold left Shift | Hold A | Chase |
 | Flares, chaff | F, X | B for both | Flares for both |
 | View | V | Y | View |
 | Gear, flaps, airbrake | G, B, H | D-pad up, down, left stick click | Gear, Flaps, Airbrake |
 | Map, scores | M, Tab | Back | Map |
-| Radio, ride along with a missile | Y, hold Z | | Radio |
+| Follow your missile | Z, tap or hold | Hold Y | Follow |
+| Bombing camera | U | Y with bombs chosen | Bombs |
+| Radio | Y | Hold Back | Radio |
 | End a finished mission (campaign) | Enter | | End |
 | Pause | Esc | Start | Pause |
 

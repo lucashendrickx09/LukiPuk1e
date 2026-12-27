@@ -27,7 +27,7 @@ const KINDS = {
   },
   intercept: {
     w: 2, press: 1, texts: [['Unwanted Post', 'Bombers on their way to us with a delivery that nobody has ordered. Return to sender.'], ['Early Birds', '{c} heard heavy engines before dawn. They are heading for our runway.'], ['Addressee Unknown', 'Something large is coming straight for the airfield and does not answer the telephone. Neither would I.']],
-    make: (q) => ({ kit: 'air', from: [0.1, 0, 3300], steps: [{ k: 'raid', t: 'Stop the bombers', site: 'home', bombers: [q.R.pick(q.reg.heavy), 2], far: 165, foes: [[q.foe(), Math.min(2, q.l)]], say: [q.go()], done: [q.ok()] }], bonus: q.two('none', 'whole', 'kills') }),
+    make: (q) => ({ kit: 'air', from: [0.1, 0, 3300], tip: 'They cross in front of you. Fly straight at them and you arrive at their side.', steps: [{ k: 'raid', t: 'Stop the bombers', site: 'home', bombers: [q.R.pick(q.reg.heavy), 2], far: 165, foes: [[q.foe(), Math.min(2, q.l)]], say: [q.go()], done: [q.ok()] }], bonus: q.two('none', 'whole', 'kills') }),
   },
   freight: {
     w: 3, texts: [['Fragile, This Way Up', '{c} is having a hospital scanner delivered. It must not be dropped, and certainly not shot. It flies in an old bomber, because nothing else is wide enough.'], ['Eggs', 'Nine tonnes of eggs for {c}. Do not ask why they go by air. Do ask the pilot not to turn hard.'], ['The Youth Orchestra', 'A youth orchestra is flying home from a competition. They came last. Let that be the worst thing that happens to them today.'], ['Insured Value', '{c} is sending a crate by air and will not say what is in it. The insurance form just says “yes”.'], ['Forty Pianos', 'Forty pianos and one very nervous tuner, in one very old bomber. They would like company.']],
@@ -113,7 +113,7 @@ export function pickJobs(camp, n) {
 /** The Cordon has found the field: everybody up. */
 export function scramble(camp) {
   const d = camp.d, reg = camp.region, R = camp.luck('scramble'), foe = () => R.pick(reg.foes); return { id: 'raid', odd: 1, kind: 'raid', day: d.day, r: d.open, map: reg.map, when: R.pick(['day', 'dawn', 'evening']), kit: 'air', start: 'runway', n: 'Scramble', title: 'Scramble', client: 'Ourselves', x: 0.8, k: -0.02, lv: 2, ...(reg.ir ? { ir: 1 } : {}),
-    brief: 'They have found the airfield. Bombers in front, fighters above, about three minutes out. Whoever has boots on goes now.', tip: 'Take off, climb towards them and go for the bombers first. The fighters only want to keep you busy.',
+    brief: 'They have found the airfield. Bombers in front, fighters above, about three minutes out. Whoever has boots on goes now.', tip: 'Take off and point your nose at the bombers. They come round one side, so you meet them from the flank. The fighters only want to keep you busy.',
     steps: [{ k: 'raid', t: 'Stop the bombers', site: 'home', bombers: [R.pick(reg.heavy), 2], far: 230, foes: [[foe(), 2, { skill: -0.04 }]], say: [['ines', 'This is not a drill. We do not do drills. Go!']], done: [['ines', 'The runway is still a runway. I need to sit down.']] }], bonus: [{ k: 'none' }, { k: 'whole' }] };
 }
 export { KINDS };

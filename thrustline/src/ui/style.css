@@ -382,6 +382,9 @@ input[type=range]{width:150px;height:44px;accent-color:var(--blue);background:no
 .fight .tb:nth-child(4){right:72px;bottom:82px}
 .fight .tb:nth-child(5){right:172px;bottom:8px}
 .fight .tb:nth-child(6){right:134px;bottom:82px;width:50px;height:50px}
+.fight .tb:nth-child(7){right:64px;bottom:146px;width:60px;height:60px;border-color:#8fd0ff}
+.fight .tb:nth-child(7){z-index:1}
+#touch[data-now=ride]>.zone,#touch[data-now=ride]>.gate,#touch[data-now=ride]>.fight,#touch[data-now=ride]>.extra>:not(:last-child),#touch[data-now=ride]>.top>:nth-child(2),#touch[data-now=sight]>.fight>:nth-child(1),#touch[data-now=sight]>.fight>:nth-child(7),#touch[data-now=sight]>.extra>:nth-child(-n+3),#touch[data-now=sight]>.extra>[aria-label=Watch]{visibility:hidden}
 .top{right:calc(12px + var(--sr));top:calc(10px + var(--safe-top));display:flex;gap:8px}
 .top .tb,.extra .tb{width:48px;height:48px;border-radius:8px}
 .extra{left:50%;bottom:auto;top:calc(58px + var(--safe-top));right:calc(12px + var(--sr));left:auto;display:grid;grid-template-columns:repeat(2,48px);gap:7px}
@@ -517,6 +520,7 @@ body[data-side=left] .fight{transform:scale(-.86,.86);transform-origin:0 100%}
 #lesson p{font-size:14px;line-height:1.35;margin:3px 0 8px}
 #lesson .note{grid-area:1/2;margin:0;white-space:nowrap}
 .extra{grid-template-columns:repeat(3,44px)}
+.fight .tb:nth-child(7){right:190px;bottom:66px}
 .extra .tb{width:44px;height:44px}
 .radiobox{left:50%;top:calc(46px + var(--safe-top));transform:translateX(-50%);width:min(440px,calc(100% - 340px - var(--sl) - var(--sr)));grid-template-columns:repeat(3,1fr);padding:7px}
 .radiobox button{min-height:42px;font-size:14px}

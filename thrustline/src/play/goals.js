@@ -3,6 +3,7 @@
 // who says what. The mission itself is in sim/mission.js; nothing in here decides anything.
 import * as THREE from 'three';
 import { nameOf } from '../data/aircraft.js';
+import { passing } from '../sim/approach.js';
 import { EXTRAS } from '../sim/mission.js';
 import { voice } from '../camp/people.js';
 import { TAU, clamp, smooth } from '../lib/util.js';
@@ -25,7 +26,7 @@ export class Goals {
   hear(e, d) {
     const M = this.M, g = this.g, H = g.hud, S = g.sound; if (!M) return;
     if (e === 'radio') { const who = this.who(d.who); if (who) g.extras.tell(who, d.t, { foe: d.foe, rank: 3, loud: true, must: true }); }
-    else if (e === 'step') { this.words = [[d.s.t, '', 3]]; this.flash = 1; this.was = null; }
+    else if (e === 'step') { this.words = [[d.s.t, passing(M.cur?.way, g.focus?.pos ?? g.battle.homeOf(0)), M.cur?.way ? 4 : 3]]; this.flash = 1; this.was = null; }
     else if (e === 'stepdone') { this.was = d.s.t; S?.ui('done'); }
     else if (e === 'won') { this.words.length = 0; g.say('Mission complete', d.stay ? `Land at home for the extra goal, or ${g.input.touch?.on ? 'end it here' : `press ${g.keyName('done')} to end it here`}` : '', 5); S?.music?.sting('win'); }
     else if (e === 'lost') { this.words.length = 0; this.taking = null; g.say('Mission failed', d.why, 5, true); S?.music?.sting('lose'); }

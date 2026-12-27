@@ -91,7 +91,7 @@ export class Plane {
     if (this.fire > 0) { this.fire += dt * (f.ias > 230 ? -0.24 : 0.05); if (this.fire <= 0) { this.fire = 0; b.ev('fireout', { p: this }); } else { this.hp -= dt * 2.1 * Math.min(2, this.fire); if (this.hp <= 0 && !this.down) this.kill('fire'); } }
     if (f.leak > 0) f.leak = Math.max(0, f.leak - dt * 0.015);
     // pilot: long hard turns drain the blood from the head
-    const n = f.n, tol = 6.2 + (this.ups.g ?? 0); this.gl = clamp(this.gl + dt * (n > tol ? (n - tol) * 0.085 : n < -1.5 ? -(n + 1.5) * 0.2 : -0.32), 0, 1.25);
+    const n = f.n, tol = 6.2 + (this.ups.g ?? 0) + (this.tol ?? 0); this.gl = clamp(this.gl + dt * (n > tol ? (n - tol) * 0.085 : n < -1.5 ? -(n + 1.5) * 0.2 : -0.32), 0, 1.25);
     // guns
     const G = this.gun, g = G.g, want = T.gun && G.ammo > 0 && !this.down && !this.gunOut && !b.hold; G.spin = approach(G.spin, want ? 1 : 0, dt / Math.max(0.05, g.spin ?? 0.05)); G.on = want && G.spin >= 1; G.heat = Math.max(0, G.heat - dt * 0.25);
     if (G.on) { const rate = (g.rpm / 60) * G.n, group = Math.max(1, Math.round(rate / 34)); G.t += dt * (rate / group); while (G.t >= 1 && G.ammo > 0) { G.t -= 1; const k = Math.min(group, G.ammo); G.ammo -= k; if (b.endless && this.player) G.ammo = G.max; const m = this.shape.guns, s = m[G.side++ % m.length]; b.shots.bullet(this, this.at(s, _v), g, k); this.stats.shots += k; } } else G.t = Math.min(G.t, 0.99);

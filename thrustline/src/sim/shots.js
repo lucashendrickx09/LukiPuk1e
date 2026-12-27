@@ -11,12 +11,25 @@ import { hullDist, solid } from './deck.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _f = new V3(), _p0 = new V3(), _p1 = new V3(), _air = {};
 const CD = [[0, 0.62], [0.85, 0.66], [1.15, 1.12], [2, 0.82], [3, 0.6], [4.5, 0.46]]; // body and fins, on body cross-section
 const rnd = () => Math.random() * 2 - 1;
+/** A direction turned towards another one, by so many radians at most. */
+function towards(a, b, max) { const w = a.angleTo(b); if (w < 1e-6) return _e.copy(a); return _e.copy(a).lerp(b, Math.min(1, max / w)).normalize(); }
 
 /** Where to aim so a shot at constant speed v meets the target. */
 export function lead(from, fv, t, v, out, drop = 0) {
   _a.subVectors(t.pos, from); _b.subVectors(t.vel ?? _z, fv); let s = _a.length() / v; const acc = t.f ? t.f.acc : _z; for (let i = 0; i < 4; i++) { _c.copy(_a).addScaledVector(_b, s).addScaledVector(acc, 0.5 * s * s * 0.85); s = _c.length() / v; } out.copy(_c); out.y += 0.5 * 9.8 * s * s * drop; return s;
 }
 const _z = new V3();
+
+/**
+ * The direction the gun has to point in so that its rounds meet the target, with the air slowing them down.
+ * acc: a steadier guess of the target's turn than its present one. Returns the time of flight; out is a unit vector.
+ */
+export function aimGun(from, fv, t, g, out, acc = t.f?.acc ?? _z) {
+  const k = dragOf(g) * (from.y > 0 ? Math.exp(-from.y / 9000) : 1), f2 = fv.lengthSq(); _a.subVectors(t.pos, from); const tv = t.vel ?? _z; let s = _a.length() / g.v, V = g.v; for (let i = 0; i < 6; i++) { _c.copy(_a).addScaledVector(tv, s).addScaledVector(acc, 0.5 * s * s * 0.85); _c.y += 0.5 * G0 * s * s; const d = _c.length(); _c.divideScalar(d || 1); const a = _c.dot(fv); V = a + Math.sqrt(Math.max(0, a * a - f2 + g.v * g.v)); s = Math.min(4, (Math.exp(Math.min(3, k * d)) - 1) / (k * V)); }
+  out.copy(_c).multiplyScalar(V).sub(fv).normalize(); return s;
+}
+/** How quickly the air slows a round, by its calibre. */
+const dragOf = (g) => (g.cal > 26 ? 0.00024 : g.cal > 22 ? 0.00042 : 0.00034);
 
 export class Missile {
   constructor(b, w, own, pos, tgt) {
@@ -74,8 +87,8 @@ export class Missile {
   }
   reacquire(dir) { const g = this.goal; if (!g || g.out) return this.drop(); _a.subVectors(g.pos, this.pos); const d = _a.length(); if (_a.dot(dir) / d > Math.cos((this.w.fov * 4 + 6) * DEG) && !this.b.terrain.blocked(this.pos, g.pos) && Math.random() < 0.35 + this.w.cc * 0.6) { this.tgt = g; this.lost = 0; this.lp.copy(g.pos); this.lv.copy(g.vel); } else this.drop(); }
   drop() { this.tgt = null; this.lp = null; this.has = false; this.b.ev('miss', { m: this }); }
-  flares(t, d) { const seen = heatFrom(t, this.pos), w = this.w; for (const f of this.b.shots.decoys) { if (f.type !== 'flare' || f.team === this.team || f.tried?.has(this) || f.age < 0.12 || f.age > 3.2) continue; _b.subVectors(f.pos, this.pos); const l = _b.length(); if (_b.dot(_a) / l < Math.cos(w.fov * 1.6 * DEG)) continue; (f.tried ??= new Set()).add(this); const p = (1 - w.cc) * clamp(0.26 / (0.3 + seen), 0, 0.5) * (d < 900 ? 0.6 : 1); if (Math.random() < p) { this.tgt = f; return; } } }
-  chaff(t, d) { const w = this.w, beam = 1 - Math.abs(tailCos(t, this.pos)); for (const f of this.b.shots.decoys) { if (f.type !== 'chaff' || f.team === this.team || f.tried?.has(this) || f.age < 0.15 || f.age > 4 || f.own !== t) continue; (f.tried ??= new Set()).add(this); const p = (1 - w.cc) * (0.03 + 0.2 * beam) * (rcsFrom(t, this.pos) > 8 ? 0.8 : 1.1); if (Math.random() < p) { this.tgt = f; return; } } }
+  flares(t, d) { const seen = heatFrom(t, this.pos), w = this.w; for (const f of this.b.shots.decoys) { if (f.type !== 'flare' || f.team === this.team || f.tried?.has(this) || f.age < 0.12 || f.age > 3.2) continue; _b.subVectors(f.pos, this.pos); const l = _b.length(); if (_b.dot(_a) / l < Math.cos(w.fov * 1.6 * DEG)) continue; (f.tried ??= new Set()).add(this); const p = (1 - w.cc) * clamp(0.26 / (0.3 + seen), 0, 0.5) * (d < 900 ? 0.6 : 1) * (t.luck ?? 1); if (Math.random() < p) { this.tgt = f; return; } } }
+  chaff(t, d) { const w = this.w, beam = 1 - Math.abs(tailCos(t, this.pos)); for (const f of this.b.shots.decoys) { if (f.type !== 'chaff' || f.team === this.team || f.tried?.has(this) || f.age < 0.15 || f.age > 4 || f.own !== t) continue; (f.tried ??= new Set()).add(this); const p = (1 - w.cc) * (0.03 + 0.2 * beam) * (rcsFrom(t, this.pos) > 8 ? 0.8 : 1.1) * (t.luck ?? 1); if (Math.random() < p) { this.tgt = f; return; } } }
 
   /** Closest approach during the last step decides whether the fuse fires. */
   fuse(dt) {
@@ -98,13 +111,13 @@ export class Shots {
 
   /** Takes everything out of the air at once, for a new round. */
   clear() { for (const m of [...this.missiles, ...this.bombs]) { m.alive = false; this.b.ev('mend', { m }); } for (const d of this.decoys) d.t = 0; this.missiles.length = this.bombs.length = this.bullets.length = this.decoys.length = 0; }
-  bullet(own, p, g, k) { const f = own.f, B = this.pool.pop() ?? { pos: new V3(), vel: new V3() }, sp = (g.sp * (own.player ? 0.9 : 1)) / 1000; B.pos.copy(p); B.vel.copy(f.fwd).addScaledVector(f.right, rnd() * sp).addScaledVector(f.up, rnd() * sp).normalize().multiplyScalar(g.v).add(f.vel); B.t = 0; B.own = own; B.team = own.team; B.g = g; B.k = k * (own.ups?.bite ?? 1); B.n = own.bn = (own.bn ?? 0) + 1; B.drag = g.cal > 26 ? 0.00024 : g.cal > 22 ? 0.00042 : 0.00034; B.p0 ??= new V3(); B.p0.copy(p); B.ph = Math.random(); this.bullets.push(B); this.b.ev('round', { p: own, B }); }
+  bullet(own, p, g, k) { const f = own.f, B = this.pool.pop() ?? { pos: new V3(), vel: new V3() }, sp = (g.sp * (own.player ? 0.9 : 1)) / 1000; B.pos.copy(p); B.vel.copy(own.guide ? towards(f.fwd, own.guide.dir, own.guide.max) : f.fwd).addScaledVector(f.right, rnd() * sp).addScaledVector(f.up, rnd() * sp).normalize().multiplyScalar(g.v).add(f.vel); B.t = 0; B.own = own; B.team = own.team; B.g = g; B.k = k * (own.ups?.bite ?? 1); B.n = own.bn = (own.bn ?? 0) + 1; B.drag = dragOf(g); B.p0 ??= new V3(); B.p0.copy(p); B.ph = Math.random(); this.bullets.push(B); this.b.ev('round', { p: own, B }); }
   /** Rounds fired by guns on the ground. */
   shell(own, p, dir, g, k) { const B = this.pool.pop() ?? { pos: new V3(), vel: new V3() }; B.pos.copy(p); B.vel.copy(dir).multiplyScalar(g.v); B.t = 0; B.own = own; B.team = own.team; B.g = g; B.k = k; B.n = own.bn = (own.bn ?? 0) + 1; B.drag = 0.0003; B.p0 ??= new V3(); B.p0.copy(p); B.ph = Math.random(); this.bullets.push(B); return B; }
   launch(own, w, p, tgt, it) {
     if (w.kind === 'bomb') { const o = { w, own, team: own.team, pos: p, vel: own.f.vel.clone().addScaledVector(own.f.up, -3), t: 0, alive: true, kind: 'bomb', dir: own.f.fwd.clone(), open: 0 }; if (w.kt) { o.vt = chuteOf(w, p.y - this.b.terrain.surface(p.x, p.z)); o.eta = WAIT; this.b.ev('armed', { p: own, o }); } this.bombs.push(o); this.b.ev('bomb', { p: own, o, it }); return o; }
     if (w.kind === 'rocket') { const f = own.f, d = f.fwd.clone().addScaledVector(f.right, rnd() * 0.006).addScaledVector(f.up, rnd() * 0.006).normalize(), I = (235 * G0 * w.mp) / w.tb, o = { w, own, team: own.team, pos: p, vel: f.vel.clone().addScaledVector(d, 25), t: 0, alive: true, kind: 'rocket', dir: d, T: I, m: w.m }; this.bombs.push(o); this.b.ev('rocket', { p: own, o, it }); return; }
-    const m = new Missile(this.b, w, own, p, tgt); this.missiles.push(m); this.b.ev('launch', { p: own, m, it }); return m;
+    const m = new Missile(this.b, w, own, p, tgt); this.missiles.push(m); if (tgt?.player) this.b.careT = Math.max(this.b.careT ?? 0, this.b.time + this.b.care.gap * (own.kind === 'plane' ? 1 : 0.6) * (0.8 + Math.random() * 0.4)); this.b.ev('launch', { p: own, m, it }); return m;
   }
   decoy(own, type) { for (const s of [-1, 1]) { const f = own.f, v = f.vel.clone().multiplyScalar(0.92).addScaledVector(f.right, s * (type === 'flare' ? 22 : 12)).addScaledVector(f.up, -16 - Math.random() * 8).addScaledVector(f.fwd, -18); this.decoys.push({ kind: 'decoy', type, own, team: own.team, pos: own.at([s * 0.7, -0.6, own.shape.len * 0.22], new V3()), vel: v, t: type === 'flare' ? 4.2 : 6, age: 0 }); } this.b.ev(type, { p: own }); }
 
@@ -125,7 +138,7 @@ export class Shots {
     // rounds
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const B = this.bullets[i]; B.t += dt; const V = B.vel.length(), A = B.pos.y > 0 ? Math.exp(-B.pos.y / 9000) : 1; _p0.copy(B.pos); B.vel.multiplyScalar(1 - Math.min(0.5, B.drag * A * V * dt)); B.vel.y -= G0 * dt; B.pos.addScaledVector(B.vel, dt); let dead = B.t > (B.life ?? 3.2);
-      if (!dead) for (const p of b.planes) { if (p.out || p.team === B.team || p === B.own) continue; _a.subVectors(p.pos, B.pos); const rr = p.r + V * dt; if (_a.lengthSq() > rr * rr) continue; _p1.copy(B.pos).addScaledVector(p.vel, -dt); const h = p.struck(_p0.clone(), _p1, B.own.player ? 0.45 : 0.25); if (!h) continue; dead = true; const n = Math.max(1, Math.round(B.k * 0.8)); if (B.own.stats) B.own.stats.hits += n; p.hurt(B.g.dmg * n * lerp(1, 0.55, clamp(B.t / 2.4)), h.zone, B.own.kind === 'plane' ? B.own : null, 'gun', h); b.ev('bhit', { pos: _p0.copy(p.pos).add(_a.set(h.x, h.y, h.z).applyQuaternion(p.f.quat)).clone(), p, own: B.own, vel: p.vel }); break; }
+      if (!dead) for (const p of b.planes) { if (p.out || p.team === B.team || p === B.own) continue; _a.subVectors(p.pos, B.pos); const rr = p.r + V * dt; if (_a.lengthSq() > rr * rr) continue; _p1.copy(B.pos).addScaledVector(p.vel, -dt); const h = p.struck(_p0.clone(), _p1, B.own.pad ?? (B.own.player ? 0.45 : 0.25)); if (!h) continue; dead = true; const n = Math.max(1, Math.round(B.k * 0.8)); if (B.own.stats) B.own.stats.hits += n; p.hurt(B.g.dmg * n * lerp(1, 0.55, clamp(B.t / 2.4)), h.zone, B.own.kind === 'plane' ? B.own : null, 'gun', h); b.ev('bhit', { pos: _p0.copy(p.pos).add(_a.set(h.x, h.y, h.z).applyQuaternion(p.f.quat)).clone(), p, own: B.own, vel: p.vel }); break; }
       if (!dead && B.pos.y < 48 && B.own.kind === 'plane') for (const u of b.units) if (u.vessel && !u.dead && u.team !== B.team && u.pos.distanceToSquared(B.pos) < 4e4 && solid(u, B.pos)) { dead = true; u.hurt(B.g.dmg * B.k * 0.55, B.own, 'gun'); if (B.own.stats) B.own.stats.hits += B.k; b.ev('ghit', { pos: B.pos.clone(), own: B.own }); break; }
       if (!dead) { const g = B.pos.y < 3000 ? T.surface(B.pos.x, B.pos.z) : -1; if (B.pos.y <= g) { dead = true; const w = T.water(B.pos.x, B.pos.z); for (const u of b.units) if (!u.dead && !u.vessel && u.team !== B.team && Math.hypot(u.pos.x - B.pos.x, u.pos.z - B.pos.z) < u.size * 0.62 + 2.2) { u.hurt(B.g.dmg * B.k * (u.armor ? (B.g.ap ? 0.75 : 0.06) : 1) * 0.55, B.own.kind === 'plane' ? B.own : null, 'gun'); if (B.own.stats) B.own.stats.hits += B.k; b.ev('ghit', { pos: B.pos.clone(), own: B.own }); break; } b.ev('dirt', { pos: B.pos.clone().setY(g), water: w, cal: B.g.cal }); } }
       if (dead) { if (B.g.flak && B.t > 0.4 && B.pos.y > 0) b.ev('flak', { pos: B.pos.clone() }); this.bullets.splice(i, 1); B.life = undefined; this.pool.push(B); }
@@ -142,5 +155,5 @@ export const chuteOf = (w, agl) => (w.kt && agl < 7200 ? Math.max(17, (agl - air
 /** Predicts where a bomb or rocket released now would land. */
 export function fallPoint(p, w, terrain, out, it = null) {
   const f = p.f, pos = out.copy(it ? _b.copy(it).applyQuaternion(f.quat).add(f.pos) : f.pos), v = _c.copy(f.vel); const rk = w.kind === 'rocket', S = Math.PI * w.d * w.d * 0.25, I = rk ? (235 * G0 * w.mp) / w.tb : 0; let m = w.m; if (rk) v.addScaledVector(f.fwd, 25); else v.addScaledVector(f.up, -3); let t = 0; const high = pos.y - (w.kt || pos.y > 4000 ? terrain.surface(pos.x, pos.z) : 0), vt = chuteOf(w, high), up = w.kt ? airburst(w.kt) : 0, step = rk ? 0.04 : w.kt ? 0.12 : clamp(high / 60000, 0.08, 0.15);
-  for (let i = 0; i < 620; i++) { const dt = step, V = v.length(), A = air(pos.y, _air); if (rk && t < w.tb) { v.addScaledVector(_d.copy(v).divideScalar(V), (I / m) * dt); m -= (w.mp / w.tb) * dt; } v.multiplyScalar(Math.max(0, 1 - (0.5 * A.rho * V * S * w.cd * (V > A.a * 0.95 ? 2.1 : 1) * dt) / m)); if (vt) v.multiplyScalar(1 / (1 + (G0 * V * smooth(0.8, 2.3, t) * dt) / (vt * vt))); v.y -= G0 * dt; pos.addScaledVector(v, dt); t += dt; if (pos.y < 3400) { const g = terrain.surface(pos.x, pos.z); if (pos.y <= g + (t >= WAIT ? up : 0)) { pos.y = g; return t; } } } return null;
+  for (let i = 0; i < 620; i++) { const dt = step, V = v.length(), A = air(pos.y, _air); if (rk && t < w.tb) { v.addScaledVector(_d.copy(v).divideScalar(V), (I / m) * dt); m -= (w.mp / w.tb) * dt; } v.multiplyScalar(Math.max(0, 1 - (0.5 * A.rho * V * S * w.cd * (V > A.a * 0.95 ? 2.1 : 1) * dt) / m)); if (vt) v.multiplyScalar(1 / (1 + (G0 * V * smooth(0.8, 2.3, t) * dt) / (vt * vt))); v.y -= G0 * dt; pos.addScaledVector(v, dt); pos.y += (G0 * dt * (dt - 1 / 60)) / 2; t += dt; if (pos.y < 3400) { const g = terrain.surface(pos.x, pos.z), h = g + (t >= WAIT ? up : 0); if (pos.y <= h) { const s = Math.min(dt, (pos.y - h) / Math.min(-1, v.y)); pos.x -= v.x * s; pos.z -= v.z * s; pos.y = g; return t - s; } } } return null; // the wide steps are corrected to fall as far as the battle's fine ones, and the last one ends on the ground
 }
