@@ -16,16 +16,16 @@ float ray(vec3 p,vec3 d,float R){ float b=dot(p,d),c=dot(p,p)-R*R,q=b*b-c; if(q<
 vec2 tUV(float r,float mu){ float H=sqrt(Rt*Rt-Rg*Rg),rho=sqrt(max(0.,r*r-Rg*Rg)),d=max(0.,-r*mu+sqrt(max(0.,r*r*(mu*mu-1.)+Rt*Rt))); return vec2((d-(Rt-r))/(rho+H-(Rt-r)),rho/H); }
 `;
 const TRANS = `${PHYS} void main(){ float H=sqrt(Rt*Rt-Rg*Rg),rho=H*vUv.y,r=sqrt(rho*rho+Rg*Rg),d0=Rt-r,d=d0+vUv.x*(rho+H-d0),mu=d<=0.?1.:clamp((H*H-rho*rho-d*d)/(2.*r*d),-1.,1.);
- vec3 p=vec3(0.,r,0.),v=vec3(sqrt(1.-mu*mu),mu,0.); float L=max(0.,ray(p,v,Rt)); vec3 t=vec3(0.); for(int i=0;i<40;i++){ vec3 a,e; float m; medium(length(p+v*L*(float(i)+.5)/40.)-Rg,a,m,e); t+=e*L/40.; } o=vec4(exp(-t),1.); }`;
+ vec3 p=vec3(0.,r,0.),v=vec3(sqrt(max(0.,1.-mu*mu)),mu,0.); float L=max(0.,ray(p,v,Rt)); vec3 t=vec3(0.); for(int i=0;i<40;i++){ vec3 a,e; float m; medium(length(p+v*L*(float(i)+.5)/40.)-Rg,a,m,e); t+=e*L/40.; } o=vec4(exp(-t),1.); }`;
 const SUNT = `uniform sampler2D tT; vec3 sunT(vec3 p,vec3 s){ float r=length(p),mu=dot(p,s)/r; float hz=-sqrt(max(0.,1.-Rg*Rg/(r*r))); return texture(tT,tUV(r,mu)).rgb*smoothstep(hz-.012,hz+.012,mu); }`;
-const MULTI = `${PHYS}${SUNT} void main(){ float mu=vUv.x*2.-1.; vec3 s=vec3(sqrt(1.-mu*mu),mu,0.),p0=vec3(0.,Rg+.01+vUv.y*(Rt-Rg-.02),0.); vec3 L=vec3(0.),F=vec3(0.);
+const MULTI = `${PHYS}${SUNT} void main(){ float mu=vUv.x*2.-1.; vec3 s=vec3(sqrt(max(0.,1.-mu*mu)),mu,0.),p0=vec3(0.,Rg+.01+vUv.y*(Rt-Rg-.02),0.); vec3 L=vec3(0.),F=vec3(0.);
  for(int i=0;i<8;i++)for(int j=0;j<8;j++){ float a=2.*PI*(float(i)+.5)/8.,c=1.-2.*(float(j)+.5)/8.,q=sqrt(1.-c*c); vec3 d=vec3(cos(a)*q,c,sin(a)*q); float g=ray(p0,d,Rg),t=g>0.?g:ray(p0,d,Rt); vec3 T=vec3(1.),l=vec3(0.),f=vec3(0.);
   for(int k=0;k<20;k++){ vec3 p=p0+d*t*(float(k)+.5)/20.; vec3 sR,ex; float sM; medium(length(p)-Rg,sR,sM,ex); vec3 st=exp(-ex*t/20.),sc=sR+sM,ie=(1.-st)/ex; l+=T*sc*sunT(p,s)*ie/(4.*PI); f+=T*sc*ie; T*=st; }
   if(g>0.){ vec3 p=normalize(p0+d*g); l+=T*sunT(p*Rg,s)*max(0.,dot(p,s))*.3/PI; } L+=l/64.; F+=f/64.; }
  o=vec4(L/(1.-F),1.); }`;
 const VIEW = `${PHYS}${SUNT} uniform sampler2D tM; uniform float camH; uniform float sunY;
-void main(){ float az=vUv.x*vUv.x*PI,q=(vUv.y-.5)*2.,el=sign(q)*q*q*PI*.5; vec3 d=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el)),s=vec3(sqrt(1.-sunY*sunY),sunY,0.),p0=vec3(0.,Rg+max(camH,.002),0.);
- float g=ray(p0,d,Rg),t=g>0.?g:ray(p0,d,Rt),c=dot(d,s),gg=.8,pR=3./(16.*PI)*(1.+c*c),pM=3./(8.*PI)*(1.-gg*gg)*(1.+c*c)/((2.+gg*gg)*pow(1.+gg*gg-2.*gg*c,1.5)); vec3 L=vec3(0.),T=vec3(1.); float a=0.;
+void main(){ float az=vUv.x*vUv.x*PI,q=(vUv.y-.5)*2.,el=sign(q)*q*q*PI*.5; vec3 d=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el)),s=vec3(sqrt(max(0.,1.-sunY*sunY)),sunY,0.),p0=vec3(0.,Rg+max(camH,.002),0.);
+ float g=ray(p0,d,Rg),t=g>0.?g:ray(p0,d,Rt),c=dot(d,s),gg=.8,pR=3./(16.*PI)*(1.+c*c),pM=3./(8.*PI)*(1.-gg*gg)*(1.+c*c)/((2.+gg*gg)*pow(max(1.+gg*gg-2.*gg*c,0.),1.5)); vec3 L=vec3(0.),T=vec3(1.); float a=0.;
  for(int k=0;k<36;k++){ float n=(float(k)+1.)/36.,b=t*n*n,m=(a+b)*.5,dt=b-a; a=b; vec3 p=p0+d*m,sR,ex; float sM,h=length(p)-Rg; medium(h,sR,sM,ex); vec3 st=exp(-ex*dt),sT=sunT(p,s),ms=texture(tM,vec2(dot(normalize(p),s)*.5+.5,h/(Rt-Rg))).rgb; vec3 S=sR*(pR*sT+ms)+sM*(pM*sT+ms); L+=T*(S-S*st)/ex; T*=st; }
  o=vec4(L,1.); }`;
 

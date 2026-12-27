@@ -91,6 +91,8 @@ npm test          # checks aircraft, battles, missions, the campaign and its pag
 
 `node build.mjs --dev` also builds the model and terrain viewers in `dev/`.
 
+A graphics card may answer "not a number" where a formula gets something it is not made for, and one such pixel can spread through the glare into a black box. `node dev/strict.cjs` starts scenes in a browser made as strict as such a card and reports every broken pixel; `npm test shades` checks the formulas themselves.
+
 | Folder | What it holds |
 |---|---|
 | `src/data` | Aircraft, weapons, ships, tree and prices |

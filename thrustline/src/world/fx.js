@@ -31,10 +31,10 @@ void main(){ float r=length(vQ),u=vT.x,ty=floor(vT.y+.5); if(r>1.&&ty!=2.) disca
   else { vec4 n=texture2D(tNz,vQ*.17+vT.z*vec2(7.3,3.1)+u*.05), m=texture2D(tNz,vQ*.52+vT.z*vec2(1.7,9.2)-u*.08); h=(n.r*.62+m.b*.38-.5)*2.6; }
   vec3 N=normalize(vRt*vQ.x+vUp*vQ.y-v*z), up=texture2D(tAmb,vec2(.25,.5)).rgb; float nl=dot(N,tlSun)*.5+.5, lit=clamp(nl*nl*.85+.08-hl*.55,0.,1.3), ph=.75+1.3*pow(max(dot(v,tlSun),0.),6.)*(1.-vC.a*.6);
   if(ty==1.){ float e=smoothstep(0.,.38,(1.-r)*1.1+h*.42-.18-u*.42), ht=(1.-u*1.05)*1.25-r*.35-h*.34; a=e*vC.a*(1.-u*u); vec3 soot=vec3(.05,.045,.04)*(sunC*lit+up)/3.14159; c=(hotc(ht)*vC.rgb*11.*emi+soot)*a; a*=.95; }
-  else { float e=ty==5.?1.-r*r:smoothstep(0.,.66,(1.-r)*1.10+h*.38-.10-u*.16); a=min(vC.a*e*smoothstep(0.,.05,u)*pow(1.-u,ty==0.?1.1:1.5),1.); vec3 col=vC.rgb*(sunC*lit*ph+up*(.55+.35*N.y))/3.14159*(.86+.26*h); c=tlAir(col,vR,cameraPosition.y)*a; } }
+  else { float e=ty==5.?1.-r*r:smoothstep(0.,.66,(1.-r)*1.10+h*.38-.10-u*.16); a=min(vC.a*e*smoothstep(0.,.05,u)*pow(max(1.-u,0.),ty==0.?1.1:1.5),1.); vec3 col=vC.rgb*(sunC*lit*ph+up*(.55+.35*N.y))/3.14159*(.86+.26*h); c=tlAir(col,vR,cameraPosition.y)*a; } }
  else if(ty==2.){ float k=smoothstep(1.,0.,abs(vQ.x))*smoothstep(1.,.2,abs(vQ.y)); c=vC.rgb*vC.a*k*emi*(1.-u)*(1.-u); }
- else if(ty==3.){ float an=atan(vQ.y,vQ.x), ray=texture2D(tNz,vec2(an*.30+vT.z*7.,vT.z)).r*.7+texture2D(tNz,vec2(an*.95+vT.z*3.,.3)).b*.5; float st=(.030/(r*r+.022)-.029)*.7+max(ray-.52,0.)*3.*pow(1.-r,3.); c=vC.rgb*vC.a*max(st,0.)*smoothstep(1.,.5,r)*(1.-u)*emi; }
- else if(ty==4.){ float k=exp(-pow((r-.86)*13.,2.)); a=k*vC.a*(1.-u)*(1.-u); c=vC.rgb*(sunC+texture2D(tAmb,vec2(.25,.5)).rgb)/3.14*a; }
+ else if(ty==3.){ float an=atan(vQ.y,vQ.x), ray=texture2D(tNz,vec2(an*.30+vT.z*7.,vT.z)).r*.7+texture2D(tNz,vec2(an*.95+vT.z*3.,.3)).b*.5; float st=(.030/(r*r+.022)-.029)*.7+max(ray-.52,0.)*3.*pow(max(1.-r,0.),3.); c=vC.rgb*vC.a*max(st,0.)*smoothstep(1.,.5,r)*(1.-u)*emi; }
+ else if(ty==4.){ float k=exp(-169.*(r-.86)*(r-.86)); a=k*vC.a*(1.-u)*(1.-u); c=vC.rgb*(sunC+texture2D(tAmb,vec2(.25,.5)).rgb)/3.14*a; }
  else { c=vC.rgb*vC.a*exp(-r*r*5.)*emi*(1.-u); }
  gl_FragColor=vec4(c*soft,a*soft); }`;
 
@@ -43,7 +43,7 @@ attribute vec4 a0; attribute vec4 a1; attribute vec4 a2; uniform float time; uni
 void main(){ float age=max(0.,time-a0.w); float w=(shape.x+shape.y*pow(age,.55))*a2.y; vec3 p=a0.xyz; p.y+=shape.z*age; vR=p-cameraPosition; vec3 v=normalize(vR); vec3 s=normalize(cross(a1.xyz,v)+1e-5); vS=s; float g=dot(a1.xyz,v); vG=smoothstep(.08,.62,sqrt(max(0.,1.-g*g))); vR+=s*a1.w*w; vQ=vec2(a1.w,a2.x); vA=vec2(age,a2.z); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
 const TRAIL_FS = `
 ${HEAD} uniform vec4 col; uniform vec4 shape; uniform vec2 fade; varying vec2 vQ; varying vec3 vR,vS; varying vec2 vA; varying float vW,vG;
-void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(vA.x,.55), soft=clamp((sw-vW)/(w*.5+.1),0.,1.); if(soft<=0.) discard; float r=abs(vQ.x), z=sqrt(max(0.,1.-r*r)), h, hl=0., puff=clamp(vA.x*1.6,0.,1.); vec3 v=normalize(vR);
+void main(){ float sw=sceneW(); float w=shape.x+shape.y*pow(max(vA.x,0.),.55), soft=clamp((sw-vW)/(w*.5+.1),0.,1.); if(soft<=0.) discard; float r=abs(vQ.x), z=sqrt(max(0.,1.-r*r)), h, hl=0., puff=clamp(vA.x*1.6,0.,1.); vec3 v=normalize(vR);
  if(fine>.5){ vec3 q=vec3(vQ.x*w,vQ.y,z*w), P=q*.070+vec3(.37,0.,.11), l=vec3(dot(tlSun,vS),0.,-dot(tlSun,v)); vec2 n=nz(P); float m=nz(q*.23+vec3(.1,.5,.7)).r; h=(n.r*.55+m*.40+n.g*.15)*1.15; hl=(nz(P+l*.022).r-n.r)*.9; }
  else { vec4 n=texture2D(tNz,vec2(vQ.x*.06*max(w,1.),vQ.y*.012)), m=texture2D(tNz,vec2(vQ.x*.15,vQ.y*.045)); h=(n.r*.55+m.b*.45-.5)*2.4; }
  float calm=mix(.16,1.,vG); h*=calm; hl*=calm; /* looking along it, the texture would be squeezed into ribs */
@@ -54,7 +54,7 @@ const TRACER_VS = `attribute vec4 a0,a1; attribute vec3 a2; varying vec2 vQ; var
 const TRACER_FS = `${HEAD} varying vec2 vQ; varying vec4 vC; varying float vW; void main(){ if(sceneW()<vW) discard; float k=exp(-vQ.x*vQ.x*4.)*smoothstep(1.,-.6,vQ.y)*smoothstep(-1.,-.85,vQ.y); gl_FragColor=vec4((vC.rgb+vec3(.6)*exp(-vQ.x*vQ.x*18.))*k*vC.a*emi,0.); }`;
 
 const GLOW_VS = `attribute vec4 a0,a1; attribute vec2 a2; varying vec2 vQ; varying vec4 vC; varying float vW,vK; uniform vec2 res; void main(){ vec3 r=a0.xyz-cameraPosition; float d=length(r), px=d*2./(projectionMatrix[1][1]*res.y), s=max(a0.w,px*a2.x); vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); r+=(rt*position.x+up*position.y)*s; vQ=position.xy; vC=a1; vK=a2.y; gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*r,1.); vW=gl_Position.w; }`;
-const GLOW_FS = `${HEAD} varying vec2 vQ; varying vec4 vC; varying float vW,vK; void main(){ if(sceneW()<vW*.9985-1.5) discard; float r=length(vQ); if(r>1.) discard; if(vK>.5&&vK<1.5){ float a=smoothstep(1.,.2,r)*vC.a; gl_FragColor=vec4(vC.rgb*a,a); return; } float g=.021/(r*r+.016)*(1.-r)*(1.-r); if(vK>1.5){ g=.014/(r*r+.008)*(1.-r)*(1.-r)*(1.-r*.5); g+=.16*(exp(-abs(vQ.y)*70.)+.6*exp(-abs(vQ.x)*70.))*pow(1.-r,3.); } gl_FragColor=vec4(vC.rgb*g*vC.a*emi*smoothstep(1.,.8,r),0.); }`;
+const GLOW_FS = `${HEAD} varying vec2 vQ; varying vec4 vC; varying float vW,vK; void main(){ if(sceneW()<vW*.9985-1.5) discard; float r=length(vQ); if(r>1.) discard; if(vK>.5&&vK<1.5){ float a=smoothstep(1.,.2,r)*vC.a; gl_FragColor=vec4(vC.rgb*a,a); return; } float g=.021/(r*r+.016)*(1.-r)*(1.-r); if(vK>1.5){ g=.014/(r*r+.008)*(1.-r)*(1.-r)*(1.-r*.5); g+=.16*(exp(-abs(vQ.y)*70.)+.6*exp(-abs(vQ.x)*70.))*pow(max(1.-r,0.),3.); } gl_FragColor=vec4(vC.rgb*g*vC.a*emi*smoothstep(1.,.8,r),0.); }`;
 
 // Flames are volumes: the hull only marks where to look, the fragment shader
 // walks the ray through it. Units are nozzle radii, z runs downstream.
@@ -68,22 +68,22 @@ bool inside(out float t0,out float t1){ t0=0.; t1=1.; float a=dot(vD.xy,vD.xy), 
 const PLUME_FS = `${HEAD} uniform float steps; ${HULL}
 vec4 jet(vec3 p){ float r=length(p.xy), z=p.z, L=vL.x, k=vK.x, tint=vK.z;
  if(z<0.){ // rings of fire behind the flame holder, seen down the pipe
-  vec2 m=nz(vK.y+vec3(p.xy*.15,z*.02-time*1.2)); float w=smoothstep(1.0,.84,r), sh=exp(-pow((r-.62)*6.,2.))+.55*exp(-pow((r-.30)*9.,2.)), st=clamp(.45+.9*m.r+.4*m.g,.03,2.);
+  vec2 m=nz(vK.y+vec3(p.xy*.15,z*.02-time*1.2)); float w=smoothstep(1.0,.84,r), sh=exp(-36.*(r-.62)*(r-.62))+.55*exp(-81.*(r-.30)*(r-.30)), st=clamp(.45+.9*m.r+.4*m.g,.03,2.);
   return vec4((vec3(1.,.17,.02)*w*.20+vec3(1.,.50,.14)*sh*st*1.6+vec3(.25,.35,1.)*tint*smoothstep(.72,1.,r)*w*.5)*k*smoothstep(-2.5,-.4,z),w*.10*k); }
  vec2 n=nz(vK.y+vec3(p.xy*.055,z*.028-time*1.5)), n2=nz(vK.y+vec3(p.xy*.17,z*.075-time*3.1)); float t=n.r*.42+n.g*.26+n2.r*.32, u=clamp(z/L,0.,1.);
  float cell=2.0+.35*k, s=z/cell-.40, id=max(floor(s+.5),0.), dz=(s-id)*cell; float edge=1.+.08*sin(s*6.2832+1.6)*exp(-z*.16), th=.07+.10*z;
- float R=edge*mix(1.,.50,smoothstep(.25,1.,u))+t*th*.60, c=smoothstep(R,R-.24-th*.75,r), sh=c*(1.-c)*4., fade=pow(1.-u,.95), wisp=clamp(.70+.75*t,.05,2.4);
+ float R=edge*mix(1.,.50,smoothstep(.25,1.,u))+t*th*.60, c=smoothstep(R,R-.24-th*.75,r), sh=c*(1.-c)*4., fade=pow(max(1.-u,0.),.95), wisp=clamp(.70+.75*t,.05,2.4);
  vec3 E=mix(vec3(.40,.24,1.),vec3(.10,.26,1.),tint)*(c*.16+sh*1.05)*exp(-z*mix(.95,.50,tint))*(.35+tint)*1.5;
  E+=mix(vec3(1.,.20,.02),vec3(1.,.36,.07),c)*(c*c*.85+sh*.42)*smoothstep(-.2,2.6,z)*fade*wisp*mix(1.75,1.35,tint);
- float sz=.74*pow(.95,id), d=1.-(dz<0.?-dz/.62:dz/1.02)-r/sz, dm=pow(max(d,0.),1.25)*pow(.82,id)*pow(1.-u,2.1)*step(-.5,s)*clamp(.8+.5*t,.15,1.7);
+ float sz=.74*pow(.95,id), d=1.-(dz<0.?-dz/.62:dz/1.02)-r/sz, dm=pow(max(d,0.),1.25)*pow(.82,id)*pow(max(1.-u,0.),2.1)*step(-.5,s)*clamp(.8+.5*t,.15,1.7);
  E+=mix(vec3(1.,.30,.04),vec3(1.,.68,.32),smoothstep(.10,.75,d))*dm*13.*k;
  return vec4(E*k,(c*.20*fade*smoothstep(-.5,3.,z)+dm*1.3)*k); }
 vec4 rocket(vec3 p){ float r=length(p.xy), z=max(p.z,0.), u=clamp(z/vL.x,0.,1.); vec2 n=nz(vK.y+vec3(p.xy*.050,z*.026-time*2.1)), n2=nz(vK.y+vec3(p.xy*.15,z*.07-time*4.)); float w=1.+.42*sqrt(z), q=r/w+(n.r*.5+n2.r*.4)*.42*smoothstep(0.,6.,z), c=smoothstep(1.05,.10,q), h=c*exp(-u*2.1)*(1.+.25*n2.r);
- return vec4(mix(vec3(1.,.24,.03),vec3(1.,.78,.44),smoothstep(.20,.80,h))*c*(.35+4.6*h*h)*pow(1.-u,1.2)*3.4,c*(.30+.55*h)*(1.-u)); }
+ return vec4(mix(vec3(1.,.24,.03),vec3(1.,.78,.44),smoothstep(.20,.80,h))*c*(.35+4.6*h*h)*pow(max(1.-u,0.),1.2)*3.4,c*(.30+.55*h)*(1.-u)); }
 // an explosion: a ball of billows that starts white-hot, cools from the outside in, and thins out as smoke. vK: age in seconds, seed, how dark, life
 vec4 blast(vec3 p){ float u=vK.x/vK.w, r=length(p); if(r>.99) return vec4(0.); vec3 q=p*mix(.30,.24,u)+vK.y*vec3(3.1,7.7,5.3)-vec3(0.,vK.x*.03,0.); vec2 n=nz(q), m=nz(q*2.7+vK.x*.03); float h=n.r*.52+m.r*.30+m.g*.10, d=.60-r+h*.30-u*u*.60; if(d<=0.) return vec4(0.);
  h+=nz(q*7.3).r*.22; d+=(h-n.r*.52-m.r*.30-m.g*.10)*.16; if(d<=0.) return vec4(0.);
- float den=smoothstep(0.,mix(.05,.30,u),d)*mix(20.,2.1,pow(u,.45)), T=1.75*exp(-vK.x/(.10+.18*(vK.w-2.2))), ht=T*(.50+d*2.1)-h*.55*smoothstep(1.7,.9,T);
+ float den=smoothstep(0.,mix(.05,.30,u),d)*mix(20.,2.1,pow(max(u,0.),.45)), T=1.75*exp(-vK.x/(.10+.18*(vK.w-2.2))), ht=T*(.50+d*2.1)-h*.55*smoothstep(1.7,.9,T);
  float s=.60-length(p+tlSun*.20)+nz(q+tlSun*.055).r*.20-u*u*.60, lit=exp(-max(s,0.)*9.)*(.62+.38*dot(p/max(r,.01),tlSun))*1.25+.03;
  vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb, sm=mix(vec3(.50,.49,.47),vec3(.085,.080,.076),vK.z)*(sunC*lit+up*(.40+.30*p.y)*(.80+.35*h))/3.14159;
  return vec4((sm*clamp(1.15-T,0.,1.)+hotc(ht)*smoothstep(.03,.22,T)*13.*emi)*den,den); }
@@ -119,11 +119,11 @@ const HEAT_FS = `${HEAD} ${HULL}
 void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(dot(d,d),1e-6), tc=clamp(-dot(vO.xy,d)/a,t0,t1); vec3 p=vO+vD*tc; float r=length(p.xy), z=max(p.z,0.), w=1.05+.13*z, k=smoothstep(1.,.25,r/w)*pow(clamp(1.-z/vL.x,0.,1.),1.2)*smoothstep(-.4,.5,p.z)*vK.x; vec3 q=vec3(p.xy*.09,z*.05-time*1.1)+vK.y; vec2 n=vec2(texture(tVol,q).r,texture(tVol,q.yzx+.37).r)-.5; float px=1./max(length(vR),.5); gl_FragColor=vec4(n*k*vK.w*px*vK.z,0.,0.); }`;
 // a pressure wave passing: bends what is behind its rim outwards
 const WAVE_VS = `attribute vec4 a0; attribute vec2 a1; varying vec2 vQ; varying float vK,vW; void main(){ vec3 r=a0.xyz-cameraPosition; vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); r+=(rt*position.x+up*position.y)*a0.w; vQ=position.xy; vK=a1.x*min(.028,a1.y*.10); gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*r,1.); vW=gl_Position.w; }`;
-const WAVE_FS = `${HEAD} varying vec2 vQ; varying float vK,vW; void main(){ if(sceneW()<vW*.98-3.) discard; float r=length(vQ); if(r>1.) discard; float k=(exp(-pow((r-.86)*11.,2.))-.5*exp(-pow((r-.70)*9.,2.)))*vK; gl_FragColor=vec4(-vQ/max(r,1e-3)*k,0.,0.); }`;
+const WAVE_FS = `${HEAD} varying vec2 vQ; varying float vK,vW; void main(){ if(sceneW()<vW*.98-3.) discard; float r=length(vQ); if(r>1.) discard; float k=(exp(-121.*(r-.86)*(r-.86))-.5*exp(-81.*(r-.70)*(r-.70)))*vK; gl_FragColor=vec4(-vQ/max(r,1e-3)*k,0.,0.); }`;
 
 // the front of a great pressure wave: a thin shell, seen where the eye looks along it
 const SHELL_VS = `varying vec3 vN,vR; varying float vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vN=normalize(position); vR=w.xyz-cameraPosition; gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*vR,1.); vW=gl_Position.w; }`;
-const SHELL_FS = `${HEAD} uniform vec2 k; varying vec3 vN,vR; varying float vW; void main(){ if(sceneW()<vW) discard; vec3 v=normalize(vR); float f=abs(dot(normalize(vN),v)), rim=pow(1.-f,7.), a=(rim*k.x+k.y*(.25+.75*rim))*smoothstep(0.,300.,length(vR)); vec3 c=vec3(.9)*(sunC*.8+texture2D(tAmb,vec2(.25,.5)).rgb)/3.14159; gl_FragColor=vec4(tlAir(c,vR,cameraPosition.y)*a,a); }`;
+const SHELL_FS = `${HEAD} uniform vec2 k; varying vec3 vN,vR; varying float vW; void main(){ if(sceneW()<vW) discard; vec3 v=normalize(vR); float f=abs(dot(normalize(vN),v)), rim=pow(max(1.-f,0.),7.), a=(rim*k.x+k.y*(.25+.75*rim))*smoothstep(0.,300.,length(vR)); vec3 c=vec3(.9)*(sunC*.8+texture2D(tAmb,vec2(.25,.5)).rgb)/3.14159; gl_FragColor=vec4(tlAir(c,vR,cameraPosition.y)*a,a); }`;
 
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const rnd = (a = 1) => (Math.random() * 2 - 1) * a, rr = (a, b) => a + Math.random() * (b - a);

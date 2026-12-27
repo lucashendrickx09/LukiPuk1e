@@ -14,7 +14,7 @@ float gn(vec2 u,int P,int s){ u*=float(P); ivec2 i=ivec2(floor(u)); vec2 f=fract
 float fb(vec2 u,int P,int n,int s){ float a=.5,r=0.; for(int i=0;i<n;i++){ r+=gn(u,P,s+i)*a; a*=.5; P*=2; } return r; }
 float rg(vec2 u,int P,int n,int s){ float a=.5,r=0.,w=1.; for(int i=0;i<n;i++){ float v=1.-abs(gn(u,P,s+i)); v*=v*w; w=clamp(v*1.6,0.,1.); r+=v*a; a*=.5; P*=2; } return r; }
 // nearest cell: distance, gap to the next one, its random number, and where the point lies along a random direction in it
-vec4 vr(vec2 u,int P,int s){ u*=float(P); ivec2 i=ivec2(floor(u)); vec2 f=fract(u); float a=9.,b=9.,id=0.,k=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec3 h=hs(i+ivec2(x,y),P,s); vec2 d=vec2(x,y)+.12+h.xy*.76-f; float l=dot(d,d); if(l<a){ b=a; a=l; id=h.z; float t=h.z*47.; k=dot(d,vec2(cos(t),sin(t))); } else if(l<b) b=l; } a=sqrt(a); return vec4(a,sqrt(b)-a,id,k); }
+vec4 vr(vec2 u,int P,int s){ u*=float(P); ivec2 i=ivec2(floor(u)); vec2 f=fract(u); float a=9.,b=9.,id=0.,k=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec3 h=hs(i+ivec2(x,y),P,s); vec2 d=vec2(x,y)+.12+h.xy*.76-f; float l=dot(d,d); if(l<a){ b=a; a=l; id=h.z; float t=h.z*47.; k=dot(d,vec2(cos(t),sin(t))); } else if(l<b) b=l; } a=sqrt(max(a,0.)); return vec4(a,sqrt(max(b,0.))-a,id,k); }
 `;
 
 const HEIGHT = `${LIB}
@@ -28,7 +28,7 @@ void main(){ vec2 u=vUv; float h=0.,t=.5;
   h=r*.75+a.w*.42+b.w*.24+c.w*.12; float ck=min(smoothstep(0.,.10,a.y),min(smoothstep(0.,.12,b.y)*.6+.4,smoothstep(0.,.14,c.y)*.35+.65)); h-=(1.-ck)*.32; h+=fb(u,60,3,40)*.12;
   t=.24+.34*r+.16*ck+.14*(b.z-.5)+.10*(c.z-.5)+.16*fb(u,24,4,50); }
  else if(kind==2){ // wind ripples that fork and fade
-  float wp=fb(u,4,4,1)*.55, am=smoothstep(-.18,.30,fb(u,3,3,9)), ph=(u.y*30.+u.x*2.+wp*4.)*6.2831853, r=.5+.5*sin(ph+.6*sin(ph)); float ph2=(u.y*83.-u.x*6.+wp*9.)*6.2831853; h=pow(r,1.5)*.42*am+(.5+.5*sin(ph2))*.10*(1.-am*.6)+fb(u,5,6,20)*.6;
+  float wp=fb(u,4,4,1)*.55, am=smoothstep(-.18,.30,fb(u,3,3,9)), ph=(u.y*30.+u.x*2.+wp*4.)*6.2831853, r=.5+.5*sin(ph+.6*sin(ph)); float ph2=(u.y*83.-u.x*6.+wp*9.)*6.2831853; h=pow(max(r,0.),1.5)*.42*am+(.5+.5*sin(ph2))*.10*(1.-am*.6)+fb(u,5,6,20)*.6;
   t=.5+(r-.5)*.16*am+fb(u,9,6,30)*.34; }
  else if(kind==3){ // crowns, big ones over small ones, each lumpy with leaves
   vec2 w=u+vec2(gn(u,26,1),gn(u,26,2))*.007; vec4 a=vr(w,12,3),b=vr(w+.37,19,4),c=vr(u,58,5),e=vr(u,120,6); float A=sqrt(max(0.,1.-a.x*a.x*2.1))*(.55+.45*a.z),B=sqrt(max(0.,1.-b.x*b.x*2.3))*(.38+.40*b.z),m=max(A,B),lf=max(0.,1.-c.x*c.x*1.6)*(.5+.5*c.z)*.6+max(0.,1.-e.x*e.x*1.6)*(.5+.5*e.z)*.4;

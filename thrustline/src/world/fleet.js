@@ -44,7 +44,7 @@ void main(){
    else if(r<.45){ vec2 c=vec2(abs(q.x-1.8)-.7,q.y-1.6); float o=1.-smoothstep(.17,.17+f.x,length(c)); alb*=1.-o*.72*up; em+=o*night*step(.72,h12(vec2(cl,lv+id)))*vec3(1.,.66,.32)*.022*(1.-burnt); } }
   float ru=texture2D(tNz,vec2(u.x/3.1,u.y/37.)).r*.6+texture2D(tNz,vec2(u.x/1.1,u.y/30.)).b*.5; alb=mix(alb,vec3(.25,.13,.07),smoothstep(.66,.9,ru)*.32*step(abs(n.y),.6)); if(n.y>.6) alb*=.82+.12*a.b; }
  else if(st==10.){ vec2 q=u; vec3 t=hasDk>.5?texture2D(tDk,q).rgb:vec3(.075); float g=texture2D(tNz,vP.xz/1.9).g*.5+texture2D(tNz,vP.zx/.63).r*.5; alb=t*(.72+.56*mix(.5,g,smoothstep(120.,8.,d))); alb*=.9+.2*b.r; gl=.1; vec3 q3=vP; for(int i=0;i<2;i++) if(isl[i].x<900.) sh=min(sh,1.-inShade(q3,isl[i],i==0?islH.x:islH.y));
-  em+=alb*vec3(1.,.74,.42)*night*(.012+.05*pow(.5+.5*cos(vP.z*.19),3.)*(.35+.65*smoothstep(44.,4.,abs(vP.x-14.))))*(1.-burnt); }
+  em+=alb*vec3(1.,.74,.42)*night*(.012+.05*pow(max(.5+.5*cos(vP.z*.19),0.),3.)*(.35+.65*smoothstep(44.,4.,abs(vP.x-14.))))*(1.-burnt); }
  else if(st==3.){ alb*=mix(.92,.74+.34*(sin(u.x*7.)*.5+.5),smoothstep(380.,60.,d)); }
  else if(st==4.) em+=vC*(night>.5?.5:1.4)*(1.-burnt);
  else if(st==5.){ float bar=max(seam(u.x/1.7,.05),0.); vec3 k=tlSkyAt(normalize(reflect(v,n)+vec3(0.,.05,0.))); alb=mix(vec3(.02,.03,.035),vC*.0+vec3(.24),bar); em+=(k*.32+night*vec3(1.,.5,.2)*.004)*(1.-bar)*(1.-burnt); gl=.5; }
@@ -60,7 +60,7 @@ void main(){
  float nl=max(dot(n,tlSun),0.); if(shOn>.5&&d<900.&&nl>0.){ vec4 sc=shM*vec4(wp+n*(.03+.07*(1.-nl)),1.); if(all(greaterThan(sc.xy,vec2(.004)))&&all(lessThan(sc.xy,vec2(.996)))&&sc.z<1.){ vec2 px=.75/vec2(textureSize(tSh,0)); float z=sc.z-.00005; sh=min(sh,.25*(texture(tSh,vec3(sc.xy+px,z))+texture(tSh,vec3(sc.xy-px,z))+texture(tSh,vec3(sc.xy+vec2(px.x,-px.y),z))+texture(tSh,vec3(sc.xy+vec2(-px.x,px.y),z)))); } }
  float gs=tlShades(wp.xz).g; if(st==10.) sh=min(sh,1.-gs);
  vec3 up=texture2D(tAmb,vec2(.25,.5)).rgb, sd=texture2D(tAmb,vec2(.75,.5)).rgb; float ao=n.y<-.5?.45:st==9.&&n.y<.6?mix(.68,1.,clamp(u.y*.3,0.,1.)):1.; vec3 amb=mix(sd*.75,up,clamp(n.y*.5+.5,0.,1.))*ao+sunG*max(tlSun.y,0.)*.045*(1.-n.y);
- vec3 r=reflect(v,n), col=alb*(sunG*nl*cs*sh+amb)/3.14159; float fr=pow(1.-max(dot(-v,n),0.),5.); col+=tlSkyAt(normalize(vec3(r.x,abs(r.y)+.02,r.z)))*(.015+.35*fr)*gl; col+=sunG*cs*sh*step(0.,nl-.001)*pow(max(dot(r,tlSun),0.),28.)*.16*gl; col+=em;
+ vec3 r=reflect(v,n), col=alb*(sunG*nl*cs*sh+amb)/3.14159; float fr=pow(clamp(1.-dot(-v,n),0.,1.),5.); col+=tlSkyAt(normalize(vec3(r.x,abs(r.y)+.02,r.z)))*(.015+.35*fr)*gl; col+=sunG*cs*sh*step(0.,nl-.001)*pow(max(dot(r,tlSun),0.),28.)*.16*gl; col+=em;
  gl_FragColor=vec4(tlAir(col,vR,cameraPosition.y),1.);
 }`;
 // foam: a band along the hull, two arms spreading from the bow and a broad churned strip astern
@@ -71,7 +71,7 @@ ${SHADE_GLSL}
 void main(){
  float L=LW.x,W=LW.y, s=vP.z+L*.5, x=abs(vP.x); vec2 w=mod(at,2048.)+(cameraPosition.xz-at)+vR.xz; float n1=texture2D(tNz,w/43.).g, n2=texture2D(tNz,w.yx/13.+time*.004).b, n3=texture2D(tNz,w/137.).r, n4=texture2D(tNz,w/4.7).r, mx=n1*.45+n2*.35+n4*.2; float aft=s-L;
  float hw=W*.5*(1.-pow(clamp(1.-s/(L*.42),0.,1.),1.8))*(1.-.16*smoothstep(L*.7,L,s)); float side=smoothstep(0.,.03,s/L)*(1.-smoothstep(L*.97,L*1.03,s))*exp(-max(0.,x-hw)/(1.6+s*.018))*(.35+.65*exp(-s/(L*.3)));
- float arm=W*.18+s*.27, aw=1.4+s*.022, bow=exp(-pow((x-arm)/aw,2.))*smoothstep(0.,14.,s)*exp(-s/(L*1.5)); float in2=smoothstep(arm,arm*.6,x)*.07*exp(-s/(L*2.2))*smoothstep(.40,.70,n3)*smoothstep(.3,.6,mx);
+ float arm=W*.18+s*.27, aw=1.4+s*.022, bow=exp(-(x-arm)*(x-arm)/(aw*aw))*smoothstep(0.,14.,s)*exp(-s/(L*1.5)); float in2=smoothstep(arm,arm*.6,x)*.07*exp(-s/(L*2.2))*smoothstep(.40,.70,n3)*smoothstep(.3,.6,mx);
  float str=texture2D(tNz,vec2(vP.x/9.,s/140.-time*.09)).g*.6+texture2D(tNz,vec2(vP.x/3.1,s/61.-time*.2)).r*.4; float tw=W*.36+max(0.,aft)*.04, turb=(.42+.9*smoothstep(.36,.62,str))*smoothstep(-6.,8.,aft)*smoothstep(tw,tw*.5,x+(n3-.5)*W*.5+(n1-.5)*W*.3)*(.8*exp(-aft/(L*.55))+.3*exp(-aft/(L*3.2)));
  float k=side*smoothstep(.36,.6,mx)*1.1+bow*smoothstep(.4,.62,mx)*.75+in2+turb*smoothstep(mix(.24,.44,smoothstep(0.,L*2.,aft)),.68,mx+.12*exp(-aft/(L*.3))); k=clamp(k*go,0.,.93)*smoothstep(5.2*L,3.4*L,aft); if(k<.004) discard;
  float cs=1.; { vec2 wp=cameraPosition.xz+vR.xz; float c=texture2D(tCov,(wp+tlSun.xz/max(tlSun.y,.08)*cvB.x)*cvA.x+cvA.zw).r; cs=(1.-smoothstep(cvB.y,cvB.y+.2,c)*cvB.z)*(1.-tlShades(wp).b); }

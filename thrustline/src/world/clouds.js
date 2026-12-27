@@ -2,7 +2,7 @@
 // scene with a depth-aware upsample. The coverage map also casts shadows on
 // the ground and hides aircraft from heat seekers.
 import * as THREE from 'three';
-import { LOGFC, Pass, rt } from './gfx.js';
+import { LOGFC, Pass, rt, SOUND } from './gfx.js';
 import { AIR, AIR_GLSL } from './atmo.js';
 import { cloudVolume, makeNoise } from '../lib/noise.js';
 import { clamp, smooth } from '../lib/util.js';
@@ -16,14 +16,14 @@ uniform sampler2D tDepth,tCov,tAmb; uniform sampler3D tVol; uniform vec4 cvA; un
 ${AIR_GLSL}
 float linW(float z){ return exp2(z*2./${LOGFC.toFixed(8)})-1.; }
 float cov(vec2 p){ return smoothstep(cvB.y-.05,cvB.y+.27,texture(tCov,p*cvA.x+cvA.zw).r); }
-float body(vec3 p,float t,out float hN){ hN=(p.y-slab.x)/(slab.y-slab.x); if(hN<0.||hN>1.) return 0.; float c=cov(p.xz); if(c<.01) return 0.; float pr=smoothstep(0.,.1,hN)*(1.-smoothstep(c*.42+.06,c*.82+.2,hN)); float n=textureLod(tVol,(p+vec3(time*7.,0.,time*3.))*vec3(1./4100.,1./3000.,1./4100.),clamp(log2(t/9000.),0.,3.)).r; return clamp((n-(1.-pr*(.32+.5*c)))/.3,0.,1.); }
+float body(vec3 p,float t,out float hN){ hN=(p.y-slab.x)/(slab.y-slab.x); if(hN<0.||hN>1.) return 0.; float c=cov(p.xz); if(c<.01) return 0.; float pr=smoothstep(0.,.1,hN)*(1.-smoothstep(c*.42+.06,c*.82+.2,hN)); float n=textureLod(tVol,(p+vec3(time*7.,0.,time*3.))*vec3(1./4100.,1./3000.,1./4100.),clamp(log2(max(t/9000.,.01)),0.,3.)).r; return clamp((n-(1.-pr*(.32+.5*c)))/.3,0.,1.); }
 // erosion detail; each octave drops to a coarser mip with range so it never aliases
-float dens(vec3 p,float t,out float hN){ float d=body(p,t,hN); if(d<=0.) return 0.; float e=textureLod(tVol,p*vec3(1./760.)+vec3(0.,time*.004,0.),clamp(log2(t/1500.),0.,6.)).g, f=textureLod(tVol,p/210.,clamp(log2(t/420.),0.,6.)).g; float er=e*.68+f*.32; return clamp(d-(1.-er)*.66*(1.-d*.72),0.,1.); }
+float dens(vec3 p,float t,out float hN){ float d=body(p,t,hN); if(d<=0.) return 0.; float e=textureLod(tVol,p*vec3(1./760.)+vec3(0.,time*.004,0.),clamp(log2(max(t/1500.,.01)),0.,6.)).g, f=textureLod(tVol,p/210.,clamp(log2(max(t/420.,.01)),0.,6.)).g; float er=e*.68+f*.32; return clamp(d-(1.-er)*.66*(1.-d*.72),0.,1.); }
 `;
 
 const MARCH = `${LIB}
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
-float hg(float c,float g){ float k=1.+g*g-2.*g*c; return (1.-g*g)/(12.566*k*sqrt(k)); }
+float hg(float c,float g){ float k=max(1.+g*g-2.*g*c,1e-4); return (1.-g*g)/(12.566*k*sqrt(k)); }
 void main(){
  vec4 q=invVP*vec4(vUv*2.-1.,1.,1.); vec3 rd=normalize(q.xyz/q.w); float w=linW(texture(tDepth,vUv).r), far=w/max(.05,dot(rd,fwd)); if(w>200000.) far=1e6;
  float t0,t1; if(abs(rd.y)<1e-4) rd.y=1e-4; float a=(slab.x-cam.y)/rd.y,b=(slab.y-cam.y)/rd.y; t0=max(0.,min(a,b)); t1=min(max(a,b),min(far,85000.)); o=vec4(0.,0.,0.,1.);
@@ -40,14 +40,14 @@ void main(){
  float al=1.-T; if(al>.002){ float md=ds/max(dw,1e-4); vec3 c=tlAir(L/al,rd*md,cam.y); float fade=smoothstep(85000.,52000.,md); o=vec4(c*al*fade,mix(1.,T,fade)); }
 }`;
 
-const JOIN = `${LIB} uniform sampler2D tS,tC,tH; uniform vec2 cs; uniform float hist;
+const JOIN = `${LIB} ${SOUND} uniform sampler2D tS,tC,tH; uniform vec2 cs; uniform float hist;
 // cloud in front of something at distance w, taken from the low-resolution texels that saw the same thing
 vec4 cl(float w){ vec2 g=vUv*cs-.5,f=fract(g),b=floor(g)+.5; vec4 z,e; for(int i=0;i<4;i++) z[i]=linW(texture(tDepth,(b+vec2(i&1,i>>1))/cs).r); e=abs(z-w)/max(w,1.); float m=min(min(e.x,e.y),min(e.z,e.w));
  vec4 c=vec4(0.); float n=0.; if(m>.35){ // none of the four saw it: look one texel further, and failing that take the air in front of something near as clear
   for(int y=-1;y<3;y++)for(int x=-1;x<3;x++){ vec2 u=(b+vec2(x,y))/cs,q=vec2(x,y)-f; if(abs(linW(texture(tDepth,u).r)-w)<.35*w){ float k=1./(.2+dot(q,q)); c+=texture(tC,u)*k; n+=k; } } if(n>0.) return c/n; if(w<6000.) return vec4(0.,0.,0.,1.); m=9.; }
  for(int i=0;i<4;i++){ vec2 q=vec2(i&1,i>>1),h=mix(1.-f,f,q); float k=(h.x*h.y+.02)*(1.-smoothstep(.5,1.,e[i]/(m*2.5+.12))); c+=texture(tC,(b+q)/cs)*k; n+=k; }
  return c/max(n,1e-5); }
-void main(){ vec4 s4=texture(tS,vUv); vec3 s=s4.rgb; if(cs.x<1.){ o=vec4(s,1.); return; } float w=linW(texture(tDepth,vUv).r);
+void join(){ vec4 s4=texture(tS,vUv); vec3 s=sound(s4.rgb); if(cs.x<1.){ o=vec4(s,1.); return; } float w=linW(texture(tDepth,vUv).r);
  // the outline of a jet, a tree or a building: alpha says exactly how much of the pixel it fills, and the clearest neighbour shows what is behind
  if(s4.a>.004&&s4.a<.996){ ivec2 p=ivec2(gl_FragCoord.xy),hi=textureSize(tS,0)-1; float wn=w,wf=w,lo=s4.a; vec3 B=s; for(int i=0;i<12;i++){ ivec2 k=clamp(p+(i<8?ivec2(int[8](-1,0,1,-1,1,-1,0,1)[i],int[8](-1,-1,-1,0,0,1,1,1)[i]):ivec2(int[4](-2,2,0,0)[i-8],int[4](0,0,-2,2)[i-8])),ivec2(0),hi); vec4 q=texelFetch(tS,k,0); float z=linW(texelFetch(tDepth,k,0).r); if(q.a<lo-.01){ lo=q.a; B=q.rgb; } if(i<8){ wn=min(wn,z); wf=max(wf,z); } }
   vec4 a=cl(wn),b=cl(wf); float g=1.-s4.a; o=vec4(max(vec3(0.),s-g*B)*a.a+a.rgb*s4.a+g*(B*b.a+b.rgb),1.); return; }
@@ -55,7 +55,8 @@ void main(){ vec4 s4=texture(tS,vUv); vec3 s=s4.rgb; if(cs.x<1.){ o=vec4(s,1.); 
  vec2 px=1./vec2(textureSize(tS,0)); float n1=w,f1=w,al=s4.a; vec2 dn=vec2(0.),df=vec2(0.);
  for(int i=0;i<4;i++){ vec2 d=i==0?vec2(px.x,0.):i==1?vec2(-px.x,0.):i==2?vec2(0.,px.y):vec2(0.,-px.y); float z=linW(texture(tDepth,vUv+d).r); if(z<n1){ n1=z; dn=d; } if(z>f1){ f1=z; df=d; } al=max(al,texture(tS,vUv+d).a); }
  if(al<.004&&n1<25000.&&f1>n1*1.35){ vec2 out_=df!=vec2(0.)?df:-dn; vec3 S=texture(tS,vUv+out_*2.).rgb, J=texture(tS,vUv-out_*1.5).rgb, e=J-S; float l=dot(e,e)/(dot(J+S,J+S)+1e-6), k=clamp(dot(s-S,e)/max(dot(e,e),1e-9),0.,1.); k=mix(w<f1*.75?.75:.25,k,smoothstep(.0004,.006,l)); vec4 c=cl(f1), c2=cl(n1); o=vec4(max(vec3(0.),mix(s*c2.a+c2.rgb,s,step(n1,600.))+(1.-k)*(c.rgb-S*(1.-c.a))*step(n1,600.)+(1.-k)*(c.rgb-c2.rgb-S*(c2.a-c.a))*(1.-step(n1,600.))),1.); return; }
- vec4 c=cl(w); o=vec4(s*c.a+c.rgb,1.); }`;
+ vec4 c=cl(w); o=vec4(s*c.a+c.rgb,1.); }
+void main(){ join(); o.rgb=sound(o.rgb); }`;
 
 // takes the grain out of the finished cloud picture without smearing it over anything nearer or farther
 const SOFT = `${LIB} uniform sampler2D tC; uniform vec2 cs;

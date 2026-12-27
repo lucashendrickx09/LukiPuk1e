@@ -275,7 +275,7 @@ void main(){
     vec2 sa=a.gb-.5, sb=(b.gb-.5)*C, sc=c.gb-.5; sa=mix(sa*A,sa*B,m1); sc=mix(sc*B,sc*A,m2); float calm=sea?mix(.75,1.25,smoothstep(.35,.65,na.r)):.35; ws=(sa*1.5*f1+sb*.85*smoothstep(1500.,60.,d)+sc*1.3*(.45+.55*f1))*calm; crest=(a.r*.55+c.r*.45)*calm; }
 #endif
    vec3 wn=normalize(vec3(ws.x,1.,ws.y));
-  float cv=max(dot(-v,wn),.02), F=.02+.98*pow(1.-cv,5.); vec3 r=reflect(v,wn); r.y=abs(r.y)+.02; vec3 sk=tlSkyAt(normalize(r));
+  float cv=max(dot(-v,wn),.02), F=.02+.98*pow(max(1.-cv,0.),5.); vec3 r=reflect(v,wn); r.y=abs(r.y)+.02; vec3 sk=tlSkyAt(normalize(r));
   vec3 body=mix(shal,deep,1.-exp(-dep*(sea?.085:.35))); body=mix(mix(snd,shal,.5),body,smoothstep(0.,2.2,dep)); body*=(.9+.2*na.g);
   col=body*(sunG*max(tlSun.y,0.)*vis+amb)/3.14159; col=mix(col,sk*mix(.75,1.,cs),F);
   vec3 hv=normalize(tlSun-v); float ro=mix(.09,.2,smoothstep(300.,9000.,d)), a2=ro*ro*ro*ro, nh=max(dot(wn,hv),0.), dn=nh*nh*(a2-1.)+1.; col+=sunG*vis*min(a2/(3.14159*dn*dn),160.)*F*.55;

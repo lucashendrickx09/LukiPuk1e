@@ -63,7 +63,7 @@ vec3 tlN1=normalize(vN0); vec3 tlEm=vec3(0.); float tlAoK=vAO.x, seamK=0.;
 diffuseColor.rgb=vColor.rgb;
 if(uOpen>.5&&tlId>0&&tlE!=8) for(int i=0;i<6;i++){ vec4 b=uBomb[i]; if(b.y<=b.x) break; float o=uBombOpen[i]; if(abs(o)<.5||(vN0.y*sign(o)>-.3&&vP.y>o-100.02)) continue; float ax=b.z<0.?vP.x:abs(vP.x); if(vP.z>b.x&&vP.z<b.y&&ax>b.z&&ax<b.w) discard; } // bays and wells: real holes while their doors are open (over 0: seen from below, 100 + the height of the roof; -1: from above)
 float dk=1.; if(tlE!=9&&tlE!=10) for(int i=0;i<2;i++){ vec4 a=uDuct[i*4], b=uDuct[i*4+1], c=uDuct[i*4+2], d=uDuct[i*4+3]; if(a.z<=0.) break; float zf=b.x+b.y*(vP.y-a.y)+d.y*(abs(vP.x)-a.x), t=(vP.z-zf)/(b.z-zf);
-  if(vP.z>zf+.06&&t>0.&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e); q.x-=d.x*(1.-e)*q.y; q=abs(q)/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(q.x,mix(b.w,2.,e))+pow(q.y,mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(1.-t,2.6); } } }
+  if(vP.z>zf+.06&&t>0.&&t<1.){ float e=t*t*(3.-2.*t); vec2 q=vec2(abs(vP.x),vP.y)-mix(a.xy,c.xy,e); q.x-=d.x*(1.-e)*q.y; q=abs(q)/(mix(a.zw,vec2(c.z),e)*(1.+.07*smoothstep(0.,.25,t))); if(pow(max(q.x,0.),mix(b.w,2.,e))+pow(max(q.y,0.),mix(b.w,2.,e))<1.){ if(t>c.w) discard; dk=pow(max(1.-t,0.),2.6); } } }
 vec3 px=dFdx(vP), py=dFdy(vP); float fp=max(length(px),length(py)), W=uWear*uWearK;
 { vec3 N=tlN1; bool sd=abs(N.y)<.55, fr=abs(N.z)>.82;
   // two copies of the grain: about a metre across for flakes and scratches, seven metres for weathering
@@ -127,8 +127,8 @@ if(tlId>0){
 }
 for(int i=0;i<8;i++){ if(uHits[i].w<=0.) break; float d=length(vP-uHits[i].xyz), r=uHits[i].w; if(d<r){ float n=tlF(vP*9.); float k=smoothstep(r,r*.25,d+(n-.5)*r*.7), torn=smoothstep(r*.42,r*.30,d+(n-.5)*r*.35)*step(.45,n); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.016,.015),k*.93); tlRgh=mix(tlRgh,.95,k); tlMet*=1.-k; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.55,.56)*(.6+n*.5),torn*.8); tlMet=mix(tlMet,1.,torn*.8); tlRgh=mix(tlRgh,.38,torn*.8); float hole=smoothstep(r*.2,r*.13,d+(n-.5)*r*.2); diffuseColor.rgb*=1.-hole*.96; } }
 if(tlE==1) tlEm=vec3(.55,.95,.35)*uNight*1.4;
-else if(tlE==2){ float b=uBurn, q=vAO.y, an=atan(vP.x-vAO.z,vP.y-vAO.w), g1=exp(-pow((q-.66)*8.,2.))+.8*exp(-pow((q-.38)*10.,2.))+.7*pow(abs(cos(an*6.)),18.)*smoothstep(.16,.3,q), fl=.8+.5*tlF(vec3(vP.xy*9.,uTime*9.)); tlEm=(vec3(1.,.33,.08)*1.1+vec3(1.,.70,.36)*g1*5.*fl)*b*b*smoothstep(1.02,.86,q); }
-else if(tlE==7) tlEm=vec3(1.,.30,.06)*uBurn*uBurn*3.*(.10+.90*pow(1.-vAO.y,1.3))*(1.-seamK*.5);
+else if(tlE==2){ float b=uBurn, q=vAO.y, an=atan(vP.x-vAO.z,vP.y-vAO.w), g1=exp(-64.*(q-.66)*(q-.66))+.8*exp(-100.*(q-.38)*(q-.38))+.7*pow(abs(cos(an*6.)),18.)*smoothstep(.16,.3,q), fl=.8+.5*tlF(vec3(vP.xy*9.,uTime*9.)); tlEm=(vec3(1.,.33,.08)*1.1+vec3(1.,.70,.36)*g1*5.*fl)*b*b*smoothstep(1.02,.86,q); }
+else if(tlE==7) tlEm=vec3(1.,.30,.06)*uBurn*uBurn*3.*(.10+.90*pow(max(1.-vAO.y,0.),1.3))*(1.-seamK*.5);
 else if(tlE==3) tlEm=vec3(1.,.05,.02)*(.5+uNight*5.);
 else if(tlE==4) tlEm=vec3(.03,1.,.25)*(.4+uNight*4.);
 else if(tlE==5) tlEm=vec3(1.)*(.4+uNight*3.);
@@ -169,7 +169,7 @@ vP=position; vN0=normal; vM=aMat; vAO=vec4(aAO,aNoz.z,aNoz.xy); transformed.xy=a
 { vec3 ndx=dFdx(normal), ndy=dFdy(normal); float va=min(.22,.3*(dot(ndx,ndx)+dot(ndy,ndy))); roughnessFactor=sqrt(clamp(roughnessFactor*roughnessFactor+va,0.,1.)); } // relief too fine to see becomes a duller shine, not sparkle`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=tlEm;')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse*=vAO.x;
-{ float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=saturate(pow(dv+vAO.x,exp2(-16.*material.roughness-1.))-1.+vAO.x)*mix(.35,1.,vAO.x); reflectedLight.directDiffuse*=mix(.72,1.,vAO.x); }`);
+{ float dv=saturate(dot(geometryNormal,geometryViewDir)); reflectedLight.indirectSpecular*=saturate(pow(max(dv+vAO.x,0.),exp2(-16.*material.roughness-1.))-1.+vAO.x)*mix(.35,1.,vAO.x); reflectedLight.directDiffuse*=mix(.72,1.,vAO.x); }`);
   };
   return m;
 }
@@ -182,7 +182,7 @@ export function glassMaterial(tone = '#1a2026', amount = 0.3) {
     SHARED.hook?.(s); s.uniforms.tDep = SHARED.tDep; s.uniforms.uDep = SHARED.uDep;
     // in the game glass is drawn after the clouds, with no depth buffer of its own
     s.fragmentShader = 'uniform highp sampler2D tDep; uniform float uDep;\n' + s.fragmentShader.replace('void main() {', 'void main() {\n if(uDep>.5&&gl_FragCoord.z>texelFetch(tDep,ivec2(gl_FragCoord.xy),0).r+2e-6) discard;').replace('#include <opaque_fragment>', `
-float fr=pow(1.-saturate(abs(dot(normal,normalize(vViewPosition)))),5.);
+float fr=pow(saturate(1.-abs(dot(normal,normalize(vViewPosition)))),5.);
 float a=clamp(diffuseColor.a+fr*.55,0.,.95);
 gl_FragColor=vec4(reflectedLight.directDiffuse*diffuseColor.a+reflectedLight.indirectDiffuse*diffuseColor.a+(reflectedLight.directSpecular*.6+reflectedLight.indirectSpecular*(.75+fr*.5)),a);`);
   };

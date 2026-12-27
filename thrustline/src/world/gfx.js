@@ -40,23 +40,26 @@ export class Pass {
 
 export const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false, ...o });
 
-const DOWN = `uniform sampler2D t; uniform vec2 px; uniform float first;
+// What is not a number counts as black, and nothing is brighter than the buffers can hold. Written as a plain comparison because compilers may drop isnan().
+export const SOUND = 'vec3 sound(vec3 c){ return vec3(c.r>=0.?min(c.r,6e4):0.,c.g>=0.?min(c.g,6e4):0.,c.b>=0.?min(c.b,6e4):0.); }\n';
+// first: how bright something has to be to glare, for the step that reads the scene itself, and -1 for the steps after it. At night (below .5) everything glares a little, which lifts the dark.
+const DOWN = `${SOUND}uniform sampler2D t; uniform vec2 px; uniform float first;
 vec3 s(vec2 d){ vec3 c=texture(t,vUv+d*px).rgb; return c; }
 void main(){ vec3 a=s(vec2(-2,2)),b=s(vec2(0,2)),c=s(vec2(2,2)),d=s(vec2(-2,0)),e=s(vec2(0)),f=s(vec2(2,0)),g=s(vec2(-2,-2)),h=s(vec2(0,-2)),i=s(vec2(2,-2)),j=s(vec2(-1,1)),k=s(vec2(1,1)),l=s(vec2(-1,-1)),m=s(vec2(1,-1));
  vec3 r=e*.125+(a+c+g+i)*.03125+(b+d+f+h)*.0625+(j+k+l+m)*.125;
- if(first>.5){ r=min(r,vec3(60.)); float y=max(r.r,max(r.g,r.b)); r*=smoothstep(0.,1.,(y-first)/(first*2.)); } o=vec4(r,1.); }`;
+ if(first>=0.) r=min(sound(r),vec3(60.)); if(first>.5){ float y=max(r.r,max(r.g,r.b)); r*=smoothstep(0.,1.,(y-first)/(first*2.)); } o=vec4(r,1.); }`;
 const UP = `uniform sampler2D t; uniform vec2 px; void main(){ vec3 r=texture(t,vUv).rgb*4.; r+=(texture(t,vUv+vec2(px.x,0)).rgb+texture(t,vUv-vec2(px.x,0)).rgb+texture(t,vUv+vec2(0,px.y)).rgb+texture(t,vUv-vec2(0,px.y)).rgb)*2.; r+=texture(t,vUv+px).rgb+texture(t,vUv-px).rgb+texture(t,vUv+vec2(px.x,-px.y)).rgb+texture(t,vUv+vec2(-px.x,px.y)).rgb; o=vec4(r/16.,1.); }`;
 // The sun's brightness as the camera sees it, so a wing or a cloud in front of it kills the glare
 const GLARE_VS = `in vec3 position; out vec2 vUv; flat out vec3 vSun; uniform sampler2D tScene; uniform vec4 sun; uniform float exposure; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); vec3 c=vec3(0.); if(sun.z>0.){ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 u=sun.xy+vec2(x,y)*vec2(.0035*sun.w,.0035); if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.) c+=min(textureLod(tScene,u,0.).rgb,vec3(min(90.,38./max(exposure,.05)))); } c/=9.; } vSun=c*smoothstep(0.,.05,min(min(sun.x,1.-sun.x),min(sun.y,1.-sun.y))+.02); }`;
-const FINAL = `uniform sampler2D tScene,tBloom,tBend; uniform vec2 px; uniform float exposure,bloom,black,red,grey,hurt,white,contrast,sat,punch,bend; uniform vec3 tintLo,tintHi; uniform vec4 sun; flat in vec3 vSun;
+const FINAL = `${SOUND}uniform sampler2D tScene,tBloom,tBend; uniform vec2 px; uniform float exposure,bloom,black,red,grey,hurt,white,contrast,sat,punch,bend; uniform vec3 tintLo,tintHi; uniform vec4 sun; flat in vec3 vSun;
 // AgX-style curve: log encode, sigmoid, then a small amount of extra punch
 vec3 agx(vec3 v){ v=mat3(.842479,.0423282,.0423757,.0784336,.8784686,.0784336,.0792237,.0791661,.879143)*max(v,vec3(1e-7)); v=clamp((log2(v)+12.47393)/16.5,0.,1.); vec3 a=v*v,b=a*a; v=15.5*b*a-40.14*b*v+31.96*b-6.868*a*v+.4298*a+.1191*v-.00232; v=pow(max(v,0.),vec3(punch)); float l=dot(v,vec3(.2126,.7152,.0722)); v=mix(vec3(l),v,sat*1.22); v=mat3(1.196879,-.0528969,-.0529716,-.0980209,1.151903,-.0980435,-.0990297,-.0989612,1.151074)*v; return clamp(v,0.,1.); }
 float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 void main(){
   vec2 u=vUv, ar=vec2(px.y/px.x,1.); if(bend>.5) u=clamp(u+clamp(texture(tBend,vUv).xy,-.03,.03)/ar,px,1.-px);
-  vec3 c=texture(tScene,u).rgb+texture(tBloom,u).rgb*bloom;
+  vec3 c=sound(texture(tScene,u).rgb)+sound(texture(tBloom,u).rgb)*bloom;
   if(vSun.g>.001){ // veil, streaks and a few faint ghosts across the middle of the lens
-    vec2 d=(vUv-sun.xy)*ar, m=(vUv-.5)*ar, k=(sun.xy-.5)*ar; float r=length(d), a=atan(d.y,d.x); vec3 g=vSun*(.0021/(r*r*9.+.03)+.0034*exp(-r*2.6));
+    vec2 d=(vUv-sun.xy)*ar, m=(vUv-.5)*ar, k=(sun.xy-.5)*ar; float r=length(d), a=atan(d.y,d.x+1e-6); vec3 g=vSun*(.0021/(r*r*9.+.03)+.0034*exp(-r*2.6));
     g+=vSun*.010*exp(-r*7.)*(pow(abs(sin(a*7.+.4)),14.)+.6*pow(abs(sin(a*11.+1.9)),22.));
     float s1=length(m+k*.42),s2=length(m+k*.86),s3=length(m-k*.36),s4=length(m+k*1.25); g+=vSun*(vec3(.35,.9,.6)*smoothstep(.052,.046,s1)*.0011+vec3(1.,.55,.3)*smoothstep(.10,.02,s2)*.0011+vec3(.4,.6,1.)*smoothstep(.030,.026,s3)*.0014+vec3(.7,.5,1.)*(smoothstep(.150,.140,s4)-smoothstep(.138,.110,s4))*.0009);
     c+=g; }
@@ -139,7 +142,7 @@ export class Gfx {
 
   bloomPass(src, threshold) {
     const { r, down, up, mips } = this; let t = src, w = this.w, h = this.h;
-    for (let i = 0; i < mips.length; i++) { down.u.t.value = t.texture; down.u.px.value.set(1 / w, 1 / h); down.u.first.value = i ? 0 : threshold; down.render(r, mips[i]); t = mips[i]; w = t.width; h = t.height; }
+    for (let i = 0; i < mips.length; i++) { down.u.t.value = t.texture; down.u.px.value.set(1 / w, 1 / h); down.u.first.value = i ? -1 : threshold; down.render(r, mips[i]); t = mips[i]; w = t.width; h = t.height; }
     for (let i = mips.length - 1; i > 0; i--) { up.u.t.value = mips[i].texture; up.u.px.value.set(1 / mips[i].width, 1 / mips[i].height); up.render(r, mips[i - 1]); }
   }
 

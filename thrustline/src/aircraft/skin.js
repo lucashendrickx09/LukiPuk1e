@@ -80,7 +80,7 @@ void main(){ if(gl_FragCoord.y*k<Q.x||gl_FragCoord.y*k>Q.y) discard; int kind=in
   if(dots>.5){ vec2 e=h-.017; float c; if(Q.w>.9&&abs(h.x-h.y)<.01){ float n=floor(6.2832*e.x/.055+.5), a=(fract(atan(p.y,p.x)/6.28318*n)-.5)/n*6.28318; c=length(vec2(a*e.x,length(p)-e.x)); } else { vec2 n=max(floor(e*2./.058+.5),1.), g=e*2./n, x=(fract((p+e)/g+.5)-.5)*g; c=min(abs(p.x)<e.x+g.x*.4?length(vec2(x.x,abs(p.y)-e.y)):9.,abs(p.y)<e.y+g.y*.4?length(vec2(x.y,abs(p.x)-e.x)):9.); } r.a=dot1(c)*.95; } }
  else if(kind==4){ float d=length(vec2(max(abs(p.x)-P.w,0.),p.y)); r.r=max(0.,1.-d/P.x)*P.y; } // worn edge
  else if(kind==7){ vec2 q=max(abs(p)-P.zw,0.)/max(K.yz-P.zw,vec2(1e-3)); float f=max(0.,1.-length(q)); f*=f*(3.-2.*f); r.g=P.x*f; r.b=P.y*f; r.a=K.w*f; } // soft box: heat, hands and boots, bare metal
- else if(kind==5){ float t=(p.x+K.y)/(2.*K.y), y=p.y/K.z; float e=.55+.45*ns(y*5.+t*1.7), f=.7+.3*ns(t*9.); r.b=P.y*pow(1.-t,1.25)*smoothstep(0.,.03,t)*smoothstep(1.,.25,abs(y)*(1.2-.35*t))*e*f; } // stain blown aft
+ else if(kind==5){ float t=(p.x+K.y)/(2.*K.y), y=p.y/K.z; float e=.55+.45*ns(y*5.+t*1.7), f=.7+.3*ns(t*9.); r.b=P.y*pow(max(1.-t,0.),1.25)*smoothstep(0.,.03,t)*smoothstep(1.,.25,abs(y)*(1.2-.35*t))*e*f; } // stain blown aft
  else { vec2 q=p/K.yz; float x=q.x<0.?q.x*2.2:q.x; r.b=P.y*smoothstep(1.,.05,length(vec2(x,q.y))+(ns(q.y*7.)-.5)*.18); } // soot
  o=r; }`;
 const TONE_VS = `precision highp float; in vec3 position; in vec3 tone; uniform vec2 size; flat out vec3 t; void main(){ t=tone; gl_Position=vec4(position.xy/size*2.-1.,0.,1.); }`;
