@@ -8,10 +8,14 @@
 name: Nightly screener cache
 
 on:
-  schedule:
-    # 23:30 UTC on weekdays — comfortably after the 16:00 ET close in both
-    # EST and EDT, with time for Yahoo to settle the day's numbers.
-    - cron: '30 23 * * 1-5'
+  # Switched off: Yahoo answers every request from GitHub with "too many
+  # requests", so no nightly run ever succeeded, and the app does not read this
+  # cache yet. It can still be run by hand. To bring the schedule back:
+  #
+  # schedule:
+  #   # 23:30 UTC on weekdays — comfortably after the 16:00 ET close in both
+  #   # EST and EDT, with time for Yahoo to settle the day's numbers.
+  #   - cron: '30 23 * * 1-5'
   workflow_dispatch:
     inputs:
       force:
