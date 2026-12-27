@@ -109,7 +109,7 @@ export class Flight {
   /** A flight of the campaign goes into the books, and out comes the invoice. */
   settle(M, left) {
     const { g, app, o } = this, co = this.save.camp, { m, L } = o.bill, inv = co.book(m, M.result(), L), home = (f) => { app.from = null; app.shut(); g.end(); g.paused = false; this.state = 'off'; app.company.back(f); }, open = !inv.win && co.mission(m.id), next = inv.win && !inv.open && !inv.end ? co.story().find((q) => q.state === 'open') : null;
-    app.pop(invoice(co, m, inv, { base: () => home(), again: open ? () => home(m.id) : null, next: next ? () => home(next.m.id) : null }, { left }), () => {}); $('home')?.focus({ preventScroll: true }); if (inv.gain.length || inv.open) g.sound?.music?.sting('unlock');
+    app.pop(invoice(co, m, inv, { base: () => home(), again: open ? () => home(m.id) : null, next: next ? () => home(next.m.id) : null }, { left, still: g.still }), () => {}); $('home')?.focus({ preventScroll: true }); if (inv.gain.length || inv.open) g.sound?.music?.sting('unlock');
   }
   /** Waves that were really finished off. */
   beaten(b) { return Math.max(0, b.wave - (b.waveT == null ? 1 : 0)); }

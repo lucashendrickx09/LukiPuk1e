@@ -82,6 +82,7 @@ export class Shade {
     this.cam.position.copy(p); this.cam.updateMatrixWorld(); r.setRenderTarget(this.rt); tex.generateMipmaps = !some;
     if (redo) {
       this.age = time; this.at.set(p.x, p.z); this.sums[0] = this.stay.sum; this.u.shA.value.set(p.x, p.z, R); SHADE.shO.value.set(p.x, p.z, R, k); this.trees?.userData.place(p);
+      const Y = w.scenery.yard; if (Y) this.twin(Y.solid, this.still, this.mats[0]).visible = near(Y.o.x, Y.o.z, 200);
       for (const t of w.scenery.towns) { const on = Math.hypot(t.x - p.x, t.z - p.z) < R * 1.42 + t.r; if (!on && !t.flat) continue; t.flat = true; for (const m of t.g.children) this.twin(m, this.still, this.mats[0]).visible = on; }
       r.clear(true, false, false); r.render(this.still, this.cam);
     }

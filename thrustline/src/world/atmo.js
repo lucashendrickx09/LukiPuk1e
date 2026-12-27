@@ -135,8 +135,8 @@ export class Atmosphere {
 
   /** Aims the shadow box at a point (the player's jet). */
   shadowAt(p, half = 16) {
-    const s = this.sun, c = s.shadow.camera; if (c.right !== half) { Object.assign(c, { left: -half, right: half, top: half, bottom: -half }); c.updateProjectionMatrix(); }
-    s.target.position.copy(p); s.position.copy(p).addScaledVector(this.dir, 60); s.target.updateMatrixWorld();
+    const s = this.sun, c = s.shadow.camera; if (c.right !== half) { Object.assign(c, { left: -half, right: half, top: half, bottom: -half }); c.updateProjectionMatrix(); s.shadow.normalBias = Math.max(0.025, half > 60 ? (half / s.shadow.mapSize.x) * 1.4 : 0); }
+    s.target.position.copy(p); s.position.copy(p).addScaledVector(this.dir, Math.max(60, half * 1.7)); s.target.updateMatrixWorld();
   }
 }
 export const TIMES = {

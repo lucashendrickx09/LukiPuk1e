@@ -31,12 +31,12 @@ export const nameOfCompany = (stars) => { let i = 0; while (i < NAME.length - 1 
 
 /** The buildings. cost: for levels 2 to 5; at: the region that has to be open for it; s: what each level gives, in words. */
 export const BUILD = {
-  hangar: { n: 'Hangars', d: 'Room for aircraft. What does not fit under a roof is not bought.', cost: [9000, 28000, 65000, 120000], at: [0, 1, 3, 5], v: [4, 6, 8, 11, 15], s: (v) => `Room for ${v} aircraft` },
-  brief: { n: 'Briefing room', d: 'How many pilots can fly with you on one job.', cost: [11000, 34000, 80000, 150000], at: [0, 1, 3, 5], v: [2, 3, 4, 5, 6], s: (v) => `${v} wingmen` },
-  shop: { n: 'Workshop', d: 'How fast Mats puts things back together, and what he dares to improve.', cost: [8000, 24000, 60000, 110000], at: [0, 1, 3, 5], v: [0.3, 0.42, 0.55, 0.75, 1], s: (v, l) => `Repairs ${Math.round(v * 100)}% of an aircraft a day, improvements up to step ${UP_MAX[l - 1]}` },
-  arms: { n: 'Armoury', d: 'What is allowed under the wings. The first load of every aircraft is always there.', cost: [10000, 30000, 72000, 130000], at: [0, 1, 3, 5], v: [1, 2, 3, 4, 5], s: (v) => ARMS[v - 1] },
-  rooms: { n: 'Quarters', d: 'Beds for pilots. Better beds, better mornings.', cost: [6000, 18000, 45000, 90000], at: [0, 1, 3, 5], v: [5, 7, 9, 12, 16], s: (v, l) => `${v} beds, pilots recover ${REST[l - 1]}% a day` },
-  tower: { n: 'Control tower', d: 'Ines’s empire: who can help you over the radio, and how early the Cordon is noticed.', cost: [9000, 28000, 70000, 130000], at: [0, 1, 3, 5], v: [1, 2, 3, 4, 5], s: (v) => TOWER[v - 1] },
+  hangar: { n: 'Hangars', rows: (l) => [['Aircraft', [4, 6, 8, 11, 15][l - 1]]], d: 'Room for aircraft. What does not fit under a roof is not bought.', cost: [9000, 28000, 65000, 120000], at: [0, 1, 3, 5], v: [4, 6, 8, 11, 15], s: (v) => `Room for ${v} aircraft` },
+  brief: { n: 'Briefing room', rows: (l) => [['Wingmen', [2, 3, 4, 5, 6][l - 1]]], d: 'How many pilots can fly with you on one job.', cost: [11000, 34000, 80000, 150000], at: [0, 1, 3, 5], v: [2, 3, 4, 5, 6], s: (v) => `${v} wingmen` },
+  shop: { n: 'Workshop', rows: (l) => [['Repairs a day', `${[30, 42, 55, 75, 100][l - 1]}%`], ['Improvements up to', `step ${UP_MAX[l - 1]}`], ['Rebuilding a wreck', `${Math.max(1, 5 - l)} ${l > 3 ? 'day' : 'days'}`]], d: 'How fast Mats puts things back together, and what he dares to improve.', cost: [8000, 24000, 60000, 110000], at: [0, 1, 3, 5], v: [0.3, 0.42, 0.55, 0.75, 1], s: (v, l) => `Repairs ${Math.round(v * 100)}% of an aircraft a day, improvements up to step ${UP_MAX[l - 1]}` },
+  arms: { n: 'Armoury', rows: (l) => [['Weapons', ARMS[l - 1]]], d: 'What is allowed under the wings. The first load of every aircraft is always there.', cost: [10000, 30000, 72000, 130000], at: [0, 1, 3, 5], v: [1, 2, 3, 4, 5], s: (v) => ARMS[v - 1] },
+  rooms: { n: 'Quarters', rows: (l) => [['Beds', [5, 7, 9, 12, 16][l - 1]], ['Rest in a night', `${REST[l - 1]}%`]], d: 'Beds for pilots. Better beds, better mornings.', cost: [6000, 18000, 45000, 90000], at: [0, 1, 3, 5], v: [5, 7, 9, 12, 16], s: (v, l) => `${v} beds, pilots recover ${REST[l - 1]}% a day` },
+  tower: { n: 'Control tower', rows: (l) => [['Help by radio', TOWER[l - 1]], ['Odd jobs on the map', [2, 2, 3, 3, 4][l - 1]], ['Threat a day', `+${PRESS[l - 1]}%`]], d: 'Ines’s empire: who can help you over the radio, and how early the Cordon is noticed.', cost: [9000, 28000, 70000, 130000], at: [0, 1, 3, 5], v: [1, 2, 3, 4, 5], s: (v) => TOWER[v - 1] },
 };
 export const UP_MAX = [1, 1, 2, 2, 3], REST = [32, 38, 44, 52, 62];
 const ARMS = ['Guns, simple missiles, bombs and rockets', 'Laser bombs and guided missiles for the ground', 'Active radar missiles and missiles against ships', 'Glide bombs and heavy guided bombs', 'Cruise missiles and bunker busters'];
@@ -44,7 +44,7 @@ const TOWER = ['A mechanic who rearms you in the air', 'A radar picture of the w
 /** Which calls the tower can answer at each level. */
 export const HELP = [['rearm'], ['rearm', 'sweep'], ['rearm', 'sweep', 'flight'], ['rearm', 'sweep', 'flight', 'strike'], ['rearm', 'sweep', 'flight', 'strike']];
 /** Pressure that builds up per day: the Cordon finds the field sooner when nobody is listening. */
-export const PRESS = [8, 8, 7, 7, 6];
+export const PRESS = [10, 10, 9, 9, 8];
 
 /** Improvements to one aircraft, three steps each. cost: share of its price for each step. */
 export const UPS = {
@@ -77,6 +77,8 @@ export function loadsFor(id, kit, a) {
   const S = AIRCRAFT[id]; return S.loads.map((L, i) => { if (loadLevel(id, i) > a) return null; let v = -i * 0.01; const n = (f) => L.it.reduce((s, [w, q]) => s + (f(WEAPONS[w]) ? (Array.isArray(q) ? q.length : 1) : 0), 0); const air = n((w) => w.kind === 'aam'), rad = n((w) => w.kind === 'aam' && w.k !== 'ir'), land = has(L, (w) => ['bomb', 'gbu', 'rocket'].includes(w.kind) || (w.kind === 'agm' && !w.sea)), wise = has(L, (w) => ['gbu', 'agm'].includes(w.kind) && !w.sea), sea = has(L, (w) => w.sea);
     if (kit === 'ground') { if (!land) return null; v += (wise ? 2 : 1) + (S.ground ? 1 : 0) + Math.min(air, 2) * 0.2; } else if (kit === 'sea') { if (!sea && !land) return null; v += (sea ? 3 : 0.5) + Math.min(air, 2) * 0.2; } else { if (!air) return null; v += air * 0.3 + rad * 0.35 - (land || sea ? 1 : 0); } return { i, v, sea, land }; }).filter(Boolean).sort((x, y) => y.v - x.v);
 }
+/** The loads that are made for a kind of work, not only good enough for it. */
+export function meant(id, kit, a) { const l = loadsFor(id, kit === 'covert' ? 'ground' : kit, a), own = l.filter((q) => (kit === 'ground' || kit === 'covert' ? q.land : kit === 'sea' ? q.sea : !q.land && !q.sea)); return new Set((own.length ? own : l).map((q) => q.i)); }
 /** How well an aircraft is made for a kind of work: 0 not at all, 1 if need be, 2 well, 3 just right. */
 export function suits(id, kit, a, naval) {
   const S = AIRCRAFT[id], l = loadsFor(id, kit === 'covert' ? 'ground' : kit, a); if (kit === 'covert') return S.rcs < 0.05 && l.length ? 3 : 0; if (!l.length) return 0; let v = 1;

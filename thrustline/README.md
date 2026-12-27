@@ -29,8 +29,10 @@ air force.
     convoy hunt, stealth strike, free flight and a first lesson. Points unlock the
     next aircraft; levels bring better loadouts, new paint and small improvements.
   - *Campaign*: you run The Ferrymen, a small air freight company. Forty-six
-    missions in eight regions, odd jobs, a squadron of pilots who learn and tire,
-    a base that grows, a market for aircraft, and invoices at the end of each day.
+    missions in eight regions, odd jobs that each bring something extra, a squadron
+    of pilots who learn and tire, and a market for aircraft. The base is a real place
+    on the airfield: six buildings that grow through five levels, your own aircraft on
+    the apron, and the company's sign over the door.
 - **Eight places** about 130 km across: a northern coast, farmland, a desert, an
   island chain, a bay full of limestone towers, the Arctic, a canyon country and
   volcanic islands, each at dawn, by day, in the evening or at night.
@@ -89,7 +91,7 @@ npm run build     # writes thrustline.html
 npm test          # checks aircraft, battles, missions, the campaign and its pages without a browser
 ```
 
-`node build.mjs --dev` also builds the model and terrain viewers in `dev/`.
+`node build.mjs --dev` also builds the model and terrain viewers in `dev/`. `node dev/cards.cjs` takes the small aircraft pictures in `src/data/cards.js` again after a model has changed.
 
 A graphics card may answer "not a number" where a formula gets something it is not made for, and one such pixel can spread through the glare into a black box. `node dev/strict.cjs` starts scenes in a browser made as strict as such a card and reports every broken pixel; `npm test shades` checks the formulas themselves.
 
@@ -103,7 +105,7 @@ A graphics card may answer "not a number" where a formula gets something it is n
 | `src/view` | Draws what the simulation says |
 | `src/play` | Input, cameras, flight display, mission goals, carrier flying and the first lesson |
 | `src/audio` | Engine, weapon and warning sounds, and the music, all generated |
-| `src/ui` | Hangar, aircraft tree, planning, results, settings, and the pages of the campaign |
+| `src/ui` | Hangar, aircraft tree, planning, results, settings, and the campaign's base, map and cards |
 
 Libraries: [three.js](https://threejs.org) (MIT). Fonts: B612, B612 Mono and
 Barlow Condensed (SIL Open Font License). All are built into the file.

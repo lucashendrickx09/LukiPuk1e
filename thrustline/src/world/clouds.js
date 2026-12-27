@@ -88,6 +88,12 @@ export class Clouds {
     this.c.slab.value.set(base, top); this.shadowU.cvB.value.set((base + top) / 2, th + 0.05, cover > 0.02 ? 0.62 : 0); this.th = th; this.c.dense.value = dense; this.atmo.sunAt(base + 600, this.sunC); this.on = cover > 0.02;
   }
 
+  /** Moves the clouds along until the sun shines on this place (the menus do that for the airfield); without a place they go back to where they belong. */
+  sunny(p, sun) {
+    const o = this.shadowU.cvA.value; o.z = 0.13; o.w = 0.41; this.fresh = true; if (!p || !this.on) return; const k = (this.shadowU.cvB.value.x - p.y) / Math.max(sun.y, 0.08), X = p.x + sun.x * k, Z = p.z + sun.z * k, thick = (dx, dz) => { let m = 0; for (let i = 0; i < 9; i++) { const u = ((X + dx + (i ? Math.cos(i * 0.785) * 420 : 0)) / TILE + 0.13) * CW, v = ((Z + dz + (i ? Math.sin(i * 0.785) * 420 : 0)) / TILE + 0.41) * CW; m = Math.max(m, this.cov[((Math.floor(v) & 255) * CW + (Math.floor(u) & 255)) * 4] / 255); } return m; }; let best = thick(0, 0), bx = 0, bz = 0;
+    for (let r = 1; r < 36 && best > this.th; r++) for (let i = 0; i < 16; i++) { const dx = Math.cos(i * 0.3927) * r * 300, dz = Math.sin(i * 0.3927) * r * 300, c = thick(dx, dz); if (c < best) { best = c; bx = dx; bz = dz; } } o.z += bx / TILE; o.w += bz / TILE;
+  }
+
   /** Rough cloud density (0..1) at a world position, for seekers and spotting. */
   at(x, y, z) {
     if (!this.on || y < this.base || y > this.top) return 0;

@@ -4,7 +4,7 @@ import { buildJet, openHoles, setGear, TYPES } from '../src/aircraft/index.js';
 import { storeGeo, storeMaterial } from '../src/aircraft/stores.js'; import { WEAPONS } from '../src/data/weapons.js'; import { SHARED, setPaintSize } from '../src/aircraft/paint.js';
 
 const W = 1280, H = 720;
-const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
 r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.9;
 const scene = new THREE.Scene(); SHARED.r = r; setPaintSize(4096);
 // simple outdoor light
@@ -18,6 +18,7 @@ import { SEATS, SHAPES, rig } from '../src/sim/plane.js'; import { SEAT, SIZES }
 const hung = []; let jet = null;
 /** Small pictures without shadows, for checks that need many. */
 window.small = () => { r.setPixelRatio(0.5); r.shadowMap.enabled = false; sun.castShadow = false; };
+window.types = () => Object.keys(TYPES);
 window.withBays = Object.keys(TYPES).filter((id) => { const g = buildJet(id, { lod: 1 }), y = !!g.anchors.bombs?.length; g.free?.(); return y; });
 window.ready = (async () => { await document.fonts.load('700 20px "Barlow Condensed"'); await document.fonts.ready; return true; })();
 window.show = (id, o = {}) => {
@@ -45,6 +46,12 @@ window.aim = (o) => {
   if (Math.abs(o.el ?? 0) > 89) cam.up.set(o.ortho === 'nl' ? 0 : -1, 0, 0);
   cam.lookAt(c); if (o.x != null) { cam.position.x += o.x; }
   cam.layers.enableAll(); window.lastCam = cam; const t1 = performance.now(); r.render(scene, cam); const t2 = performance.now(); if (!o.once) r.render(scene, cam); return { render: Math.round(t2 - t1), L };
+};
+/** A small picture of a jet in the air on nothing at all, cut to its size: a WebP as a data address. */
+window.card = (id, { w = 320, h = 150, q = 0.72, az = 230, el = 19, roll = 0, scheme = 0, light = 1.36 } = {}) => {
+  scene.background = null; r.setClearColor(0, 0); r.setPixelRatio(1.5); window.show(id, { scheme, gear: false, load: 0, ground: false, once: 1, az, el, rel: 1, dist: 2.1 }); jet.group.rotation.z = roll; r.toneMappingExposure = light; window.aim({ ground: false, az, el, rel: 1, dist: 2.1 }); r.toneMappingExposure = 0.9; jet.group.rotation.z = 0;
+  const c = r.domElement, t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0); const d = x.getImageData(0, 0, t.width, t.height).data; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (let Y = 0; Y < t.height; Y++) for (let X = 0; X < t.width; X++) if (d[(Y * t.width + X) * 4 + 3] > 24) { x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+  const k = Math.min((w - 4) / (x1 - x0), (h - 4) / (y1 - y0)), W2 = (x1 - x0) * k, H2 = (y1 - y0) * k, o = document.createElement('canvas'); o.width = w; o.height = h; const y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(t, x0, y0, x1 - x0, y1 - y0, (w - W2) / 2, (h - H2) / 2, W2, H2); return o.toDataURL('image/webp', q);
 };
 /** What lies under a point of the last picture (0..1 from the top left), front to back. */
 window.probe = (x, y, n = 6) => { const R = new THREE.Raycaster(); R.layers.enableAll(); jet.group.updateMatrixWorld(true); R.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), window.lastCam); return R.intersectObject(jet.group, true).slice(0, n).map((h) => { const a = h.object.geometry.attributes, f = h.face, q = (k) => (a[k] ? [f.a, f.b, f.c].map((i) => +a[k].getX(i).toFixed(3)) : null); return { d: +h.distance.toFixed(3), p: h.point.toArray().map((v) => +v.toFixed(3)), n: f.normal.toArray().map((v) => +v.toFixed(2)), mat: a.aMat ? [a.aMat.getX(f.a), a.aMat.getY(f.a), a.aMat.getZ(f.a), a.aMat.getW(f.a)] : null, col: q('color'), back: f.normal.clone().transformDirection(h.object.matrixWorld).dot(R.ray.direction) > 0, name: h.object.name || h.object.parent?.name }; }); };

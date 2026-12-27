@@ -38,7 +38,7 @@ export function around(H, b, p, P) {
 }
 
 /** How well the jet turns at this speed, for as long as there is somebody to turn with. */
-export function turning(p, P) { const t = P.target, f = p.f; if (!t?.alive || f.onGround || t.pos.distanceToSquared(p.pos) > 2.1e7) return null; const e = edge(f); return e > 1.4 ? ['Too fast to turn', Y] : e > 0.74 ? ['Best turning speed', G] : ['Slow: nose down', e < 0.55 ? R : Y]; }
+export function turning(p, P) { const t = P.target, f = p.f; if (!t?.alive || f.onGround || t.pos.distanceToSquared(p.pos) > 2.1e7) return null; const e = edge(f); return e > 1.4 ? ['Too fast to turn', Y, 'Too fast'] : e > 0.74 ? ['Best turning speed', G, 'Good speed'] : ['Slow: nose down', e < 0.55 ? R : Y, 'Too slow']; }
 
 /** What is being looked after without the player, for the list beside the figures. */
 export function hands(A, f) { const l = []; if (f.onGround) return l; if (A.dodge) l.push('Dodging the missile'); else if (A.chasing) l.push('Flying after the target'); if (A.saved > 0) l.push('Pulling up'); else if (A.thr !== null && !A.chasing) l.push('Automatic speed'); return l; }
