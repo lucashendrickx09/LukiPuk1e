@@ -105,7 +105,7 @@ agm('kh29', 'Kh-29T', { m: 685, mp: 160, tb: 5, d: 0.38, L: 3.88, wh: 317, max: 
 agm('kh38', 'Kh-38M', { m: 520, mp: 130, tb: 9, d: 0.31, L: 4.2, wh: 250, max: 35, look: 'kh38' });
 agm('brim', 'Brimstone', { m: 49, mp: 14, tb: 2.6, d: 0.18, L: 1.8, wh: 14, max: 14, look: 'brim', heat: 1 });
 agm('am39', 'AM39 Exocet', { m: 670, mp: 200, tb: [2, 90, 0.35], d: 0.35, L: 4.69, wh: 165, max: 50, look: 'exocet', sea: 1, life: 170, isp: 300 });
-agm('seaeagle', 'Sea Eagle', { m: 580, mp: 90, tb: [2, 200, 0.2], d: 0.4, L: 4.14, wh: 230, max: 60, look: 'seaeagle', sea: 1, life: 240, isp: 1500 });
+agm('seaeagle', 'Sea Eagle', { m: 580, mp: 90, tb: 220, d: 0.4, L: 4.14, wh: 230, max: 60, look: 'seaeagle', sea: 1, jet: 1, life: 240, isp: 900, cd: 0.75 });
 agm('agm84', 'AGM-84 Harpoon', { m: 526, mp: 45, tb: 220, isp: 1900, d: 0.343, L: 3.84, wh: 221, max: 55, look: 'harpoon', sea: 1, jet: 1, life: 230, cd: 0.75 });
 agm('kh31', 'Kh-31A', { m: 610, mp: 190, tb: [3, 60, 0.45], isp: 480, d: 0.36, L: 4.7, wh: 94, max: 50, look: 'kh31', sea: 1, low: 130, life: 100, cd: 0.95 });
 agm('kh35', 'Kh-35', { m: 520, mp: 45, tb: 220, isp: 2100, d: 0.42, L: 3.85, wh: 145, max: 60, look: 'kh35', sea: 1, jet: 1, life: 240, cd: 0.6 });

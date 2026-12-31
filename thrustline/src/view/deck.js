@@ -9,7 +9,7 @@ import { SHARED } from '../aircraft/paint.js';
 import { Crew } from './crew.js';
 import { DEG, TAU, clamp, lerp, rng, smooth } from '../lib/util.js';
 
-const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), rnd = () => Math.random() * 2 - 1, QB = new THREE.Quaternion(), VA = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), rnd = () => Math.random() * 2 - 1, QB = new THREE.Quaternion(), VA = new V3(), VB = new V3();
 const hook = (s) => SHARED.hook?.(s);
 
 // ---- things that move ----------------------------------------------------------------------

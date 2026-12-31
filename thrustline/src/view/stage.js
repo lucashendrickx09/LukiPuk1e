@@ -87,6 +87,8 @@ export class Stage {
     for (let i = 0; i < 5; i++) { const z = (i / 4 - 0.5) * L * 0.72 + rnd() * 8; this.alight(u, rnd() * K.W * 0.16, top, z, clamp(S * 0.42, 4, 13) * (0.6 + Math.random() * 0.6), 260); } for (const [t, k] of [[1.6, 0.6], [4.4, 0.75], [9, 0.5], [17, 0.9], [31, 0.55], [48, 0.7]]) this.later.push({ t: t * (0.8 + Math.random() * 0.4), fn: () => { if (this.b && this.w.fleet.all.has(u)) blow((Math.random() - 0.5) * L * 0.8, S * k, top * 0.8); } });
   }
   on_aagun({ u, from }) { if (from) u.muzzle = (u.muzzle ?? new V3()).copy(from); }
+  /** Decoy rockets: a ring of glittering clouds round the ship. */
+  on_cloud({ u }) { const L = u.k.L; for (let i = 0; i < 26; i++) { const a = (i / 26) * TAU + rnd() * 0.2, r = L * (0.55 + Math.random() * 0.45); _a.set(u.pos.x + Math.sin(a) * r, 32 + Math.random() * 46, u.pos.z + Math.cos(a) * r); this.fx.spawn(0, _a, rnd() * 2, 1 + rnd(), rnd() * 2, 10 + Math.random() * 5, 5, 34, 0.93, 0.94, 0.95, 0.5, 0.7, 0.1, rnd()); if (i % 3 === 0) this.fx.burst(_a.clone(), 4, _b.set(0, 6, 0).clone(), 0.3); } this.sound?.boom(u.pos, 10, 'flak'); }
   on_intercept({ m }) { this.fx.burst(m.pos.clone(), 7, m.vel.clone().multiplyScalar(0.35), 0.4); this.sound?.boom(m.pos, 8, 'flak'); }
   on_deck(e) { this.sound?.deck?.(e); if (e.what === 'trap') this.decks.get(e.u)?.group && (this.trapT = 0); }
 

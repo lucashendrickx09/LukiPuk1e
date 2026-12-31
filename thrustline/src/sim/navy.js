@@ -6,6 +6,7 @@ import { AIRCRAFT, NATIONS } from '../data/aircraft.js';
 import { CLASS_MAX, DECKS, FLEETS, FLEET_MAX, FORMS, SHIPS, carrierFor, costOf } from '../data/ships.js';
 import { GUNS, WEAPONS } from '../data/weapons.js';
 import { approach, clamp, lerp, smooth } from '../lib/util.js';
+import { Captain, SIZE, flagOf } from './captain.js';
 import { hullDist, swell, toShip, toWorld } from './deck.js';
 import { Unit } from './ground.js';
 import { lead } from './shots.js';
@@ -19,7 +20,7 @@ export class Ship extends Unit {
   head() { this.vel.set(-Math.sin(this.ry) * this.now, 0, -Math.cos(this.ry) * this.now); }
   step(dt) {
     this.clock += dt; this.S0.copy(this.S); swell(this, this.clock, this.S); const K = this.k, h = clamp(this.hp / K.hp);
-    if (this.dead) return this.sinking(dt); this.now = approach(this.now, this.halt ? 0 : this.speed * (0.35 + 0.65 * smooth(0, 0.7, h)), dt * 0.3); this.head(); this.pos.addScaledVector(this.vel, dt); this.char = clamp(0.6 - h) * 0.3; if ((this.dryT = (this.dryT ?? 0) - dt) < 0) { this.dryT = 4; const T = this.b.terrain; if (T.base(this.pos.x + this.vel.x * 60, this.pos.z + this.vel.z * 60) > -9) this.halt = true; }
+    if (this.dead) return this.sinking(dt); this.now = approach(this.now, this.halt ? 0 : this.speed * (0.35 + 0.65 * smooth(0, 0.7, h)), dt * 0.3); this.head(); this.pos.addScaledVector(this.vel, dt); this.char = clamp(0.6 - h) * 0.3; if ((this.dryT = (this.dryT ?? 0) - dt) < 0) { this.dryT = 4; const T = this.b.terrain; const dry = T.base(this.pos.x + this.vel.x * 60, this.pos.z + this.vel.z * 60) > -9; if (this.b.captain && !this.team) { const s = Math.max(6, this.now) * 60; this.halt = T.base(this.pos.x - Math.sin(this.ry) * s, this.pos.z - Math.cos(this.ry) * s) > -9; } else if (dry) this.halt = true; }
     super.step(dt); if (!this.b.peace) { this.defend(dt); if (this.volley) this.fireAsm(dt); }
   }
   /** Goes down over about two minutes: settles, leans, then slides under. */
@@ -36,7 +37,7 @@ export class Ship extends Unit {
     }
     const m = this.inb; if (!m || !m.alive || !K.ciws || (this.inD = m.pos.distanceTo(this.pos)) > 2300 + K.L * 0.4) { if (this.brr) { this.brr = false; b.ev('ciws', { u: this, on: false }); } return; } if (!this.brr) { this.brr = true; b.ev('ciws', { u: this, on: true }); }
     this.gun -= dt; const G = GUNS.aa30; while (this.gun <= 0) { this.gun += 0.045; const i = (this.mt = ((this.mt ?? 0) + 1) % K.ciws), z = K.L * (K.ciws < 2 ? 0.24 : lerp(-0.36, 0.42, i / (K.ciws - 1))), at = toWorld(this, (i % 2 ? 1 : -1) * K.W * 0.36, z), from = _c.set(at.x, this.pos.y + (this.D ? this.D.y - 1 : K.H * 0.7), at.z).clone(), s = lead(from, Z0, m, G.v * 0.9, _a, 1); if (s > 2.6) continue; _a.normalize().add(_b.set(rnd(), rnd(), rnd()).multiplyScalar(0.007)).normalize(); const B = b.shots.shell(this, from, _a, G, 1); B.life = s * 1.12; B.g = G; if ((this.shot2 = (this.shot2 ?? 0) + 1) % 3 === 0) b.ev('aagun', { u: this, g: G, from }); }
-    if (Math.random() < dt * 1.5 * Math.sqrt(K.ciws) * (m.own.player ? 0.6 : 1) * lerp(0.045, 0.13, b.skill * (this.team ? 1 : 0.4) + (this.team ? 0 : 0.35)) * (m.vel.length() > 420 ? 0.45 : 1) * smooth(2600, 500, this.inD)) { m.end(true); b.ev('intercept', { u: this, m, how: 'guns' }); }
+    if (Math.random() < dt * 1.5 * Math.sqrt(K.ciws) * (m.own.player ? 0.6 : 1) * (this.team ? b.captain?.luck ?? 1 : 1) * lerp(0.045, 0.13, b.skill * (this.team ? 1 : 0.4) + (this.team ? 0 : 0.35)) * (m.vel.length() > 420 ? 0.45 : 1) * smooth(2600, 500, this.inD)) { m.end(true); b.ev('intercept', { u: this, m, how: 'guns' }); }
   }
 
   /** Orders a salvo against another ship. */
@@ -58,10 +59,12 @@ export function stations({ carrier = null, ships = {}, form = 'ring' } = {}) {
   return [...(carrier ? [[carrier, 0, 0]] : []), ...war.map((id, i) => [id, ...F.at(i, war.length)]), ...rest.map((id, i) => [id, (i % 2 ? 1 : -1) * (620 + Math.floor(i / 2) * 420), 380 + i * 190])];
 }
 
+/** Highest land between two places at sea, in metres: a missile that skims the waves does not get over much of it. */
+export function ridge(T, x0, z0, x1, z1) { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 600); let m = 0; for (let i = 1; i < n; i++) m = Math.max(m, T.base(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n)); return m; }
 /** Two stretches of open water with room to sail, some thirty kilometres apart. */
-export function findSea(T, R, far = 32000) {
+export function findSea(T, R, far = 32000, open = false) {
   const ok = (T.lanes ??= (() => { const o = [], deep = (x, z) => T.base(x, z) < -11; for (let x = -50000; x <= 50000; x += 2500) for (let z = -50000; z <= 50000; z += 2500) { if (!deep(x, z)) continue; for (let h = 0; h < 8; h++) { const a = (h * Math.PI) / 4, dx = -Math.sin(a), dz = -Math.cos(a); let good = true; for (let s = -3000; s <= 14000 && good; s += 1000) for (const w of [-2400, -1200, 0, 1200, 2400]) if (!deep(x + dx * s - dz * w, z + dz * s + dx * w)) { good = false; break; } if (good) o.push([x, z, a]); } } return o; })()); if (!ok.length) return null;
-  let best = null, bs = 1e9; for (let i = 0; i < 700; i++) { const p = ok[Math.floor(R() * ok.length)], q = ok[Math.floor(R() * ok.length)], d = Math.hypot(p[0] - q[0], p[1] - q[1]), end = Math.hypot(p[0] + (-Math.sin(p[2]) + Math.sin(q[2])) * 11000 - q[0], p[1] + (-Math.cos(p[2]) + Math.cos(q[2])) * 11000 - q[1]), s = Math.abs(d - far) + Math.max(0, 15000 - end) * 2 + R() * 1500; if (s < bs) { bs = s; best = [p, q]; } } return best.map(([x, z, ry]) => ({ x, z, y: 0, ry, heading: -ry }));
+  let best = null, bs = 1e9; for (let i = 0; i < 700; i++) { const p = ok[Math.floor(R() * ok.length)], q = ok[Math.floor(R() * ok.length)], d = Math.hypot(p[0] - q[0], p[1] - q[1]), end = Math.hypot(p[0] + (-Math.sin(p[2]) + Math.sin(q[2])) * 11000 - q[0], p[1] + (-Math.cos(p[2]) + Math.cos(q[2])) * 11000 - q[1]), s = Math.abs(d - far) + Math.max(0, 15000 - end) * 2 + R() * 1500 + (open && Math.abs(d - far) < bs ? ridge(T, p[0], p[1], q[0], q[1]) * 60 : 0); if (s < bs) { bs = s; best = [p, q]; } } return best.map(([x, z, ry]) => ({ x, z, y: 0, ry, heading: -ry }));
 }
 
 // ---- missions ----------------------------------------------------------------------------------
@@ -91,6 +94,10 @@ export const MISSIONS = {
   guard(b) {
     const k = b.skill, n = Math.max(3, Math.round((b.o.size ?? 8) * 0.55)); placeNavy(b, 0, b.bases[0], own(b)); me(b, 4); for (let i = 1; i < n; i++) crew(b, 0, 0.55, false, { deck: i < 3 }); b.wave = 0; b.waves = 4 + (k > 0.55 ? 1 : 0); b.waveT = 9; b.relK = 0.6; b.tickets = [100, 100]; for (const s of b.slots) b.spawn(s); b.begin();
   },
+  /** The player commands the carrier; see captain.js. */
+  command(b) {
+    const big = SIZE[flagOf(b.nations[0], b.o.fleet)] > 0.62, k = b.skill, F = { carrier: flagOf(b.nations[0], b.o.fleet), ships: b.o.fleet?.ships ?? FLEETS[b.nations[0]].std, form: b.o.fleet?.form ?? 'ring' }; b.o.player.id = b.o.player.id ?? NATIONS[b.nations[0]].start; placeNavy(b, 0, b.bases[0], F); placeNavy(b, 1, b.bases[1], theirs(b)); for (const G of b.fleets) if (G.flag) { G.flag.k = { ...G.flag.k, hp: G.flag.k.hp * (G === b.fleets[0] ? 2 : big ? 1.5 : 1) }; G.flag.hp = G.flag.k.hp; } b.goal = b.fleets[1].ships.filter((u) => !u.k.sub && u.k.role !== 'support').sort((x, y) => y.pts - x.pts).slice(0, big ? 4 : 3); for (const u of b.goal) u.goal = true; b.need = b.goal.length; b.done = 0; b.captain = new Captain(b, F); b.captain.send = attackers; b.wave = 0; b.waves = 0; b.relK = 0.6; b.tickets = [100, 100]; b.duelT = 150 + b.R() * 40; const n = 2 + Math.round(k * 2.4); for (let i = 0; i < n; i++) crew(b, 1, k, false, { lives: 3 }); for (const s of b.slots) if (!s.out) b.spawn(s); b.begin();
+  },
   /** A group of enemy ships to sink. */
   hunt(b) {
     const k = b.skill, n = Math.max(3, Math.round((b.o.size ?? 8) * 0.6)), E = theirs(b), big = b.R() < 0.6; placeNavy(b, 0, b.bases[0], own(b)); if (!big) { E.carrier = null; } placeNavy(b, 1, b.bases[1], E); const all = b.fleets[1].ships.filter((u) => !u.k.sub).sort((x, y) => y.pts - x.pts), goal = all.slice(0, clamp(Math.ceil(all.length * 0.5), 3, 4)); for (const u of goal) u.goal = true; b.goal = goal; b.need = goal.length; b.done = 0; b.lost = 0; b.allow = n + 6; b.duelT = 70 + b.R() * 20;
@@ -101,11 +108,12 @@ export const MISSIONS = {
 /** Runs every step of a naval mission. */
 export function navyRules(b, dt) {
   const F = b.fleets, f0 = F[0]?.flag; const mode = b.mode; if (mode === 'school') return;
-  if (f0?.dead && !b.over && (b.sunkT = (b.sunkT ?? 0) + dt) > 4) return b.finish(1);
+  if (f0?.dead && !b.over && (b.sunkT = (b.sunkT ?? 0) + dt) > 4) { b.captain?.leave(); return b.finish(1); }
   if (mode === 'fleet') {
     const f1 = F[1]?.flag; if (f1?.dead && (b.sunkT1 = (b.sunkT1 ?? 0) + dt) > 4) return b.finish(0); duel(b, dt, [0, 1]);
     if (b.tickets[1] <= 0) return b.finish(0); if (b.tickets[0] <= 0) return b.finish(1);
   }
+  if (mode === 'command') { b.captain.step(dt); if (b.done >= b.need && !b.over && (b.sunkT1 = (b.sunkT1 ?? 0) + dt) > 4) { b.captain.leave(); return b.finish(0); } if (b.limit && b.time > b.limit - 0.05 && !b.over) { b.captain.leave(); return b.finish(b.done * 2 >= b.need ? 0 : -1); } duel(b, dt, [1]); }
   if (mode === 'hunt') duel(b, dt, [0]);
   if (mode === 'guard') {
     const on = b.planes.filter((p) => p.team === 1 && p.alive && !p.out), left = on.some((p) => p.groups.some((g) => g.n > 0 && g.w.sea)), sky = b.shots.missiles.some((m) => m.w.sea && m.team === 1); if (b.waveT != null) { if ((b.waveT -= dt) <= 0) { b.waveT = null; b.wave++; attackers(b); } } else if (!left && !sky && on.length < 2 || (b.quiet = left || sky ? 0 : (b.quiet ?? 0) + dt) > 45) { b.quiet = 0; if (b.wave >= b.waves) return b.finish(0); b.waveT = b.wave ? 14 : 5; b.ev('wave', { n: b.wave, of: b.waves, done: true }); } if (b.tickets[0] <= 0) return b.finish(1);
@@ -118,8 +126,8 @@ function duel(b, dt, teams) {
 }
 /** The same for a mission of the campaign, as long as there are two fleets. */
 export const duelShips = (b, dt, teams = [0]) => { if (b.fleets?.[0] && b.fleets[1]) duel(b, dt, teams); };
-function attackers(b) {
-  const k = b.skill, w = b.wave, n = Math.min(7, 2 + Math.round(w * 0.7 + k * 1.6)), e = Math.min(4, Math.floor(w * 0.7 + k)), nat = b.nations[1], pool = N(nat).filter((id) => seaLoads(id).length && AIRCRAFT[id].rank <= Math.max(1, b.rank + (w > 3 ? 1 : 0))), hit = pool.length ? pool : N(nat).filter((id) => seaLoads(id).length), side = (b.R() - 0.5) * 1.5, way = b.sweep(side), id = hit[Math.floor(b.R() * hit.length)]; for (let i = 0; i < n + e; i++) { const st = i < n, j = st ? (w > 2 && i > n / 2 ? hit[Math.floor(b.R() * hit.length)] : id) : b.pickJet(1, i, b.rank, false), L = seaLoads(j), s = b.slot({ team: 1, id: j, load: st ? L[Math.floor(b.R() * L.length)] : b.bestLoad(j, k, false), skill: clamp(k + (b.R() - 0.5) * 0.3, 0.05, 1), scheme: Math.floor(b.R() * 3), lives: 1, i, striker: st, raid: { side, way, i, n, st, w } }); b.spawn(s); } b.ev('wave', { n: w, of: b.waves, count: n, id, side });
+function attackers(b, name = b.wave) {
+  const k = b.skill, w = b.wave, z = b.captain?.size ?? 1, n = Math.max(2, Math.round(Math.min(7, 2 + Math.round(w * 0.7 + k * 1.6)) * z)), e = Math.floor(Math.min(4, Math.floor(w * 0.7 + k)) * z), nat = b.nations[1], pool = N(nat).filter((id) => seaLoads(id).length && AIRCRAFT[id].rank <= Math.max(1, b.rank + (w > 3 ? 1 : 0))), hit = pool.length ? pool : N(nat).filter((id) => seaLoads(id).length), side = (b.R() - 0.5) * 1.5, way = b.sweep(side), id = hit[Math.floor(b.R() * hit.length)]; for (let i = 0; i < n + e; i++) { const st = i < n, j = st ? (w > 2 && i > n / 2 ? hit[Math.floor(b.R() * hit.length)] : id) : b.pickJet(1, i, b.rank, false), L = seaLoads(j), s = b.slot({ team: 1, id: j, load: st ? L[Math.floor(b.R() * L.length)] : b.bestLoad(j, k, false), skill: clamp(k + (b.R() - 0.5) * 0.3, 0.05, 1), scheme: Math.floor(b.R() * 3), lives: 1, i, striker: st, raid: { side, way, i, n, st, w: name } }); b.spawn(s); } b.ev('wave', { n: name, of: b.waves, count: n, id, side });
 }
 /** Tickets of a fleet: what is still afloat, the carrier counting most. */
 export function fleetHurt(b, u) { const F = b.fleets?.[u.team]; if (!F) return 0; const rest = F.start - (F.flag?.pts ?? 0); return u.flag ? 100 : (u.pts / Math.max(1, rest)) * (b.mode === 'guard' ? 80 : 90); }

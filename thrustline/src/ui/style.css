@@ -273,7 +273,7 @@ p.purse{display:block}
 #board .scores{grid-template-columns:1fr 1fr;gap:20px}
 #chart{z-index:2;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(76vmin,760px);padding:8px;pointer-events:none}
 #chart canvas{display:block;width:100%;aspect-ratio:1}
-.log .total{text-align:right;line-height:1}
+body:not([data-game=camp]) .log .total{display:block;flex:none;margin:0;text-align:right;line-height:1}
 .log .total b{display:block;font:700 44px/1 var(--disp);color:var(--mag)}
 .log .total span{font-size:14px;color:var(--soft)}
 .reward{display:grid;gap:8px;margin-bottom:14px}

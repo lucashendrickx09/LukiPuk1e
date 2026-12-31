@@ -25,8 +25,8 @@ air force.
   the nEUROn is a demonstrator that never carried nuclear weapons. The game says so.
 
 - **Two games in one.**
-  - *Battles*: team battle, strike, waves, duel, fleet battle, convoy guard,
-    convoy hunt, stealth strike, free flight and a first lesson. Points unlock the
+  - *Battles*: team battle, strike, waves, duel, fleet battle, carrier command,
+    fleet defence, sea strike, stealth strike, free flight and a first lesson. Points unlock the
     next aircraft; levels bring better loadouts, new paint and small improvements.
   - *Campaign*: you run The Ferrymen, a small air freight company. Forty-six
     missions in eight regions, odd jobs that each bring something extra, a squadron
@@ -34,7 +34,8 @@ air force.
     the action, named opponents fight in stages, bombers cross in front of you instead
     of coming head-on, and the empty stretches can be skipped. The base is a real place
     on the airfield: six buildings that grow through five levels, your own aircraft on
-    the apron, and the company's sign over the door.
+    the apron, and the company's sign over the door. Four difficulties, from easy to
+    brutal, can be changed at any time; the harder ones pay more.
 - **Eight places** about 130 km across: a northern coast, farmland, a desert, an
   island chain, a bay full of limestone towers, the Arctic, a canyon country and
   volcanic islands, each at dawn, by day, in the evening or at night.
@@ -50,6 +51,10 @@ air force.
 - **Ships.** 22 classes. Put together your own fleet and take off from and land on
   the carriers: catapult and wires, ski-jump, or straight up with the F-35B and
   the Sea Harrier.
+- **Carrier command.** You are the captain: steer the ship and her fleet, send flights
+  of two on patrol, after a raid or against the enemy's ships, take them back, rearm
+  them, and climb into any of them to fly it yourself. Six carriers, each with her own
+  aircraft.
 - **Stealth missions.** Slip through the radar net to a bunker, a silo or a base
   inside a mountain, with bunker busters or nuclear bombs. Nuclear weapons are game
   effects scaled from published yields; the campaign has none.
@@ -98,7 +103,7 @@ npm test          # checks aircraft, battles, missions, the campaign and its pag
 
 `node build.mjs --dev` also builds the model and terrain viewers in `dev/`. `node dev/cards.cjs` takes the small aircraft pictures in `src/data/cards.js` again after a model has changed.
 
-`node dev/chief.mjs '{"id":"sk1,sk5","who":"new"}'` lets a simulated person fly missions of the campaign and prints how long it takes until something happens, how long it is quiet, and how often the mission is won. `node dev/camp.mjs` and `node dev/pace.mjs` do the same with a computer pilot, `node dev/economy.mjs` plays the book-keeping of a whole campaign.
+`node dev/chief.mjs '{"id":"sk1,sk5","who":"new"}'` lets a simulated person fly missions of the campaign and prints how long it takes until something happens, how long it is quiet, and how often the mission is won. `node dev/camp.mjs` and `node dev/pace.mjs` do the same with a computer pilot, `node dev/economy.mjs` plays the book-keeping of a whole campaign. `node dev/captain.mjs '{"nation":"us","carrier":"cvn","n":2}'` lets a simulated captain lead a carrier through whole battles.
 
 A graphics card may answer "not a number" where a formula gets something it is not made for, and one such pixel can spread through the glare into a black box. `node dev/strict.cjs` starts scenes in a browser made as strict as such a card and reports every broken pixel; `npm test shades` checks the formulas themselves.
 
