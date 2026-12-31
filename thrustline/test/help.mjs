@@ -63,6 +63,12 @@ part('Wheels and flaps');
   { const g = set(2, { id: 'fa18e', start: 'deck', spec: { map: 'meridian', naval: true, fleet: { ships: { burke: 1 } } } }), P = g.player; ok('from a deck as well', go(g, 60, (p) => !p.rail && !p.f.onGround && !P.gearDown && P.p.f.hookT === 0) > 0); }
 }
 
+part('Manual, hybrid and assisted');
+{
+  const [M, Y, A] = HELP, on = (l) => ['auto', 'wheels', 'speed', 'decoys', 'ground', 'chase'].filter((k) => l[k]).length; ok('their names', [M, Y, A].map((q) => q.n).join() === 'Manual,Hybrid,Assisted'); ok('manual does nothing at all', on(M) === 0 && !M.pull && !M.hold && !M.bend && !M.pad && !M.tol && M.push === 1 && M.grip === 1 && M.luck === 1); ok('hybrid sits in between', on(Y) > 0 && on(Y) < on(A) && Y.pull < A.pull && Y.push < A.push);
+  for (const level of [0, 1, 2]) { const b = duel({ help: level }), g = table(b, { help: level }), P = g.player; P.take(b.me.plane); const foe = b.planes.find((q) => q.team === 1); b.flair.put(foe, P.p.pos.x + P.p.f.fwd.x * 3000, P.p.pos.z + P.p.f.fwd.z * 3000, P.p.pos.y, 0, 200); b.track[0].set(foe, { t: b.time, how: 2, by: P.p, t0: 0 }); P.target = foe; P.as.trig = 'always'; b.hold = false; g.input.hold('chase', true); g.input.hit.add('chase'); P.frame(DT); ok(`${HELP[level].n}: the chase key ${level === 2 ? 'works' : 'does nothing'}`, P.as.chasing === (level === 2) && P.as.trigger === (level === 2), String(P.as.chasing)); if (level < 2) ok('and says so', g.hud.notes.some((n) => n.includes(HELP[level].n))); }
+}
+
 part('Taking off');
 {
   const N = new THREE.Vector3(0, 0, -1), D = new THREE.Vector3(), set = (help, id = 'f5e') => { const b = new Battle({ mode: 'mission', mission: { map: 'skarnvik', start: 'runway', steps: [{ k: 'wait', t: 'x', s: 9999 }] }, terrain: mapTerrain('skarnvik'), clouds: { at: () => 0 }, player: { id, load: 0, craft: 'c0', scheme: 0 }, squad: [], nation: 'us', enemy: 'ru', when: 'day', skill: 0.3, seed: 5, start: 'runway' }), g = table(b, { help }); g.player.take(b.me.plane); return g; };

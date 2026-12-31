@@ -2,7 +2,8 @@
 // card of the chosen one, and who flies it.
 import { AIRCRAFT, nameOf } from '../data/aircraft.js';
 import { CHARTS } from '../data/charts.js';
-import { MARKET, SUIT, grade, loadLevel, meant } from '../camp/rules.js';
+import { DIFF, MARKET, SUIT, grade, loadLevel, meant } from '../camp/rules.js';
+import { HELP } from '../play/assist.js';
 import { PILOTS, TRAITS } from '../camp/people.js';
 import { REGIONS } from '../camp/regions.js';
 import { money } from '../camp/camp.js';
@@ -11,7 +12,8 @@ import { rig, shapeOf } from '../sim/plane.js';
 import { MAPS } from '../world/maps.js';
 import { TIMES } from '../world/atmo.js';
 import { clamp, hashStr } from '../lib/util.js';
-import { $, h, s, time } from './dom.js';
+import { $, choice, h, s, time } from './dom.js';
+import { flyAs } from './settings.js';
 import { emblem, face, lid, stars } from './faces.js';
 import { cash, days, low, meter, pic, pips, short, tag } from './bits.js';
 import { extraGoals, mainGoals } from './papers.js';
@@ -62,7 +64,7 @@ export const parts = {
 
   /** Right: everything about the chosen mission. */
   brief() {
-    const c = this.co, d = c.d, m = this.mission(), st = this.state(m), D = d.done[m.id], R = REGIONS[m.r], F = foesOf(m), W = workOf(m), loan = c.loan(m), X = extraOf(m, D), n = hardness(m), can = this.onMap().filter((x) => x.st !== 'shut'), at = can.findIndex((x) => x.q.id === m.id), step = (k) => { const q = can[(at + k + can.length) % can.length]?.q; if (q) this.take(q.id); $(k > 0 ? 'job-next' : 'job-prev')?.focus({ preventScroll: true }); }, goals = mainGoals(m), more = extraGoals(m), left = m.odd && m.until !== undefined ? m.until - d.day : null;
+    const c = this.co, d = c.d, m = this.mission(), st = this.state(m), D = d.done[m.id], R = REGIONS[m.r], F = foesOf(m), W = workOf(m), loan = c.loan(m), X = extraOf(m, D), n = hardness(m, c.diff.up), can = this.onMap().filter((x) => x.st !== 'shut'), at = can.findIndex((x) => x.q.id === m.id), step = (k) => { const q = can[(at + k + can.length) % can.length]?.q; if (q) this.take(q.id); $(k > 0 ? 'job-next' : 'job-prev')?.focus({ preventScroll: true }); }, goals = mainGoals(m), more = extraGoals(m), left = m.odd && m.until !== undefined ? m.until - d.day : null;
     return h('article', { class: 'panel bill', 'aria-labelledby': 'bill-t', 'data-keep': 'bill', 'data-edge': 'r' }, h('div', { class: 'cardpic' }, postcard(m), h('p', { class: 'kind' }, icon(W.sign, 20), W.n), D ? stars(D.s, 22) : m.id === 'raid' ? h('p', { class: 'kind now' }, 'Now') : null, can.length > 1 ? [h('button', { id: 'job-prev', class: 'tool', 'aria-label': 'The mission before', onclick: () => step(-1) }, icon('back', 22)), h('button', { id: 'job-next', class: 'tool', 'aria-label': 'The next mission', onclick: () => step(1) }, icon('next', 22))] : null),
       h('header', {}, h('h2', { id: 'bill-t' }, m.n), h('p', {}, h('span', {}, `${R.n}, ${TIMES[m.when ?? 'day'].label.toLowerCase()}${left === null ? '' : left > 0 ? `, ${days(left)} left` : ', last day'}`), h('span', { class: `hard h${n}` }, HARD[n - 1], pips(n, 5, `${n} of 5`)))),
       h('div', { class: 'order' }, face('ines', 52), h('p', {}, m.client ? h('b', {}, `For ${low(m.client).replace(/^(the|a|an) /i, (x) => x.toLowerCase())}`) : null, m.brief)),
@@ -75,9 +77,17 @@ export const parts = {
     const c = this.co, m = this.mission(), L = this.lineup(m), q = c.craft(L.lead?.c), n = c.seats(m), id = L.lead?.loan?.id ?? q?.id, w = q ? c.suits(q.id, m) : 3, ok = !!L.lead && this.state(m) !== 'shut', chip = (i, cls, who, name, craft, note, warn) => h('button', { id: `seat-${i}`, class: `seat ${cls} ${warn ? 'warn' : ''}`, 'aria-label': `${name}, ${craft ? nameOf(craft) : 'empty'}: ${note}. Change`, onclick: () => this.pick(i) }, craft ? pic(craft) : icon('plus', 26), h('span', { class: 'sat' }, who, h('span', {}, h('b', {}, name), h('small', {}, craft ? short(craft) : note))), craft ? h('em', { title: note }, icon(warn ? 'cross' : 'check', 15)) : null);
     return h('div', { class: 'squad panel', 'data-edge': 'b' }, h('div', { class: 'wingline', role: 'group', 'aria-label': 'Who flies', 'data-keep': 'wingline' }, L.lead ? chip(0, 'me', emblem(c.d.sign, 30), 'You', id, L.lead.loan ? 'on loan' : SUIT[w], !L.lead.loan && w < 1) : h('p', { class: 'note' }, 'No aircraft can fly today. End the day at the base, and Mats repairs what he can.'),
       Array.from({ length: n }, (_, i) => { const x = L.wing[i], y = x && c.craft(x.c), tired = x && c.d.pilots[x.p].tired > 70; return x ? chip(i + 1, '', lid(x.p, 34), PILOTS[x.p].c, y.id, tired ? 'tired' : `grade ${grade(c.skill(x.p, m))}`, tired) : chip(i + 1, 'none', null, 'Empty seat', null, 'Add a pilot'); })),
-      h('div', { class: 'gos' }, h('button', { id: 'auto', class: 'btn small', title: 'Ines picks the best aircraft and rested pilots', disabled: !L.lead || !!m.solo, onclick: () => { this.line = c.suggest(m); this.lineFor = `${m.id}/${c.d.day}`; this.app.draw(); this.app.toast('Ines has picked the best line-up'); } }, 'Best line-up'), h('button', { id: 'fly', class: 'btn main', 'aria-disabled': ok ? null : 'true', onclick: () => this.fly() }, 'Fly')));
+      h('div', { class: 'gos' }, h('button', { id: 'how', class: 'btn small how', 'aria-label': `Difficulty ${c.diff.n}, assists ${HELP[this.app.d.set.help].n}. Change`, onclick: () => this.how() }, icon('sliders', 18), h('span', {}, h('b', {}, c.diff.n), h('small', {}, HELP[this.app.d.set.help].n))), h('button', { id: 'auto', class: 'btn small', title: 'Ines picks the best aircraft and rested pilots', disabled: !L.lead || !!m.solo, onclick: () => { this.line = c.suggest(m); this.lineFor = `${m.id}/${c.d.day}`; this.app.draw(); this.app.toast('Ines has picked the best line-up'); } }, 'Best line-up'), h('button', { id: 'fly', class: 'btn main', 'aria-disabled': ok ? null : 'true', onclick: () => this.fly() }, 'Fly')));
   },
   fly() { const c = this.co, m = this.mission(), L = this.lineup(m); if (this.state(m) === 'shut') return this.app.toast('Other missions come first'); if (!L.lead) return this.app.toast('No aircraft can fly today. End the day at the base'); const q = c.craft(L.lead.c); if (q && !c.suits(q.id, m) && !this.sure) { this.sure = m.id; setTimeout(() => { this.sure = null; }, 6000); return this.app.toast(`The ${nameOf(q.id)} is not made for this. Press again to fly anyway`); } this.sure = null; this.reply = null; this.app.flight.launch({ ...c.orders(m, L), bill: { m, L }, tally: q?.kills ?? 0 }); },
+
+  /** How hard, and how much the jet does by itself. */
+  how() {
+    const c = this.co, a = this.app, S = a.d.set, again = () => { a.draw(); this.how(); }, row = (l) => l.map((q, i) => ({ v: i, body: [h('b', {}, q.n), h('span', {}, q.d)] }));
+    a.pop(h('div', { class: 'log howbox card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'how-t' }, h('div', { class: 'head' }, h('h2', { id: 'how-t' }, 'How do you want to fly?'), h('button', { id: 'how-x', class: 'tool', 'aria-label': 'Close', onclick: () => a.shut() }, icon('cross', 22))),
+      h('div', { class: 'body two', 'data-keep': 'how' }, h('section', {}, h('h3', {}, 'Difficulty'), choice({ id: 'lvl', label: 'Difficulty', cls: 'loads hard', value: c.d.diff, set: (v) => { c.hard(v); again(); }, items: row(DIFF) })), h('section', {}, h('h3', {}, 'Assists'), choice({ id: 'ast', label: 'Assists', cls: 'loads hard', value: S.help, set: (v) => { flyAs(a, v); again(); }, items: row(HELP) }))),
+      h('div', { class: 'end' }, h('button', { id: 'how-ok', class: 'btn main', onclick: () => a.shut() }, 'Done'))));
+  },
 
   /** Chooses who and what sits in seat i: 0 is the player. */
   pick(i) {

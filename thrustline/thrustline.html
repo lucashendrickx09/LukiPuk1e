@@ -991,7 +991,13 @@ body[data-game=camp] .h4 .pips .on,body[data-game=camp] .h5 .pips .on{background
 .seat.none{background:none;box-shadow:none;border:2px dashed #7a856b;color:var(--soft)}
 .seat.none>.sign{justify-self:center;align-self:center}
 .seat.none b{font-size:17px}
-.gos{display:grid;gap:8px;grid-template-rows:auto 1fr}
+.gos{display:grid;gap:8px;grid-template-columns:auto auto;grid-template-rows:auto 1fr}
+.gos .main{grid-column:1/-1}
+.gos .how{display:flex;gap:7px;align-items:center;justify-content:center}
+.gos .how>span{display:grid;text-align:left;line-height:1.05}
+.gos .how b{font-size:15px}
+.gos .how small{font:500 13px/1.1 var(--disp)}
+.howbox{width:min(820px,100%)}
 .gos .btn.small{min-height:36px;padding:4px 14px;font-size:17px}
 body[data-game=camp] #fly{min-width:150px;font-size:38px}
 .seatbox{width:min(1080px,100%)}
@@ -1350,7 +1356,8 @@ body[data-game=camp] #ui[data-tab=jobs]{grid-template-rows:auto minmax(170px,1fr
 .seat .jetpic{height:40px}
 .sat .lid,.sat .emblem{width:26px;height:26px}
 .seat b{font-size:16px}
-.gos{grid-template-columns:auto 1fr;grid-template-rows:auto}
+.gos{grid-template-columns:auto auto 1fr;grid-template-rows:auto}
+.gos .main{grid-column:auto}
 .gos .btn.small{min-height:48px}
 body[data-game=camp] #fly{font-size:30px;min-height:48px}
 .seatbox .body,.seatbox .body.solo{grid-template-columns:minmax(0,1fr)}
@@ -1474,7 +1481,9 @@ body[data-game=camp] #ui[data-tab=jobs]{grid-template-rows:auto minmax(0,1fr) au
 .seat small{display:none}
 .sat{margin-top:2px}
 .sat .lid,.sat .emblem{width:22px;height:22px}
-.gos{grid-template-columns:auto;grid-template-rows:auto 1fr;gap:5px}
+.gos{grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:5px}
+.gos .main{grid-column:1/-1}
+.gos .how small{display:none}
 .gos .btn.small{min-height:28px;padding:2px 8px;font-size:15px}
 body[data-game=camp] #fly{font-size:24px;min-height:34px;min-width:92px;padding:2px 12px}
 body[data-game=camp] #ui[data-tab=planes],body[data-game=camp] #ui[data-tab=market]{grid-template-rows:auto minmax(0,1fr) auto}
@@ -28711,6 +28720,16 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var AIRY = ["down", "ace", "escort", "hold"];
   var RELOAD = 20;
   var FUEL = { hit: 190, photo: 170, run: 170, sink: 240, find: 200, land: 90 };
+  var BUSY2 = ["down", "escort", "hold", "raid", "guard", "ace", "hit", "sink", "dash"];
+  var COUNTED = /\b(one|two|three|four|five|six|both|pair)\b/i;
+  function crowd(S4, n3 = 0) {
+    if (!n3 || S4.covert) return S4;
+    return { ...S4, steps: S4.steps.map((s2) => {
+      if (!BUSY2.includes(s2.k) || s2.k === "down" && COUNTED.test(s2.t)) return s2;
+      const all = [...s2.foes ?? [], ...(s2.more ?? []).flatMap((m4) => m4.foes ?? []), ...(s2.calls ?? []).flatMap((c) => c?.foes ?? (Array.isArray(c) ? c : []))], g = all.find(([, , o = {}]) => !o.job && !o.ace) ?? null, id = g?.[0] ?? (s2.k === "ace" ? S4.pool?.[0] ?? s2.id : null);
+      return id ? { ...s2, more: [...s2.more ?? [], { at: 22, crowd: n3, foes: [[id, n3, {}]] }] } : s2;
+    }) };
+  }
   var Mission = class {
     /** spec: the mission as written down; squad: [{craft, mate, id, load, name, skill, scheme, ups}] */
     constructor(b, spec, squad = []) {
@@ -29504,10 +29523,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /**
      * How hard the enemy goes at the player, by their skill and by how much help the player wants (0 to 2).
+     * In the campaign the difficulty says so instead (o.care).
      * most: how many go for the player at once; at, gap: missiles in the air at a time, and seconds between
      * them; dmg: what a hit costs; one: the most that one missile, or one burst, may take away.
      */
     ease(help = 0) {
+      help = this.o.care ?? help;
       const k = this.skill, s2 = help / 2 * (1 - smooth(0.55, 1, k) * 0.8), on = help > 0 && k < 0.85, net = this.mode === "stealth";
       this.care = { most: !on ? 99 : k < 0.35 ? 1 : k < 0.6 ? 2 : 3, gap: net ? 0 : s2 * lerp(18, 5, k), at: help && k < 0.6 ? 1 : 2, dmg: 1 - s2 * lerp(0.6, 0.3, k), one: on ? lerp(0.3, 0.9, smooth(0.1, 0.85, k)) / (help / 2) ** 0.6 : 9, t: -9, sum: 0 };
       if (on && !net && this.time < 3) this.careT = this.time + s2 * lerp(50, 22, k);
@@ -29736,7 +29757,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       covert(this);
     }
     make_mission() {
-      this.mission = new Mission(this, this.o.mission, this.o.squad);
+      this.mission = new Mission(this, crowd(this.o.mission, this.o.crowd), this.o.squad);
       this.mission.setup();
     }
     make_waves() {
@@ -31091,9 +31112,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var FWD2 = new V315(0, 0, -1);
   var NOSE_UP = 0.155;
   var HELP = [
-    { n: "Off", d: "You do everything yourself", pull: 0, hold: 0, bend: 0, pad: 0.45, tol: 0, push: 1, grip: 1, luck: 1 },
-    { n: "Some", d: "The next target is picked for you, the gun is a little steadier, and take-off, wheels and flaps look after themselves", auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 7e-3, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
-    { n: "Full", d: "The gun is steadied, speed, flares, take-off, wheels and the ground are looked after, and the jet turns a little tighter", auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 }
+    { n: "Manual", d: "You do everything yourself: aiming, targets, flares, wheels and landing", pull: 0, hold: 0, bend: 0, pad: 0, tol: 0, push: 1, grip: 1, luck: 1 },
+    { n: "Hybrid", d: "You fly and fight. The next target is picked for you, the gun is a little steadier, and wheels and flaps look after themselves", auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 7e-3, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
+    { n: "Assisted", d: "The jet can chase its target by itself, steadies the gun, watches its speed and the ground, and drops flares in time", auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1, chase: 1 }
   ];
   var GUN = 1050;
   var Assist = class {
@@ -31120,7 +31141,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** Does the gun fire by itself when it will hit? trig: never, touch (only on touch screens) or always. */
     get trigger() {
-      return this.trig === "always" || this.trig === "touch" && !!this.P.in?.touch?.on;
+      return !!this.H.chase && (this.trig === "always" || this.trig === "touch" && !!this.P.in?.touch?.on);
     }
     // ---- once per picture ----------------------------------------------------------------------------
     /** Fast enough on the runway with the power up, the nose rises by itself and stays up until the ground is some way below. */
@@ -31470,7 +31491,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     can() {
       const p2 = this.P.p, b = p2?.b, t = this.quarry();
-      return !!t && !p2.f.onGround && !b.hold && !(p2.spec.vtol && p2.f.nozzle > 20) && !this.P.g.extras.riding && t.pos.distanceTo(p2.pos) < 16e3;
+      return !!this.H.chase && !!t && !p2.f.onGround && !b.hold && !(p2.spec.vtol && p2.f.nozzle > 20) && !this.P.g.extras.riding && t.pos.distanceTo(p2.pos) < 16e3;
     }
     /** on: the key is held, or was tapped on a touch screen. */
     key(on, dt) {
@@ -31578,7 +31599,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const i = this.in;
       return i.last === "pad" && i.pad ? "pad" : i.touch?.on ? "touch" : i.locked ? "mouse" : i.wantLock && !i.refused ? "hold" : "cursor";
     }
-    /** How much help there is in a fight: 0 none, 1 some, 2 full. */
+    /** How much help there is in a fight: 0 manual, 1 hybrid, 2 assisted. */
     get help() {
       return this.as.level;
     }
@@ -31748,7 +31769,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       const A2 = this.as;
       A2.update(dt);
-      if (I2.pressed("chase") && I2.touch?.on) A2.latch = !A2.chasing;
+      if (I2.pressed("chase")) {
+        if (!A2.H.chase) this.g.hud.note(`${A2.H.n}: you fly after it yourself`);
+        else if (I2.touch?.on) A2.latch = !A2.chasing;
+      }
       if (A2.latch && !A2.can()) A2.latch = false;
       A2.key(I2.touch?.on ? A2.latch : I2.held("chase"), dt);
       if (m4 === "mouse" && !A2.chasing) A2.carry(dt);
@@ -31797,7 +31821,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           g.sound?.ui("switch");
         }
       }
-      if (I2.pressed("auto") && b.ground.list.length) g.carrier.toggle();
+      if (I2.pressed("auto") && b.ground.list.length) {
+        if (this.help || g.carrier.auto) g.carrier.toggle();
+        else say("Manual: you land it yourself");
+      }
       if (I2.pressed("lock") && !g.sight.on && !g.extras.riding) this.lock();
       if (I2.held("eject")) {
         this.ejectT += dt;
@@ -34894,8 +34921,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   var clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   var up2 = (s2) => !!s2.plane?.alive && !s2.plane.out;
   var HOW = {
-    down: (g, k) => `Fly at the red marks. ${k("chase")} to stay behind one`,
-    ace: (g, k) => `${k("chase")} to stay behind the ${nameOf(g.M.cur.a.id, g.g.battle.naval)}`,
+    down: (g, k) => g.g.player.as.H.chase ? `Fly at the red marks. ${k("chase")} to stay behind one` : "Fly at the red marks and get behind one",
+    ace: (g, k) => g.g.player.as.H.chase ? `${k("chase")} to stay behind the ${nameOf(g.M.cur.a.id, g.g.battle.naval)}` : `Get behind the ${nameOf(g.M.cur.a.id, g.g.battle.naval)} and stay there`,
     escort: () => "Stay near them and shoot at whoever comes close",
     hold: () => "Shoot down everybody who comes for it",
     photo: () => "Fly low and straight over each yellow ring",
@@ -34905,7 +34932,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     hit: (g, k) => /bomb|gbu/.test(g.g.player.p?.arms?.w.kind) ? `Fly to the yellow mark. ${k("sight")} to see where your bombs will fall` : `Point at a yellow mark. ${k("fire")} to fire`,
     sink: () => "Point at the ship and fire from far away, two at a time",
     guard: () => "Shoot down the ones with the big missiles first",
-    land: (g, k) => g.g.battle.naval ? `Fly to the carrier. ${k("auto")} and the jet lands by itself` : "Fly to the airfield and touch down on the runway"
+    land: (g, k) => g.g.battle.naval && !g.g.player.help ? "Fly to the carrier, wheels and hook down, and catch a wire" : g.g.battle.naval ? `Fly to the carrier. ${k("auto")} and the jet lands by itself` : "Fly to the airfield and touch down on the runway"
   };
   var LONG = ["photo", "find", "run", "hit", "sink", "land"];
   var spot = (m4) => m4.pos.pos ?? m4.pos;
@@ -35444,7 +35471,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.handT += dt;
       if (I2.pressed("lock")) this.pick(true);
       const t = this.quarry();
-      if (t && P2.help && this.handT > 1.1) this.hd = Math.atan2(t.pos.x - p2.pos.x, -(t.pos.z - p2.pos.z));
+      if (t && P2.help > 1 && this.handT > 1.1) this.hd = Math.atan2(t.pos.x - p2.pos.x, -(t.pos.z - p2.pos.z));
       let top2 = 0;
       const fx = Math.sin(tr), fz = -Math.cos(tr);
       for (let d = 0; d <= 5e3; d += 625) top2 = Math.max(top2, T4.surface(p2.pos.x + fx * d, p2.pos.z + fz * d, 1e5) - d * 0.05);
@@ -37119,9 +37146,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
   };
   var START = ["f5e", "mig23ml", "miragef1"];
   var DIFF = [
-    { n: "Gentle", d: "Their pilots are careless and your aircraft take a lot. For flying and running the base in peace.", k: -0.08, soft: 0.4, pay: 1 },
-    { n: "Fair", d: "As it was meant. You will lose an aircraft now and then.", k: 0, soft: 0.55, pay: 1 },
-    { n: "Grim", d: "They fly well and every hit counts. Clients pay a fifth more, because they know.", k: 0.12, soft: 0.8, pay: 1.2 }
+    { n: "Easy", d: "Their pilots are careless, and your aircraft take a lot of hits.", k: -0.08, soft: 0.4, care: 2, up: -1, pay: 1 },
+    { n: "Normal", d: "As it was meant. You will lose an aircraft now and then.", k: 0.03, soft: 0.55, care: 1.3, up: 0, pay: 1 },
+    { n: "Hard", d: "They fly well, there are more of them, and hits hurt. Pays a fifth more.", k: 0.18, soft: 0.8, care: 0.6, up: 1, crowd: 1, pay: 1.2 },
+    { n: "Brutal", d: "Expert pilots, and many of them, who hold nothing back. One missile can be the end. Pays half as much again.", k: 0.36, soft: 1, care: 0, up: 2, crowd: 2, pay: 1.5 }
   ];
   var NAME = [[0, "Nobody has heard of you"], [8, "Known at the harbour"], [20, "Reliable"], [36, "Usually on time"], [56, "Asked for by name"], [80, "Worth the money"], [106, "Booked out"], [130, "The Ferrymen"]];
   var nameOfCompany = (stars2) => {
@@ -38554,7 +38582,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     return { heavy, list: list2, friend, ace: m4.steps.find((q2) => q2.k === "ace")?.id ?? null };
   }
-  var hardness = (m4) => Math.max(1, Math.min(5, m4.odd ? Math.floor(m4.r / 2) + (m4.lv ?? 1) : 1 + Math.floor((m4.r + 1) / 2) + (m4.boss ? 1 : 0)));
+  var hardness = (m4, up4 = 0) => Math.max(1, Math.min(5, up4 + (m4.odd ? Math.floor(m4.r / 2) + (m4.lv ?? 1) : 1 + Math.floor((m4.r + 1) / 2) + (m4.boss ? 1 : 0))));
   var HARD = ["Easy", "Fair", "Hard", "Very hard", "For the best"];
 
   // src/camp/camp.js
@@ -38619,6 +38647,13 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     // ---- looking around ----------------------------------------------------------------------------
     get diff() {
       return DIFF[this.d.diff];
+    }
+    /** Another difficulty, from the next flight on. */
+    hard(i) {
+      if (!DIFF[i]) return false;
+      this.d.diff = i;
+      this.keep();
+      return true;
     }
     /** What the world needs to draw the company's own yard. */
     get field() {
@@ -38952,6 +38987,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         enemy: nation === "ru" ? "us" : "ru",
         skill: clamp(R7.k + this.diff.k + (m4.k ?? 0), 0.05, 0.95),
         soft: this.diff.soft,
+        care: this.diff.care,
+        crowd: this.diff.crowd ?? 0,
         rate: this.rate(m4.r) * this.diff.pay,
         prize: lootOf(m4, R7, R7.pay * this.diff.pay),
         start: m4.start ?? "air",
@@ -39719,6 +39756,23 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     g.sound?.levels?.(S4.vol, S4.voice);
     document.body.dataset.side = S4.side;
   }
+  function flyAs(app, v) {
+    app.d.set.help = v;
+    app.save.keep();
+    app.g.player.help = v;
+    app.g.battle?.ease?.(v);
+  }
+  var assists = (app, id = "help") => pick2(id, "Assists", app.d.set.help, HELP.map((q2, v) => ({ v, t: q2.n })), (v) => {
+    flyAs(app, v);
+    app.redraw();
+  }, HELP[app.d.set.help].d);
+  var harder = (app, id = "diff") => {
+    const c = app.save.camp;
+    return pick2(id, "Campaign difficulty", c.d.diff, DIFF.map((q2, v) => ({ v, t: q2.n })), (v) => {
+      c.hard(v);
+      app.redraw();
+    }, c.diff.d);
+  };
   function drawn(g) {
     const [W16, H3] = g.native, all = g.w >= W16 && g.h >= H3, d = `Drawing ${g.w} \xD7 ${g.h}`;
     return g.res === "super" && g.w > W16 ? `${d}, shrunk to your ${W16} \xD7 ${H3}. The finest edges, and the heaviest on the graphics card` : g.res !== "auto" ? `${d}, ${all ? "every pixel your screen has here" : "the most this device can hold"}. Slower than Automatic on big screens` : all ? `${d}, every pixel your screen has here. Drops if the game runs slowly` : `${d} of your ${W16} \xD7 ${H3}, to keep the game quick`;
@@ -39765,7 +39819,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       "div",
       { class: "settings", "data-keep": "set" },
       box("Picture", pick2("quality", "Detail", S4.quality, [{ v: "auto", t: "Automatic" }, ...Object.entries(PRESETS).map(([v, p2]) => ({ v, t: p2.label }))], on("quality"), flying2 ? "Changes with the next flight" : S4.quality === "auto" ? `Using ${PRESETS[app.g.world.gfx.name].label.toLowerCase()} on this device` : null), pick2("res", "Resolution", RES[S4.res] ? S4.res : "auto", Object.entries(RES).map(([v, t]) => ({ v, t })), on("res"), drawn(app.g.world.gfx)), slider("wear", "Wear on the paint", S4.wear, on("wear"), { max: 2 }), slider("shake", "Camera shake", S4.shake, on("shake"), { max: 1.5 }), yes("strain", "Dim the view under heavy g", S4.strain, on("strain")), yes("slowmo", "Slow down for a close gun kill", S4.slowmo, on("slowmo")), h("div", { class: "set" }, h("span", {}, "Full screen"), h("button", { id: "full", class: "btn small", onclick: () => app.fullscreen() }, document.fullscreenElement ? "Leave" : "Fill the screen"))),
-      box("Fighting", pick2("help", "Help in combat", S4.help, HELP.map((q2, v) => ({ v, t: q2.n })), on("help"), HELP[S4.help].d), pick2("trigger", "The gun fires by itself", S4.trigger, [{ v: "never", t: "Never" }, { v: "touch", t: "On touch screens" }, { v: "always", t: "Always" }], on("trigger"), "Only when it is going to hit"), pick2("ride", "The view follows your missiles", S4.ride, [{ v: "key", t: "When you ask" }, { v: "auto", t: "By itself from afar" }], on("ride"))),
+      box("Fighting", assists(app), app.camp && !flying2 && app.save.camp ? harder(app) : null, S4.help < 2 ? null : pick2("trigger", "The gun fires by itself", S4.trigger, [{ v: "never", t: "Never" }, { v: "touch", t: "On touch screens" }, { v: "always", t: "Always" }], on("trigger"), "Only when it is going to hit"), pick2("ride", "The view follows your missiles", S4.ride, [{ v: "key", t: "When you ask" }, { v: "auto", t: "By itself from afar" }], on("ride"))),
       box("Flying", pick2("units", "Units", S4.units, [{ v: "metric", t: "Metric" }, { v: "aviation", t: "Knots and feet" }], on("units")), slider("sens", "Mouse speed", S4.sens, on("sens"), { min: 0.3, max: 2.5 }), yes("invert", "Reverse up and down", S4.invert, on("invert")), pick2("landing", "Help with deck landings", S4.landing, [{ v: "guide", t: "Show the way down" }, { v: "off", t: "Only the light" }], on("landing")), pick2("side", "Touch stick", S4.side, [{ v: "right", t: "Left thumb" }, { v: "left", t: "Right thumb" }], on("side"))),
       box("Sound", slider("v-all", "Everything", S4.vol.all, vol("all")), slider("v-engine", "Engines", S4.vol.engine, vol("engine")), slider("v-fx", "Weapons and warnings", S4.vol.fx, vol("fx")), slider("v-music", "Music", S4.vol.music, vol("music")), yes("voice", "Spoken warnings", S4.voice, on("voice")), yes("chatter", "Pilots on the radio", S4.chatter, on("chatter"))),
       h("section", { class: "card setbox keys" }, h("h2", {}, "Keys"), h("p", { class: "note" }, "Click a key, then press the one you want. A gamepad works without any set-up."), h("div", { class: "keygrid" }, G10.map(key)), h("button", { id: "keys-reset", class: "btn small", onclick: () => {
@@ -39810,7 +39864,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
 
   // src/ui/handbook.js
   var company3 = (page, P2, K, touch) => [
-    page("Running the company", P2("Open the missions from the base and tap a sign on the map. The card beside it says what to do, what is waiting there and what it pays. One flight is one day."), P2("The yellow signs tell the story; the last one of a region opens the way to the next. The white ones are odd jobs. They are shorter and pay less, but each brings something extra: spare parts, a cheaper building, a rested crew, a lower threat."), P2("Doing the job earns one star. Each of the two extra goals earns another, and more stars mean more money. A mission you have already done can be flown again for a third of the pay, or for the stars you are missing.")),
+    page("Running the company", P2("Open the missions from the base and tap a sign on the map. The card beside it says what to do, what is waiting there and what it pays. One flight is one day."), P2("The yellow signs tell the story; the last one of a region opens the way to the next. The white ones are odd jobs. They are shorter and pay less, but each brings something extra: spare parts, a cheaper building, a rested crew, a lower threat."), P2("Too easy, or too hard? The button beside Fly changes the difficulty and the assists before any mission. Hard and Brutal pay more."), P2("Doing the job earns one star. Each of the two extra goals earns another, and more stars mean more money. A mission you have already done can be flown again for a third of the pay, or for the stars you are missing.")),
     page("In the air", P2("What to do stands at the top left, with a marker in the sky and one on the map. Orange belongs to them, blue is yours to look after, and the extra goals sit underneath."), P2("A long way with nobody about? ", touch ? ["Tap ", K("skip")] : K("skip"), " skips ahead: the jet flies on by itself and time runs faster. It stops as soon as somebody turns up, near the goal, or when you ", touch ? "touch the stick." : "touch the controls."), P2("No need to fly home for weapons. Twenty seconds after the last missile or bomb is gone you have new ones, and every new goal brings them too."), P2("When everything is done you can fly home and land, or end the mission with ", touch ? h("kbd", {}, "End") : K("done"), ".")),
     page("Names and extra targets", P2("Pilots with a name have a bar at the top of the screen. It takes many hits, and at each notch something happens: friends of theirs, or of yours. You get new weapons each time."), P2("Now and then something of the Cordon\u2019s passes by without an escort: a pay plane, a lorry, a customs launch. It is marked with what it is worth. It has nothing to do with the mission, and it does not wait."), P2("If you are shot down, the flight is not over: choose one of your wing and fly on in that aircraft. The mission is lost only when nobody is left, or when what you came for is gone.")),
     page("Aircraft and pilots", P2("On the mission card, tap a seat to change who flies what, or let Ines choose. \u201CJust right\u201D means the aircraft can carry what the mission needs."), P2("Whoever flies gets tired, and learns. Tired pilots fly worse, so give them a day off. A pilot who has to jump may walk home, or spend some days in hospital."), P2("Damage costs money and time: Mats mends a little of every aircraft each day. Below 55% it stays on the ground. In the hangar you can pay to have it repaired at once. A wreck can be rebuilt for a third of its price, or sold for parts.")),
@@ -39824,15 +39878,15 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       { class: "book", "data-keep": "book" },
       C7 ? company3(page, P2, K, touch) : null,
       page("Flying", P2(touch ? "Drag the stick and the jet follows." : "Point the mouse and the jet follows.", " The large ring is where you are asking it to go, the small cross is where the nose is now."), touch ? P2("Slide the throttle up for more power. Right at the top is reheat: far more push, far more fuel, and a much hotter target for missiles.") : P2(K("thrUp"), " opens the throttle. Hold it at the top for reheat: far more push, far more fuel, and a much hotter target for missiles. ", K("thrDn"), " closes it."), P2("Pull hard and you lose speed. Every jet has a speed where it turns best, usually 600 to 800 km/h. Keep near it, climb when you have speed to spare, dive when you need it back."), P2("Pull too hard for too long and your view goes grey, then black. Ease off and it comes back.")),
-      page("The gun", P2("Get within 1000 m. A ring ahead of the target shows where to aim so that the shells and the target arrive together. Yellow is too far, red is in range. Put your nose on it, and at \u201CFire\u201D hold ", K("gun"), "."), P2("Short bursts. A jet carries only a few seconds of ammunition."), P2("The gun can also fire by itself when it is going to hit. You choose under Settings, Fighting.")),
-      page("In a dogfight", P2(touch ? ["Tap ", K("chase")] : ["Hold ", K("chase")], " and your jet flies after the target by itself, gets behind it and keeps its nose on the mark. You only choose when to shoot. ", touch ? "Tap it again to take over." : "Let go to take over."), P2("Beside your speed it says how well you turn: \u201CBest turning speed\u201D is where you want to be. Too fast, and the jet makes a wide turn. Too slow, and it hangs on its wings, so put the nose down."), P2("Red arrows at the edge point to enemies you cannot see, two arrows at the bottom warn of one behind you. Turn hard, keep turning, and let your wingmen come."), P2("With full help the jet also steadies the gun, picks the next target, looks after its speed, drops flares in time and never flies into the ground. Settings, Fighting, has less of it for those who want everything themselves.")),
+      page("The gun", P2("Get within 1000 m. A ring ahead of the target shows where to aim so that the shells and the target arrive together. Yellow is too far, red is in range. Put your nose on it, and at \u201CFire\u201D hold ", K("gun"), "."), P2("Short bursts. A jet carries only a few seconds of ammunition."), P2("With Assisted, the gun can also fire by itself when it is going to hit. You choose under Settings, Fighting.")),
+      page("In a dogfight", P2(touch ? ["Tap ", K("chase")] : ["Hold ", K("chase")], " and your jet flies after the target by itself, gets behind it and keeps its nose on the mark. You only choose when to shoot. ", touch ? "Tap it again to take over." : "Let go to take over."), P2("Beside your speed it says how well you turn: \u201CBest turning speed\u201D is where you want to be. Too fast, and the jet makes a wide turn. Too slow, and it hangs on its wings, so put the nose down."), P2("Red arrows at the edge point to enemies you cannot see, two arrows at the bottom warn of one behind you. Turn hard, keep turning, and let your wingmen come."), P2("That is how Assisted flies: it also steadies the gun, picks the next target, looks after its speed, drops flares in time and keeps clear of the ground."), P2(h("b", {}, "Hybrid"), " only picks the next target, steadies the gun a little and looks after wheels and flaps. The chasing and dodging are yours. ", h("b", {}, "Manual"), " does nothing for you, not even the landing on a deck. Choose before a flight, or in the pause menu.")),
       page("Missiles", touch ? P2("Tap ", K("next"), " to choose a missile, ", K("lock"), " to lock the aircraft nearest your aim point, and ", K("fire"), " to shoot.") : P2(K("next"), " or the wheel changes weapon. ", K("fire"), " fires it. ", K("lock"), " locks the aircraft nearest your aim point."), P2(h("b", {}, "Heat seekers"), " look for hot exhaust. Put the target inside the circle, wait for \u201CSeeker locked\u201D, fire, and turn away. Early ones only work from behind."), P2(h("b", {}, "Radar guided"), " missiles ride your radar beam: keep the target in front of you until they arrive."), P2(h("b", {}, "Active radar"), " missiles need you only at the start, then look for themselves."), P2("The bar at the right of the screen shows the reach. Wait for \u201CShoot\u201D and the four red corners: then the target is unlikely to escape."), P2(touch ? "Tap " : "Tap or hold ", K("ride"), " after the shot and the view goes with the missile to its target. Your jet flies on by itself, and any danger brings you back at once.")),
       page("Being shot at", P2(touch ? "The round scope shows" : "The round scope at the bottom left shows", " who is looking at you: yellow for searching, red for locked. A flashing arc round the middle of the screen is a missile, and where it comes from."), P2(touch ? ["Hold ", K("flare"), " to drop flares against heat seekers and chaff against radar missiles. Come out of reheat first. "] : [K("flare"), " drops flares against heat seekers. Come out of reheat first. ", K("chaff"), " drops chaff against radar missiles. "], "Then turn across the missile\u2019s path, hard, when it is about two seconds out."), P2("Flying low hides you from radar. So do hills.")),
       page("Ground targets", P2("Pick a bomb, rocket or guided missile and targets on the ground are marked. ", touch ? ["Tap ", K("lock"), " to choose one."] : [K("lock"), " chooses one."]), P2("For plain bombs, ", touch ? ["tap ", K("sight")] : ["press ", K("sight")], " for the bombing camera. It looks down at the ground ahead, and the cross shows where a bomb let go now would land. The jet holds its height and flies over the target by itself; you turn it, change its height or choose another target. Hold ", K("fire"), " and the bombs leave at the mark, one tap lets go of a single one. Then watch them come down."), P2("You can also dive and let the ring that shows the impact point drift onto the target. Release above 500 m or the blast will catch you."), P2("Anti-aircraft missiles reach about nine kilometres. Attack from low down and behind a ridge, or from very high up.")),
       page("Your wing and the radio", P2(C7 ? "The pilots of your line-up fly with you, marked with two arrows. " : "Three pilots of your side fly with you, marked with two arrows. ", touch ? ["Tap ", K("radio")] : K("radio"), " opens the radio, ", touch ? "a tap" : "a number", " gives an order: attack my target, cover me, hit the ground targets, or form up. The same order again lets them go."), P2("Everything you shoot down or destroy also earns support, shown as slanted marks", touch ? "" : " above the scope", C7 ? ". Spend it on whatever your control tower can offer: a radar picture first, a quick rearm, two more fighters and a strike from the sea once it is bigger." : ". Spend it on a radar picture, a quick rearm in the air, two more pilots, a missile strike or, if you save up, a nuclear one."), P2("What you let go of can be followed to its target with ", K("ride"), ", whether it is yours or a strike you called.")),
       page("Runs, aces and raids", P2("Three aircraft in a row without losing your own and all your points count a quarter more. Five in a row, half more. Eight, double."), P2("Good flying earns patches: a head-on pass, a friend saved, a missile dodged. They bring points and are kept in the logbook."), P2("Sometimes a wanted ace comes looking for you, shown in gold. Hard to beat, and worth a lot."), P2("When the horn sounds, bombers are on their way to one of your positions. Most of them cross in front of you: fly straight at them, come in on their side and slide in behind them. Your side sends its own: keep the fighters off them and the enemy pays for it.")),
       C7 ? null : page("Wave after wave", P2("Three jets, one wingman, and attackers who keep coming, a few more and a little better each time. Every third wave an ace leads them."), P2("After each wave your weapons are filled up and the worst damage is patched. How far can you get?")),
-      page("Landing and rearming", P2("Out of missiles? Fly low over your own airfield for eight seconds and the ground crew sort it out. To repair damage you have to land."), P2(touch ? ["Tap ", K("gear"), " for the wheels, ", K("flap"), " for more lift and ", K("brake"), " to slow down. "] : [K("gear"), " lowers the wheels, ", K("flap"), " the flaps, ", K("brake"), " the airbrake. "], "With help in combat on, full power is all a take-off needs, and wheels and flaps look after themselves: they go up after the take-off and come out when you slow down in front of your own runway. Line up from five kilometres out at 300 m, slow to about 280 km/h, and raise the nose just before you touch. ", touch ? "Pull the throttle right down to brake." : ["Hold ", K("thrDn"), " to brake."]), P2("The Sea Harrier and the F-35B can stop in the air: ", touch ? ["tap ", K("nozzle"), " to turn their jets downwards."] : [K("nozzle"), " turns their jets downwards."])),
+      page("Landing and rearming", P2("Out of missiles? Fly low over your own airfield for eight seconds and the ground crew sort it out. To repair damage you have to land."), P2(touch ? ["Tap ", K("gear"), " for the wheels, ", K("flap"), " for more lift and ", K("brake"), " to slow down. "] : [K("gear"), " lowers the wheels, ", K("flap"), " the flaps, ", K("brake"), " the airbrake. "], "With Hybrid or Assisted, full power is all a take-off needs, and wheels and flaps look after themselves: they go up after the take-off and come out when you slow down in front of your own runway. Line up from five kilometres out at 300 m, slow to about 280 km/h, and raise the nose just before you touch. ", touch ? "Pull the throttle right down to brake." : ["Hold ", K("thrDn"), " to brake."]), P2("The Sea Harrier and the F-35B can stop in the air: ", touch ? ["tap ", K("nozzle"), " to turn their jets downwards."] : [K("nozzle"), " turns their jets downwards."])),
       page("Off the carrier", P2(C7 ? "Some jobs over the sea start on a borrowed deck. " : "In the naval missions you start on the deck. ", "The crew does its work around you; you only need the throttle. ", touch ? "Push it all the way up" : ["Hold ", K("thrUp")], ", wait for the salute, and the catapult throws you off the bow. From a ski-jump you run off by yourself, in full reheat."), P2("Keep the nose a little up until the speed comes, then raise the wheels."), C7 ? null : P2("Choose your ships under \u201CFleet\u201D. They sail in formation and defend themselves, and your side loses if the carrier goes down.")),
       page("Back onto the deck", P2("Come in from behind, along the angled strip, at the speed shown. ", touch ? ["Tap Gear for the wheels and Hook for the hook."] : [K("gear"), " lowers the wheels and ", K("nozzle"), " the hook."], " Fly through the gates that mark the way down."), P2("Watch the light at the edge of the deck. The amber ball level with the green row means you are right; above it you are too high, below it too low. When it turns red, climb."), P2("Go to full throttle as you touch. If a wire has you, you stop anyway. If not, you fly off again and have another go. Stand still and the crew refuels, rearms and repairs you."), P2(K("auto"), " lands the aircraft by itself. Touch the stick to take over again.")),
       page("Straight up: F-35B and Sea Harrier", P2(K("nozzle"), " turns the jet downwards in steps; on the F-35B the doors of the lift fan open first. Once for a short run along the deck, twice to rise from where you stand."), P2("In the hover the throttle moves you up and down and the stick moves you over the deck. Let go of everything and the aircraft hangs still."), P2(K("nozzle"), " again turns it back to forward flight. Give it a little height first: it sinks while the wing takes over."), P2("To land, slow down beside the ship, turn the nozzles down, move over a painted spot and sink onto it. She cannot hover with a full load, so spare fuel is let out.")),
@@ -40134,6 +40188,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     depot: ["M1.500,21V9.500L7,13V9.500L12.500,13V3.500H16.700L17.500,13L22.500,13.500V21ZM5,15.700V18.300H8V15.700ZM10.500,15.700V18.300H13.500V15.700ZM16,15.700V18.300H19V15.700Z"],
     strip: ["M9,2H15L20,22H4ZM11.200,4V7H12.800V4ZM11,9.500V13H13V9.500ZM10.800,15.500V20H13.200V15.500Z"],
     // improvements
+    sliders: [[2, "M3,6.5H21M3,12H21M3,17.500H21"], disc3(2.9, 8.5, 6.5), disc3(2.9, 15.5, 12), disc3(2.9, 7, 17.5)],
     engine: [ring3(9.4, 2.2), `${turn(6, (a) => `M${at(a, 2.3)}L${at(a - 0.05, 7.9)}L${at(a + 0.62, 7.3)}Z`)}`, disc3(1.9)],
     plate: ["M12,1.500L21,4.800V11.800C21,17.300 17.300,20.900 12,22.700C6.700,20.900 3,17.300 3,11.800V4.800ZM10.700,7V10.700H7V13.300H10.700V17H13.300V13.300H17V10.700H13.300V7Z"],
     flare: [`${star3(0, 0)}M12,1L13.800,9.200L20,4L14.800,10.200L23,12L14.800,13.800L20,20L13.800,14.800L12,23L10.200,14.800L4,20L9.200,13.800L1,12L9.200,10.200L4,4L10.200,9.200Z`],
@@ -40704,7 +40759,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     },
     /** Right: everything about the chosen mission. */
     brief() {
-      const c = this.co, d = c.d, m4 = this.mission(), st6 = this.state(m4), D = d.done[m4.id], R7 = REGIONS[m4.r], F4 = foesOf(m4), W16 = workOf(m4), loan = c.loan(m4), X7 = extraOf(m4, D), n3 = hardness(m4), can = this.onMap().filter((x) => x.st !== "shut"), at2 = can.findIndex((x) => x.q.id === m4.id), step = (k) => {
+      const c = this.co, d = c.d, m4 = this.mission(), st6 = this.state(m4), D = d.done[m4.id], R7 = REGIONS[m4.r], F4 = foesOf(m4), W16 = workOf(m4), loan = c.loan(m4), X7 = extraOf(m4, D), n3 = hardness(m4, c.diff.up), can = this.onMap().filter((x) => x.st !== "shut"), at2 = can.findIndex((x) => x.q.id === m4.id), step = (k) => {
         const q2 = can[(at2 + k + can.length) % can.length]?.q;
         if (q2) this.take(q2.id);
         $(k > 0 ? "job-next" : "job-prev")?.focus({ preventScroll: true });
@@ -40735,7 +40790,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
             return x ? chip(i + 1, "", lid(x.p, 34), PILOTS[x.p].c, y.id, tired ? "tired" : `grade ${grade(c.skill(x.p, m4))}`, tired) : chip(i + 1, "none", null, "Empty seat", null, "Add a pilot");
           })
         ),
-        h("div", { class: "gos" }, h("button", { id: "auto", class: "btn small", title: "Ines picks the best aircraft and rested pilots", disabled: !L.lead || !!m4.solo, onclick: () => {
+        h("div", { class: "gos" }, h("button", { id: "how", class: "btn small how", "aria-label": `Difficulty ${c.diff.n}, assists ${HELP[this.app.d.set.help].n}. Change`, onclick: () => this.how() }, icon("sliders", 18), h("span", {}, h("b", {}, c.diff.n), h("small", {}, HELP[this.app.d.set.help].n))), h("button", { id: "auto", class: "btn small", title: "Ines picks the best aircraft and rested pilots", disabled: !L.lead || !!m4.solo, onclick: () => {
           this.line = c.suggest(m4);
           this.lineFor = `${m4.id}/${c.d.day}`;
           this.app.draw();
@@ -40758,6 +40813,26 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       this.sure = null;
       this.reply = null;
       this.app.flight.launch({ ...c.orders(m4, L), bill: { m: m4, L }, tally: q2?.kills ?? 0 });
+    },
+    /** How hard, and how much the jet does by itself. */
+    how() {
+      const c = this.co, a = this.app, S4 = a.d.set, again = () => {
+        a.draw();
+        this.how();
+      }, row2 = (l) => l.map((q2, i) => ({ v: i, body: [h("b", {}, q2.n), h("span", {}, q2.d)] }));
+      a.pop(h(
+        "div",
+        { class: "log howbox card", role: "dialog", "aria-modal": "true", "aria-labelledby": "how-t" },
+        h("div", { class: "head" }, h("h2", { id: "how-t" }, "How do you want to fly?"), h("button", { id: "how-x", class: "tool", "aria-label": "Close", onclick: () => a.shut() }, icon("cross", 22))),
+        h("div", { class: "body two", "data-keep": "how" }, h("section", {}, h("h3", {}, "Difficulty"), choice({ id: "lvl", label: "Difficulty", cls: "loads hard", value: c.d.diff, set: (v) => {
+          c.hard(v);
+          again();
+        }, items: row2(DIFF) })), h("section", {}, h("h3", {}, "Assists"), choice({ id: "ast", label: "Assists", cls: "loads hard", value: S4.help, set: (v) => {
+          flyAs(a, v);
+          again();
+        }, items: row2(HELP) }))),
+        h("div", { class: "end" }, h("button", { id: "how-ok", class: "btn main", onclick: () => a.shut() }, "Done"))
+      ));
     },
     /** Chooses who and what sits in seat i: 0 is the player. */
     pick(i) {
@@ -41091,6 +41166,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         choice({ id: "co-c", label: "Colour", cls: "signs dyes", value: f.c, set: set("c"), items: COLOURS.map((c, i) => ({ v: i, title: COLOUR_NAMES[i], body: [h("span", { class: "sr" }, COLOUR_NAMES[i]), h("i", { style: `background:${c}` })] })) }),
         h("h3", {}, "How hard should it be?"),
         choice({ id: "co-d", label: "How hard should it be?", cls: "loads hard", value: f.diff, set: set("diff"), items: DIFF.map((q2, i) => ({ v: i, body: [h("b", {}, q2.n), h("span", {}, q2.d)] })) }),
+        h("h3", {}, "How much should the jet do for you?"),
+        choice({ id: "co-h", label: "How much should the jet do for you?", cls: "loads hard", value: a.d.set.help, set: (v) => {
+          flyAs(a, v);
+          a.draw();
+        }, items: HELP.map((q2, i) => ({ v: i, body: [h("b", {}, q2.n), h("span", {}, q2.d)] })) }),
+        h("p", { class: "note" }, "You can change both later, before any mission."),
         h("div", { class: "act" }, h("button", { id: "co-go", class: "btn main wide", onclick: go }, "Open for business"))
       ));
     }
@@ -41598,6 +41679,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           naval ? h("div", {}, h("h3", {}, "Start"), choice({ id: "launch", label: "Start", value: launch, set: put2("launch"), items: [{ v: "deck", t: cat ? "From the catapult" : "Along the deck" }, A2.vtol ? { v: "vertical", t: "Straight up" } : null, { v: "air", t: "In the air" }].filter(Boolean) }), A2.vtol && launch === "vertical" ? h("p", { class: "note" }, "She can lift only so much straight up. If she is too heavy, fuel is drained first.") : null) : S4.mode === "duel" || this.covert ? null : h("div", {}, h("h3", {}, "Start"), choice({ id: "start", label: "Start", value: S4.start, set: put2("start"), items: [{ v: "air", t: "In the air" }, { v: "runway", t: "On the runway" }] })),
           S4.mode === "free" ? null : h("div", {}, h("h3", {}, "Against"), choice({ id: "enemy", label: "Against", value: S4.enemy, set: put2("enemy"), items: ["us", "eu", "ru"].map((v) => ({ v, t: NATIONS[v].short, off: v === this.d.nation && S4.mode !== "duel" })) })),
           calm2 ? null : h("div", {}, h("h3", {}, "Opponents"), choice({ id: "skill", label: "Opponents", value: S4.skill, set: put2("skill"), items: SKILLS.map((k) => ({ v: k.v, t: k.n })) }), h("p", { class: "note" }, `${SKILLS[S4.skill].d}. Points count ${SKILLS[S4.skill].pay === 1 ? "in full" : `\xD7 ${SKILLS[S4.skill].pay}`}.`)),
+          h("div", {}, h("h3", {}, "Assists"), choice({ id: "fp-help", label: "Assists", value: this.d.set.help, set: (v) => {
+            flyAs(this, v);
+            this.plan();
+          }, items: HELP.map((q2, v) => ({ v, t: q2.n })) }), h("p", { class: "note" }, `${HELP[this.d.set.help].d}.`)),
           size2 ? h("div", {}, h("h3", {}, naval ? "How many aircraft" : "Aircraft on each side"), choice({ id: "size", label: naval ? "How many aircraft" : "Aircraft on each side", value: S4.size, set: put2("size"), items: [4, 6, 8, 10, 12].map((v) => ({ v, t: String(v) })) })) : null,
           S4.mode === "duel" ? h("div", {}, h("h3", {}, "Weapons"), choice({ id: "guns", label: "Weapons", value: S4.guns, set: put2("guns"), items: [{ v: false, t: "Everything" }, { v: true, t: "Guns only" }] })) : null
         ),
@@ -41945,7 +42030,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.g.input.touch?.on;
     }
     plan() {
-      const g = this.g, K = (a) => g.keyName(a), T4 = this.touch, P2 = () => g.player.p, b = g.battle, heat = () => P2().groups.find((q2) => q2.w.k === "ir" && q2.n > 0);
+      const g = this.g, K = (a) => g.keyName(a), T4 = this.touch, P2 = () => g.player.p, b = g.battle, own3 = () => !g.player.as.H.chase, heat = () => P2().groups.find((q2) => q2.w.k === "ir" && q2.n > 0);
+      const free = () => {
+        g.player.as.free = true;
+      };
       return [
         { t: "Fly where you point", d: T4 ? "Drag with your thumb on the left. The jet turns towards the large ring. Make a full turn." : "Move the mouse. The jet turns towards the large ring. Make a full turn.", on: (dt) => {
           const f = P2().f, h2 = Math.atan2(f.fwd.x, -f.fwd.z);
@@ -41959,10 +42047,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           this.y0 = P2().pos.y;
         }, on: () => (P2().pos.y - this.y0) / 800 },
         { t: "Find the target", d: T4 ? "A slow practice jet is flying ahead. Point towards the red marker, then press Lock." : `A slow practice jet is flying ahead. Point towards the red marker, then press ${K("lock")}.`, start: () => this.bring(), on: () => g.player.target || P2().lock ? 1 : 0 },
-        { t: "Fly after it", d: T4 ? "Tap Chase. Your jet now flies after the target by itself and stays behind it. Tap it again to take over." : `Hold ${K("chase")}. Your jet flies after the target by itself and stays behind it, for as long as you hold.`, start: () => {
-          g.player.as.free = true;
+        { t: "Fly after it", d: T4 ? "Tap Chase. Your jet now flies after the target by itself and stays behind it. Tap it again to take over." : `Hold ${K("chase")}. Your jet flies after the target by itself and stays behind it, for as long as you hold.`, skip: own3, start: () => {
+          free();
           this.t3 = 0;
-        }, on: (dt) => (g.player.as.chasing ? this.t3 += dt : this.t3) / 3 },
+        }, on: (dt) => (own3() ? 1 : 0) || (g.player.as.chasing ? this.t3 += dt : this.t3) / 3 },
         { t: "Fire a missile", d: () => `Get behind it with the target inside the circle. At \u201CSeeker locked\u201D press ${T4 ? "the missile button" : K("fire")}.`, start: () => {
           const p2 = P2(), i = p2.groups.findIndex((q2) => q2.w.k === "ir");
           if (i >= 0) p2.pick(i);
@@ -41974,7 +42062,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         { t: "Drop flares", d: T4 ? "Somebody will do the same to you. Press the flare button." : `Somebody will do the same to you. Tap ${K("flare")}.`, start: () => {
           this.f0 = P2().cm.flare;
         }, on: () => P2().cm.flare < this.f0 ? 1 : 0 },
-        { t: "Use the gun", d: T4 ? `Get within 1000 m of the next target and put your nose on the ring ahead of it. Chase does that for you. ${g.player.as.trigger ? "The gun fires by itself when it will hit, or hold its button." : "Hold the gun button when it says \u201CFire\u201D."}` : `Get within 1000 m of the next target and put your nose on the ring ahead of it. ${K("chase")} does that for you. Hold ${K("gun")} when it says \u201CFire\u201D.`, start: () => {
+        { t: "Use the gun", d: () => T4 ? `Get within 1000 m of the next target and put your nose on the ring ahead of it. ${own3() ? "" : "Chase does that for you. "}${g.player.as.trigger ? "The gun fires by itself when it will hit, or hold its button." : "Hold the gun button when it says \u201CFire\u201D."}` : `Get within 1000 m of the next target and put your nose on the ring ahead of it. ${own3() ? "" : `${K("chase")} does that for you. `}Hold ${K("gun")} when it says \u201CFire\u201D.`, start: () => {
+          free();
           this.bring(1700);
           this.k0 = b.me.stats.air;
           this.h1 = 0;
@@ -42004,6 +42093,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     next() {
       this.i++;
+      while (this.steps[this.i]?.skip?.()) this.i++;
       this.t = 0;
       const s2 = this.steps[this.i];
       if (!s2) {
@@ -42032,7 +42122,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         const b = e("span", "bar");
         this.bar = document.createElement("i");
         b.append(this.bar);
-        e("p", "note", `Step ${this.i + 1} of ${this.steps.length}`);
+        e("p", "note", `Step ${this.steps.slice(0, this.i + 1).filter((q2) => !q2.skip?.()).length} of ${this.steps.filter((q2) => !q2.skip?.()).length}`);
       }
       this.bar.style.width = `${Math.min(1, Math.max(0, k)) * 100}%`;
     }
@@ -42251,7 +42341,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const node = h("div", { class: `pause ${sets ? "wide" : "card"}`, role: "dialog", "aria-modal": "true", "aria-label": "Paused" }, sets ? [h("div", { class: "head card" }, h("h2", {}, "Settings"), h("button", { id: "back", class: "btn main", onclick: () => {
         this.pauseView = "menu";
         this.drawPause();
-      } }, "Back")), settings(app, { flying: true })] : [h("h2", {}, b.mission ? b.mission.spec.title : "Paused"), h("p", { class: "note" }, b.mission ? where(b.mission.spec) : `${MODES[b.mode].name}, ${MAPS[b.terrain.id].name}${b.limit ? `, ${time(Math.max(0, b.limit - b.time))} left` : ""}`), b.mission ? this.goals(b.mission) : null, h("button", { id: "resume", class: "btn main wide", onclick: () => this.resume() }, "Back to the flight"), h("button", { id: "p-set", class: "btn wide", onclick: () => {
+      } }, "Back")), settings(app, { flying: true })] : [h("h2", {}, b.mission ? b.mission.spec.title : "Paused"), h("p", { class: "note" }, b.mission ? where(b.mission.spec) : `${MODES[b.mode].name}, ${MAPS[b.terrain.id].name}${b.limit ? `, ${time(Math.max(0, b.limit - b.time))} left` : ""}`), b.mission ? this.goals(b.mission) : null, assists(app, "p-help"), h("button", { id: "resume", class: "btn main wide", onclick: () => this.resume() }, "Back to the flight"), h("button", { id: "p-set", class: "btn wide", onclick: () => {
         this.pauseView = "set";
         this.drawPause();
       } }, "Settings and keys"), h("button", { id: "p-map", class: "btn wide", onclick: () => {

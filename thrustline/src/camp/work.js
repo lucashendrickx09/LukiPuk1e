@@ -41,5 +41,5 @@ export function foesOf(m) {
   for (const q of m.steps) { if (q.bombers) { heavy.push(q.bombers[0]); put(q.bombers[0]); } if (q.k === 'ace') put(q.id); if (q.k === 'escort') friend = q.who?.[0] ?? null; for (const f of [...(q.foes ?? []), ...(q.more ?? []).flatMap((x) => x.foes ?? []), ...(q.waves ?? []).flat(), ...(q.calls ?? []).flatMap((x) => x?.foes ?? (Array.isArray(x) ? x : []))]) put(f[0]); } return { heavy, list, friend, ace: m.steps.find((q) => q.k === 'ace')?.id ?? null };
 }
 /** How hard it will be, from 1 to 5. */
-export const hardness = (m) => Math.max(1, Math.min(5, m.odd ? Math.floor(m.r / 2) + (m.lv ?? 1) : 1 + Math.floor((m.r + 1) / 2) + (m.boss ? 1 : 0)));
+export const hardness = (m, up = 0) => Math.max(1, Math.min(5, up + (m.odd ? Math.floor(m.r / 2) + (m.lv ?? 1) : 1 + Math.floor((m.r + 1) / 2) + (m.boss ? 1 : 0))));
 export const HARD = ['Easy', 'Fair', 'Hard', 'Very hard', 'For the best'];

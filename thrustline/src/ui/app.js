@@ -13,7 +13,8 @@ import { Hangar } from './hangar.js';
 import { FULL, route, stateOf } from './route.js';
 import { SKILLS } from './save.js';
 import { plan, plate, side } from './plate.js';
-import { settings } from './settings.js';
+import { apply, flyAs, settings } from './settings.js';
+import { HELP } from '../play/assist.js';
 import { handbook } from './handbook.js';
 import { logbook } from './logbook.js';
 import { fleetPage, shipCard } from './fleet.js';
@@ -124,6 +125,7 @@ export class App {
           : S.mode === 'duel' || this.covert ? null : h('div', {}, h('h3', {}, 'Start'), choice({ id: 'start', label: 'Start', value: S.start, set: put('start'), items: [{ v: 'air', t: 'In the air' }, { v: 'runway', t: 'On the runway' }] })),
         S.mode === 'free' ? null : h('div', {}, h('h3', {}, 'Against'), choice({ id: 'enemy', label: 'Against', value: S.enemy, set: put('enemy'), items: ['us', 'eu', 'ru'].map((v) => ({ v, t: NATIONS[v].short, off: v === this.d.nation && S.mode !== 'duel' })) })),
         calm ? null : h('div', {}, h('h3', {}, 'Opponents'), choice({ id: 'skill', label: 'Opponents', value: S.skill, set: put('skill'), items: SKILLS.map((k) => ({ v: k.v, t: k.n })) }), h('p', { class: 'note' }, `${SKILLS[S.skill].d}. Points count ${SKILLS[S.skill].pay === 1 ? 'in full' : `× ${SKILLS[S.skill].pay}`}.`)),
+        h('div', {}, h('h3', {}, 'Assists'), choice({ id: 'fp-help', label: 'Assists', value: this.d.set.help, set: (v) => { flyAs(this, v); this.plan(); }, items: HELP.map((q, v) => ({ v, t: q.n })) }), h('p', { class: 'note' }, `${HELP[this.d.set.help].d}.`)),
         size ? h('div', {}, h('h3', {}, naval ? 'How many aircraft' : 'Aircraft on each side'), choice({ id: 'size', label: naval ? 'How many aircraft' : 'Aircraft on each side', value: S.size, set: put('size'), items: [4, 6, 8, 10, 12].map((v) => ({ v, t: String(v) })) })) : null,
         S.mode === 'duel' ? h('div', {}, h('h3', {}, 'Weapons'), choice({ id: 'guns', label: 'Weapons', value: S.guns, set: put('guns'), items: [{ v: false, t: 'Everything' }, { v: true, t: 'Guns only' }] })) : null),
       S.mode === 'duel' ? [h('h3', {}, 'Opponent flies'), choice({ id: 'foe', label: 'Opponent flies', cls: 'foes', value: foe, set: put('foe'), items: foes.map((v) => ({ v, body: [plan(v), h('span', {}, AIRCRAFT[v].name)] })) })] : null), h('div', { class: 'end' }, h('button', { id: 'fp-fly', class: 'btn main', onclick: () => { this.shut(); this.fly(); } }, this.fits(this.sel) ? `Fly the ${nameOf(this.sel, naval)}` : 'Test flight')))); void M;

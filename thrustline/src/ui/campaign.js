@@ -16,6 +16,8 @@ import { $, choice, h, num, show } from './dom.js';
 import { emblem, face } from './faces.js';
 import { cash, forget, low, meter, pips, runs, settle } from './bits.js';
 import { icon } from './icons.js';
+import { HELP } from '../play/assist.js';
+import { flyAs } from './settings.js';
 import * as crewroom from './crewroom.js';
 import * as garage from './garage.js';
 import * as missions from './missions.js';
@@ -91,6 +93,7 @@ export class Campaign {
       h('h3', {}, 'Emblem'), choice({ id: 'co-e', label: 'Emblem', cls: 'signs', value: f.e, set: set('e'), items: EMBLEM.map((e, i) => ({ v: i, title: e.n, body: [emblem({ e: i, c: f.c }, 58)] })) }),
       h('h3', {}, 'Colour'), choice({ id: 'co-c', label: 'Colour', cls: 'signs dyes', value: f.c, set: set('c'), items: COLOURS.map((c, i) => ({ v: i, title: COLOUR_NAMES[i], body: [h('span', { class: 'sr' }, COLOUR_NAMES[i]), h('i', { style: `background:${c}` })] })) }),
       h('h3', {}, 'How hard should it be?'), choice({ id: 'co-d', label: 'How hard should it be?', cls: 'loads hard', value: f.diff, set: set('diff'), items: LEVELS.map((q, i) => ({ v: i, body: [h('b', {}, q.n), h('span', {}, q.d)] })) }),
+      h('h3', {}, 'How much should the jet do for you?'), choice({ id: 'co-h', label: 'How much should the jet do for you?', cls: 'loads hard', value: a.d.set.help, set: (v) => { flyAs(a, v); a.draw(); }, items: HELP.map((q, i) => ({ v: i, body: [h('b', {}, q.n), h('span', {}, q.d)] })) }), h('p', { class: 'note' }, 'You can change both later, before any mission.'),
       h('div', { class: 'act' }, h('button', { id: 'co-go', class: 'btn main wide', onclick: go }, 'Open for business'))));
   }
   blank() { this.form = { name: 'The Ferrymen', e: 0, c: 0, diff: 1 }; }

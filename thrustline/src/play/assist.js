@@ -16,12 +16,13 @@ const NOSE_UP = 0.155;
  * How much help there is. pull: the nose is drawn onto the aiming mark within this many radians;
  * hold: how firmly, 0 to 1; bend: how far a round may be turned towards the mark; pad: metres that
  * count as a hit beside the aircraft; tol: extra g before the view goes grey; push, grip: more thrust and
- * lift with an enemy near; luck: how much better decoys work.
+ * lift with an enemy near; luck: how much better decoys work; chase: the jet may fly after its target and fire
+ * its gun by itself.
  */
 export const HELP = [
-  { n: 'Off', d: 'You do everything yourself', pull: 0, hold: 0, bend: 0, pad: 0.45, tol: 0, push: 1, grip: 1, luck: 1 },
-  { n: 'Some', d: 'The next target is picked for you, the gun is a little steadier, and take-off, wheels and flaps look after themselves', auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 0.007, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
-  { n: 'Full', d: 'The gun is steadied, speed, flares, take-off, wheels and the ground are looked after, and the jet turns a little tighter', auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1 },
+  { n: 'Manual', d: 'You do everything yourself: aiming, targets, flares, wheels and landing', pull: 0, hold: 0, bend: 0, pad: 0, tol: 0, push: 1, grip: 1, luck: 1 },
+  { n: 'Hybrid', d: 'You fly and fight. The next target is picked for you, the gun is a little steadier, and wheels and flaps look after themselves', auto: 1, wheels: 1, pull: 0.1, hold: 0.55, bend: 0.007, pad: 1, tol: 0.8, push: 1.06, grip: 1.04, luck: 1.3 },
+  { n: 'Assisted', d: 'The jet can chase its target by itself, steadies the gun, watches its speed and the ground, and drops flares in time', auto: 1, wheels: 1, pull: 0.2, hold: 0.92, bend: 0.02, pad: 1.7, tol: 2.4, push: 1.2, grip: 1.14, luck: 1.8, speed: 1, decoys: 1, ground: 1, chase: 1 },
 ];
 /** Metres within which the gun is worth firing. */
 export const GUN = 1050;
@@ -31,7 +32,7 @@ export class Assist {
   reset() { Object.assign(this, { chasing: false, latch: false, byHand: false, dodge: false, pickT: 0, near: [], behind: null, handT: 9, cmT: 0, has: null, w: 0, thr: null, brk: 0, saved: 0, seenT: 0, rate: 0, offT: 0, k: 0, pep: 0, wT: 0, wAt: -9, byKey: 0, told: false, lifting: false }); this.co = null; if (this.P.sol) this.P.sol.fire = false; }
   get H() { return HELP[this.level]; }
   /** Does the gun fire by itself when it will hit? trig: never, touch (only on touch screens) or always. */
-  get trigger() { return this.trig === 'always' || (this.trig === 'touch' && !!this.P.in?.touch?.on); }
+  get trigger() { return !!this.H.chase && (this.trig === 'always' || (this.trig === 'touch' && !!this.P.in?.touch?.on)); }
 
   // ---- once per picture ----------------------------------------------------------------------------
   /** Fast enough on the runway with the power up, the nose rises by itself and stays up until the ground is some way below. */
@@ -117,7 +118,7 @@ export class Assist {
 
   // ---- the chase key -------------------------------------------------------------------------------------
   quarry() { const P = this.P, t = P.target; if (t?.alive && !t.out) return t; return this.near[0]?.t ?? null; }
-  can() { const p = this.P.p, b = p?.b, t = this.quarry(); return !!t && !p.f.onGround && !b.hold && !(p.spec.vtol && p.f.nozzle > 20) && !this.P.g.extras.riding && t.pos.distanceTo(p.pos) < 16000; }
+  can() { const p = this.P.p, b = p?.b, t = this.quarry(); return !!this.H.chase && !!t && !p.f.onGround && !b.hold && !(p.spec.vtol && p.f.nozzle > 20) && !this.P.g.extras.riding && t.pos.distanceTo(p.pos) < 16000; }
   /** on: the key is held, or was tapped on a touch screen. */
   key(on, dt) {
     const P = this.P, was = this.chasing; this.chasing = !!on && this.can(); if (this.chasing && !was) { this.used = (this.used ?? 0) + 1; const q = this.quarry(); if (P.target !== q) { P.target = q; this.byHand = true; } this.viewQ.copy(P.g.cam ? P.g.cam.q : P.aimQ); this.side = undefined; } if (was && !this.chasing) P.regrip(); if (!this.chasing) { this.dodge = false; return; }

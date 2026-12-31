@@ -345,7 +345,17 @@ body[data-game=camp] .h4 .pips .on,body[data-game=camp] .h5 .pips .on{background
 .seat.none{background:none;box-shadow:none;border:2px dashed #7a856b;color:var(--soft)}
 .seat.none>.sign{justify-self:center;align-self:center}
 .seat.none b{font-size:17px}
-.gos{display:grid;gap:8px;grid-template-rows:auto 1fr}
+.gos{display:grid;gap:8px;grid-template-columns:auto auto;grid-template-rows:auto 1fr}
+.gos .main{grid-column:1/-1}
+.gos .how{display:flex;gap:7px;align-items:center;justify-content:center}
+.gos .how>span{display:grid;text-align:left;line-height:1.05}
+.gos .how b{font-size:15px}
+.gos .how small{font:500 13px/1.1 var(--disp)}
+.howbox{width:min(820px,100%)}
+.howbox .loads.hard{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.howbox .loads.hard button{display:grid;align-content:center;text-align:left;padding:9px 13px 10px}
+.howbox .loads.hard button>span{font:400 15px/1.35 var(--text,inherit)}
+.howbox h3{margin:0 0 8px}
 .gos .btn.small{min-height:36px;padding:4px 14px;font-size:17px}
 body[data-game=camp] #fly{min-width:150px;font-size:38px}
 .seatbox{width:min(1080px,100%)}
@@ -704,7 +714,8 @@ body[data-game=camp] #ui[data-tab=jobs]{grid-template-rows:auto minmax(170px,1fr
 .seat .jetpic{height:40px}
 .sat .lid,.sat .emblem{width:26px;height:26px}
 .seat b{font-size:16px}
-.gos{grid-template-columns:auto 1fr;grid-template-rows:auto}
+.gos{grid-template-columns:auto auto 1fr;grid-template-rows:auto}
+.gos .main{grid-column:auto}
 .gos .btn.small{min-height:48px}
 body[data-game=camp] #fly{font-size:30px;min-height:48px}
 .seatbox .body,.seatbox .body.solo{grid-template-columns:minmax(0,1fr)}
@@ -828,7 +839,9 @@ body[data-game=camp] #ui[data-tab=jobs]{grid-template-rows:auto minmax(0,1fr) au
 .seat small{display:none}
 .sat{margin-top:2px}
 .sat .lid,.sat .emblem{width:22px;height:22px}
-.gos{grid-template-columns:auto;grid-template-rows:auto 1fr;gap:5px}
+.gos{grid-template-columns:auto auto;grid-template-rows:auto 1fr;gap:5px}
+.gos .main{grid-column:1/-1}
+.gos .how small{display:none}
 .gos .btn.small{min-height:28px;padding:2px 8px;font-size:15px}
 body[data-game=camp] #fly{font-size:24px;min-height:34px;min-width:92px;padding:2px 12px}
 body[data-game=camp] #ui[data-tab=planes],body[data-game=camp] #ui[data-tab=market]{grid-template-rows:auto minmax(0,1fr) auto}

@@ -157,6 +157,14 @@ export const RELOAD = 20;
 /** How long fighters stay around when shooting them down is not what the goal is about, s: then they are short of fuel. */
 const FUEL = { hit: 190, photo: 170, run: 170, sink: 240, find: 200, land: 90 };
 
+/** Goals during which more of them may turn up, and titles that say how many there are. */
+const BUSY = ['down', 'escort', 'hold', 'raid', 'guard', 'ace', 'hit', 'sink', 'dash'], COUNTED = /\b(one|two|three|four|five|six|both|pair)\b/i;
+/** The same mission with n more enemy fighters in every goal, for the higher difficulties. They come a little later than the rest. */
+export function crowd(S, n = 0) {
+  if (!n || S.covert) return S; return { ...S, steps: S.steps.map((s) => {
+    if (!BUSY.includes(s.k) || (s.k === 'down' && COUNTED.test(s.t))) return s; const all = [...(s.foes ?? []), ...(s.more ?? []).flatMap((m) => m.foes ?? []), ...(s.calls ?? []).flatMap((c) => c?.foes ?? (Array.isArray(c) ? c : []))], g = all.find(([, , o = {}]) => !o.job && !o.ace) ?? null, id = g?.[0] ?? (s.k === 'ace' ? S.pool?.[0] ?? s.id : null);
+    return id ? { ...s, more: [...(s.more ?? []), { at: 22, crowd: n, foes: [[id, n, {}]] }] } : s; }) };
+}
 export class Mission {
   /** spec: the mission as written down; squad: [{craft, mate, id, load, name, skill, scheme, ups}] */
   constructor(b, spec, squad = []) {

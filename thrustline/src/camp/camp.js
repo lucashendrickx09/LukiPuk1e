@@ -41,6 +41,8 @@ export class Camp {
 
   // ---- looking around ----------------------------------------------------------------------------
   get diff() { return DIFF[this.d.diff]; }
+  /** Another difficulty, from the next flight on. */
+  hard(i) { if (!DIFF[i]) return false; this.d.diff = i; this.keep(); return true; }
   /** What the world needs to draw the company's own yard. */
   get field() { return { ...this.d.base, sign: { ...this.d.sign, t: this.d.name } }; }
   get region() { return REGIONS[this.d.open]; }
@@ -135,7 +137,7 @@ export class Camp {
   num(c) { const n = parseInt(String(c?.k ?? '').slice(1), 10); return Number.isFinite(n) ? n + 1 : null; }
   /** Everything a battle needs to know. */
   orders(m, L) {
-    const R = REGIONS[m.r], c = this.craft(L.lead?.c), id = L.lead?.loan?.id ?? c.id, nation = AIRCRAFT[id].nation, help = HELP[this.lv('tower') - 1]; return { mode: 'mission', mission: m, grow: this.field, map: m.map ?? R.map, when: m.when ?? 'day', nation, enemy: nation === 'ru' ? 'us' : 'ru', skill: clamp(R.k + this.diff.k + (m.k ?? 0), 0.05, 0.95), soft: this.diff.soft, rate: this.rate(m.r) * this.diff.pay, prize: lootOf(m, R, R.pay * this.diff.pay), start: m.start ?? 'air', seed: hashStr(`${this.d.seed}/${this.d.day}/${m.id}`), flair: { calls: 1, wing: this.seats(m), only: help, hand: this.lv('tower') === 5 ? 1 : 0 },
+    const R = REGIONS[m.r], c = this.craft(L.lead?.c), id = L.lead?.loan?.id ?? c.id, nation = AIRCRAFT[id].nation, help = HELP[this.lv('tower') - 1]; return { mode: 'mission', mission: m, grow: this.field, map: m.map ?? R.map, when: m.when ?? 'day', nation, enemy: nation === 'ru' ? 'us' : 'ru', skill: clamp(R.k + this.diff.k + (m.k ?? 0), 0.05, 0.95), soft: this.diff.soft, care: this.diff.care, crowd: this.diff.crowd ?? 0, rate: this.rate(m.r) * this.diff.pay, prize: lootOf(m, R, R.pay * this.diff.pay), start: m.start ?? 'air', seed: hashStr(`${this.d.seed}/${this.d.day}/${m.id}`), flair: { calls: 1, wing: this.seats(m), only: help, hand: this.lv('tower') === 5 ? 1 : 0 },
       player: L.lead?.loan ? { id, load: L.lead.loan.load, craft: 'loan', scheme: 0, ups: {}, hp0: 1 } : { id, load: L.lead.load ?? 0, craft: c.k, scheme: this.paint(c), ups: this.ups(c), hp0: c.hp },
       squad: L.wing.map((w) => { const q = this.craft(w.c), P = PILOTS[w.p]; return { craft: q.k, mate: w.p, id: q.id, load: w.load ?? 0, name: P.c, skill: this.skill(w.p, m), scheme: this.paint(q), ups: this.ups(q, w.p), hp0: q.hp, ...(P.q === 'hot' ? { press: 0.8 } : {}), ...(P.q === 'tough' ? { stay: 0.16 } : {}) }; }) };
   }

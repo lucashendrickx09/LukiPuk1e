@@ -18,11 +18,16 @@ export const MARKET = {
 export const NOT_SOLD = ['pakda'];
 export const START = ['f5e', 'mig23ml', 'miragef1'];
 
-/** How hard it is. k: added to the skill of everybody on the other side; soft: how much of a hit own aircraft feel. */
+/**
+ * How hard it is; can be changed at any time. k: added to the skill of everybody on the other side; soft: how much
+ * of a hit own aircraft feel; care: how far they hold back against the player, 2 a lot, 0 not at all; up: how many
+ * steps harder a mission reads on its card; crowd: how many more fighters turn up in every goal.
+ */
 export const DIFF = [
-  { n: 'Gentle', d: 'Their pilots are careless and your aircraft take a lot. For flying and running the base in peace.', k: -0.08, soft: 0.4, pay: 1 },
-  { n: 'Fair', d: 'As it was meant. You will lose an aircraft now and then.', k: 0, soft: 0.55, pay: 1 },
-  { n: 'Grim', d: 'They fly well and every hit counts. Clients pay a fifth more, because they know.', k: 0.12, soft: 0.8, pay: 1.2 },
+  { n: 'Easy', d: 'Their pilots are careless, and your aircraft take a lot of hits.', k: -0.08, soft: 0.4, care: 2, up: -1, pay: 1 },
+  { n: 'Normal', d: 'As it was meant. You will lose an aircraft now and then.', k: 0.03, soft: 0.55, care: 1.3, up: 0, pay: 1 },
+  { n: 'Hard', d: 'They fly well, there are more of them, and hits hurt. Pays a fifth more.', k: 0.18, soft: 0.8, care: 0.6, up: 1, crowd: 1, pay: 1.2 },
+  { n: 'Brutal', d: 'Expert pilots, and many of them, who hold nothing back. One missile can be the end. Pays half as much again.', k: 0.36, soft: 1, care: 0, up: 2, crowd: 2, pay: 1.5 },
 ];
 
 /** What people say about the company: [stars needed, words]. Every step raises what the Cordon’s losses are worth. */

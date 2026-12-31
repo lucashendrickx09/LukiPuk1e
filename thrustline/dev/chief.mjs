@@ -1,10 +1,11 @@
 // An ordinary person leading the squadron through the air missions of the campaign:
 // how long until something happens, how long it is quiet, and who gets the kills.
-//   node dev/chief.mjs '{"id":"sk1,sk6","n":3,"who":"new","help":2}' or '{"r":"sk,os"}'
+//   node dev/chief.mjs '{"id":"sk1,sk6","n":3,"who":"new","help":2,"diff":3}' or '{"r":"sk,os"}'
 import * as THREE from 'three';
 import { Battle, DT } from '../src/sim/battle.js';
 import { AIRCRAFT } from '../src/data/aircraft.js';
 import { REGIONS, STORY } from '../src/camp/regions.js';
+import { DIFF } from '../src/camp/rules.js';
 import { loadFor } from '../src/sim/mission.js';
 import { warnings } from '../src/play/warn.js';
 import { rng } from '../src/lib/util.js';
@@ -19,7 +20,7 @@ export const AIRY = ['down', 'raid', 'escort', 'hold', 'ace', 'guard'];
 /** One mission with a person in the seat. */
 export function lead(m, o = {}) {
   Math.random = rng((o.seed ?? 1) * 101 + 7); const L = LINES[m.r], R = REGIONS[m.r], [id, load] = o.lead ?? L.air, wing = L.wing.map((w, i) => ({ craft: `c${i + 1}`, mate: `m${i + 1}`, id: w, load: loadFor(w, false), skill: L.k, name: `Wing ${i + 1}`, scheme: 0 })).slice(0, o.wing ?? 9);
-  const b = new Battle({ mode: 'mission', mission: m, terrain: mapTerrain(m.map), clouds: { at: () => 0 }, player: { id, load, craft: 'c0', scheme: 0, ups: L.ups }, squad: wing, nation: AIRCRAFT[id].nation, enemy: AIRCRAFT[id].nation === 'ru' ? 'us' : 'ru', when: m.when ?? 'day', skill: R.k + (m.k ?? 0), seed: o.seed ?? 1, start: m.start ?? 'air', prize: o.plain ? null : lootOf(m, R, R.pay), help: o.help ?? 2 }), M = b.mission, g = table(b, { help: o.help ?? 2 }), who = new Person(g, o.who ?? 'usual', o.seed ?? 1); who.useChase = !!o.chase;
+  const b = new Battle({ mode: 'mission', mission: m, terrain: mapTerrain(m.map), clouds: { at: () => 0 }, player: { id, load, craft: 'c0', scheme: 0, ups: L.ups }, squad: wing, nation: AIRCRAFT[id].nation, enemy: AIRCRAFT[id].nation === 'ru' ? 'us' : 'ru', when: m.when ?? 'day', skill: Math.min(0.95, Math.max(0.05, R.k + (o.diff === undefined ? 0 : DIFF[o.diff].k) + (m.k ?? 0))), ...(o.diff === undefined ? {} : { soft: DIFF[o.diff].soft, care: DIFF[o.diff].care, crowd: DIFF[o.diff].crowd }), seed: o.seed ?? 1, start: m.start ?? 'air', prize: o.plain ? null : lootOf(m, R, R.pay), help: o.help ?? 2 }), M = b.mission, g = table(b, { help: o.help ?? 2 }), who = new Person(g, o.who ?? 'usual', o.seed ?? 1); who.useChase = !!o.chase;
   who.idle = () => { const v = M.view(), k = v.marks?.find((q) => q.go) ?? v.marks?.[0], q = k ? k.pos.pos ?? k.pos : M.cur?.vip?.find((s) => s.plane?.alive)?.plane.pos ?? b.mid; return { x: q.x, z: q.z, high: 2600 }; };
   const r = { first: null, quiet: 0, all: 0, gap: 0, run: 0, mine: 0, theirs: 0, fell: 0, shot: 0, loot: 0 }; let up = 0; b.on((e, d) => { if (e === 'takeover') g.player.take(d.p); if (e === 'loot' && d.what === 'got') r.loot = 1; if (e === 'kill' && d.p.team === 1) { if (d.by === g.player.p) r.mine++; else r.theirs++; } if (o.v && ['kill', 'step', 'stepdone', 'won', 'lost', 'more', 'takeover', 'loot'].includes(e)) console.log(b.time.toFixed(0).padStart(4), e, d.p?.name ?? d.s?.t ?? d.why ?? '', d.by?.name ?? ''); });
   g.player.take(b.me.plane); g.focus = b.me.plane; g.cam.fresh = true; let n = 0; while (b.time < (o.t ?? 600) && !b.over) {

@@ -15,7 +15,7 @@ import { Unit, defendBase, placeFleet, placeSite } from './ground.js';
 import { MISSIONS, findSea, fleetHurt, navyRules } from './navy.js';
 import { covert } from './stealth.js';
 import { Flair, waveRules, waves } from './flair.js';
-import { Mission } from './mission.js';
+import { Mission, crowd } from './mission.js';
 import { eyeRange, irRange as irR, radarSees, tailCos } from './sensors.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _p = new V3(); export const DT = 1 / 60;
@@ -49,11 +49,12 @@ export class Battle {
   }
   /**
    * How hard the enemy goes at the player, by their skill and by how much help the player wants (0 to 2).
+   * In the campaign the difficulty says so instead (o.care).
    * most: how many go for the player at once; at, gap: missiles in the air at a time, and seconds between
    * them; dmg: what a hit costs; one: the most that one missile, or one burst, may take away.
    */
   ease(help = 0) {
-    const k = this.skill, s = (help / 2) * (1 - smooth(0.55, 1, k) * 0.8), on = help > 0 && k < 0.85, net = this.mode === 'stealth';
+    help = this.o.care ?? help; const k = this.skill, s = (help / 2) * (1 - smooth(0.55, 1, k) * 0.8), on = help > 0 && k < 0.85, net = this.mode === 'stealth';
     this.care = { most: !on ? 99 : k < 0.35 ? 1 : k < 0.6 ? 2 : 3, gap: net ? 0 : s * lerp(18, 5, k), at: help && k < 0.6 ? 1 : 2, dmg: 1 - s * lerp(0.6, 0.3, k), one: on ? lerp(0.3, 0.9, smooth(0.1, 0.85, k)) / (help / 2) ** 0.6 : 9, t: -9, sum: 0 };
     if (on && !net && this.time < 3) this.careT = this.time + s * lerp(50, 22, k); if (!this.mission) this.dmgScale = help ? (p, by, d) => this.soften(p, by, d) : undefined;
   }
@@ -106,7 +107,7 @@ export class Battle {
     const f = this.front[0], m = this.mid, half = f.l * 0.5, at = (d, w) => [m.x + f.x * d - f.z * w, m.z + f.z * d + f.x * w]; for (const [k2, d, w] of [['battery', 0.27, 3000], ['column', 0.2, -3000], ['depot', 0.38, 1500], ['camp', 0.42, -2600], ['battery', 0.46, -5200], ['armor', 0.3, 6000]]) { const [x, z] = at(half * d, w); placeSite(this, k2, 1, x, z, 4200, this.R); } if (this.terrain.map.sea ?? ['palm', 'conifer'].includes(this.terrain.map.tree)) { const [x, z] = at(half * 0.35, 9000); placeFleet(this, 1, x, z, 16000, this.R); } this.goal = this.units.filter((u) => ['depot', 'post', 'radar', 'sam', 'cargo', 'tanker', 'fuel'].includes(u.type)); this.need = Math.max(4, Math.round(this.goal.length * 0.6)); for (const u of this.goal) u.goal = true; this.done = 0; defendBase(this, 0, this.R); for (const s of this.slots) if (!s.out) this.spawn(s); this.begin();
   }
   make_stealth() { covert(this); }
-  make_mission() { this.mission = new Mission(this, this.o.mission, this.o.squad); this.mission.setup(); }
+  make_mission() { this.mission = new Mission(this, crowd(this.o.mission, this.o.crowd), this.o.squad); this.mission.setup(); }
   make_waves() { waves(this); }
   make_duel() { const o = this.o; this.slot({ team: 0, player: true, name: 'You', lives: 99, skill: 1, i: 0, ...o.player }); this.slot({ team: 1, id: o.foe?.id ?? NATIONS[this.nations[1]].start, load: o.foe?.load ?? this.bestLoad(o.foe?.id ?? NATIONS[this.nations[1]].start, this.skill * 0.8, false), skill: this.skill, scheme: 0, lives: 99, i: 0 }); this.wins = [0, 0]; this.first = o.first ?? 3; this.round = 0; this.newRound(); this.begin(); }
   /** Both jets back on the start line, repaired and rearmed. */

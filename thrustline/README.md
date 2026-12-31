@@ -38,7 +38,8 @@ air force.
 - **Eight places** about 130 km across: a northern coast, farmland, a desert, an
   island chain, a bay full of limestone towers, the Arctic, a canyon country and
   volcanic islands, each at dawn, by day, in the evening or at night.
-- **Help in combat** at three levels: none, some or full (Settings, Fighting). Hold one
+- **Manual, hybrid or assisted** flying, chosen before a flight or in the pause menu.
+  Manual does nothing for you, hybrid a little. Fully assisted, you hold one
   key and the jet flies after its target, the gun steadies on the mark, the display says
   when a missile will hit, flares go out in time, take-off, wheels and flaps look
   after themselves, and opponents take turns. New players start with full help; good
