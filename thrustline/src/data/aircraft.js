@@ -170,8 +170,8 @@ export const NATIONS = {
   ru: { name: 'Russia', short: 'Russia', start: 'mig23ml', air: ['mig29', 'su27', 'su57'], multi: ['su25', 'mig31', 'su35'], bomb: ['tu95ms', 'tu160', 'pakda'], sea: ['su33'] },
   eu: { name: 'Europe', short: 'Europe', start: 'miragef1', air: ['mirage2000', 'gripen', 'typhoon'], multi: ['seaharrier', 'tornado', 'rafale'], bomb: ['vulcan', 'mirage4p', 'neuron'], sea: ['superetendard'] },
 };
-/** Research points needed to unlock a jet, by rank. */
-export const COST = [0, 2600, 7200, 15000];
+/** Research points needed to unlock a jet, by rank. A flight brings an ordinary player 2000 to 4500 (dev/climb.mjs). */
+export const COST = [0, 9000, 26000, 55000];
 /** The jet that must be owned first. */
 export const parentOf = (id) => { const a = A[id], n = NATIONS[a.nation]; if (a.line === 'start') return null; const l = n[a.line], i = l.indexOf(id); return i ? l[i - 1] : n.start; };
 /** What an aircraft is called; some have another letter when they fly from a carrier. */

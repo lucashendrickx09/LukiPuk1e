@@ -27,7 +27,8 @@ air force.
 - **Two games in one.**
   - *Battles*: team battle, strike, waves, duel, fleet battle, carrier command,
     fleet defence, sea strike, stealth strike, free flight and a first lesson. Points unlock the
-    next aircraft; levels bring better loadouts, new paint and small improvements.
+    next aircraft; levels bring better loadouts, new paint and a tougher airframe. A jet
+    reaches its best level at about the time the next one in its line arrives.
   - *Campaign*: you run The Ferrymen, a small air freight company. Forty-six
     missions in eight regions, odd jobs that each bring something extra, a squadron
     of pilots who learn and tire, and a market for aircraft. Missions begin close to

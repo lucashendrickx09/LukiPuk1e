@@ -7,7 +7,7 @@ import { TYPES } from '../aircraft/index.js';
 import { rig, shapeOf } from '../sim/plane.js';
 import { clamp } from '../lib/util.js';
 import { h, num, s } from './dom.js';
-import { LEVELS, contents } from './save.js';
+import { contents, stepsOf } from './save.js';
 
 const U = 20; // outline units per metre
 /** Top view of a jet. turn: degrees, 0 is nose up. */
@@ -44,5 +44,5 @@ export function plate(save, id, o = {}) {
     h('section', { class: 'paints' }, h('h3', {}, 'Paint'), h('div', { class: 'row', role: 'radiogroup', 'aria-label': 'Paint' }, TYPES[id].schemes.map((sc, i) => { const need = save.paintLevel(i, id), lock = !any && need > lv; return h('button', { id: `paint-${i}`, role: 'radio', 'aria-checked': String(i === (o.paint ?? rec.scheme)), 'aria-disabled': lock ? 'true' : null, class: `paint ${lock ? 'locked' : ''}`, onclick: () => o.onPaint?.(i, lock) }, swatch(sc), h('span', {}, sc.name, lock ? h('em', {}, `Level ${need}`) : null)); }))),
     own ? level(save, id) : null, h('p', { class: 'about' }, a.text), own && rec.sorties ? h('p', { class: 'record' }, `Your record: ${num(rec.kills)} aircraft and ${num(rec.ground)} ground targets in ${num(rec.sorties)} ${rec.sorties === 1 ? 'sortie' : 'sorties'}.`) : null, o.body);
 }
-export function level(save, id) { const l = save.level(id), x = save.air(id).xp, a = LEVELS[l - 1], b = LEVELS[l]; return h('section', { class: 'level' }, h('h3', {}, `Level ${l}`), l < 5 ? [h('span', { class: 'bar', role: 'img', 'aria-label': `${num(x - a)} of ${num(b - a)} points` }, h('i', { style: `width:${clamp((x - a) / (b - a)) * 100}%` })), h('p', {}, `${num(b - x)} points to level ${l + 1}: ${save.news(id, l, l + 1).join(', ').toLowerCase().replace(/loadout: /g, '').replace(/^./, (c) => c.toUpperCase())}.`)] : h('p', {}, 'Fully worked up. Everything is unlocked.')); }
+export function level(save, id) { const l = save.level(id), x = save.air(id).xp, N = stepsOf(id), a = N[l - 1], b = N[l]; return h('section', { class: 'level' }, h('h3', {}, `Level ${l}`), l < 5 ? [h('span', { class: 'bar', role: 'img', 'aria-label': `${num(x - a)} of ${num(b - a)} points` }, h('i', { style: `width:${clamp((x - a) / (b - a)) * 100}%` })), h('p', {}, `${num(b - x)} points to level ${l + 1}: ${save.news(id, l, l + 1).join(', ').toLowerCase().replace(/loadout: /g, '').replace(/^./, (c) => c.toUpperCase())}.`)] : h('p', {}, 'Fully worked up. Everything is unlocked.')); }
 export { NATIONS, parentOf };

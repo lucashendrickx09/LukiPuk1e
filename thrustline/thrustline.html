@@ -16324,7 +16324,7 @@ void main(){ ${SPOT("tile")}
     ru: { name: "Russia", short: "Russia", start: "mig23ml", air: ["mig29", "su27", "su57"], multi: ["su25", "mig31", "su35"], bomb: ["tu95ms", "tu160", "pakda"], sea: ["su33"] },
     eu: { name: "Europe", short: "Europe", start: "miragef1", air: ["mirage2000", "gripen", "typhoon"], multi: ["seaharrier", "tornado", "rafale"], bomb: ["vulcan", "mirage4p", "neuron"], sea: ["superetendard"] }
   };
-  var COST = [0, 2600, 7200, 15e3];
+  var COST = [0, 9e3, 26e3, 55e3];
   var parentOf = (id) => {
     const a = A[id], n3 = NATIONS[a.nation];
     if (a.line === "start") return null;
@@ -40242,7 +40242,23 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
 
   // src/ui/save.js
   var KEY = "thrustline.1";
-  var LEVELS = [0, 900, 2200, 4200, 7e3];
+  var LEVELS = [1, 3, 5.5, 6].map((k) => [0, 900, 2200, 4200, 7e3].map((v) => v * k));
+  var stepsOf = (id) => LEVELS[AIRCRAFT[id].rank];
+  var PACE2 = 2;
+  var WAS = { cost: [0, 2600, 7200, 15e3], steps: LEVELS[0] };
+  function repace(o) {
+    for (const id in o.air) {
+      const a = o.air[id], W16 = WAS.steps, N4 = stepsOf(id);
+      let l = 0;
+      while (l < 4 && a.xp >= W16[l + 1]) l++;
+      a.xp = l === 4 ? Math.round(N4[4] + a.xp - W16[4]) : Math.floor(N4[l] + (a.xp - W16[l]) / (W16[l + 1] - W16[l]) * (N4[l + 1] - N4[l]));
+    }
+    for (const id in o.prog) {
+      const r = AIRCRAFT[id].rank;
+      if (r) o.prog[id] = Math.floor(o.prog[id] * COST[r] / WAS.cost[r]);
+    }
+    o.pace = PACE2;
+  }
   var PERKS = [null, null, { t: "Tougher airframe", d: "Takes 8% more damage" }, { t: "Better g-suit", d: "Stays awake half a g longer" }, { t: "Armoured tanks", d: "Takes another 8% more damage" }, { t: "Crew chief\u2019s best", d: "A further third of a g" }];
   var SKILLS = [{ v: 0, n: "Rookie", k: 0.2, pay: 0.8, d: "Slow to react, poor shots" }, { v: 1, n: "Regular", k: 0.45, pay: 1, d: "A fair fight" }, { v: 2, n: "Veteran", k: 0.7, pay: 1.25, d: "Good shots who watch their tails" }, { v: 3, n: "Ace", k: 0.95, pay: 1.55, d: "Expect to be shot down" }];
   function sound(n3, f) {
@@ -40255,7 +40271,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     return { carrier: D.carriers.includes(o.carrier) ? o.carrier : D.carriers[0], ships, form: FORMS[o.form] ? o.form : "ring" };
   }
-  var fresh2 = () => ({ v: 1, at: 0, era: 0, page: "war", nation: "us", jet: { us: "f5e", ru: "mig23ml", eu: "miragef1" }, own: ["f5e", "mig23ml", "miragef1"], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: "f15a", ru: "mig29", eu: "mirage2000" }, air: {}, feats: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: "battle", map: "skarnvik", when: "evening", enemy: "ru", skill: 1, size: 8, start: "air", launch: "deck", foe: null, guns: false }, fleet: Object.fromEntries(Object.keys(NATIONS).map((n3) => [n3, sound(n3)])), deck: {}, raid: {}, camp: null, campEra: 0, set: { quality: "auto", res: "auto", wear: 1, units: "metric", sens: 1, invert: false, shake: 1, strain: true, slowmo: true, voice: true, chatter: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: "right", landing: "guide", help: 2, trigger: "touch", ride: "key", fps: false } });
+  var fresh2 = () => ({ v: 1, pace: PACE2, at: 0, era: 0, page: "war", nation: "us", jet: { us: "f5e", ru: "mig23ml", eu: "miragef1" }, own: ["f5e", "mig23ml", "miragef1"], prog: {}, bank: { us: 0, ru: 0, eu: 0 }, next: { us: "f15a", ru: "mig29", eu: "mirage2000" }, air: {}, feats: {}, total: { battles: 0, wins: 0, kills: 0, ground: 0, deaths: 0, time: 0 }, seen: {}, sortie: { mode: "battle", map: "skarnvik", when: "evening", enemy: "ru", skill: 1, size: 8, start: "air", launch: "deck", foe: null, guns: false }, fleet: Object.fromEntries(Object.keys(NATIONS).map((n3) => [n3, sound(n3)])), deck: {}, raid: {}, camp: null, campEra: 0, set: { quality: "auto", res: "auto", wear: 1, units: "metric", sens: 1, invert: false, shake: 1, strain: true, slowmo: true, voice: true, chatter: true, vol: { all: 0.8, engine: 0.8, fx: 1, music: 0.6 }, keys: {}, side: "right", landing: "guide", help: 2, trigger: "touch", ride: "key", fps: false } });
   var known = (id) => !!AIRCRAFT[id];
   var AIR2 = { xp: 0, load: 0, raid: 0, scheme: 0, kills: 0, ground: 0, deaths: 0, sorties: 0 };
   var obj2 = (o) => o && typeof o === "object" ? o : {};
@@ -40280,6 +40296,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (o.next[n3] && (!known(o.next[n3]) || o.own.includes(o.next[n3]))) o.next[n3] = null;
     }
     for (const id of o.own) delete o.prog[id];
+    if (!(d.pace >= PACE2)) repace(o);
     o.fleet = Object.fromEntries(Object.keys(NATIONS).map((n3) => [n3, sound(n3, obj2(d.fleet)[n3])]));
     o.deck = Object.fromEntries(Object.entries(obj2(d.deck)).filter(([n3, id]) => NATIONS[n3] && AIRCRAFT[id]?.cv && AIRCRAFT[id].nation === n3));
     o.raid = Object.fromEntries(Object.entries(obj2(d.raid)).filter(([n3, id]) => NATIONS[n3] && AIRCRAFT[id]?.nation === n3));
@@ -40420,9 +40437,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       return this.d.air[id] ??= { ...AIR2 };
     }
     level(id) {
-      const x = this.air(id).xp;
+      const x = this.air(id).xp, N4 = stepsOf(id);
       let l = 1;
-      while (l < 5 && x >= LEVELS[l]) l++;
+      while (l < 5 && x >= N4[l]) l++;
       return l;
     }
     ups(id) {
@@ -40594,7 +40611,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     );
   }
   function level2(save, id) {
-    const l = save.level(id), x = save.air(id).xp, a = LEVELS[l - 1], b = LEVELS[l];
+    const l = save.level(id), x = save.air(id).xp, N4 = stepsOf(id), a = N4[l - 1], b = N4[l];
     return h("section", { class: "level" }, h("h3", {}, `Level ${l}`), l < 5 ? [h("span", { class: "bar", role: "img", "aria-label": `${num(x - a)} of ${num(b - a)} points` }, h("i", { style: `width:${clamp((x - a) / (b - a)) * 100}%` })), h("p", {}, `${num(b - x)} points to level ${l + 1}: ${save.news(id, l, l + 1).join(", ").toLowerCase().replace(/loadout: /g, "").replace(/^./, (c) => c.toUpperCase())}.`)] : h("p", {}, "Fully worked up. Everything is unlocked."));
   }
 
@@ -40824,7 +40841,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       C7 ? null : page("Carrier command", P3("Here you are the captain. The list shows your flights, two aircraft each. Choose one, then ", touch ? "tap" : "click", " the chart: open sky for a patrol, an enemy ship for a strike, an enemy aircraft to go after it. The buttons do the same and pick the target for you."), P3("Nobody takes off while the ship turns. Aircraft come home by themselves when fuel or weapons run out, land, and are filled up again. Changing between weapons against ships and aircraft takes time, so think ahead."), P3("Choose \u201CThe ship\u201D to steer the fleet, fire its missiles and let go of decoys when missiles are close. Sink the marked ships before the time is up, and do not lose your carrier."), P3("\u201CFly it yourself\u201D puts you in the cockpit, even on the catapult. ", touch ? "Tap Bridge" : K("done"), " takes you back, and the pilot flies on.", touch ? null : " On the bridge, the number keys choose a flight, M enlarges the chart and V changes the view.")),
       page("Stealth missions", P3("Alone, at night, with a target deep behind their radars. The dotted line on your scope is a way through; the circles show how far each radar can see you at this moment, and the cones show where their fighters are looking."), P3("The bar at the top fills while somebody is picking you up. Leave the circle and it empties again. Let it fill, and fighters come for you until nobody has seen you for twenty seconds."), P3("Low over the ground and behind hills you are hardest to find. Open bomb doors give you away, so drop everything in one run and turn. A radar can also be bombed: then nobody is looking."), P3("A stealth bomber can slip through high up. The big old bombers cannot hide. They fly low and bring an escort.")),
       page(C7 ? "Bunker busters" : "Bunker busters and nuclear bombs", P3("A shelter, a silo or a bunker laughs at ordinary bombs. A bunker buster needs a direct hit, and height: from two thousand metres up it goes in to its full depth."), P3("The weapons you load decide the target: the more concrete they break, the deeper it lies."), C7 ? P3("Nuclear bombs exist, but nobody sells us those, and nobody should.") : [P3("A nuclear bomb falls on a parachute, which gives you about forty seconds. Turn away at once, open the throttle and dive a little for speed. The wave catches whoever stays to look."), P3("Nuclear loads are for stealth missions and free flight only.")]),
-      C7 ? null : page("Points and progress", P3("You score for aircraft, ground targets and assists. The same points move you towards your next aircraft and raise the level of the jet you flew, which brings better weapons, new paint and small improvements."), P3("Veterans and aces pay more. Winning pays 30% more. Carrier school pays half and free flight a quarter."), P3("Every aircraft can be taken up for a test flight, whether you own it or not.")),
+      C7 ? null : page("Points and progress", P3("You score for aircraft, ground targets and assists. The same points move you towards your next aircraft and raise the level of the jet you flew, which brings better weapons, new paint and a tougher aircraft."), P3("The way to the next one is long, so stay with a jet you like: it reaches its best level at about the time the next in its line arrives. Later aircraft take longer than early ones."), P3("Veterans and aces pay more. Winning pays 30% more. Carrier school pays half and free flight a quarter."), P3("Every aircraft can be taken up for a test flight, whether you own it or not.")),
       page(touch ? "On a phone or tablet" : "Other controls", touch ? [P3("One thumb steers, the other fights. Drag on the empty part of the screen to look around. Slide the throttle to the top for reheat."), P3("Tap ", K("cam"), " to change the view, ", K("padlock"), " to keep your target in sight and ", K("map"), " for the map. Hold ", K("zoom"), " to look closer."), P3("Turn the phone sideways for more room.")] : [P3(K("cam"), " changes the view, ", K("look"), " looks around, ", K("padlock"), " keeps your target in sight, ", K("zoom"), " zooms in."), P3(K("map"), " shows the map, ", K("score"), " the scores, ", K("radar"), " silences your radar so nobody hears it. Hold ", K("eject"), " to eject."), P3("Gamepads work too: left stick to fly, triggers for throttle, shoulder buttons for gun and missiles. Hold A to fly after the target and Y to follow a missile; a tap on Y changes the view.", C7 ? " On the D-pad, hold up to skip ahead and down to end a finished mission." : "")])
     );
   }
