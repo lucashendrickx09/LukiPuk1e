@@ -42,7 +42,7 @@ export const CLOTH = {
 /** Help that can be called on the radio, and what it costs. An aircraft shot down is worth one, smaller things a part of it. */
 export const CALLS = {
   sweep: { n: 'Radar picture', d: 'Every enemy aircraft on your scope for 45 seconds', cost: 1 },
-  rearm: { n: 'Quick rearm', d: 'Weapons, gun and decoys filled up where you are', cost: 2 },
+  rearm: { n: 'Crew standing by', d: 'After your next landing the ground crew needs only three seconds', cost: 1 },
   flight: { n: 'Reinforcements', d: 'Two good pilots join your wing', cost: 3 },
   strike: { n: 'Missile strike', d: 'Six cruise missiles for the marked target, or the nearest', cost: 3 },
   atom: { n: 'Nuclear strike', d: 'One warhead for their busiest position. Keep away from it', cost: 7 },

@@ -21,7 +21,7 @@ export const TALK = {
   vip: ['We have company back here!', 'Somebody is shooting at the freight!', 'Would one of you kindly look behind us?', 'This was not in the contract!'],
   // control, on the ground or on the ship
   sweep: ['Here is everything we have on them.', 'Sending you the whole picture.', 'All of them, on your scope now.'],
-  rearm: ['The crew chief says this never happened.', 'Full load. Do not ask how.', 'You are full again. Go.'],
+  rearm: ['Everything is laid out beside the runway. Come home.', 'The crew is waiting for you. Land when you can.', 'They have a bet on how fast they can do it. Bring her in.'],
   flight: ['Two more are on their way to you.', 'Sending you two of our best.', 'Help is coming up behind you.'],
   strike: ['Missiles are away. Watch the skyline.', 'Six on their way. Keep clear.', 'Strike is coming in from our side.'],
   atom: ['Release confirmed. Do not go near the target.', 'One is on its way. Turn away and do not look at it.'],

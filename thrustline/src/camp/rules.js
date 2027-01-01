@@ -45,7 +45,7 @@ export const BUILD = {
 };
 export const UP_MAX = [1, 1, 2, 2, 3], REST = [32, 38, 44, 52, 62];
 const ARMS = ['Guns, simple missiles, bombs and rockets', 'Laser bombs and guided missiles for the ground', 'Active radar missiles and missiles against ships', 'Glide bombs and heavy guided bombs', 'Cruise missiles and bunker busters'];
-const TOWER = ['A mechanic who rearms you in the air', 'A radar picture of the whole sky', 'Two more fighters when you call', 'A strike from the sea when you call', 'One support point in hand at take-off'];
+const TOWER = ['A ground crew ready and waiting when you land', 'A radar picture of the whole sky', 'Two more fighters when you call', 'A strike from the sea when you call', 'One support point in hand at take-off'];
 /** Which calls the tower can answer at each level. */
 export const HELP = [['rearm'], ['rearm', 'sweep'], ['rearm', 'sweep', 'flight'], ['rearm', 'sweep', 'flight', 'strike'], ['rearm', 'sweep', 'flight', 'strike']];
 /** Pressure that builds up per day: the Cordon finds the field sooner when nobody is listening. */

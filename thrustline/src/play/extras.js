@@ -56,7 +56,7 @@ export class Extras {
     else if (e === 'dropped') { if (d.p.team === 0) this.tell(d.p.name, pick(TALK.bombs), { rank: 2 }); }
     else if (e === 'order') { if (d.no) { g.hud.note(d.no, 1); S?.ui('deny'); } else if (d.off) this.talk(d.by?.name ?? '', 'off', { rank: 2 }); else if (d.done) { if (d.by) this.talk(d.by.name, 'done', { rank: 2 }); } else this.talk(d.by.name, d.k === 'ground' && b.naval ? 'sea' : d.k, { rank: 2, loud: true }); }
     else if (e === 'call') { S?.ui('call'); this.talk(C, d.k, { rank: 3, loud: true }); if (d.k === 'strike' || d.k === 'atom') { const m = d.l?.[0]; if (m) this.follow(m); g.hud.note(d.k === 'atom' ? `Nuclear missile on its way to ${d.site?.name ?? 'their base'}` : `Missiles on their way to the ${d.u.name}`); } else if (d.k === 'sweep') g.hud.note(d.n ? `${d.n} enemy aircraft on your scope` : 'No enemy aircraft in the air'); }
-    else if (e === 'wave' && b.mode === 'waves') { if (d.done) g.say(`Wave ${d.n} beaten`, 'Weapons and decoys filled up', 2.6); else { g.say(`Wave ${d.n}`, d.ace ? `${d.count} coming, and ${d.ace.name} is with them` : `${d.count} coming, ${type(d.id)} among them`, 3, true); S?.ui('raid'); } }
+    else if (e === 'wave' && b.mode === 'waves') { if (d.done) g.say(`Wave ${d.n} beaten`, d.rest ? 'The next one is a while off. Go home and reload' : 'You still have weapons. The next one is close', 3.2); else { g.say(`Wave ${d.n}`, d.ace ? `${d.count} coming, and ${d.ace.name} is with them` : `${d.count} coming, ${type(d.id)} among them`, 3, true); S?.ui('raid'); } }
     else if ((e === 'launch' || e === 'bomb') && d.p === me) this.follow(d.m ?? d.o); else if (e === 'over') this.toggle(false);
   }
   /** Something of the player's to look after. */

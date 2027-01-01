@@ -184,7 +184,7 @@ export const REGIONS = [
         bonus: [{ k: 'ground', n: 4 }, { k: 'whole' }] },
       { id: 'da3', loot: 'scrap', n: 'The Auction', when: 'evening', kit: 'air', from: [0.16, 0, 4500], x: 1.3,
         brief: 'The Cordon has put a price on each of us. I did the sums: you are worth more than the building. Every freelance pilot in Dahrat is in the air tonight, looking for his commission.',
-        steps: [down('Shoot down the bidders', [['mirage2000', 2, { skill: -0.06 }]], { more: [{ left: 0, foes: [['f16c', 1], ['mirage2000', 1]], say: [['toll', 'Going twice.', 1]] }, { left: 0, foes: [['su27', 2, { ir: 1 }]], say: [['ines', 'Two more bids from the back of the room.']] }], done: [['ines', 'Sold to nobody. The house keeps the chief.']] })],
+        steps: [down('Shoot down the bidders', [['mirage2000', 2, { skill: -0.12 }]], { more: [{ left: 0, foes: [['f16c', 1, { skill: -0.12 }], ['mirage2000', 1, { skill: -0.12 }]], say: [['toll', 'Going twice.', 1]] }, { left: 0, foes: [['su27', 2, { ir: 1, skill: -0.12 }]], say: [['ines', 'Two more bids from the back of the room.']] }], done: [['ines', 'Sold to nobody. The house keeps the chief.']] })],
         bonus: [{ k: 'kills', n: 3 }, { k: 'self' }] },
       { id: 'da4', n: 'Borrowed Shadow', when: 'night', kit: 'covert', covert: true, job: 'blind', watch: 0, guards: 0, ease: 0.5, pool: ['mirage2000', 'f15a'], loan: { id: 'b2a', load: 0 }, solo: 1, x: 1.3,
         brief: 'A friend of Yusra’s has left a B-2 in our hangar. Do not ask. It has to be back by six. While it is here: the Cordon’s early-warning radar stands behind the mesas, and it has never once seen one of these.',

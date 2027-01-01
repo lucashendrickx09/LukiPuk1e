@@ -116,7 +116,7 @@ export function navyRules(b, dt) {
   if (mode === 'command') { b.captain.step(dt); if (b.done >= b.need && !b.over && (b.sunkT1 = (b.sunkT1 ?? 0) + dt) > 4) { b.captain.leave(); return b.finish(0); } if (b.limit && b.time > b.limit - 0.05 && !b.over) { b.captain.leave(); return b.finish(b.done * 2 >= b.need ? 0 : -1); } duel(b, dt, [1]); }
   if (mode === 'hunt') duel(b, dt, [0]);
   if (mode === 'guard') {
-    const on = b.planes.filter((p) => p.team === 1 && p.alive && !p.out), left = on.some((p) => p.groups.some((g) => g.n > 0 && g.w.sea)), sky = b.shots.missiles.some((m) => m.w.sea && m.team === 1); if (b.waveT != null) { if ((b.waveT -= dt) <= 0) { b.waveT = null; b.wave++; attackers(b); } } else if (!left && !sky && on.length < 2 || (b.quiet = left || sky ? 0 : (b.quiet ?? 0) + dt) > 45) { b.quiet = 0; if (b.wave >= b.waves) return b.finish(0); b.waveT = b.wave ? 14 : 5; b.ev('wave', { n: b.wave, of: b.waves, done: true }); } if (b.tickets[0] <= 0) return b.finish(1);
+    const on = b.planes.filter((p) => p.team === 1 && p.alive && !p.out), left = on.some((p) => p.groups.some((g) => g.n > 0 && g.w.sea)), sky = b.shots.missiles.some((m) => m.w.sea && m.team === 1); if (b.waveT != null) { if ((b.waveT -= dt) <= 0) { b.waveT = null; b.wave++; attackers(b); } } else if (!left && !sky && on.length < 2 || (b.quiet = left || sky ? 0 : (b.quiet ?? 0) + dt) > 45) { b.quiet = 0; if (b.wave >= b.waves) return b.finish(0); b.waveT = b.wave ? 24 : 5; b.ev('wave', { n: b.wave, of: b.waves, done: true }); } if (b.tickets[0] <= 0) return b.finish(1);
   }
 }
 /** Now and then a ship lets go of its own missiles against the other fleet. */

@@ -126,8 +126,6 @@ export class Plane {
   wants(park) { return this.groups.some((g) => g.n < g.max) || this.gun.ammo < this.gun.max * 0.7 || (this.tail && this.tail.ammo < this.tail.max * 0.5) || this.cm.flare < this.decoys(0) * 0.6 || this.cm.chaff < this.decoys(1) * 0.6 || this.f.fuel < this.spec.fuel * 0.35 || (park && (this.hp < this.maxHp * 0.97 || this.radarOut || this.gunOut)); }
   /** How many flares (0) or chaff bundles (1) fit in. */
   decoys(i) { return 2 * Math.round((this.spec.cm[i] * (this.ups.cm ?? 1)) / 2); }
-  /** New weapons, rounds and fuel without repairs. */
-  restock() { for (const g of this.groups) { for (const i of g.items) { i.rounds = i.w.kind === 'rocket' ? i.w.pod : 1; i.gone = false; } g.n = g.max; } this.gun.ammo = this.gun.max; if (this.tail) this.tail.ammo = this.tail.max; this.cm.flare = this.decoys(0); this.cm.chaff = this.decoys(1); this.f.fuel = Math.max(this.f.fuel, this.spec.fuel * 0.6); this.weigh(); }
 
   // ---- weapons release -------------------------------------------------------------
   release() {

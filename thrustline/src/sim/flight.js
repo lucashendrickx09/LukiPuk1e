@@ -62,7 +62,7 @@ const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3
 export class Flight {
   /** gear: wheel positions in body coordinates [{x,y,z}] (nose wheel first). */
   constructor(id, { fuel = 0.6, stores = [], wheels = null, len = 15, hull = null } = {}) {
-    this.id = id; this.P = perf(id); this.s = this.P.s; this.len = len; const hs = this.s.span * 0.48; this.hull = hull ?? [[0, -0.75, -len * 0.42], [0, -0.75, 0], [0, -0.2, len * 0.36], [hs, 0, len * 0.12], [-hs, 0, len * 0.12]]; // where the airframe meets the ground
+    this.id = id; this.P = perf(id); this.s = this.P.s; this.big = this.s.m > 5e4; this.len = len; const hs = this.s.span * 0.48; this.hull = hull ?? [[0, -0.75, -len * 0.42], [0, -0.75, 0], [0, -0.2, len * 0.36], [hs, 0, len * 0.12], [-hs, 0, len * 0.12]]; // where the airframe meets the ground
     this.pos = new THREE.Vector3(); this.vel = new THREE.Vector3(); this.quat = new THREE.Quaternion(); this.w = new THREE.Vector3(); // body rates
     this.ctl = { pitch: 0, roll: 0, yaw: 0, thr: 0.8, brake: 0, flap: 0, over: false, steer: 0, wheel: 0 };
     this.fuel = this.s.fuel * fuel; this.tankFuel = 0; this.stores = stores; this.spool = 0.8; this.ab = 0; this.gear = 0; this.gearT = 0; this.flap = 0; this.brake = 0; this.sweep = 0; this.nozzle = 0; this.nozT = 0; this.conv = 0; this.aid = null; this.exit = false; this.slow = 0; this.trim = 0; this.lup = 0; this.ref = null; this.deckV = new THREE.Vector3(); this.deck = null; this.gspeed = 0; this.hook = 0; this.hookT = 0;
@@ -95,7 +95,7 @@ export class Flight {
       const a = this.aid, m = this.mass, na = this.nozzle * DEG, up = Math.max(0.5, this.fwd.y * Math.cos(na) + this.up.y * Math.sin(na)), max = P.thrust(M, A, 1) * lift * (1 - e0), need = this.onGround && a.vy < 0.3 ? 0 : (Math.max(0, m * (G0 + clamp((a.vy - this.vel.y + this.deckV.y) * 1.3, -4, 4.5)) - this.lup)) / up / Math.max(1, max); ask = lerp(dryC, Math.max(this.onGround ? 0.12 : 0.3 + this.slow * 0.25, Math.pow(clamp((need - 0.03) / 0.97), 0.8)), hov); rate = lerp(rate, 2.4, hov); this.spare = 1 - (m * G0 - this.lup) / up / Math.max(1, max); if (!s.stovl || this.conv > 0.95) { this.dump = this.spare < (this.onGround ? 0.065 : 0.05) && this.fuel > s.fuel * 0.09; if (this.dump) this.fuel -= dt * (this.onGround ? 420 : 75); } } else this.dump = false;
     this.spool = approach(this.spool, ask, dt * rate); this.ab = approach(this.ab, this.spool > 0.96 ? abC : 0, dt * 1.6);
     const dry = P.thrust(M, A, 1), wet = P.ab ? P.thrust(M, A, 2) : dry, health = 1 - e0;
-    const T = ((0.03 + 0.97 * Math.pow(this.spool, 1.25)) * dry * lift * (out ? 0 : 1) + this.ab * Math.max(0, wet - dry)) * health * (this.boost ?? 1); this.thrust = T;
+    const T = ((0.03 + 0.97 * Math.pow(this.spool, 1.25)) * dry * lift * (out ? 0 : 1) + this.ab * Math.max(0, wet - dry)) * health * (this.boost ?? 1) * (this.big && this.onGround && !this.deck && c.thr > 0.95 ? 1.7 : 1); this.thrust = T; // bombers get a push down the runway
     const burn = (T - this.ab * Math.max(0, wet - dry) * health) * 2.3e-5 + this.ab * wet * health * 3.4e-5; let used = (burn + this.leak) * dt; if (this.tankFuel > 0) { const u = Math.min(this.tankFuel, used); this.tankFuel -= u; used -= u; } this.fuel = Math.max(0, this.fuel - used);
     const m = this.mass;
     // ---- airflow
@@ -149,6 +149,7 @@ export class Flight {
         _t.applyQuaternion(_q.copy(this.quat).conjugate()); const Ix = m * (this.len * 0.2) ** 2, Iz = m * (this.s.span * 0.16) ** 2, Iy = Ix * 1.1; const tx = wh.y * _t.z - wh.z * _t.y, tz = wh.x * _t.y - wh.y * _t.x, ty = wh.z * _t.x - wh.x * _t.z; this.w.x = clamp(this.w.x + (tx / Ix) * dt, -3, 3); this.w.z = clamp(this.w.z + (tz / Iz) * dt, -4, 4); this.w.y = clamp(this.w.y + (ty / Iy) * dt * 0.35, -2, 2);
       }
       if (hitN > 0) { this.onGround = true; const V = this.gspeed, sm = Math.min(1, dt * 5); this.w.y += (-this.ctl.yaw * clamp(V / 7, 0, 1) * lerp(0.75, 0.07, smooth(12, 90, V)) - this.w.y) * sm; this.w.x *= 1 - dt * 1.6; this.w.z *= 1 - dt * 2.6; if (!this.s.vtol || this.nozzle < 30) this.w.z += -this.right.y * dt * 3;
+        if (this.ctl.wheel > 0.5 && this.ctl.thr < 0.1 && V > 14 && !this.deck) { const k = 1 - (dt * 3.4) / V; this.vel.x *= k; this.vel.z *= k; } // a brake parachute, or the engines in reverse
         if (this.ctl.wheel > 0.9 && this.ctl.thr < 0.1 && this.gspeed < 0.6 && !(this.nozT > 60)) { this.vel.x = this.deckV.x; this.vel.z = this.deckV.z; } // brakes on: it stays where it stands
         // on the wheels the nose stops rising just before the tail would scrape
         const mw = this.main, tl = this.hull[2], lim = Math.atan2(tl[1] - mw.y - 0.15, tl[2] - mw.z), up = Math.asin(clamp(this.fwd.dot(flat), -1, 1)); if (up > lim * 0.55) this.w.x = Math.min(this.w.x, (lim * 0.86 - up) * 5); }

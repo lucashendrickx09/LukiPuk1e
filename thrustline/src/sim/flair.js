@@ -8,6 +8,7 @@ import { WEAPONS } from '../data/weapons.js';
 import { clamp, lerp } from '../lib/util.js';
 import { lane, wayIn } from './approach.js';
 import { defendBase } from './ground.js';
+import { need } from './field.js';
 import { tailCos } from './sensors.js';
 
 const V3 = THREE.Vector3, _a = new V3();
@@ -99,7 +100,7 @@ export class Flair {
     const b = this.b, C = CALLS[k], p = this.p, no = (why) => { b.ev('refuse', { p, why }); return false; }; if (!C || !this.cfg.calls || !p?.alive || p.out) return false; if (this.calls + 1e-6 < C.cost) return no(`${C.n} needs ${C.cost} ${C.cost > 1 ? 'points' : 'point'} of support`); if (!this.can(k)) return no('There is nothing for them to hit'); const r = this[`do_${k}`](p); if (typeof r === 'string') return no(r); this.calls -= C.cost; this.asked[k] = (this.asked[k] ?? 0) + 1; b.ev('call', { k, ...(r ?? {}) }); return true;
   }
   do_sweep() { this.sweepT = this.b.time + 45; this.look(); return { n: this.b.planes.filter((q) => q.team && q.alive && !q.out).length }; }
-  do_rearm(p) { if (!p.wants(false)) return 'You have everything you can carry'; p.restock(); }
+  do_rearm() { if (this.b.ready) return 'The crew is already waiting for you'; this.b.ready = true; }
   /** What two friends from outside would come in. */
   pair() { const b = this.b; return this.two ??= [1, 0].map((k) => (b.naval ? this.deckJet(0, b.rank) : NATIONS[b.nations[0]].air[clamp(b.rank - 1 + k, 0, 2)])); }
   do_flight(p) { const b = this.b, l = []; for (let i = 0; i < 2; i++) { const id = this.pair()[i], s = b.slot({ team: 0, id, load: b.bestLoad(id, 0.8, false), skill: 0.8, scheme: b.mission ? 'ally' : 1, lives: 1, i: 6 + i, wing: true, extra: true, fi: ++this.fi }), q = b.spawn(s); this.put(q, p.pos.x - p.f.fwd.x * 5200 + p.f.right.x * (i ? 500 : -500), p.pos.z - p.f.fwd.z * 5200 + p.f.right.z * (i ? 500 : -500), Math.max(p.pos.y + 700, 2200), Math.atan2(p.f.fwd.x, -p.f.fwd.z)); l.push(s); } return { l }; }
@@ -160,8 +161,9 @@ export function waves(b) {
 }
 export function waveRules(b, dt) {
   const me = b.me, p = me.plane, F = b.flair; if (!p?.alive || p.out) { if (me.lives <= 0 && (b.fallT = (b.fallT ?? 0) + dt) > 3) b.finish(b.wave > 5 ? 0 : 1); return; } const left = b.planes.filter((q) => q.team === 1 && q.alive && !q.out); b.left = left.length; const hot = clamp((b.time - (b.waveAt ?? 0) - 12) / 30); for (const q of left) q.slot.press = Math.max(hot, q.slot.ace ? 0.6 : 0); // first the long shots, then they come in close
-  if (b.waveT != null) { if ((b.waveT -= dt) <= 0) { b.waveT = null; nextWave(b); } return; } if (left.length) return;
-  const n = b.wave; b.award(p, 60 + n * 40, 'Wave beaten'); if (n === 5) F.give('wave'); p.restock(); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.35); p.fire = 0; b.waveT = 9; b.ev('wave', { n, done: true }); b.ev('rearm', { p, air: true });
+  for (const q of left) if (q.pilot?.mode === 'home' && q.pos.distanceTo(p.pos) > 15000) { q.lander = null; q.out = true; b.gone(q); } // with nothing left to shoot they go home for good
+  if (b.waveT != null) { const h = b.homeOf(0), go = b.rest && (p.f.onGround || (need(p) && Math.hypot(p.pos.x - h.x, p.pos.z - h.z) < 14000)); if (go) b.waveT = Math.max(b.waveT, 25); else if (b.rest && !need(p)) { b.rest = false; b.waveT = Math.min(b.waveT, 15); } if ((b.waveT -= dt) <= 0) { b.waveT = null; nextWave(b); } return; } if (left.length) return;
+  const n = b.wave; b.award(p, 60 + n * 40, 'Wave beaten'); if (n === 5) F.give('wave'); b.rest = !!need(p) || p.hp < p.maxHp * 0.6 || p.groups.reduce((a, g) => a + g.n, 0) < p.groups.reduce((a, g) => a + g.max, 0) * 0.35; b.waveT = b.rest ? 90 : 14; b.ev('wave', { n, done: true, rest: b.rest });
 }
 function nextWave(b) {
   b.waveAt = b.time; const n = ++b.wave, R = b.R, F = b.flair, p = b.me.plane, c = Math.min(7, 2 + Math.floor((n - 1) * 0.5) - (n % 3 ? 0 : 1)), rank = clamp(b.rank - 1 + Math.floor((n + 1) / 3), 0, 3), k = clamp(b.skill * 0.55 + (n - 1) * 0.045, 0.05, 1), f = b.front[1], a0 = Math.atan2(-f.x, -f.z) + (R() - 0.5) * 1.9; b.slots = b.slots.filter((s) => s.team === 0 || !s.out);

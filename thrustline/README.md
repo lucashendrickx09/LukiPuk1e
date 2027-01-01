@@ -61,8 +61,11 @@ air force.
   effects scaled from published yields; the campaign has none.
 - Guns, heat-seeking and radar-guided missiles, bombs, rockets, guided weapons,
   cruise missiles, flares and chaff, radar and warning receiver, damage by zone,
-  blackouts, ejection, landing and rearming, wingmen you can call by radio, and
+  blackouts, ejection, wingmen you can call by radio, and
   opponents with names.
+- Ammunition is what you took off with. To reload, refuel or repair you land at
+  your base or on the carrier, by hand or with the automatic landing, and the
+  computer pilots have to do the same.
 - Progress is kept in the browser, or with the player's account when the page is
   opened on claude.ai.
 

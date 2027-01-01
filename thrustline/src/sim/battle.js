@@ -13,6 +13,7 @@ import { Ground, board, hullDist, stand, starts } from './deck.js';
 import { lane, wayIn } from './approach.js';
 import { Unit, defendBase, placeFleet, placeSite } from './ground.js';
 import { MISSIONS, findSea, fleetHurt, navyRules } from './navy.js';
+import { Tower, lineUp, refit, turnTime } from './field.js';
 import { covert } from './stealth.js';
 import { Flair, waveRules, waves } from './flair.js';
 import { Mission, crowd } from './mission.js';
@@ -46,7 +47,7 @@ const author = (own) => (own?.kind === 'plane' ? own : own?.owner ?? null);
 export class Battle {
   /** o: {mode, terrain, clouds, player:{id,load,scheme,ups}, nation, size, skill, seed, rank, foe:{id}, start} */
   constructor(o) {
-    Object.assign(this, { o, mode: o.mode ?? 'battle', terrain: o.terrain, clouds: o.clouds, skill: o.skill ?? 0.5, time: 0, planes: [], units: [], sites: [], slots: [], over: null, track: [new Map(), new Map()], ears: [], feed: [], acc: 0, wrecks: 0, nukes: [], dark: 0 }); o.terrain.uncut?.(); this.dry = o.terrain.map?.tree === 'scrub'; this.R = rng(o.seed ?? 1); this.shots = new Shots(this); this.nations = [o.nation ?? 'us', o.enemy ?? 'ru']; this.tickets = [100, 100]; this.start = [100, 100]; this.scanT = 0; this.dir = []; this.ground = new Ground(this); this.naval = !!(MODES[this.mode].naval || o.mission?.naval); const bs = (this.bases = (this.naval && findSea(o.terrain, this.R, this.mode === 'command' ? 42000 : this.mode === 'fleet' ? 34000 : 30000, this.mode === 'command')) || o.terrain.bases); this.front = [0, 1].map((t) => { const a = bs[t], b = bs[1 - t], l = Math.hypot(b.x - a.x, b.z - a.z); return { x: (b.x - a.x) / l, z: (b.z - a.z) / l, l, h: Math.atan2(b.x - a.x, -(b.z - a.z)) }; }); this.mid = { x: (bs[0].x + bs[1].x) / 2, z: (bs[0].z + bs[1].z) / 2 }; this.limit = MODES[this.mode].time; this.endless = this.mode === 'free'; this.rank = AIRCRAFT[o.player.id].rank; this.flair = new Flair(this); if (this.naval && MISSIONS[this.mode]) MISSIONS[this.mode](this); else this[`make_${this.mode}`](); this.flair.begin(); this.ease(o.help);
+    Object.assign(this, { o, mode: o.mode ?? 'battle', terrain: o.terrain, clouds: o.clouds, skill: o.skill ?? 0.5, time: 0, planes: [], units: [], sites: [], slots: [], over: null, track: [new Map(), new Map()], ears: [], feed: [], acc: 0, wrecks: 0, nukes: [], dark: 0 }); o.terrain.uncut?.(); this.dry = o.terrain.map?.tree === 'scrub'; this.R = rng(o.seed ?? 1); this.shots = new Shots(this); this.nations = [o.nation ?? 'us', o.enemy ?? 'ru']; this.tickets = [100, 100]; this.start = [100, 100]; this.scanT = 0; this.dir = []; this.ground = new Ground(this); this.naval = !!(MODES[this.mode].naval || o.mission?.naval); const bs = (this.bases = (this.naval && findSea(o.terrain, this.R, this.mode === 'command' ? 42000 : this.mode === 'fleet' ? 34000 : 30000, this.mode === 'command')) || o.terrain.bases); this.front = [0, 1].map((t) => { const a = bs[t], b = bs[1 - t], l = Math.hypot(b.x - a.x, b.z - a.z); return { x: (b.x - a.x) / l, z: (b.z - a.z) / l, l, h: Math.atan2(b.x - a.x, -(b.z - a.z)) }; }); this.mid = { x: (bs[0].x + bs[1].x) / 2, z: (bs[0].z + bs[1].z) / 2 }; this.limit = MODES[this.mode].time; this.endless = this.mode === 'free'; this.rank = AIRCRAFT[o.player.id].rank; this.flair = new Flair(this); this.tower = new Tower(this); if (this.naval && MISSIONS[this.mode]) MISSIONS[this.mode](this); else this[`make_${this.mode}`](); this.flair.begin(); this.ease(o.help);
   }
   /**
    * How hard the enemy goes at the player, by their skill and by how much help the player wants (0 to 2).
@@ -116,7 +117,7 @@ export class Battle {
   duel(dt) {
     const [a, b] = this.slots.map((s) => s.plane), up = a.alive && b.alive; this.phaseT += dt;
     if (this.phase === 'merge') { const d = _a.subVectors(b.pos, a.pos).length(), apart = _b.subVectors(b.vel, a.vel).dot(_a) > 0; if (!up || d < 450 || (this.phaseT > 4 && apart) || this.phaseT > 40) { this.phase = 'fight'; this.phaseT = 0; this.hold = false; this.ev('fight', {}); } }
-    else if (this.phase === 'fight') { if (!up || this.phaseT > 240) { this.phase = 'end'; this.late = up; this.phaseT = 0; } }
+    else if (this.phase === 'fight') { const dry = (p) => p.gun.ammo <= 0 && p.groups.every((g) => !g.n); this.dryT = up && dry(a) && dry(b) ? (this.dryT ?? 0) + dt : 0; if (!up || this.phaseT > 240 || this.dryT > 12) { /* nobody lands in a duel: with both of them empty the round is a draw */ this.dryT = 0; this.phase = 'end'; this.late = up; this.phaseT = 0; } }
     else if (this.phase === 'end') { if (this.phaseT > 3.2 || this.late) { const win = a.alive === b.alive ? -1 : a.alive ? 0 : 1; if (win >= 0) this.wins[win]++; this.phase = 'pause'; this.phaseT = 0; this.ev('score', { win, wins: this.wins, late: this.late }); } }
     else if (this.phaseT > 2.6) { const top = Math.max(...this.wins); if (top >= this.first) return this.finish(this.wins[0] === top ? 0 : 1); this.newRound(); }
   }
@@ -143,15 +144,15 @@ export class Battle {
   bump() { const P = this.planes; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j]; if (a.out || b.out || a.f.onGround || b.f.onGround) continue; const r = (a.spec.len + b.spec.len) * 0.2; if (a.pos.distanceToSquared(b.pos) < r * r && !(a.pilot && b.pilot && a.team === b.team)) { a.hurt(300, 'body', b.team !== a.team ? b : null, 'ram'); b.hurt(300, 'body', a.team !== b.team ? a : null, 'ram'); } } }
   bounds(dt) { for (const p of this.planes) { const d = Math.max(Math.abs(p.pos.x - this.mid.x), Math.abs(p.pos.z - this.mid.z)); if (d > 58000 && p.player && this.mode !== 'free' && !this.peace) { p.away = (p.away ?? 0) + dt; if (p.away > 45) { p.away = 0; p.kill('left the area'); p.explode(); } } else p.away = 0; } }
 
-  /** The player rearms low over the home field, or parks on it for repairs as well. */
+  /** New weapons, fuel and repairs for whoever has landed at home and stands still. Nothing of it comes back in the air. */
   service(dt) {
-    const p = this.me?.plane; if (!p?.alive || p.out || this.mode === 'duel' || (this.endless && !this.naval)) return; const b = this.homeOf(p.team), f = p.f, sea = this.naval, near = Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 4200, park = near && f.onGround && f.gspeed < 4 && !(p.rail && p.rail.kind !== 'trap') && (!sea || f.deck), low = near && !f.onGround && p.pos.y - b.y < 900 && !(sea && f.gear > 0.5); if (p.fresh && !f.onGround) p.fresh = false; if (sea && park) return p.fresh ? undefined : this.crewWork(p, dt); if (this.endless) return; this.nearBase = near;
-    if ((park || low) && p.wants(park)) { p.fill = Math.min(1, (p.fill ?? 0) + dt / (park ? 5 : sea ? 15 : 8)); if (p.fill >= 1) { p.fill = 0; if (park) { p.arm(p.loadIndex, 0.65); p.f.fuel = Math.max(p.f.fuel, p.spec.fuel * 0.65); } else p.restock(); this.ev('rearm', { p, park }); } } else p.fill = Math.max(0, (p.fill ?? 0) - dt * 0.6);
+    this.tower.step(dt); const p = this.me?.plane; if (!p?.alive || p.out || this.mode === 'duel' || (this.endless && !this.naval)) return; const b = this.homeOf(p.team), f = p.f, sea = this.naval, near = Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 4200, park = near && f.onGround && f.gspeed < 4 && !(p.rail && p.rail.kind !== 'trap') && (!sea || f.deck); if (p.fresh && !f.onGround) p.fresh = false; if (sea && park) return p.fresh ? undefined : this.crewWork(p, dt); if (this.endless) return; this.nearBase = near;
+    if (park && !sea && f.ctl.thr < 0.25 && p.wants(true)) { if (!p.fill) { p.turn = turnTime(p, false, this.ready); this.ev('crew', { p }); } p.fill = Math.min(1, (p.fill ?? 0) + dt / p.turn); if (p.fill >= 1) { p.fill = 0; this.ready = false; refit(p); lineUp(p, b); this.ev('rearm', { p, park: true }); this.ev('lined', { p }); } } else p.fill = Math.max(0, (p.fill ?? 0) - dt * 0.6);
   }
 
   /** On deck after a landing: repairs, weapons and fuel, then back to a catapult or a take-off line. */
   crewWork(p, dt) {
-    this.nearBase = true; const f = p.f, u = f.deck; if (p.rail?.kind === 'trap' && p.rail.phase !== 'stop') return; if (f.ctl.thr > 0.25 && !p.rail) { p.fill = 0; return; } if (!p.fill) this.ev('deck', { p, u, what: 'park' }); p.fill = Math.min(1, (p.fill ?? 0) + dt / (p.rail ? 6.5 : 5)); if (p.fill < 1) return; p.fill = 0; p.arm(p.loadIndex, 0.65); const s = starts(p, u)[0]; if (s) board(p, u, s[0], s[1]); this.ev('rearm', { p, park: true, deck: u }); this.ev('deck', { p, u, what: 'respot' });
+    this.nearBase = true; const f = p.f, u = f.deck; if (p.rail?.kind === 'trap' && p.rail.phase !== 'stop') return; if (f.ctl.thr > 0.25 && !p.rail) { p.fill = 0; return; } if (!p.fill) { p.turn = this.endless ? 5 : turnTime(p, true, this.ready); this.ev('deck', { p, u, what: 'park' }); } p.fill = Math.min(1, (p.fill ?? 0) + dt / p.turn); if (p.fill < 1) return; p.fill = 0; this.ready = false; refit(p); const s = starts(p, u)[0]; if (s) board(p, u, s[0], s[1]); this.ev('rearm', { p, park: true, deck: u }); this.ev('deck', { p, u, what: 'respot' });
   }
 
   /** Everything an explosion on the ground touches. How it is counted: a strike called over the radio is the caller's. */

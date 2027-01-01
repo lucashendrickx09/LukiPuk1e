@@ -3,6 +3,7 @@
 //   node dev/human.mjs '{"mode":"duel","jet":"f5e","foe":"mig23ml","skill":0.45,"n":8,"help":2,"who":"new"}'
 import * as THREE from 'three';
 import { Battle, DT } from '../src/sim/battle.js';
+import { FieldLander, need } from '../src/sim/field.js';
 import { Player } from '../src/play/player.js';
 import { Sight } from '../src/play/sight.js';
 import { Skip } from '../src/play/skip.js';
@@ -31,6 +32,12 @@ class Hands {
 export function table(b, set = {}) {
   const g = { battle: b, input: new Hands(), settings: set, still: true, extras: { riding: false, open: false, ride: null }, carrier: { auto: null, steer: () => false, toggle() {}, mode: null }, hud: { notes: [], note(t) { this.notes.push(t); }, score() {}, say() {}, t: 0 }, keyName: (a) => a, world: { camera: new THREE.PerspectiveCamera(64, 16 / 9, 0.1, 1e5), fx: { shake: 0 } }, stage: { jets: new Map() }, warn: { list: [], missiles: [], locked: false, say: null, t: 0 }, say() {} };
   g.player = new Player(g); g.sight = new Sight(g); g.cam = new Cam(g); g.goals = { v: null, taking: null }; g.skip = new Skip(g); g.player.help = set.help ?? 0; b.control = (p, dt) => g.player.control(p, dt); return g;
+}
+
+/** What people do with an empty aircraft: once nobody is close they press the key that flies home and lands, and take off again. */
+export function trips(b, g) {
+  const T = { n: 0, L: null, t: 0, at: 0 }, own = b.control; b.on((e, d) => { if (e === 'lined' && d.p === g.player.p) { T.L = null; T.n++; T.t += b.time - T.at; g.player.take(d.p); g.cam.fresh = true; } });
+  b.control = (p, dt) => { const M = b.mission && !b.net ? b.mission : null; if (T.L && T.L.p !== p) T.L = null; if (!T.L && !p.f.onGround && !p.rail && !b.naval && b.mode !== 'duel' && need(p, M) && !b.planes.some((q) => q.team !== p.team && q.alive && !q.out && q.pos.distanceTo(p.pos) < (p.gun.ammo > 40 && p.hp > p.maxHp * 0.45 ? 7000 : 3000))) { T.L = new FieldLander(p, b.homeOf(p.team)); T.at = b.time; } if (T.L) { if (T.L.step(dt) !== 'done') { g.player.follow(dt); p.trig.gun = p.trig.fire = false; } else { p.f.ctl.thr = 0; p.f.ctl.wheel = 1; } return; } own(p, dt); }; return T;
 }
 
 /** Can the person see this point now? */
