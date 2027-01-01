@@ -1,0 +1,7 @@
+// What is fired at the player in whole battles, and how much of it hits:  node dev/shotat.mjs '{"jets":"f16c,f15a","n":4,"help":1,"mode":"battle"}'
+import { AIRCRAFT } from '../src/data/aircraft.js'; import { sit } from './human.mjs';
+const o = JSON.parse(process.argv[2] ?? '{}');
+for (const jet of (o.jets ?? 'f16c,f15a,mirage2000,mig29').split(',')) {
+  const K = {}, T = { at: 0, hit: 0, deaths: 0, t: 0, warnless: 0, gun: 0 }; for (let s = o.s ?? 1; s < (o.s ?? 1) + (o.n ?? 4); s++) { const r = sit({ jet, mode: o.mode ?? 'battle', help: o.help ?? 1, seed: s, t: o.t ?? 200, who: o.who ?? 'usual', level: o.level, skill: o.skill ?? 0.45, more: { level: AIRCRAFT[jet].rank }, hook(b, g) { const seen = new Set(); b.on((e, d) => { const me = g.player.p, m = d?.m; if (e === 'launch' && m.tgt === me) { const k = (K[m.w.id] ??= { at: 0, hit: 0, d: [] }); k.at++; k.d.push(Math.round(m.pos.distanceTo(me.pos) / 100) / 10); T.at++; seen.add(m); } if (e === 'mhit' && d.p === me) { const k = (K[m.w.id] ??= { at: 0, hit: 0, d: [] }); k.hit++; T.hit++; } }); } }); T.deaths += r.deaths; T.t += r.alive; }
+  console.log(jet.padEnd(11), `shot at ${(T.at / T.t * 60).toFixed(2)}/min  hits ${Math.round(100 * T.hit / Math.max(1, T.at))}% of ${T.at}  deaths ${(T.deaths / T.t * 60).toFixed(2)}/min  `, Object.entries(K).map(([k, v]) => `${k} ${v.hit}/${v.at} (${(v.d.reduce((a, x) => a + x, 0) / Math.max(1, v.d.length)).toFixed(1)} km)`).join(', '));
+}

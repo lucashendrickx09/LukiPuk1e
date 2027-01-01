@@ -31,6 +31,8 @@ export function aimGun(from, fv, t, g, out, acc = t.f?.acc ?? _z) {
 /** How quickly the air slows a round, by its calibre. */
 const dragOf = (g) => (g.cal > 26 ? 0.00024 : g.cal > 22 ? 0.00042 : 0.00034);
 
+/** Seconds until a missile has understood a new turn of its target. */
+const SEE = 1.1;
 export class Missile {
   constructor(b, w, own, pos, tgt) {
     this.b = b; this.w = w; this.own = own; this.team = own.team; this.kind = 'missile'; this.pos = pos; const f = own.f, up = _a.copy(own.f?.up ?? _b.set(0, 1, 0)); this.vel = new V3(); if (f) this.vel.copy(f.vel).addScaledVector(up, w.kind === 'aam' && w.look !== 'sidewinder' ? -4 : -1.5); this.dir = new V3().copy(f ? f.fwd : own.aim ?? _b.set(0, 1, 0)); if (!f) this.vel.copy(this.dir).multiplyScalar(45);
@@ -40,7 +42,7 @@ export class Missile {
   step(dt) {
     const w = this.w, b = this.b; this.t += dt; const t = this.t - this.delay; let T = 0, was = this.burning; this.burning = false; if (this.motor && t >= 0) for (const [e, th, mf] of this.motor) if (t < e) { T = th; this.m -= mf * dt; this.burning = true; break; } if (was && !this.burning) this.cut = true;
     const V = this.vel.length(), A = air(this.pos.y, _air), M = V / A.a, q = 0.5 * A.rho * V * V, dir = _d.copy(this.vel).divideScalar(V || 1);
-    this.track(dt, dir, V); const acc = _e.set(0, 0, 0); let nLat = 0, full = 0;
+    if (this.off && this.lp) this.lp.sub(this.off); this.off = null; this.track(dt, dir, V); if (w.kind === 'aam' && this.lp && this.tgt?.kind === 'plane') this.behind(dt); const acc = _e.set(0, 0, 0); let nLat = 0, full = 0;
     if (this.lp && t > (w.kind === 'gbu' ? 0.7 : 0.25)) {
       const R = _a.subVectors(this.lp, this.pos), d = R.length(), los = _b.copy(R).divideScalar(d || 1), vr = _c.subVectors(this.lv, this.vel), vc = Math.max(30, -vr.dot(los)), tgo = d / vc; this.tgo = tgo;
       if (w.kind === 'aam' && d < Math.max(3500, vc * 6.5) || (w.kind !== 'aam' && d < (w.kind === 'gbu' ? 3200 : 2500) && !w.sea)) { // proportional navigation: null the turn of the sight line
@@ -63,6 +65,12 @@ export class Missile {
     this.fuse(dt); if (!this.alive) return;
     const g = b.terrain.surface(this.pos.x, this.pos.z); if (this.pos.y < g) return this.ground(g);
     if (this.t > (w.life ?? 60) || (w.kind === 'aam' && !this.burning && t > 4 && V < 210)) this.end(true);
+  }
+
+  /** A missile needs a moment to see that its target has begun to turn. Until then it flies to where the jet would be without that turn: a steady turn does not
+   * help, a hard pull in the last second and a half does, and more so with nine g than with five. Old missiles are slower to notice. */
+  behind(dt) {
+    const t = this.tgt, a = t.f?.acc; if (!a) return; const E = (this.est ??= a.clone()); E.lerp(a, 1 - Math.exp(-dt / SEE)); const k = 1.2 * this.w.slow * this.w.slow; this.lp.add((this.off = (this.gap ??= new V3()).subVectors(a, E).multiplyScalar(-k)));
   }
 
   /** Seeker logic. Leaves the aim point in lp/lv, or lets the missile coast. */

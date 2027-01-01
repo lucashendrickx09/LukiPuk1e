@@ -56,7 +56,9 @@ export class Pilot {
     if (hunter && !ag && p.gun.ammo > 60 && b.units.length && (!t || d > 4000)) { const u = this.pickGround(); if (u) return this.strafe(u); }
     // a strike jet that has let go of its missiles fetches new ones, unless someone is close
     if ((b.naval || (b.mission?.cur?.goal && !p.team)) && this.striker && !ag && !p.slot?.raid && (!t || d > 13000) && p.groups.some((g) => (b.naval ? g.w.sea : g.w.kind !== 'aam'))) return this.home();
-    if (!armed && b.mode !== 'duel') return this.home(); if (!t) { if (O?.k === 'cover' || (b.mission && p.slot?.wing)) return this.formUp(1); this.patrol(); return this.skirt(); } const off = _a.subVectors(t.pos, p.pos).normalize().angleTo(f.fwd);
+    if (!armed && b.mode !== 'duel') return this.home();
+    // nothing but the gun for a while, and it has not settled it: home for new missiles rather than round and round for ever
+    if (b.mission && !p.team && !b.net && p.groups.some((g) => g.w.kind === 'aam' && g.max > 0) && !p.has((w) => w.kind === 'aam')) { this.dryAt ??= b.time; if (b.time - this.dryAt > 75 && (!t || d > 900)) return this.home(); } else this.dryAt = null; if (!t) { if (O?.k === 'cover' || (b.mission && p.slot?.wing)) return this.formUp(1); this.patrol(); return this.skirt(); } const off = _a.subVectors(t.pos, p.pos).normalize().angleTo(f.fwd);
     const rad = p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir' && g.w.max > 25) ?? p.groups.find((g) => g.n > 0 && g.w.kind === 'aam' && g.w.k !== 'ir'); if (rad && d > lerp(6500, 3600, H) && f.pos.y > 800) { this.bvr(t, d, off, rad); return this.skirt(); } if (d > 9000) { this.close(t, d, off, rad); return this.skirt(); } return this.fight(t, d, off, rad);
   }
 
@@ -77,7 +79,7 @@ export class Pilot {
     this.mode = 'bvr'; const s = lead(f.pos, f.vel, t, 900, _c); void s; this.dir.copy(_c.normalize()); this.dir.y += clamp((hi - f.pos.y) / 11000, -0.1, 0.24); this.dir.normalize(); this.thr = d > 30000 ? 0.98 : 1.1; const reach = lerp(Z.max * 0.82, lerp(Z.ne, Z.max, 0.32), this.k * 0.6 + (1 - this.bold) * 0.4);
     if (p.lock === t && d < reach && d > Z.min * 1.3 && off < 0.6 && this.shotT <= 0 && b.mayShoot(t, false, p)) { this.dir.copy(_a.subVectors(t.pos, f.pos).normalize()).setY(this.dir.y + 0.12).normalize(); if (p.release()) { this.shotT = lerp(12, 7, this.k); this.support = b.shots.missiles[b.shots.missiles.length - 1]; this.supT = b.time; this.side = Math.random() < 0.5 ? 1 : -1; } }
   }
-  close(t, d, off, rad) { const f = this.p.f; this.mode = 'close'; lead(f.pos, f.vel, t, Math.max(280, f.speed), _c); this.dir.copy(_c.normalize()); if (f.pos.y < t.pos.y + 600 && d > 14000) this.dir.y += 0.1; this.dir.normalize(); this.thr = 1.1; const ir = this.p.groups.find((g) => g.n > 0 && g.w.k === 'ir'); if (ir) { this.sel(ir); this.shootIR(t, d, off, ir); } void rad; }
+  close(t, d, off, rad) { const f = this.p.f; this.mode = 'close'; if (d > 9000) _c.subVectors(t.pos, f.pos).addScaledVector(t.vel, 15); /* far off, where it will be in two minutes is anyone's guess: towards it */ else lead(f.pos, f.vel, t, Math.max(280, f.speed), _c); this.dir.copy(_c.normalize()); if (f.pos.y < t.pos.y + 600 && d > 14000) this.dir.y += 0.1; this.dir.normalize(); this.thr = 1.1; const ir = this.p.groups.find((g) => g.n > 0 && g.w.k === 'ir'); if (ir) { this.sel(ir); this.shootIR(t, d, off, ir); } void rad; }
 
   /** Load factor the wing could give now against the limit: 1 at the best turning speed, more when too fast. */
   edge() { return edge(this.p.f); }
@@ -107,8 +109,8 @@ export class Pilot {
   // ---- defending -------------------------------------------------------------------------
   defend(m) {
     const p = this.p, f = p.f, t = this.inT, w = m.w; this.mode = 'defend'; _a.subVectors(m.pos, f.pos).normalize(); this.thr = 1.1; const vel = _b.copy(f.vel).normalize(); _c.copy(vel).addScaledVector(_a, -vel.dot(_a)); if (_c.lengthSq() < 0.02) _c.crossVectors(_a, _up).multiplyScalar(this.side); _c.normalize(); // the beam, on whichever side is closer
-    if (w.k === 'ir') { if (t < 5.5 && this.k > 0.2) { this.decoy('flare'); if (this.k > 0.4 && t > 1) this.thr = 0.72; } if (t < lerp(2.4, 4.2, this.k)) { this.dir.copy(_a).addScaledVector(vel, 0.12).normalize(); if (t < 1.6) this.over = !!p.spec.tvc; } else this.dir.copy(_c); }
-    else { if (t < 8) this.decoy('chaff'); if (t > 11 && this.bold < 0.55) this.dir.copy(_a).multiplyScalar(-1).setY(-0.12).normalize(); else { this.dir.copy(_c); if (this.agl > 1500) this.dir.y -= 0.4; this.dir.normalize(); } if (t < 2.6) this.dir.copy(_a).addScaledVector(vel, 0.1).normalize(); if (this.support?.alive && t > 5 && this.bold > 0.35) { this.dir.lerp(_a, 0.35).normalize(); } }
+    if (w.k === 'ir') { if (t < 5.5 && this.k > 0.2) { this.decoy('flare'); if (this.k > 0.4 && t > 1) this.thr = 0.72; } if (t < (this.late ?? lerp(2.4, 4.2, this.k))) { this.dir.copy(_a).addScaledVector(vel, 0.12).normalize(); if (t < 1.6) this.over = !!p.spec.tvc; } else this.dir.copy(_c); }
+    else { if (t < 8) this.decoy('chaff'); if (t > 11 && this.bold < 0.55) this.dir.copy(_a).multiplyScalar(-1).setY(-0.12).normalize(); else { this.dir.copy(_c); if (this.agl > 1500) this.dir.y -= 0.4; this.dir.normalize(); } if (t < (this.late ?? 2.6)) this.dir.copy(_a).addScaledVector(vel, 0.1).normalize(); if (this.support?.alive && t > 5 && this.bold > 0.35) { this.dir.lerp(_a, 0.35).normalize(); } }
   }
   decoy(kind) { const now = this.b.time; if (now < (this.cmT ?? 0)) return; this.cmT = now + lerp(1.9, 0.65, this.k) * (0.7 + Math.random() * 0.6); this.p.trig[kind] = true; }
   /** Notices an attacker behind after a delay that shrinks with skill. */

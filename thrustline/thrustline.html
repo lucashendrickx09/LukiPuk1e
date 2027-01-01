@@ -22189,6 +22189,7 @@ void main(){ float t0,t1; if(!inside(t0,t1)) discard; vec2 d=vD.xy; float a=max(
   var W6 = {};
   var add = (id, name, kind, o) => {
     W6[id] = { id, name, kind, ...o };
+    if (kind === "aam") W6[id].slow ??= Math.max(0.3, Math.min(0.72, 0.85 - o.g * 9e-3)) * (o.tv ? 0.85 : 1);
   };
   var ir = (id, name, o) => add(id, name, "aam", { k: "ir", fov: 2.2, gimbal: 40, cd: 1, life: 38, look: "sidewinder", ...o });
   ir("aim9j", "AIM-9J", { m: 77, mp: 18.5, tb: 2.4, d: 0.127, L: 3.05, g: 22, wh: 4.5, rng: 7, asp: 0, cc: 0.05, max: 9 });
@@ -24341,6 +24342,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     return s2;
   }
   var dragOf = (g) => g.cal > 26 ? 24e-5 : g.cal > 22 ? 42e-5 : 34e-5;
+  var SEE = 1.1;
   var Missile = class {
     constructor(b, w, own3, pos, tgt) {
       this.b = b;
@@ -24395,7 +24397,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       if (was && !this.burning) this.cut = true;
       const V4 = this.vel.length(), A2 = air(this.pos.y, _air), M = V4 / A2.a, q2 = 0.5 * A2.rho * V4 * V4, dir = _d3.copy(this.vel).divideScalar(V4 || 1);
+      if (this.off && this.lp) this.lp.sub(this.off);
+      this.off = null;
       this.track(dt, dir, V4);
+      if (w.kind === "aam" && this.lp && this.tgt?.kind === "plane") this.behind(dt);
       const acc = _e6.set(0, 0, 0);
       let nLat = 0, full = 0;
       if (this.lp && t > (w.kind === "gbu" ? 0.7 : 0.25)) {
@@ -24454,6 +24459,16 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       const g = b.terrain.surface(this.pos.x, this.pos.z);
       if (this.pos.y < g) return this.ground(g);
       if (this.t > (w.life ?? 60) || w.kind === "aam" && !this.burning && t > 4 && V4 < 210) this.end(true);
+    }
+    /** A missile needs a moment to see that its target has begun to turn. Until then it flies to where the jet would be without that turn: a steady turn does not
+     * help, a hard pull in the last second and a half does, and more so with nine g than with five. Old missiles are slower to notice. */
+    behind(dt) {
+      const t = this.tgt, a = t.f?.acc;
+      if (!a) return;
+      const E2 = this.est ??= a.clone();
+      E2.lerp(a, 1 - Math.exp(-dt / SEE));
+      const k = 1.2 * this.w.slow * this.w.slow;
+      this.lp.add(this.off = (this.gap ??= new V35()).subVectors(a, E2).multiplyScalar(-k));
     }
     /** Seeker logic. Leaves the aim point in lp/lv, or lets the missile coast. */
     track(dt, dir, V4) {
@@ -25908,6 +25923,10 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       }
       if ((b.naval || b.mission?.cur?.goal && !p2.team) && this.striker && !ag && !p2.slot?.raid && (!t || d > 13e3) && p2.groups.some((g) => b.naval ? g.w.sea : g.w.kind !== "aam")) return this.home();
       if (!armed && b.mode !== "duel") return this.home();
+      if (b.mission && !p2.team && !b.net && p2.groups.some((g) => g.w.kind === "aam" && g.max > 0) && !p2.has((w) => w.kind === "aam")) {
+        this.dryAt ??= b.time;
+        if (b.time - this.dryAt > 75 && (!t || d > 900)) return this.home();
+      } else this.dryAt = null;
       if (!t) {
         if (O3?.k === "cover" || b.mission && p2.slot?.wing) return this.formUp(1);
         this.patrol();
@@ -25996,7 +26015,8 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     close(t, d, off2, rad) {
       const f = this.p.f;
       this.mode = "close";
-      lead(f.pos, f.vel, t, Math.max(280, f.speed), _c7);
+      if (d > 9e3) _c7.subVectors(t.pos, f.pos).addScaledVector(t.vel, 15);
+      else lead(f.pos, f.vel, t, Math.max(280, f.speed), _c7);
       this.dir.copy(_c7.normalize());
       if (f.pos.y < t.pos.y + 600 && d > 14e3) this.dir.y += 0.1;
       this.dir.normalize();
@@ -26123,7 +26143,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           this.decoy("flare");
           if (this.k > 0.4 && t > 1) this.thr = 0.72;
         }
-        if (t < lerp(2.4, 4.2, this.k)) {
+        if (t < (this.late ?? lerp(2.4, 4.2, this.k))) {
           this.dir.copy(_a9).addScaledVector(vel, 0.12).normalize();
           if (t < 1.6) this.over = !!p2.spec.tvc;
         } else this.dir.copy(_c7);
@@ -26135,7 +26155,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
           if (this.agl > 1500) this.dir.y -= 0.4;
           this.dir.normalize();
         }
-        if (t < 2.6) this.dir.copy(_a9).addScaledVector(vel, 0.1).normalize();
+        if (t < (this.late ?? 2.6)) this.dir.copy(_a9).addScaledVector(vel, 0.1).normalize();
         if (this.support?.alive && t > 5 && this.bold > 0.35) {
           this.dir.lerp(_a9, 0.35).normalize();
         }
@@ -30767,8 +30787,9 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     /** Something a computer pilot of this skill would hang on; never a nuclear weapon. */
     bestLoad(id, k, ag) {
       const L = AIRCRAFT[id].loads, top2 = Math.max(1, Math.round(1 + k * 4)), all = L.map((l, i) => [l, i]).filter(([l]) => !l.it.some(([w]) => WEAPONS[w].kt)), low3 = all.filter(([l]) => l.lvl <= top2), ok = low3.length ? low3 : all.length ? all : L.map((l, i) => [l, i]), is = ([l]) => l.it.some(([w]) => ["bomb", "gbu", "agm", "rocket"].includes(WEAPONS[w].kind));
-      const a = ok.filter((l) => is(l) === ag);
-      const c = a.length ? a : ok;
+      const own3 = ok.filter(([l]) => this.rank > 2 || !l.it.some(([w]) => WEAPONS[w].kind === "aam" && (WEAPONS[w].cc > 0.76 || WEAPONS[w].max > 150))), era = own3.length ? own3 : ok.slice(0, 1);
+      const a = era.filter((l) => is(l) === ag);
+      const c = a.length ? a : era;
       return c[Math.floor(this.R() * c.length)][1];
     }
     fill(team, n3, rank, sk, ag) {
@@ -32493,7 +32514,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
     }
     /** A computer pilot that lends a hand now and then: it knows how to pull up in time and how to dodge. */
     copilot(p2) {
-      const C7 = this.co ??= Object.assign(Object.create(Pilot.prototype), { k: 0.85, bold: 0.9, side: 1, dir: new V316(), mode: "fight", saveT: 0, thr: 0, brk: 0, decoy() {
+      const C7 = this.co ??= Object.assign(Object.create(Pilot.prototype), { k: 0.85, late: 1.5, bold: 0.9, side: 1, dir: new V316(), mode: "fight", saveT: 0, thr: 0, brk: 0, decoy() {
       } });
       C7.p = p2;
       C7.b = p2.b;
@@ -35405,8 +35426,12 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
         if (!o.in) this.text(this.rng(d), cx + Math.cos(a) * (r - 24 * s2), cy + Math.sin(a) * (r - 18 * s2), { c: R4, s: 13, a: "center", w: 700 });
       }
       const y = this.h * 0.16;
-      if (W1.missiles.length) this.text("Missile", cx, y, { c: this.t % 0.3 < 0.15 ? "#fff" : R4, s: 28, a: "center", f: LAB4, w: 700 });
-      else if (W1.locked) this.text("Locked by radar", cx, y, { c: Y9, s: 17, a: "center", f: LAB4, w: 700 });
+      if (W1.missiles.length) {
+        const now = this.g.player.help && W1.eta < 2, tc = this.g.input.touch?.on;
+        this.text(now ? "Break now" : "Missile", cx, y, { c: this.t % 0.3 < 0.15 ? "#fff" : R4, s: now ? 32 : 28, a: "center", f: LAB4, w: 700 });
+        if (this.g.player.help && W1.eta < 12 && !(this.big && this.t - this.big.at < this.big.time && Math.abs(this.bigY - y - 24 * s2) < 30 * s2)) this.text(now ? "Pull as hard as you can" : tc ? "Drop flares and turn across its path" : W1.heat ? `Heat seeker: flares with ${this.g.keyName("flare")}, out of reheat` : `Radar missile: chaff with ${this.g.keyName("chaff")}, turn across its path`, cx, y + 24 * s2, { c: W12, s: 15, a: "center", f: LAB4, w: 700 });
+        this.col = Math.max(this.col ?? 0, y + 34 * s2);
+      } else if (W1.locked) this.text("Locked by radar", cx, y, { c: Y9, s: 17, a: "center", f: LAB4, w: 700 });
       if (W1.say) this.text(W1.say, cx, this.next(0.27, 26), { c: this.t % 0.4 < 0.25 ? R4 : "#fff", s: 26, a: "center", f: LAB4, w: 700 });
     }
     /** Countdown to a nuclear burst, how far away is far enough, and when its wave arrives. */
@@ -37314,6 +37339,16 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       if (seen) W16.missiles.push(m4);
     }
     W16.missiles.sort((x, y) => x.pos.distanceToSquared(p2.pos) - y.pos.distanceToSquared(p2.pos));
+    W16.eta = 99;
+    W16.heat = false;
+    for (const m4 of W16.missiles) {
+      _a24.subVectors(p2.pos, m4.pos);
+      const d = _a24.length() || 1, vc = (_a24.dot(m4.vel) - _a24.dot(p2.vel)) / d;
+      if (vc > 40 && d / vc < W16.eta) {
+        W16.eta = d / vc;
+        W16.heat = m4.w.k === "ir";
+      }
+    }
     const f = p2.f;
     if (!f.onGround && f.gear < 0.5) {
       _a24.copy(p2.pos).addScaledVector(f.vel, 3.4);
@@ -41249,7 +41284,7 @@ float sMet=vRM.x, sRgh=vRM.y; vec3 sN=normalize(vN0);
       page("The gun", P3("Get within 1000 m. A ring ahead of the target shows where to aim so that the shells and the target arrive together. Yellow is too far, red is in range. Put your nose on it, and at \u201CFire\u201D hold ", K("gun"), "."), P3("Short bursts. A jet carries only a few seconds of ammunition."), P3("With Assisted, the gun can also fire by itself when it is going to hit. You choose under Settings, Fighting.")),
       page("In a dogfight", P3(touch ? ["Tap ", K("chase")] : ["Hold ", K("chase")], " and your jet flies after the target by itself, gets behind it and keeps its nose on the mark. You only choose when to shoot. ", touch ? "Tap it again to take over." : "Let go to take over."), P3("Beside your speed it says how well you turn: \u201CBest turning speed\u201D is where you want to be. Too fast, and the jet makes a wide turn. Too slow, and it hangs on its wings, so put the nose down."), P3("Red arrows at the edge point to enemies you cannot see, two arrows at the bottom warn of one behind you. Turn hard, keep turning, and let your wingmen come."), P3("That is how Assisted flies: it also steadies the gun, picks the next target, looks after its speed, drops flares in time and keeps clear of the ground."), P3(h("b", {}, "Hybrid"), " only picks the next target, steadies the gun a little and looks after wheels and flaps. The chasing and dodging are yours. ", h("b", {}, "Manual"), " does nothing for you, not even the landing on a deck. Choose before a flight, or in the pause menu.")),
       page("Missiles", touch ? P3("Tap ", K("next"), " to choose a missile, ", K("lock"), " to lock the aircraft nearest your aim point, and ", K("fire"), " to shoot.") : P3(K("next"), " or the wheel changes weapon. ", K("fire"), " fires it. ", K("lock"), " locks the aircraft nearest your aim point."), P3(h("b", {}, "Heat seekers"), " look for hot exhaust. Put the target inside the circle, wait for \u201CSeeker locked\u201D, fire, and turn away. Early ones only work from behind."), P3(h("b", {}, "Radar guided"), " missiles ride your radar beam: keep the target in front of you until they arrive."), P3(h("b", {}, "Active radar"), " missiles need you only at the start, then look for themselves."), P3("The bar at the right of the screen shows the reach. Wait for \u201CShoot\u201D and the four red corners: then the target is unlikely to escape."), P3(touch ? "Tap " : "Tap or hold ", K("ride"), " after the shot and the view goes with the missile to its target. Your jet flies on by itself, and any danger brings you back at once.")),
-      page("Being shot at", P3(touch ? "The round scope shows" : "The round scope at the bottom left shows", " who is looking at you: yellow for searching, red for locked. A flashing arc round the middle of the screen is a missile, and where it comes from."), P3(touch ? ["Hold ", K("flare"), " to drop flares against heat seekers and chaff against radar missiles. Come out of reheat first. "] : [K("flare"), " drops flares against heat seekers. Come out of reheat first. ", K("chaff"), " drops chaff against radar missiles. "], "Then turn across the missile\u2019s path, hard, when it is about two seconds out."), P3("Flying low hides you from radar. So do hills.")),
+      page("Being shot at", P3(touch ? "The round scope shows" : "The round scope at the bottom left shows", " who is looking at you: yellow for searching, red for locked. A flashing arc round the middle of the screen is a missile, and where it comes from."), P3(touch ? ["Hold ", K("flare"), " to drop flares against heat seekers and chaff against radar missiles. Come out of reheat first. "] : [K("flare"), " drops flares against heat seekers. Come out of reheat first. ", K("chaff"), " drops chaff against radar missiles. "], "Turn across the missile\u2019s path, and save the hardest pull for the last moment: when it is about a second and a half out, pull towards it with all you have. It needs a moment to notice and flies past. Pull too early and it has time to follow. With Hybrid and Assisted the screen says \u201CBreak now\u201D. Nine g help more than five, so an F-16 gets away where an F-5 does not."), P3("Flying low hides you from radar. So do hills.")),
       page("Ground targets", P3("Pick a bomb, rocket or guided missile and targets on the ground are marked. ", touch ? ["Tap ", K("lock"), " to choose one."] : [K("lock"), " chooses one."]), P3("For plain bombs, ", touch ? ["tap ", K("sight")] : ["press ", K("sight")], " for the bombing camera. It looks down at the ground ahead, and the cross shows where a bomb let go now would land. The jet holds its height and flies over the target by itself; you turn it, change its height or choose another target. Hold ", K("fire"), " and the bombs leave at the mark, one tap lets go of a single one. Then watch them come down."), P3("You can also dive and let the ring that shows the impact point drift onto the target. Release above 500 m or the blast will catch you."), P3("Anti-aircraft missiles reach about nine kilometres. Attack from low down and behind a ridge, or from very high up.")),
       page("Your wing and the radio", P3(C7 ? "The pilots of your line-up fly with you, marked with two arrows. " : "Three pilots of your side fly with you, marked with two arrows. ", touch ? ["Tap ", K("radio")] : K("radio"), " opens the radio, ", touch ? "a tap" : "a number", " gives an order: attack my target, cover me, hit the ground targets, or form up. The same order again lets them go."), P3("Everything you shoot down or destroy also earns support, shown as slanted marks", touch ? "" : " above the scope", C7 ? ". Spend it on whatever your control tower can offer: a radar picture first, a ground crew standing by, two more fighters and a strike from the sea once it is bigger." : ". Spend it on a radar picture, a ground crew standing by, two more pilots, a missile strike or, if you save up, a nuclear one."), P3("What you let go of can be followed to its target with ", K("ride"), ", whether it is yours or a strike you called.")),
       page("Runs, aces and raids", P3("Three aircraft in a row without losing your own and all your points count a quarter more. Five in a row, half more. Eight, double."), P3("Good flying earns patches: a head-on pass, a friend saved, a missile dodged. They bring points and are kept in the logbook."), P3("Sometimes a wanted ace comes looking for you, shown in gold. Hard to beat, and worth a lot."), P3("When the horn sounds, bombers are on their way to one of your positions. Most of them cross in front of you: fly straight at them, come in on their side and slide in behind them. Your side sends its own: keep the fighters off them and the enemy pays for it.")),

@@ -93,7 +93,7 @@ export class Assist {
   /** The missile that has to be dodged now, if there is one. */
   inbound(p) { let best = null; for (const m of this.P.g.warn.missiles) { if (!m.alive || m.tgt !== p) continue; _a.subVectors(p.pos, m.pos); const d = _a.length(), vc = _b.subVectors(m.vel, p.vel).dot(_a) / d; if (vc < 40) continue; const eta = d / vc; if (eta < (m.w.k === 'ir' ? 4.4 : 7) && (!best || eta < best.eta)) best = { m, eta }; } return best; }
   /** A computer pilot that lends a hand now and then: it knows how to pull up in time and how to dodge. */
-  copilot(p) { const C = (this.co ??= Object.assign(Object.create(Pilot.prototype), { k: 0.85, bold: 0.9, side: 1, dir: new V3(), mode: 'fight', saveT: 0, thr: 0, brk: 0, decoy() {} })); C.p = p; C.b = p.b; return C; }
+  copilot(p) { const C = (this.co ??= Object.assign(Object.create(Pilot.prototype), { k: 0.85, late: 1.5, bold: 0.9, side: 1, dir: new V3(), mode: 'fight', saveT: 0, thr: 0, brk: 0, decoy() {} })); C.p = p; C.b = p.b; return C; }
   /** Power that wins a turning fight: best turning speed in the turn, no overshoot behind the other jet. */
   pace(p, t, r) {
     const f = p.f, e = edge(f), los = _a.subVectors(t.pos, f.pos).normalize(), off = los.angleTo(f.fwd), tc = tailCos(t, f.pos); let thr = 1.1, brk = 0;

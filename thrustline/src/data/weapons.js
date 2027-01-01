@@ -29,7 +29,7 @@ gun('none', 'No cannon', { rpm: 60, v: 900, w: 100, dmg: 0, sp: 3, cal: 20 }); /
 export const GUNS = G;
 
 const W = {};
-const add = (id, name, kind, o) => { W[id] = { id, name, kind, ...o }; };
+const add = (id, name, kind, o) => { W[id] = { id, name, kind, ...o }; if (kind === 'aam') W[id].slow ??= Math.max(0.3, Math.min(0.72, 0.85 - o.g * 0.009)) * (o.tv ? 0.85 : 1); }; // slow: how late an air-to-air missile answers a turn, in seconds
 
 // ---- heat seekers ----
 const ir = (id, name, o) => add(id, name, 'aam', { k: 'ir', fov: 2.2, gimbal: 40, cd: 1, life: 38, look: 'sidewinder', ...o });
